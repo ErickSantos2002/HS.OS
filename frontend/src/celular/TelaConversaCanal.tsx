@@ -44,7 +44,7 @@ import { casaBusca } from "@/lib/lista-de-conversas";
 import { canalNaoResolve } from "@/lib/tela-cheia";
 import { Cabecalho, Sobreposta } from "./Cabecalho";
 import { ehPessoal, nomeDaConversaPessoal, PLACEHOLDER_PESSOAL } from "@/lib/conversa-pessoal";
-import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao } from "@/lib/citacao";
+import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaCitacao } from "@/lib/citacao";
 import { Composer } from "./Composer";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji, FolhaDeGif } from "./Folhas";
 import { ListaDoCanal, type AcoesDoCanal } from "./ListaDoCanal";
@@ -182,7 +182,7 @@ export function TelaConversaCanal({
 
   const responder = useCallback((m: ChannelMessage) => {
     setEditando(null);
-    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeProprio, nomeDoAutor(m)), texto: trechoParaCitar(m.content || "") || "📎 anexo" });
+    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeProprio, nomeDoAutor(m)), texto: textoDaCitacao(m.content) });
     requestAnimationFrame(() => campoRef.current?.focus());
   }, [nomeDoAutor, nomeProprio, user?.id]);
 

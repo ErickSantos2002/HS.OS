@@ -33,7 +33,7 @@ import { ehMeuGuardi } from "@/lib/bots-pessoais";
 import { acrescentarCitacao } from "@/lib/conversas-anteriores";
 import type { ChatMessage } from "@/lib/mock-data";
 import { Cabecalho, Sobreposta } from "./Cabecalho";
-import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao } from "@/lib/citacao";
+import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaCitacao } from "@/lib/citacao";
 import { Composer } from "./Composer";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji } from "./Folhas";
 import { BolhaPensandoDoAgente, ListaDoAgente, type AcoesDoAgente } from "./ListaDoAgente";
@@ -111,7 +111,7 @@ export function TelaConversaAgente({
   }, [mensagens.length]);
 
   const responder = useCallback((m: ChatMessage) => {
-    setResposta({ autor: autorDaCitacao(m.role === "user", meuNome, nome), texto: trechoParaCitar(m.content || "") || "📎 anexo" });
+    setResposta({ autor: autorDaCitacao(m.role === "user", meuNome, nome), texto: textoDaCitacao(m.content) });
     requestAnimationFrame(() => campoRef.current?.focus());
   }, [nome, meuNome]);
 

@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.31.1",
+    date: "2026-11-30",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Clicar na citação de uma mensagem que só tinha anexo (imagem, arquivo) agora leva até ela, em vez de dizer que ela não está mais na conversa.",
+      },
+    ],
+  },
+  {
     version: "2.31.0",
     date: "2026-11-30",
     changes: [

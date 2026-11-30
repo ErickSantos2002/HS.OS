@@ -24,6 +24,19 @@ export function trechoParaCitar(conteudo: string): string {
   return linha.length > LIMITE_TRECHO ? `${linha.slice(0, LIMITE_TRECHO).trimEnd()}…` : linha;
 }
 
+/** O que a citação grava quando a mensagem citada não tem texto (só anexo). */
+export const TEXTO_SO_ANEXO = "📎 anexo";
+
+/**
+ * O texto que vai na citação — e o que `acharCitada` compara. ⚠️ Os dois lados
+ * TÊM que usar esta função: até 30/11/2026 quem citava gravava "📎 anexo" para
+ * mensagem só de anexo e a busca comparava com o texto vazio, então clicar na
+ * citação de uma imagem dizia que ela "não está mais na conversa".
+ */
+export function textoDaCitacao(conteudo: string | null | undefined): string {
+  return trechoParaCitar(conteudo || "") || TEXTO_SO_ANEXO;
+}
+
 /**
  * Quem a citação nomeia: o nome de verdade, também quando a mensagem citada é
  * minha. "Você" gravado no texto seria lido como "você" por todos os outros.
@@ -58,7 +71,7 @@ export function acharCitada(
 ): string | null {
   const fim = mensagens.findIndex((m) => m.id === idDaResposta);
   for (let i = (fim < 0 ? mensagens.length : fim) - 1; i >= 0; i--) {
-    if (trechoParaCitar(mensagens[i].content || "") === citacao.texto) return mensagens[i].id;
+    if (textoDaCitacao(mensagens[i].content) === citacao.texto) return mensagens[i].id;
   }
   return null;
 }

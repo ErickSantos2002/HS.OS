@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { acharCitada, montarResposta, separarCitacao, trechoParaCitar } from "@/lib/citacao";
+import { acharCitada, montarResposta, separarCitacao, textoDaCitacao, trechoParaCitar } from "@/lib/citacao";
 
 describe("responder citando", () => {
   it("ida e volta: o que se manda é o que se reconhece", () => {
@@ -46,6 +46,17 @@ describe("acharCitada", () => {
     const longa = "x".repeat(200);
     const lista = [{ id: "l", content: longa }, { id: "r", content: "" }];
     expect(acharCitada(lista, "r", { autor: "Ana", texto: trechoParaCitar(longa) })).toBe("l");
+  });
+
+  // 30/11/2026: o Erick citou a própria imagem (sem texto), clicou na citação
+  // e ouviu "a mensagem citada não está mais na conversa" com ela logo acima.
+  // A citação grava "📎 anexo"; a busca comparava com o texto vazio.
+  it("acha mensagem que é só anexo", () => {
+    const lista = [{ id: "t", content: "foi aqui" }, { id: "img", content: "" }, { id: "r", content: "> **Erick:** 📎 anexo\n\n." }];
+    const citacao = { autor: "Erick", texto: textoDaCitacao("") };
+    expect(citacao.texto).toBe("📎 anexo");
+    expect(acharCitada(lista, "r", citacao)).toBe("img");
+    expect(acharCitada([{ id: "img", content: null }, { id: "r", content: "" }], "r", citacao)).toBe("img");
   });
 
   it("não acha nada quando a citada sumiu (apagada ou fora da página)", () => {
