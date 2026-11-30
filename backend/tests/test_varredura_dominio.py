@@ -12,6 +12,7 @@ from cryptography.fernet import Fernet
 
 from app.email import cifra
 from app.varredura import dominio as d
+from app.varredura import financeiro_setor as fs
 from app.varredura.regras import TETO_RESUMO, config
 
 SEG = datetime(2026, 11, 16, 10, 0, tzinfo=timezone.utc)  # 07:00 em Brasília, segunda
@@ -47,6 +48,8 @@ class Conn:
         return self.manha if sql == d.SQL_MANHA else self.rodando
 
     async def fetchval(self, sql, *a):
+        if sql == fs.SQL_CONFIG:
+            return getattr(self, "config_setor", None)
         assert sql == d.SQL_GUARDI_DE
         return "erick-bot"
 
@@ -256,10 +259,11 @@ def test_semear_financeiro_pula_depois_das_11():
 def test_rodando_ignora_financeiro():
     """O `varredura_registrar` do Guardi não pode achar a semana do Midas, e o
     fechamento não a marca `sem_registro`: ela fecha pela resposta gravada."""
-    assert "tipo NOT IN ('quadro', 'financeiro')" in d.SQL_RODANDO
+    assert "tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor'," in d.SQL_RODANDO
     # O ramo "o run já respondeu" não vale para elas: entre gravar o
     # `message_id` e o `_quadro_entregue` a passada as marcaria `sem_registro`.
     # O corte de 30 min continua fechando a que nunca respondeu.
     antes, ramo_run = d.SQL_FECHAR.split("OR EXISTS")
-    assert "v.tipo NOT IN ('quadro', 'financeiro')" in ramo_run
+    assert "v.tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor'," in ramo_run
+    assert "'financeiro_repasse')" in ramo_run
     assert "v.disparando_em < now() - interval '30 minutes'" in antes

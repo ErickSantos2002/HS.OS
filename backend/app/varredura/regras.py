@@ -22,8 +22,12 @@ ADIAMENTO_MAX = timedelta(minutes=30)
 # tarde mostraria número de manhã como se fosse de agora.
 # A semana financeira do Midas é para a manhã do primeiro dia útil: chegando à
 # tarde, o caixa "dos próximos 7 dias" já é outro.
+# As pendências do Financeiro (30/11/2026): o turno do Midas até as 11:00, como a
+# situação do dia; o repasse ao Guardi do setor até o meio-dia — depois disso o
+# "vencido desde o último dia útil" já não é o da manhã de quem vai dar baixa.
 LIMITE = {"manha": time(12), "tarde": time(17), "quadro": time(11),
-          "financeiro": time(11)}
+          "financeiro": time(11), "financeiro_setor": time(11),
+          "financeiro_repasse": time(12)}
 SISTEMAS = {"taskhs", "hsgrowth", "email"}
 # Saíram da varredura; o Guardi de sessão antiga ainda pode mandá-los, e a chave
 # é descartada em silêncio (`sem_aposentados`). ⚠️ GestorHS (23/11/2026): a OS
@@ -31,8 +35,10 @@ SISTEMAS = {"taskhs", "hsgrowth", "email"}
 # um número ou declarava falha. Ver `test_gestorhs_saiu_da_varredura`.
 APOSENTADOS = {"gestorhs"}
 
+# 08:10, não 08:00: às 08:00 o Midas está no resumo do Erick, que é a MESMA
+# sessão do turno do setor (spec 2026-11-30).
 _PADRAO = {"manha": time(7, 30), "tarde": time(13, 30), "quadro": time(8, 30),
-           "financeiro": time(8)}
+           "financeiro": time(8), "financeiro_setor": time(8, 10)}
 _HORA = re.compile(r"^([0-9]{1,2}):([0-9]{2})\Z")
 _CHAVE = re.compile(r"^[a-z0-9_]{1,30}\Z")
 _MAX_CHAVES = 8
@@ -103,6 +109,7 @@ class Config:
     tarde: time
     quadro: time
     financeiro: time = _PADRAO["financeiro"]
+    financeiro_setor: time = _PADRAO["financeiro_setor"]
 
 
 def _parse(valor, padrao: time) -> time:
@@ -121,6 +128,7 @@ def config(valor) -> Config:
         tarde=_parse(v.get("tarde"), _PADRAO["tarde"]),
         quadro=_parse(v.get("quadro"), _PADRAO["quadro"]),
         financeiro=_parse(v.get("financeiro"), _PADRAO["financeiro"]),
+        financeiro_setor=_parse(v.get("financeiro_setor"), _PADRAO["financeiro_setor"]),
     )
 
 
@@ -278,4 +286,5 @@ def separar_nao_ligados(numeros: dict, ligados: list[str] | None,
 # `/recuperar` usa para reconhecer a janela no histórico do gateway.
 CABECALHOS_VARREDURA = ("[Varredura da manhã — ", "[Conferência da tarde — ",
                         "[Varredura pedida pela Nina — ", "[Quadro da equipe para ",
-                        "[Semana financeira — ", "[Situação financeira — ")
+                        "[Semana financeira — ", "[Situação financeira — ",
+                        "[Pendências do Financeiro — ", "[Repasse do Midas — ")

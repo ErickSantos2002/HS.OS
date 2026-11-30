@@ -26,7 +26,7 @@ from app.dependencies import normalizar_agent_id
 from app.disparador_lembretes import (SQL_DONO_ATIVO, SQL_NOME, SQL_RECADO,
                                       SQL_TURNO_ABERTO, _primeiro_nome)
 from app.routers.mcp_anexos import JANELA_TURNO_S
-from app.varredura import dominio
+from app.varredura import dominio, financeiro_setor
 from app.varredura.regras import (ADIAMENTO, ADIAMENTO_MAX, dia_do_fechamento,
                                   primeiro_dia_util_da_semana, velha)
 
@@ -138,6 +138,8 @@ def mensagem(tipo: str, nome: str, pedida_por: str | None, dia: date | None = No
     primeiro = _primeiro_nome(nome)
     if tipo == "quadro":
         return f"[Quadro da equipe para {primeiro}]\n{_QUADRO}"
+    if tipo == "financeiro_setor":
+        return financeiro_setor.mensagem_setor(dia)
     if tipo == "financeiro":
         extra = ("\n" + _FINANCEIRO_SEGUNDA) if dia and primeiro_dia_util_da_semana(dia) else ""
         if dia and dia_do_fechamento(dia):
@@ -191,9 +193,20 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
         await marcar("pulada", limpar_pendente=True)
         return
 
+    if v["tipo"] == "financeiro_repasse":
+        await _repassar(sessao_fn, v, marcar, disparar)
+        return
+
     agente = normalizar_agent_id(v["agent_id"])
     async with sessao_fn(role="service_role") as conn:
-        if v["tipo"] == "quadro":
+        if v["tipo"] == "financeiro_setor":
+            # O turno é na sessão do Erick, mas o texto vai ao setor: vale só
+            # com a chave ligada hoje, o Erick ativo e ainda atendido pelo Midas.
+            valido = (v["user_id"] == financeiro_setor.SESSAO_DO_MIDAS
+                      and (await financeiro_setor.ler_config(conn)).ativo
+                      and bool(await conn.fetchval(SQL_DONO_ATIVO, v["user_id"]))
+                      and bool(await conn.fetchval(SQL_ATENDIDO_PELO_MIDAS, v["user_id"])))
+        elif v["tipo"] == "quadro":
             # A Nina não tem dono: confere que o destinatário segue ativo e
             # ainda é atendido por ela — semeado ontem não é autorização hoje.
             valido = bool(await conn.fetchval(SQL_DONO_ATIVO, v["user_id"])) and \
@@ -234,7 +247,7 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
 
     if not await marcar("rodando", limpar_pendente=True):
         return
-    if v["tipo"] == "financeiro":
+    if v["tipo"] in ("financeiro", "financeiro_setor"):
         # ⚠️ 23/11/2026: com dias de conversa na sessão, o Midas copiou o alerta
         # de caixa de 19/11 em vez de rodar a consulta. Sessão limpa = nada
         # velho para copiar. Depois do teste de turno aberto, para não derrubar
@@ -255,6 +268,44 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
     async with sessao_fn(role="service_role") as conn:
         if not await dominio.gravar_run_id(conn, v["id"], carimbo, run_id):
             logger.info("Varredura %s: posse perdida ao gravar o run_id.", v["id"])
+
+
+async def _repassar(sessao_fn, v: dict, marcar, disparar) -> None:
+    """O repasse ao Guardi do setor (spec 2026-11-30): recado verbatim com o
+    texto do Midas e, sem turno aberto, um turno mudo do Guardi para ele saber
+    do que se trata. O recado é a entrega — falhar no turno é só log."""
+    agente = normalizar_agent_id(v["agent_id"])
+    async with sessao_fn(role="service_role") as conn:
+        cfg = await financeiro_setor.ler_config(conn)
+        ativo = bool(await conn.fetchval(SQL_DONO_ATIVO, v["user_id"]))
+        guardi = await guardi_de(conn, v["user_id"])
+        valido = (cfg.ligado and v["user_id"] in cfg.destinatarios and ativo
+                  and bool(guardi) and normalizar_agent_id(guardi) == agente)
+        texto = await financeiro_setor.texto_do_dia(conn, v["dia"]) if valido else None
+        if not texto:
+            texto = None
+        else:
+            aberto = bool(await conn.fetchval(SQL_TURNO_ABERTO, agente, float(JANELA_TURNO_S)))
+            nome = await conn.fetchval(SQL_NOME, v["user_id"])
+            entregue = await financeiro_setor.entregar_repasse(conn, v, texto)
+    if texto is None:
+        logger.info("Repasse %s pulado: destinatário fora da chave, inativo, Guardi "
+                    "trocado ou sem texto do Midas hoje.", v["id"])
+        await marcar("pulada", limpar_pendente=True)
+        return
+    if not entregue:
+        logger.info("Repasse %s: posse perdida antes do recado.", v["id"])
+        return
+    if aberto:
+        # Adiar o turno mudo prenderia o recado (já entregue) à fila; sem ele o
+        # Guardi só não terá o contexto se a pessoa perguntar. Fica o log.
+        logger.info("Repasse %s: Guardi com turno aberto, recado sem o turno mudo.", v["id"])
+        return
+    try:
+        await disparar(v["agent_id"], v["user_id"],
+                       financeiro_setor.mensagem_guardi(texto, nome), prefixo=PREFIXO_RUN)
+    except Exception as e:  # noqa: BLE001 — o recado já foi
+        logger.warning("Repasse %s: recado entregue, turno do Guardi não abriu: %s", v["id"], e)
 
 
 async def etapa_varredura(sessao_fn, agora: datetime, disparar=None) -> int:
