@@ -23,7 +23,7 @@ cd backend && source .venv/bin/activate && uvicorn app.main:app --reload --port 
 cd frontend && npm run dev     # http://localhost:8080
 ```
 
-Login: `ti@healthsafetytech.com`. A senha foi rotacionada em 01/09/2026 e não
+Login: `erick.santos@healthsafetytech.com`. A senha foi rotacionada em 01/09/2026 e não
 fica versionada — peça ao Erick.
 
 ---
