@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.30.0",
+    date: "2026-11-30",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Quando um agente leva um pedido ao administrador, a mensagem agora traz o botão \"Responder a <nome>\": a resposta chega na conversa de quem pediu com aquele agente, com notificação, e o agente retoma o trabalho se ela destravar algo. Também dá para marcar o pedido como resolvido.",
+      },
+    ],
+  },
+  {
     version: "2.29.0",
     date: "2026-11-30",
     changes: [
