@@ -33,8 +33,15 @@ export const TEXTO_SO_ANEXO = "📎 anexo";
  * mensagem só de anexo e a busca comparava com o texto vazio, então clicar na
  * citação de uma imagem dizia que ela "não está mais na conversa".
  */
-export function textoDaCitacao(conteudo: string | null | undefined): string {
-  return trechoParaCitar(conteudo || "") || TEXTO_SO_ANEXO;
+export function textoDaCitacao(
+  conteudo: string | null | undefined,
+  anexos?: ReadonlyArray<{ name?: string | null }> | null,
+): string {
+  const trecho = trechoParaCitar(conteudo || "");
+  if (trecho) return trecho;
+  // Com o nome do arquivo, duas imagens seguidas deixam de ser iguais.
+  const nome = (anexos?.[0]?.name ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  return nome ? `📎 ${nome}` : TEXTO_SO_ANEXO;
 }
 
 /**
@@ -64,14 +71,33 @@ export function separarCitacao(conteudo: string): { citacao: Citacao | null; res
  * para a frente a partir da resposta. `null` quando a citada não está na
  * lista (apagada, ou numa página que ainda não carregou).
  */
+export interface MensagemCitavel {
+  id: string;
+  content: string | null;
+  /** O nome que a citação gravaria para quem escreveu (`autorDaCitacao`). */
+  autor?: string;
+  anexos?: ReadonlyArray<{ name?: string | null }> | null;
+}
+
+/**
+ * ⚠️ Com `autor` na mensagem, só casa citação do mesmo autor. Em 30/11/2026 o
+ * Erick citou o próprio cartão de voo (só imagem) e o clique levou à captura do
+ * cmd da Lidisay: com "📎 anexo" toda mensagem só de anexo era igual e ganhava
+ * a mais recente. As citações antigas de anexo continuam "📎 anexo" — por isso
+ * elas casam qualquer mensagem sem texto, e o autor desempata.
+ */
 export function acharCitada(
-  mensagens: ReadonlyArray<{ id: string; content: string | null }>,
+  mensagens: ReadonlyArray<MensagemCitavel>,
   idDaResposta: string,
   citacao: Citacao,
 ): string | null {
   const fim = mensagens.findIndex((m) => m.id === idDaResposta);
   for (let i = (fim < 0 ? mensagens.length : fim) - 1; i >= 0; i--) {
-    if (textoDaCitacao(mensagens[i].content) === citacao.texto) return mensagens[i].id;
+    const m = mensagens[i];
+    if (m.autor !== undefined && m.autor !== citacao.autor) continue;
+    const texto = textoDaCitacao(m.content, m.anexos);
+    const antiga = citacao.texto === TEXTO_SO_ANEXO && !trechoParaCitar(m.content || "");
+    if (texto === citacao.texto || antiga) return m.id;
   }
   return null;
 }

@@ -111,7 +111,7 @@ export function TelaConversaAgente({
   }, [mensagens.length]);
 
   const responder = useCallback((m: ChatMessage) => {
-    setResposta({ autor: autorDaCitacao(m.role === "user", meuNome, nome), texto: textoDaCitacao(m.content) });
+    setResposta({ autor: autorDaCitacao(m.role === "user", meuNome, nome), texto: textoDaCitacao(m.content, m.media) });
     requestAnimationFrame(() => campoRef.current?.focus());
   }, [nome, meuNome]);
 

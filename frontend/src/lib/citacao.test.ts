@@ -59,6 +59,29 @@ describe("acharCitada", () => {
     expect(acharCitada([{ id: "img", content: null }, { id: "r", content: "" }], "r", citacao)).toBe("img");
   });
 
+  // 30/11/2026, segunda volta: com "📎 anexo" toda mensagem só de anexo é
+  // igual, e a busca levou o Erick à captura do cmd da Lidisay (a mais
+  // recente) em vez do cartão de voo dele de 24/11. O autor desempata — vale
+  // também para as citações antigas, que só têm "📎 anexo".
+  it("anexo: o autor desempata, inclusive na citação antiga", () => {
+    const lista = [
+      { id: "voo", content: "", autor: "Erick Santos" },
+      { id: "txt", content: "obrigado", autor: "Erick Santos" },
+      { id: "cmd", content: "", autor: "Lidisay Sena Vieira" },
+      { id: "r", content: "", autor: "Erick Santos" },
+    ];
+    expect(acharCitada(lista, "r", { autor: "Erick Santos", texto: "📎 anexo" })).toBe("voo");
+    expect(acharCitada(lista, "r", { autor: "Lidisay Sena Vieira", texto: "📎 anexo" })).toBe("cmd");
+  });
+
+  it("citação nova de anexo leva o nome do arquivo e acha pelo nome", () => {
+    const voo = { id: "voo", content: "", autor: "Erick Santos", anexos: [{ name: "voo-recife.png" }] };
+    const outra = { id: "img", content: "", autor: "Erick Santos", anexos: [{ name: "image.png" }] };
+    const texto = textoDaCitacao("", voo.anexos);
+    expect(texto).toBe("📎 voo-recife.png");
+    expect(acharCitada([voo, outra, { id: "r", content: "" }], "r", { autor: "Erick Santos", texto })).toBe("voo");
+  });
+
   it("não acha nada quando a citada sumiu (apagada ou fora da página)", () => {
     expect(acharCitada(msgs, "r", { autor: "Ana", texto: "outra coisa" })).toBeNull();
   });

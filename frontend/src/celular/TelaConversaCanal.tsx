@@ -182,7 +182,7 @@ export function TelaConversaCanal({
 
   const responder = useCallback((m: ChannelMessage) => {
     setEditando(null);
-    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeProprio, nomeDoAutor(m)), texto: textoDaCitacao(m.content) });
+    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeProprio, nomeDoAutor(m)), texto: textoDaCitacao(m.content, m.attachments) });
     requestAnimationFrame(() => campoRef.current?.focus());
   }, [nomeDoAutor, nomeProprio, user?.id]);
 

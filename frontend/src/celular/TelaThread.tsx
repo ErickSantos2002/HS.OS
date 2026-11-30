@@ -107,7 +107,7 @@ export function TelaThread({ canalId, raizId, ativa, aoVoltar }: { canalId: stri
   const reagir = (m: ChannelMessage, e: string) => { if (user) void toggleReaction(m.id, e, user.id); };
   const responder = (m: ChannelMessage) => {
     setEditando(null);
-    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeDeQuemEscreve({ profile, user: user! }), nomeDoAutor(m)), texto: textoDaCitacao(m.content) });
+    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeDeQuemEscreve({ profile, user: user! }), nomeDoAutor(m)), texto: textoDaCitacao(m.content, m.attachments) });
     requestAnimationFrame(() => campoRef.current?.focus());
   };
 

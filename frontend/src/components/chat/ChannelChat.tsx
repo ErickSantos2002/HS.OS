@@ -1275,20 +1275,24 @@ export default function ChannelChat({
   // (`lib/citacao.ts`), o mesmo formato do celular.
   const [resposta, setResposta] = useState<Citacao | null>(null);
   useEffect(() => setResposta(null), [channel.id]);
-  const responder = useCallback((m: ChannelMessage) => {
+  // O nome que a citação grava para quem escreveu `m` — o MESMO para citar e
+  // para achar a citada depois (o autor desempata anexos, 30/11/2026).
+  const autorNaCitacao = useCallback((m: ChannelMessage) => {
     const nomeDoAutor = m.author_type === "agent"
       ? getAgentDisplayName(normalizeAgentId(m.author_id || ""))
       : userNameById.get(m.author_id) || m.author_name || "Alguém";
     const meuNome = (profile?.full_name && profile.full_name.trim()) || user?.email?.split("@")[0] || "Alguém";
-    setEditingId(null);
-    setResposta({
-      autor: autorDaCitacao(m.author_id === user?.id, meuNome, nomeDoAutor),
-      texto: textoDaCitacao(m.content),
-    });
-    requestAnimationFrame(() => inputRef.current?.focus());
+    return autorDaCitacao(m.author_id === user?.id, meuNome, nomeDoAutor);
   }, [userNameById, profile?.full_name, user?.email, user?.id]);
+  const responder = useCallback((m: ChannelMessage) => {
+    setEditingId(null);
+    setResposta({ autor: autorNaCitacao(m), texto: textoDaCitacao(m.content, m.attachments) });
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [autorNaCitacao]);
   const irParaCitada = useCallback((idDaResposta: string, citacao: Citacao) => {
-    const alvo = acharCitada(messages, idDaResposta, citacao);
+    const alvo = acharCitada(
+      messages.map((m) => ({ id: m.id, content: m.content, autor: autorNaCitacao(m), anexos: m.attachments })),
+      idDaResposta, citacao);
     const el = alvo ? scrollRef.current?.querySelector<HTMLElement>(`[data-message-id="${alvo}"]`) : null;
     if (!el) {
       toast.info("A mensagem citada não está mais na conversa carregada.");
@@ -1297,7 +1301,7 @@ export default function ChannelChat({
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     el.classList.add("ring-2", "ring-primary");
     setTimeout(() => el.classList.remove("ring-2", "ring-primary"), 1800);
-  }, [messages]);
+  }, [messages, autorNaCitacao]);
 
   // Panel / dialog state
   const [membersOpen, setMembersOpen] = useState(false);
