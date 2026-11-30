@@ -20,8 +20,8 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 # interrompe: subir sem os objetos do ar apagaria todos.
 ar=$(curl -s -o "$tmp/no-ar.wam" -w '%{http_code}' --max-time 30 "$BASE/hs/hs.wam" || echo 000)
 case "$ar" in
-  200) $PY mesclar.py saida/hs.wam "$tmp/no-ar.wam" publicados.json saida/ids-antigos.json ;;
-  404) $PY mesclar.py saida/hs.wam - publicados.json saida/ids-antigos.json ;;
+  200) $PY mesclar.py saida/hs.wam "$tmp/no-ar.wam" publicados.json saida/ids-antigos.json saida/ajustes.json ;;
+  404) $PY mesclar.py saida/hs.wam - publicados.json saida/ids-antigos.json saida/ajustes.json ;;
   *)   echo "ERRO: não deu para ler o mapa do ar (HTTP $ar) — nada foi enviado"; exit 1 ;;
 esac
 

@@ -45,15 +45,7 @@ OBJETOS_POR_TIPO = {
     # mesa, que tem uma linha de borda antes das duas que colidem.
     # ⚠️ Peça nova vai no FIM da lista: saida/ids-antigos.json traduz os ids
     # antigos por posição, e inserir no meio troca a tradução das que já estão no ar.
-    "reuniao": [("planta_grande", lambda a: (a[0], a[1] - 1)),
-                ("planta_grande", lambda a: (a[2] - 2, a[1] - 1)),
-                ("relogio", lambda a: (a[2] - 3, a[1] - 2)),
-                *[("mesa", (lambda i: lambda a: (_mx(a) + 2 * i, _my(a)))(i)) for i in range(2)],
-                # Meia linha acima do tampo: a mesa tem `depthOffset: -64` na coleção
-                # e a cadeira não; na mesma linha o WA desempata como quiser e parte
-                # das cadeiras saía na frente da mesa (visto em 16/10/2026).
-                *[("cadeira", (lambda i: lambda a: (_mx(a) + i, _my(a) - 0.5))(i)) for i in range(4)],
-                *[("cadeira_cima", (lambda i: lambda a: (_mx(a) + i, _my(a) + 3))(i)) for i in range(4)]],
+    "reuniao": None,   # montada por _objetos_reuniao, conforme os lugares
     "cafe": [("estante", lambda a: (a[0] + 4, a[1] - 2)),
              ("sofa", lambda a: (a[2] - 2, a[1])),
              ("sofa", lambda a: (a[2] - 5, a[1])),
@@ -90,6 +82,35 @@ OBJETOS_POR_TIPO = {
                  ("mesa", lambda a: ((a[0] + a[2]) // 2 - 1, a[1]))],
 }
 
+# Mesa longa = mesas da coleção encostadas (2 blocos cada, um lugar por bloco de
+# cada lado). Até 16/10/2026 era carimbo de blocos (`mesa_reuniao`) e saía
+# quebrada: as cadeiras de cima eram só o pé da cadeira da folha e o tampo
+# emendava pedaços de duas mesas diferentes. (mx, my) é o canto de cima da
+# imagem da mesa, que tem uma linha de borda antes das duas que colidem.
+# ⚠️ A ordem das peças é a de 15/10/2026 (saida/ids-antigos.json traduz por
+# posição): com 8 lugares a lista sai idêntica à de antes, e com mais lugares
+# as mesas e cadeiras a mais só acrescentam ocorrências — mesa 0 continua mesa 0.
+def _objetos_reuniao(lugares=8):
+    por_lado = lugares // 2
+    mesas = (por_lado + 1) // 2
+    x0 = lambda a: _mx(a) + 2 - mesas  # noqa: E731 — com 2 mesas, o _mx de sempre
+    return [("planta_grande", lambda a: (a[0], a[1] - 1)),
+            ("planta_grande", lambda a: (a[2] - 2, a[1] - 1)),
+            ("relogio", lambda a: (a[2] - 3, a[1] - 2)),
+            *[("mesa", (lambda i: lambda a: (x0(a) + 2 * i, _my(a)))(i)) for i in range(mesas)],
+            # Meia linha acima do tampo: a mesa tem `depthOffset: -64` na coleção
+            # e a cadeira não; na mesma linha o WA desempata como quiser e parte
+            # das cadeiras saía na frente da mesa (visto em 16/10/2026).
+            *[("cadeira", (lambda i: lambda a: (x0(a) + i, _my(a) - 0.5))(i)) for i in range(por_lado)],
+            *[("cadeira_cima", (lambda i: lambda a: (x0(a) + i, _my(a) + 3))(i)) for i in range(por_lado)]]
+
+OBJETOS_POR_TIPO["reuniao"] = _objetos_reuniao()
+
+def _lista(c):
+    if c.tipo == "reuniao" and c.lugares:
+        return _objetos_reuniao(c.lugares)
+    return OBJETOS_POR_TIPO[c.tipo]
+
 def _com_ids(itens, prefixo):
     """Id por (cômodo, peça, ocorrência): inserir uma peça no meio da lista não
     muda o id das outras — com id por posição, a peça nova virava cópia da última."""
@@ -106,7 +127,7 @@ def objetos_do_mapa(planta):
         x1, y1, x2, y2 = c.interior()
         area = (x1, y1 + 2, x2, y2)
         itens = []
-        for peca, onde in OBJETOS_POR_TIPO[c.tipo]:
+        for peca, onde in _lista(c):
             tx, ty = onde(area)
             itens.append((peca, round(tx * 32), round(ty * 32), f"{c.nome} · {peca}"))
         out += _com_ids(itens, c.nome)
@@ -125,11 +146,22 @@ def ids_antigos(planta):
         area = (x1, y1 + 2, x2, y2)
         for i, (peca, onde) in enumerate(OBJETOS_POR_TIPO[c.tipo]):
             tx, ty = onde(area)
-            mapa[_id("obj", c.nome, str(i))] = novos[(f"{c.nome} · {peca}", peca, tx * 32, ty * 32)]
+            novo = novos.get((f"{c.nome} · {peca}", peca, round(tx * 32), round(ty * 32)))
+            if novo:   # peça que mudou de lugar na planta (Reunião 01, 30/11) já não é a de 15/10
+                mapa[_id("obj", c.nome, str(i))] = novo
     for i, d in enumerate(planta.decoracao):
         if "objeto" in d:
             mapa[_id("obj", "corredor", str(i))] = novos[(f"corredor · {d['objeto']}", d["objeto"], d["x"] * 32, d["y"] * 32)]
     return mapa
+
+def ajustes(planta):
+    """O que o envio tem que DESFAZER no ar (mesclar.py), além de mesclar:
+    `remover` = objetos do gerador nos cômodos que saíram da planta;
+    `vagas` = [id da área, id da propriedade] das salas vagas de propósito."""
+    remover = [oid for r in planta.removidos
+               for oid, *_ in _com_ids([(p, 0, 0, "") for p, _ in OBJETOS_POR_TIPO[r["tipo"]]], r["nome"])]
+    vagas = [[_id("area", c.nome), _id(c.nome, "pessoal")] for c in planta.comodos if c.vaga]
+    return {"remover": sorted(remover), "vagas": vagas}
 
 def _id(*partes):
     """Id estável: derivado do nome, nunca aleatório (bytes iguais a cada geração)."""
@@ -341,6 +373,7 @@ def gerar(caminho_planta="planta.json", pasta="saida", caminho_donos=None):
     json.dump(tmj, open(os.path.join(pasta, "hs.tmj"), "w"), sort_keys=True, ensure_ascii=False)
     json.dump(_wam(P), open(os.path.join(pasta, "hs.wam"), "w"), sort_keys=True, ensure_ascii=False, indent=1)
     json.dump(ids_antigos(P), open(os.path.join(pasta, "ids-antigos.json"), "w"), sort_keys=True, indent=1)
+    json.dump(ajustes(P), open(os.path.join(pasta, "ajustes.json"), "w"), sort_keys=True, indent=1)
     shutil.copyfile(os.path.join(AQUI, "script", SCRIPT), os.path.join(pasta, SCRIPT))
 
 def _area(nome, x1, y1, x2, y2, props):
