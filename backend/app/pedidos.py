@@ -110,30 +110,55 @@ SQL_INSERIR = """
     RETURNING id::text
 """
 
-SQL_VER = """
-    SELECT p.id::text AS id, p.agent_id, p.assunto, p.status, p.criado_em,
-           p.solicitante_id::text AS solicitante_id, s.full_name AS solicitante_nome,
+_COLUNAS = """
+    SELECT p.id::text AS id, p.agent_id, p.assunto, p.detalhe, p.gravidade, p.status,
+           p.criado_em, p.solicitante_id::text AS solicitante_id,
+           s.full_name AS solicitante_nome,
            p.fechado_por::text AS fechado_por, f.full_name AS fechado_por_nome,
-           p.fechado_em, p.resposta, p.retomada
+           p.fechado_em, p.resposta, p.motivo, p.retomada,
+           a.full_name AS em_andamento_por_nome, p.em_andamento_em
       FROM public.pedidos_agente p
       LEFT JOIN public.profiles s ON s.id = p.solicitante_id
       LEFT JOIN public.profiles f ON f.id = p.fechado_por
-     WHERE p.id = $1::uuid
+      LEFT JOIN public.profiles a ON a.id = p.em_andamento_por
 """
 
-# Condicional ao `aberto`: dois administradores (ou dois cliques) não dão duas voltas.
+SQL_VER = _COLUNAS + " WHERE p.id = $1::uuid"
+
+# A fila: filtros opcionais por status (lista) e agente; os vivos primeiro.
+SQL_LISTAR = _COLUNAS + """
+     WHERE ($1::text[] IS NULL OR p.status = ANY($1::text[]))
+       AND ($2::text IS NULL OR p.agent_id = $2)
+     ORDER BY (p.status IN ('aberto', 'em_andamento')) DESC, p.criado_em DESC
+     LIMIT 200
+"""
+
+SQL_AGENTES = "SELECT DISTINCT agent_id FROM public.pedidos_agente ORDER BY agent_id"
+
+STATUS = ("aberto", "em_andamento", "respondido", "resolvido")
+
+SQL_ANDAMENTO = """
+    UPDATE public.pedidos_agente
+       SET status = 'em_andamento', em_andamento_por = $2::uuid, em_andamento_em = now()
+     WHERE id = $1::uuid AND status = 'aberto'
+    RETURNING id
+"""
+
+# Condicional a estar vivo: dois administradores (ou dois cliques) não dão duas voltas.
 SQL_RESPONDER = """
     UPDATE public.pedidos_agente
        SET status = 'respondido', fechado_por = $2::uuid, fechado_em = now(),
            resposta = $3, retomada = 'agendada', retomar_em = now()
-     WHERE id = $1::uuid AND status = 'aberto' AND solicitante_id IS NOT NULL
+     WHERE id = $1::uuid AND status IN ('aberto', 'em_andamento')
+       AND solicitante_id IS NOT NULL
     RETURNING agent_id, solicitante_id::text AS solicitante_id, assunto
 """
 
+# Resolver sem responder exige o motivo: é o histórico da fila (30/11/2026).
 SQL_RESOLVER = """
     UPDATE public.pedidos_agente
-       SET status = 'resolvido', fechado_por = $2::uuid, fechado_em = now()
-     WHERE id = $1::uuid AND status = 'aberto'
+       SET status = 'resolvido', fechado_por = $2::uuid, fechado_em = now(), motivo = $3
+     WHERE id = $1::uuid AND status IN ('aberto', 'em_andamento')
     RETURNING id
 """
 
@@ -219,8 +244,20 @@ async def responder(conn, pedido_id: str, admin_id: str, admin_nome: str | None,
     return True
 
 
-async def resolver(conn, pedido_id: str, admin_id: str) -> bool:
-    return bool(await conn.fetchval(SQL_RESOLVER, pedido_id, admin_id))
+async def resolver(conn, pedido_id: str, admin_id: str, motivo: str) -> bool:
+    return bool(await conn.fetchval(SQL_RESOLVER, pedido_id, admin_id, motivo))
+
+
+async def em_andamento(conn, pedido_id: str, admin_id: str) -> bool:
+    return bool(await conn.fetchval(SQL_ANDAMENTO, pedido_id, admin_id))
+
+
+async def listar(conn, status: list[str] | None, agente: str | None) -> list[dict]:
+    return [dict(r) for r in await conn.fetch(SQL_LISTAR, status or None, agente or None)]
+
+
+async def agentes(conn) -> list[str]:
+    return [r["agent_id"] for r in await conn.fetch(SQL_AGENTES)]
 
 
 async def retomar_um(sessao_fn, p: dict, agora: datetime, disparar) -> None:

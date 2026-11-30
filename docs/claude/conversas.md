@@ -214,3 +214,6 @@ e o `CartaoPedido` com "Responder a <Nome>" / "Resolvido" (desktop e celular).
   carimbo, adiamento de 2 em 2 min até 30 com turno aberto, depois `pulada`. Run
   `hsos-pedido-` tratado como o da varredura na coleta (sem recuo; `NO_REPLY` = nada),
   cabeçalho `[Resposta ao seu pedido — ` em `CABECALHOS_VARREDURA`.
+- **Fila** (`/pendencias`, mesmo dia, spec `2026-11-30-fila-de-pendencias-design.md`):
+  status `em_andamento` e `motivo` (migração `050`); "Resolvido" exige motivo; a página
+  reusa o `CartaoPedido` com `completo`. `GET /pedidos` filtra por status e agente.

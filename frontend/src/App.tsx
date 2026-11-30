@@ -50,6 +50,7 @@ import DashboardPage from "./pages/DashboardPage";
 import TasksPage from "./pages/TasksPage";
 import AutomacoesPage from "./pages/AutomacoesPage";
 import AgendaPage from "./pages/AgendaPage";
+import PendenciasPage from "./pages/PendenciasPage";
 import { useIsMobile } from "@/hooks/use-mobile";
 import WikiHtmlPreviewPage from "./pages/WikiHtmlPreviewPage";
 import MonitoringPage from "./pages/MonitoringPage";
@@ -229,6 +230,14 @@ const App = () => {
                             element={
                               <ProtectedRoute>
                                 <AutomacoesPage />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/pendencias"
+                            element={
+                              <ProtectedRoute allowedRoles={["administrador"]}>
+                                <PendenciasPage />
                               </ProtectedRoute>
                             }
                           />
