@@ -143,3 +143,25 @@ do WA. 401 → desiste até a página ser recarregada.
 Blocos: map-starter-kit do WorkAdventure (commit `1143646`, CC-BY-SA 3.0,
 `tilesets/LICENSE.assets`). Objetos: coleções `basic furniture` e
 `basic office decoration` que o próprio WA serve em `/collections/`.
+
+## Reforma de 30/11/2026 — o que a planta passou a aceitar
+
+- **`porta_extra: [lado, deslocamento]`** — segunda porta. A principal fica no
+  meio da parede; a extra, a `deslocamento` blocos do canto de cima (W/E) ou
+  da esquerda (N/S). A Reunião 01 tem `["E", 10]`: abre para o corredor abaixo
+  do Financeiro 02 (o meio da parede leste dava para a sala do Leandro).
+- **`lugares`** (reunião) — mesa de N lugares, metade de cada lado. A Reunião
+  01 tem 24 (6 mesas). Sem o campo, a de 8 de sempre, com os mesmos ids.
+  Para a mesa nova valer sobre a velha, os ids da mesa e das cadeiras saíram
+  do `publicados.json` (senão o ar vence).
+- **`removidos: [{"nome", "tipo"}]`** — cômodo que saiu (a Financeiro 01, do
+  Djalma, virou corredor). O gerador escreve os ids dos objetos dele em
+  `saida/ajustes.json` e o `mesclar.py` os **apaga do ar** — sem isso a mobília
+  ficaria largada no corredor.
+- **`"dono": null`** no `~/escritoriohs-donos.json` — sala vaga **de
+  propósito** (Comercial 05 e 10: Karolaine e Cláudia saíram). Diferente de
+  omitir o dono (em que vale o do ar): aqui o dono do ar é apagado.
+
+⚠️ **E-mails mudaram em 30/11/2026** para `nome.sobrenome@healthsafetytech.com`
+(`ti@` virou `erick.santos@`). O `dono` é o e-mail Microsoft com que a pessoa
+entra — trocar no `~/escritoriohs-donos.json` e reenviar.

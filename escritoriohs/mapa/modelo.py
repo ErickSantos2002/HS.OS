@@ -24,6 +24,18 @@ class Comodo:
     # Deslocamento da placa na parede, em blocos (a da Diretoria ficava atrás
     # da estante grande).
     placa_dx: int = 0
+    # Segunda porta: [lado, deslocamento em blocos a partir do canto de cima
+    # (lado W/E) ou da esquerda (N/S)]. A porta principal fica no meio da
+    # parede, e às vezes o meio dá para a parede do vizinho — a da Reunião 01
+    # (30/11/2026) abre para o corredor abaixo do Financeiro 02.
+    porta_extra: tuple | None = None
+    # Reunião: lugares à mesa (metade de cada lado; cada mesa tem 2 lugares
+    # por lado). Sem o campo, a mesa de 8 de sempre.
+    lugares: int | None = None
+    # Sala sem dono DE PROPÓSITO (pessoa saiu da empresa): `"dono": null` no
+    # ~/escritoriohs-donos.json. Diferente de não dizer nada, em que vale o
+    # dono do ar — aqui o mesclar.py apaga o do ar também.
+    vaga: bool = False
 
     def __post_init__(self):
         if self.dono is None:
@@ -42,16 +54,26 @@ class Comodo:
         """Paredes inclusive."""
         return self.x <= x < self.x + self.w and self.y <= y < self.y + self.h
 
+    def portas(self):
+        """[(lado, [duas células])] — a principal (no meio) e a extra, se houver."""
+        out = []
+        if self.porta:
+            meio = self.w // 2 - 1 if self.porta in ("N", "S") else self.h // 2
+            out.append((self.porta, self._celulas(self.porta, meio)))
+        if self.porta_extra:
+            lado, d = self.porta_extra
+            out.append((lado, self._celulas(lado, d)))
+        return out
+
+    def _celulas(self, lado, d):
+        if lado in ("N", "S"):
+            y = self.y if lado == "N" else self.y + self.h - 1
+            return [(self.x + d, y), (self.x + d + 1, y)]
+        x = self.x if lado == "W" else self.x + self.w - 1
+        return [(x, self.y + d), (x, self.y + d + 1)]
+
     def celulas_porta(self):
-        if not self.porta:
-            return []
-        if self.porta in ("N", "S"):
-            y = self.y if self.porta == "N" else self.y + self.h - 1
-            meio = self.x + self.w // 2
-            return [(meio - 1, y), (meio, y)]
-        x = self.x if self.porta == "W" else self.x + self.w - 1
-        meio = self.y + self.h // 2
-        return [(x, meio), (x, meio + 1)]
+        return [cel for _, cels in self.portas() for cel in cels]
 
 @dataclass(frozen=True)
 class Planta:
@@ -59,6 +81,10 @@ class Planta:
     altura: int
     comodos: tuple
     decoracao: tuple = ()
+    # Cômodos que existiram e saíram: [{"nome", "tipo"}]. Os objetos que o
+    # gerador pôs neles são apagados do ar no envio (mesclar.py) — sem isto a
+    # mobília da sala ficaria largada no corredor.
+    removidos: tuple = ()
 
 def carregar(caminho, donos=None):
     """`donos`: {nome do cômodo: {"dono": e-mail, "pessoa": nome na placa}},
@@ -74,5 +100,10 @@ def carregar(caminho, donos=None):
         if desconhecido:
             raise ValueError(f"donos: {nome}: campo desconhecido {sorted(desconhecido)}")
         por_nome[nome].update(extra)
+        if "dono" in extra and extra["dono"] is None:
+            por_nome[nome]["vaga"] = True
+    for c in comodos:
+        if c.get("porta_extra") is not None:
+            c["porta_extra"] = tuple(c["porta_extra"])
     return Planta(d["largura"], d["altura"], tuple(Comodo(**c) for c in comodos),
-                  tuple(d.get("decoracao", [])))
+                  tuple(d.get("decoracao", [])), tuple(d.get("removidos", [])))
