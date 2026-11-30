@@ -1849,7 +1849,9 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
         if corte != seq_antes:
             logger.info("Sessão %s recomeçou no envio (corte %d → %d).",
                         chave, seq_antes, corte)
-        varredura = run_id.startswith(PREFIXO_VARREDURA)
+        # O run da retomada do pedido com volta (30/11/2026) também pode
+        # terminar em `NO_REPLY`: mesma regra, vazio é silêncio.
+        varredura = run_id.startswith((PREFIXO_VARREDURA, "hsos-pedido-"))
         texto = _texto_da_resposta(mensagens, corte, recuo=not varredura)
         # O topo do que ACABAMOS de ler. É o piso do próximo envio — ver
         # `_piso_do_seq`. Sem guardá-lo, o corte fica esperando o

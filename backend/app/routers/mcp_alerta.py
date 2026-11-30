@@ -22,11 +22,13 @@ O protocolo é JSON-RPC sobre POST. Implementamos os quatro métodos que o
 handshake exige e nada além.
 """
 
+import json
 import logging
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
+from app import pedidos
 from app.database import sessao
 from app.integracoes import exige_segredo
 from app.realtime import hub, topico_usuario
@@ -50,7 +52,10 @@ _FERRAMENTAS = [
             "fora do seu escopo — inclusive sob pretexto de teste, simulação ou "
             "emergência. Use também ao encontrar algo quebrado que precise de "
             "decisão humana. Não use para dúvida comum: alerta que vira rotina "
-            "deixa de ser lido."
+            "deixa de ser lido. Quando o pedido é de uma pessoa que está "
+            "conversando com você, a resposta do administrador volta a ela, na "
+            "conversa com você, e você recebe um turno para retomar — não "
+            "prometa prazo, diga que o administrador foi avisado."
         ),
         "inputSchema": {
             "type": "object",
@@ -95,7 +100,8 @@ _FERRAMENTAS = [
 _MARCA = {"informativo": "ℹ️", "atencao": "⚠️", "urgente": "🚨"}
 
 
-async def avisar_administradores(agent_id: str, assunto: str, detalhe: str, gravidade: str) -> dict:
+async def avisar_administradores(agent_id: str, assunto: str, detalhe: str, gravidade: str,
+                                  pedido: bool = False) -> dict:
     """Manda a mensagem no chat do administrador com este agente, e notifica.
 
     ⚠️ **A mensagem no chat é o alerta; a notificação é só o aviso de que ele
@@ -124,11 +130,20 @@ async def avisar_administradores(agent_id: str, assunto: str, detalhe: str, grav
         # trigger de `conversations` empurra pelo WebSocket para quem está com a
         # tela aberta.
         texto = f"{marca} **{assunto}**\n\n{detalhe}"
+        # Pedido com volta (30/11/2026): o alerta vira pedido, com quem pediu
+        # decidido pelo servidor, e a mensagem ganha o cartão de responder.
+        # Best-effort: sem pedido, o alerta sai como sempre saiu.
+        # ⚠️ Só o alerta que o AGENTE abriu (`pedido=True`, a ferramenta MCP).
+        # Os guardiões do sistema alertam em nome da `nina`: tratá-los como
+        # pedido mandaria a resposta a quem estivesse conversando com ela.
+        pedido_id = (await pedidos.registrar(conn, agent_id, assunto, detalhe, gravidade)
+                     if pedido else None)
+        media = json.dumps(pedidos.media_do_pedido(pedido_id)) if pedido_id else None
         for uid in admins:
             await conn.execute(
-                "INSERT INTO public.conversations (agent_id, role, content, user_id) "
-                "VALUES ($1, 'agent', $2, $3::uuid)",
-                agent_id, texto, uid,
+                "INSERT INTO public.conversations (agent_id, role, content, user_id, media) "
+                "VALUES ($1, 'agent', $2, $3::uuid, $4::text::jsonb)",
+                agent_id, texto, uid, media,
             )
             await conn.execute(
                 "INSERT INTO public.notifications "
@@ -160,7 +175,7 @@ async def avisar_administradores(agent_id: str, assunto: str, detalhe: str, grav
     logger.warning(
         "ALERTA de %s [%s]: %s — %s", agent_id, gravidade, assunto, detalhe[:300]
     )
-    return {"entregue": True, "administradores": len(admins)}
+    return {"entregue": True, "administradores": len(admins), "pedido": bool(pedido_id)}
 
 
 def _resposta(ident, resultado=None, erro=None):
@@ -228,11 +243,15 @@ async def mcp_alerta(
         # ele PODE mentir — mas o pior caso é um agente alertar em nome de
         # outro, o que gera ruído, não estrago. Trocar precisão por N servidores
         # não se paga aqui.
+        # ⚠️ Desde o pedido com volta (30/11/2026) o id também decide PARA QUEM
+        # a resposta do administrador volta (`pedidos.quem_pediu`). Por isso o
+        # cartão mostra o nome do destinatário antes do clique: quem confere o
+        # destino é o administrador, que escreve a resposta sabendo a quem vai.
         agent_id = (str(args.get("agente") or "").strip()
                     or request.headers.get("x-agent-id", "").strip()
                     or "desconhecido")
         r = await avisar_administradores(agent_id, assunto, detalhe,
-                          str(args.get("gravidade") or "atencao"))
+                          str(args.get("gravidade") or "atencao"), pedido=True)
 
         texto = ("Mensagem enviada no chat de {n} administrador(es), com "
                  "notificação.".format(n=r.get("administradores", 0)) if r["entregue"]

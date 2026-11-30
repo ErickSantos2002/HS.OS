@@ -443,7 +443,19 @@ async def passada(sessao_fn, agora: datetime, disparar=None) -> int:
                 logger.warning("Lembrete %s: não limpei o re-aviso: %s", l["id"], e)
 
     return (len(lembretes) + len(reavisos) + await _varredura(sessao_fn, agora, disparar)
-            + await _avisos_ausencia(sessao_fn, agora))
+            + await _avisos_ausencia(sessao_fn, agora) + await _pedidos(sessao_fn, agora, disparar))
+
+
+async def _pedidos(sessao_fn, agora: datetime, disparar=None) -> int:
+    """A retomada do pedido com volta (spec 2026-11-30): a resposta do
+    administrador vira turno do agente que pediu. Falhar aqui não derruba a
+    passada dos lembretes."""
+    from app import pedidos
+    try:
+        return await pedidos.etapa_retomadas(sessao_fn, agora, disparar)
+    except Exception:  # noqa: BLE001
+        logger.exception("Etapa das retomadas de pedido quebrou.")
+        return 0
 
 
 _avisou_sem_varreduras = False

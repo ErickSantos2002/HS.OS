@@ -193,3 +193,24 @@ de thread) e marca as notificações do canal como lidas; o "Desfazer" apaga o
 lote pelo `criado_em` (o `now()` da transação). ⚠️ A tela precisa do aviso
 `ouvirConversaLimpa`: o `reconcileMessages` funde, e só recarregar deixaria
 tudo à vista. A prévia da lista do **desktop** só se ajusta ao recarregar.
+
+### Pedido com volta — 30/11/2026
+
+Spec e plano: `docs/superpowers/{specs,plans}/2026-11-30-pedido-com-volta*`. O
+`avisar_administrador` (ferramenta MCP) vira **pedido** (`pedidos_agente`, migração
+`049`, `app/pedidos.py`); a mensagem do alerta ganha `media [{type: "pedido_agente"}]`
+e o `CartaoPedido` com "Responder a <Nome>" / "Resolvido" (desktop e celular).
+
+- ⚠️ **Quem pediu é decidido pelo servidor** (`decidir_solicitante`): a ÚNICA pessoa
+  com turno aberto com o agente; senão o dono do Guardi; senão ninguém (ambíguo = sem
+  volta, o cartão só oferece "Resolvido"). O `agente` do alerta é autodeclarado (MCP
+  compartilhado) — por isso o botão mostra o nome do destinatário.
+- ⚠️ **Alerta dos guardiões do sistema NÃO vira pedido** (`pedido=False`, o padrão):
+  eles alertam em nome da `nina`, e a volta iria a quem estivesse conversando com ela.
+- **Responder** (`POST /pedidos/{id}/responder`, administrador): `aberto → respondido`
+  condicional e recado verbatim na conversa quem pediu × agente na MESMA transação
+  (push pelo trigger); agenda a retomada. Segundo clique/segundo admin = 409.
+- **Retomada**: etapa da `passada` do disparador (`pedidos.etapa_retomadas`), lease por
+  carimbo, adiamento de 2 em 2 min até 30 com turno aberto, depois `pulada`. Run
+  `hsos-pedido-` tratado como o da varredura na coleta (sem recuo; `NO_REPLY` = nada),
+  cabeçalho `[Resposta ao seu pedido — ` em `CABECALHOS_VARREDURA`.

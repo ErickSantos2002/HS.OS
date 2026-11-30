@@ -287,4 +287,5 @@ def separar_nao_ligados(numeros: dict, ligados: list[str] | None,
 CABECALHOS_VARREDURA = ("[Varredura da manhã — ", "[Conferência da tarde — ",
                         "[Varredura pedida pela Nina — ", "[Quadro da equipe para ",
                         "[Semana financeira — ", "[Situação financeira — ",
-                        "[Pendências do Financeiro — ", "[Repasse do Midas — ")
+                        "[Pendências do Financeiro — ", "[Repasse do Midas — ",
+                        "[Resposta ao seu pedido — ")
