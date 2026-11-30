@@ -163,6 +163,8 @@ _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _TAG = re.compile(r"<[^>]+>")
 _MARCAS = re.compile(r"(\*\*|__|~~|`+|\*)")
 _INICIO_DE_LINHA = re.compile(r"^\s{0,3}(#{1,6}\s+|>\s?|[-+]\s+|\d+\.\s+)", re.M)
+# O id da mensagem citada (`lib/citacao.ts`, 30/11/2026): serve ao clique, não a quem lê.
+_ID_DA_CITADA = re.compile(r" \{#[0-9a-f]{8}\}")
 
 
 def previa(conteudo: str | None, anexos: list | None = None, audio: bool = False) -> str:
@@ -171,7 +173,7 @@ def previa(conteudo: str | None, anexos: list | None = None, audio: bool = False
     Mensagem só com anexo vira "📎 arquivo"; só com áudio, "🎤 áudio" — senão a
     notificação chegaria em branco e a pessoa abriria o app para ver o nada.
     """
-    t = conteudo or ""
+    t = _ID_DA_CITADA.sub("", conteudo or "")
     t = _IMAGEM.sub(r"\1", t)
     t = _LINK.sub(r"\1", t)
     t = _TAG.sub("", t)

@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.31.3",
+    date: "2026-11-30",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Responder citando agora guarda qual mensagem foi citada: clicar na citação leva exatamente a ela, mesmo quando há outras imagens parecidas da mesma pessoa na conversa. Vale para as citações feitas a partir de agora.",
+      },
+    ],
+  },
+  {
     version: "2.31.2",
     date: "2026-11-30",
     changes: [

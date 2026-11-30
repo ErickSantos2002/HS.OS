@@ -17,6 +17,8 @@ LIMITE = 120
 # Ordem importa: imagem antes de link (`![a](b)` também casa como link), e
 # bloco de código antes do código em linha.
 _REGRAS = [
+    # O id da mensagem citada (`lib/citacao.ts`, 30/11/2026) é para o clique.
+    (re.compile(r" \{#[0-9a-f]{8}\}"), ""),
     (re.compile(r"```[a-zA-Z0-9_-]*\n?([\s\S]*?)```"), r"\1"),
     (re.compile(r"!\[([^\]]*)\]\([^)]*\)"), r"\1"),
     (re.compile(r"\[([^\]]+)\]\([^)]*\)"), r"\1"),

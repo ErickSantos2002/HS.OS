@@ -15,6 +15,18 @@ const LIMITE_TRECHO = 140;
 export interface Citacao {
   autor: string;
   texto: string;
+  /**
+   * Os 8 primeiros caracteres do id da citada (30/11/2026). Sem ele, duas
+   * mensagens do mesmo autor, sem texto e com "image.png" eram indistinguíveis
+   * e o clique levava à errada. Citação antiga não tem — cai na busca por
+   * autor e texto.
+   */
+  id?: string;
+}
+
+/** O pedaço do id que vai na citação: 8 caracteres bastam dentro de uma conversa. */
+export function idDaCitada(id: string): string {
+  return id.replace(/-/g, "").slice(0, 8).toLowerCase();
 }
 
 /** O trecho citado: uma linha só, sem a citação que a própria mensagem já trazia. */
@@ -54,15 +66,20 @@ export function autorDaCitacao(ehMinha: boolean, meuNome: string, nomeDoAutor: s
 
 export function montarResposta(citacao: Citacao | null, texto: string): string {
   if (!citacao) return texto;
-  return `> **${citacao.autor}:** ${citacao.texto}\n\n${texto}`;
+  const id = citacao.id ? ` {#${citacao.id}}` : "";
+  return `> **${citacao.autor}:** ${citacao.texto}${id}\n\n${texto}`;
 }
 
 const PADRAO = /^> \*\*(.+?):\*\* (.*)\n\n([\s\S]*)$/;
+const MARCA_ID = / \{#([0-9a-f]{8})\}$/;
 
 export function separarCitacao(conteudo: string): { citacao: Citacao | null; resto: string } {
   const m = PADRAO.exec(conteudo ?? "");
   if (!m) return { citacao: null, resto: conteudo ?? "" };
-  return { citacao: { autor: m[1], texto: m[2] }, resto: m[3] };
+  const id = MARCA_ID.exec(m[2]);
+  const citacao: Citacao = { autor: m[1], texto: id ? m[2].slice(0, id.index) : m[2] };
+  if (id) citacao.id = id[1];
+  return { citacao, resto: m[3] };
 }
 
 /**
@@ -92,7 +109,15 @@ export function acharCitada(
   citacao: Citacao,
 ): string | null {
   const fim = mensagens.findIndex((m) => m.id === idDaResposta);
-  for (let i = (fim < 0 ? mensagens.length : fim) - 1; i >= 0; i--) {
+  const ate = fim < 0 ? mensagens.length : fim;
+  if (citacao.id) {
+    // Com id, é ele ou nada: chutar a parecida foi o defeito de 30/11/2026.
+    for (let i = ate - 1; i >= 0; i--) {
+      if (idDaCitada(mensagens[i].id) === citacao.id) return mensagens[i].id;
+    }
+    return null;
+  }
+  for (let i = ate - 1; i >= 0; i--) {
     const m = mensagens[i];
     if (m.autor !== undefined && m.autor !== citacao.autor) continue;
     const texto = textoDaCitacao(m.content, m.anexos);

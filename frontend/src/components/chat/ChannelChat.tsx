@@ -23,7 +23,7 @@ import MenuDaMensagem, { type AcaoDaMensagem } from "./MenuDaMensagem";
 import { acoesDaMensagemDoCanal } from "@/lib/acoes-da-mensagem";
 import SeloEncaminhada from "@/components/chat/SeloEncaminhada";
 import { ehPessoal, nomeDaConversaPessoal, PLACEHOLDER_PESSOAL } from "@/lib/conversa-pessoal";
-import { acharCitada, autorDaCitacao, montarResposta, separarCitacao, trechoParaCitar, type Citacao, textoDaCitacao } from "@/lib/citacao";
+import { acharCitada, autorDaCitacao, montarResposta, separarCitacao, trechoParaCitar, type Citacao, textoDaCitacao, idDaCitada } from "@/lib/citacao";
 import { abrirCacheDeRespostas, consumirResposta } from "@/lib/resposta-rapida";
 import {
   anexosDoCanal, apagarNoCanal, apagarParaMimNoCanal, editarNoCanal, enviarAudioNoCanal, publicarAudioNaThread,
@@ -1286,7 +1286,7 @@ export default function ChannelChat({
   }, [userNameById, profile?.full_name, user?.email, user?.id]);
   const responder = useCallback((m: ChannelMessage) => {
     setEditingId(null);
-    setResposta({ autor: autorNaCitacao(m), texto: textoDaCitacao(m.content, m.attachments) });
+    setResposta({ autor: autorNaCitacao(m), texto: textoDaCitacao(m.content, m.attachments), id: idDaCitada(m.id) });
     requestAnimationFrame(() => inputRef.current?.focus());
   }, [autorNaCitacao]);
   const irParaCitada = useCallback((idDaResposta: string, citacao: Citacao) => {

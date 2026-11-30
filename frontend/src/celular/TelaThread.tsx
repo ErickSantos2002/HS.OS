@@ -28,7 +28,7 @@ import { fraseDeQuemEscreve, podeEscreverNoCanal } from "@/lib/canal-avisos";
 import { copyToClipboard } from "@/lib/clipboard";
 import { anexosDoCanal, nomeDeQuemEscreve, apagarNoCanal, editarNoCanal, enviarAudioNoCanal, publicarNaThread, type ContextoDeEnvio } from "@/lib/envio-no-canal";
 import { Cabecalho } from "./Cabecalho";
-import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaCitacao } from "@/lib/citacao";
+import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaCitacao, idDaCitada } from "@/lib/citacao";
 import { Composer } from "./Composer";
 import { FolhaDeAcoes, FolhaDeEmoji } from "./Folhas";
 import { ListaDoCanal, type AcoesDoCanal } from "./ListaDoCanal";
@@ -107,7 +107,7 @@ export function TelaThread({ canalId, raizId, ativa, aoVoltar }: { canalId: stri
   const reagir = (m: ChannelMessage, e: string) => { if (user) void toggleReaction(m.id, e, user.id); };
   const responder = (m: ChannelMessage) => {
     setEditando(null);
-    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeDeQuemEscreve({ profile, user: user! }), nomeDoAutor(m)), texto: textoDaCitacao(m.content, m.attachments) });
+    setResposta({ autor: autorDaCitacao(m.author_id === user?.id, nomeDeQuemEscreve({ profile, user: user! }), nomeDoAutor(m)), texto: textoDaCitacao(m.content, m.attachments), id: idDaCitada(m.id) });
     requestAnimationFrame(() => campoRef.current?.focus());
   };
 

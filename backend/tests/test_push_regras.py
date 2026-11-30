@@ -257,3 +257,13 @@ def test_cala_push_cartao_silencioso():
     from app.push_regras import cala_push
     assert cala_push([{"type": "acao_aprovacao", "id": "a", "silencioso": True}])
     assert not cala_push([{"type": "acao_aprovacao", "id": "a"}])
+
+
+def test_previa_nao_mostra_o_id_da_mensagem_citada():
+    """Desde 30/11/2026 a citação grava o começo do id da citada (`{#4f2a9c1e}`)
+    para o clique achar a mensagem certa. É marca de máquina: no push não aparece."""
+    from app.push_regras import previa
+    from app.previas import texto_da_previa
+    c = "> **Erick Santos:** 📎 image.png {#4f2a9c1e}\n\nolha esse"
+    assert "{#" not in previa(c) and "olha esse" in previa(c)
+    assert "{#" not in texto_da_previa(c, None, None, False)

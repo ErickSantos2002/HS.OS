@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { acharCitada, montarResposta, separarCitacao, textoDaCitacao, trechoParaCitar } from "@/lib/citacao";
+import { acharCitada, idDaCitada, montarResposta, separarCitacao, textoDaCitacao, trechoParaCitar } from "@/lib/citacao";
 
 describe("responder citando", () => {
   it("ida e volta: o que se manda é o que se reconhece", () => {
@@ -80,6 +80,27 @@ describe("acharCitada", () => {
     const texto = textoDaCitacao("", voo.anexos);
     expect(texto).toBe("📎 voo-recife.png");
     expect(acharCitada([voo, outra, { id: "r", content: "" }], "r", { autor: "Erick Santos", texto })).toBe("voo");
+  });
+
+  // 30/11/2026, terceira volta: o voo de 24/11 e outra mensagem de 25/11 são,
+  // as duas, do Erick, sem texto e com duas "image.png". Nada no texto as
+  // separa — só o id. A citação nova grava o começo do id da citada.
+  it("com o id na citação, acha a mensagem exata mesmo entre anexos iguais", () => {
+    const voo = { id: "4f2a9c1e-aaaa-bbbb-cccc-000000000001", content: "", autor: "Erick Santos", anexos: [{ name: "image.png" }] };
+    const outra = { id: "7d00e5b2-aaaa-bbbb-cccc-000000000002", content: "", autor: "Erick Santos", anexos: [{ name: "image.png" }] };
+    const citacao = { autor: "Erick Santos", texto: "📎 image.png", id: idDaCitada(voo.id) };
+    const conteudo = montarResposta(citacao, ".");
+    expect(conteudo).toBe("> **Erick Santos:** 📎 image.png {#4f2a9c1e}\n\n.");
+    const lida = separarCitacao(conteudo);
+    expect(lida.citacao).toEqual(citacao);
+    expect(lida.resto).toBe(".");
+    expect(acharCitada([voo, outra, { id: "r", content: conteudo }], "r", lida.citacao!)).toBe(voo.id);
+  });
+
+  it("com o id e a citada fora da página, não chuta outra parecida", () => {
+    const outra = { id: "7d00e5b2-aaaa", content: "", autor: "Erick Santos", anexos: [{ name: "image.png" }] };
+    expect(acharCitada([outra, { id: "r", content: "" }], "r",
+      { autor: "Erick Santos", texto: "📎 image.png", id: "4f2a9c1e" })).toBeNull();
   });
 
   it("não acha nada quando a citada sumiu (apagada ou fora da página)", () => {
