@@ -7,7 +7,7 @@ import { getAgentIdAliases } from "@/lib/agent-id";
 import { NotificationsPermissionBanner } from "@/components/NotificationsPermissionBanner";
 import { isEnabled as isBrowserNotifEnabled } from "@/lib/browser-notifications";
 import { useCanaisSilenciados } from "@/hooks/use-canais-silenciados";
-import { definirMeuNome } from "@/lib/canais-silenciados";
+import { definirMeuNome, naoLidasQueContam } from "@/lib/canais-silenciados";
 import { corpoDaRespostaRapida } from "@/lib/resposta-rapida";
 
 interface NotificationsContextValue {
@@ -54,7 +54,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   const notifs = useNotifications(user?.id);
   // Canais silenciados: o `use-notifications` consulta o estado de módulo que
   // este hook enche. Montado aqui porque o provider está sempre na árvore.
-  useCanaisSilenciados(!!user?.id);
+  const { versao: versaoSilenciados } = useCanaisSilenciados(!!user?.id);
   useEffect(() => {
     definirMeuNome(profile?.full_name);
   }, [profile?.full_name]);
@@ -240,8 +240,9 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   // Deduplicate: if an agent's DM channel already has an unread row in DB,
   // don't double-count it via the localStorage agentUnread tracker.
   const deduplicatedUnreadCount = useMemo(() => {
-    // Recount DB unreads excluding ghost channels (DMs to invalid agent IDs).
-    const dbUnreadFiltered = Object.entries(notifs.unreadByChannel)
+    // Recount DB unreads excluding ghost channels (DMs to invalid agent IDs)
+    // e canais silenciados — ver `naoLidasQueContam`.
+    const dbUnreadFiltered = Object.entries(naoLidasQueContam(notifs.notifications))
       .filter(([cid]) => !ghostChannelIds.has(cid))
       .reduce((acc, [, count]) => acc + (count as number), 0);
     // Órfãs de agente (channel_id nulo) — sem esta parcela, o título da aba e
@@ -260,7 +261,10 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       return !dmChannel || !dbChannelIds.has(dmChannel);
     }).length;
     return dbUnreadFiltered + dbAgentOnly + agentUnreadFiltered;
-  }, [notifs.unreadCount, notifs.unreadByChannel, notifs.unreadByAgentOnly, agentUnreadIds, agentToDmChannel, ghostChannelIds]);
+    // `versaoSilenciados` é proposital: `naoLidasQueContam` lê a lista de
+    // silenciados do estado de módulo, que o lint não enxerga.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notifs.notifications, notifs.unreadByChannel, notifs.unreadByAgentOnly, agentUnreadIds, agentToDmChannel, ghostChannelIds, versaoSilenciados]);
 
   // BUG 1 fix: reflect unread count in the browser tab title
   useEffect(() => {

@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.28.1",
+    date: "2026-11-30",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Canal silenciado não soma mais no número da aba do navegador nem no ícone do app. O contador continua aparecendo ao lado do canal na lista, e menção a você ou @todos seguem contando.",
+      },
+    ],
+  },
+  {
     version: "2.28.0",
     date: "2026-11-27",
     changes: [
