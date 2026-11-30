@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.31.0",
+    date: "2026-11-30",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Nova tela Pendências (administrador): a fila do que os agentes trouxeram, com quem pediu, o agente, o pedido e o status. Filtra por abertas, respondidas e resolvidas e por agente. Dá para marcar \"Em andamento\", responder (a resposta volta a quem pediu) ou resolver informando o motivo.",
+      },
+    ],
+  },
+  {
     version: "2.30.0",
     date: "2026-11-30",
     changes: [

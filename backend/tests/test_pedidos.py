@@ -196,16 +196,36 @@ def test_pedido_ja_fechado_nao_volta_de_novo():
     assert pd.SQL_RECADO not in [e[0] for e in conn.log]
 
 
-def test_responder_so_fecha_o_que_esta_aberto_e_tem_destino():
-    assert "status = 'aberto'" in pd.SQL_RESPONDER and "solicitante_id IS NOT NULL" in pd.SQL_RESPONDER
-    assert "status = 'aberto'" in pd.SQL_RESOLVER
+def test_responder_e_resolver_so_fecham_pedido_vivo():
+    """Vivo = aberto ou em andamento (fila, 30/11/2026). Fechado não reabre."""
+    vivo = "status IN ('aberto', 'em_andamento')"
+    assert vivo in pd.SQL_RESPONDER and "solicitante_id IS NOT NULL" in pd.SQL_RESPONDER
+    assert vivo in pd.SQL_RESOLVER and "motivo = $3" in pd.SQL_RESOLVER
+    # Pegar para si só vale para o que ninguém pegou.
+    assert "status = 'aberto'" in pd.SQL_ANDAMENTO
 
 
-def test_as_tres_rotas_sao_do_administrador():
+def test_resolver_sem_responder_exige_motivo():
+    """O motivo é o histórico da fila: "resolvido" sem porquê não diz nada a
+    quem olhar a fila depois."""
+    import pytest
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        rotas.ResolverIn(motivo="")
+    assert rotas.ResolverIn(motivo="Corrigi a sessão").motivo == "Corrigi a sessão"
+
+
+def test_fila_poe_os_vivos_primeiro_e_filtra_por_status_e_agente():
+    assert "ORDER BY (p.status IN ('aberto', 'em_andamento')) DESC" in pd.SQL_LISTAR
+    assert "p.status = ANY($1::text[])" in pd.SQL_LISTAR and "p.agent_id = $2" in pd.SQL_LISTAR
+
+
+def test_todas_as_rotas_sao_do_administrador():
     from tests.test_pk03_rotas_e_dono import _papeis_da_rota
+    assert _papeis_da_rota(rotas.router, "/pedidos", "GET") == {"administrador"}
     assert _papeis_da_rota(rotas.router, "/pedidos/{pedido_id}", "GET") == {"administrador"}
-    assert _papeis_da_rota(rotas.router, "/{pedido_id}/responder", "POST") == {"administrador"}
-    assert _papeis_da_rota(rotas.router, "/{pedido_id}/resolver", "POST") == {"administrador"}
+    for acao in ("andamento", "responder", "resolver"):
+        assert _papeis_da_rota(rotas.router, f"/{{pedido_id}}/{acao}", "POST") == {"administrador"}
 
 
 # ── Retomada ─────────────────────────────────────────────────────────────────

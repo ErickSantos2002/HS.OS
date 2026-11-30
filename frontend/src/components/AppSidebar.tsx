@@ -51,6 +51,7 @@ import {
   ListChecks,
   Building2,
   CalendarClock,
+  Inbox,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useNotificationsContext } from "@/components/NotificationsProvider";
@@ -107,6 +108,8 @@ const adminGroups: NavGroup[] = [
     label: "Workspace",
     items: [
       { title: "Super agentes", url: "/agents", icon: Bot },
+      // Fila do administrador: o que os agentes trouxeram (spec 2026-11-30).
+      { title: "Pendências", url: "/pendencias", icon: Inbox },
       { title: "Tasks", url: "/tasks", icon: ListChecks },
       { title: "Automações", url: "/automacoes", icon: Zap },
       { title: "Artefatos Vivos", url: "/artefatos", icon: Radio },
