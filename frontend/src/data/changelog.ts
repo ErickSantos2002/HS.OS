@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.31.4",
+    date: "2026-11-30",
+    changes: [
+      {
+        kind: "correcao",
+        text: "\"Editar canal\" agora abre com o nome, a descrição e o tipo do canal em que você está. Antes podia trazer os dados de outra conversa aberta antes, e salvar assim renomeava o canal.",
+      },
+    ],
+  },
+  {
     version: "2.31.3",
     date: "2026-11-30",
     changes: [

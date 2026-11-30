@@ -51,6 +51,20 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
       })
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   }, [membros, people]);
+  // ⚠️ O diálogo vive montado na tela do canal, que não é recriada ao trocar de
+  // conversa: o `useState` acima guardava o PRIMEIRO canal aberto. Em 30/11/2026
+  // "Editar" em "Qualidade ↔ Financeiro" mostrou "Erick Santos" (uma DM) e
+  // "privado" desligado — salvar renomearia o canal e o abriria a todos.
+  // Toda vez que abre, os campos voltam a ser os do canal atual.
+  useEffect(() => {
+    if (!open) return;
+    setName(channel.name);
+    setDescription(channel.description ?? "");
+    setIsPrivate(channel.type === "private");
+    setSoAlguns(!!channel.so_alguns_escrevem);
+    setEscritores(null);
+    setConfirmDelete(false);
+  }, [open, channel.id, channel.name, channel.description, channel.type, channel.so_alguns_escrevem]);
   const alternarEscritor = (id: string) =>
     setEscritores((prev) => (prev ?? []).includes(id) ? (prev ?? []).filter((x) => x !== id) : [...(prev ?? []), id]);
 
@@ -139,8 +153,8 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
 
           {/* Canal privado */}
           <div className="flex items-center justify-between rounded-xl border border-border/30 bg-secondary/20 backdrop-blur-md px-4 py-3">
-            <Label className="text-sm text-foreground">Canal privado</Label>
-            <Switch checked={isPrivate} onCheckedChange={setIsPrivate} />
+            <Label htmlFor="canal-privado" className="text-sm text-foreground">Canal privado</Label>
+            <Switch id="canal-privado" checked={isPrivate} onCheckedChange={setIsPrivate} />
           </div>
 
           {souAdmin && channel.type !== "dm" && (
