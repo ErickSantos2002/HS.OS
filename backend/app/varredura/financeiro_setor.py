@@ -117,10 +117,14 @@ def mensagem_setor(dia: date | None) -> str:
 # texto = o modelo escapou da instrução; nada é repassado e o Erick vê na
 # conversa dele (a cópia) por que não foi. Palavra inteira — "meta" não pode
 # casar com "metade"; "faturamento" fica de fora porque o calendário tem
-# "faturamento da locação", que é tarefa do setor.
+# "faturamento da locação", que é tarefa do setor; "caixa" também, porque a linha
+# legítima do a pagar diz "é pendência de baixa, não de caixa" — barrá-la calaria
+# o aviso todo dia. Saldo, dívida, empréstimo e salário entraram depois da
+# revisão de segurança (30/11/2026): não colidem com nada que o setor precise.
 _PROIBIDOS = re.compile(
     r"\b(meta|metas|proje[çc][ãa]o|projetad[oa]s?|ritmo|dividendos?|DRE|"
-    r"preju[íi]zo|lucro|margem|retirada dos s[óo]cios)\b",
+    r"preju[íi]zo|lucro|margem|retirada dos s[óo]cios|saldos?|d[íi]vidas?|"
+    r"empr[ée]stimos?|sal[áa]rios?|remunera[çc][ãa]o)\b",
     re.IGNORECASE)
 
 

@@ -98,6 +98,10 @@ def test_texto_de_ceo_e_barrado():
            "Projeção linear: 107% da meta. Dividendos dos sócios no dia 05.")
     assert fs.texto_proibido(ceo) == ["dividendos", "meta", "projeção", "ritmo"]
     assert fs.texto_proibido("O DRE de outubro deu prejuízo.") == ["dre", "prejuízo"]
+    # Depois da revisão de segurança (30/11/2026): saldo, dívida, empréstimo e
+    # salário também são de CEO, e não aparecem em pendência de baixa.
+    assert fs.texto_proibido("Saldo do Itaú, parcela do empréstimo, dívida, salários.") == [
+        "dívida", "empréstimo", "saldo", "salários"]
 
 
 def test_turno_do_guardi_e_mudo_e_o_texto_vai_como_dado():
