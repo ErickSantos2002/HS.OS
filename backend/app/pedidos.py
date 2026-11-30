@@ -64,15 +64,19 @@ def recado_de_volta(admin: str | None, assunto: str, resposta: str) -> str:
 
 
 def mensagem_retomada(nome: str | None, admin: str | None, assunto: str, resposta: str) -> str:
+    # ⚠️ O `assunto` foi escrito pelo agente (às vezes copiado de quem pediu):
+    # vai DENTRO do bloco de dado externo, nunca no texto da instrução
+    # (revisão de segurança, 30/11/2026).
+    dado = f"Assunto do seu pedido: {assunto.strip()}\n\nResposta:\n{resposta}"
     return (
         f"{CABECALHO_RETOMADA}{_primeiro(nome)}]\n"
-        f"Você pediu ao administrador do HS.OS: \"{assunto.strip()}\". "
+        "Você pediu algo ao administrador do HS.OS (o assunto está no bloco abaixo). "
         f"{_primeiro(admin)} respondeu — a resposta já está nesta conversa e "
         f"{_primeiro(nome)} já a leu. Se ela destrava trabalho seu (refazer uma "
         "consulta, acionar quem você ia acionar, terminar o que ficou parado), retome "
         "agora e diga o resultado. Se não há nada a fazer, responda só `NO_REPLY` — não "
         "repita nem resuma a resposta.\n"
-        + como_dado_externo(resposta, origem="resposta do administrador ao seu pedido")
+        + como_dado_externo(dado, origem="seu pedido e a resposta do administrador")
     )
 
 
