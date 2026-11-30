@@ -263,3 +263,31 @@ def test_gestorhs_saiu_da_varredura():
     assert sem_aposentados(n) == {"taskhs": {"abertas": 1}, "falhas": ["email"]}
     assert n["falhas"] == ["gestorhs", "email"]  # não muta a entrada
     assert sem_aposentados({"taskhs": {"a": 1}}) == {"taskhs": {"a": 1}}
+
+
+# ── Pendências do Financeiro pelo Guardi (30/11/2026) ────────────────────────
+
+def test_setor_sai_as_08h10_e_envelhece_as_11():
+    """Às 08:00 o Midas está no resumo do Erick, que é a MESMA sessão do turno do
+    setor: 08:10 evita a espera do adiamento. Depois das 11h, `pulada`, como a
+    situação do dia."""
+    ref = horario(config(None), "financeiro_setor", date(2026, 11, 30))
+    assert ref == datetime(2026, 11, 30, 11, 10, tzinfo=timezone.utc)  # 08:10 local
+    assert config({"financeiro_setor": "08:20"}).financeiro_setor == time(8, 20)
+    assert not velha("financeiro_setor", ref, _local(2026, 11, 30, 10, 59))
+    assert velha("financeiro_setor", ref, _local(2026, 11, 30, 11, 0))
+
+
+def test_repasse_vale_ate_o_meio_dia():
+    """O recado ao Guardi do setor chegando à tarde traria "vencido desde o
+    último dia útil" de manhã como se fosse de agora."""
+    ref = _local(2026, 11, 30, 8, 15)
+    assert not velha("financeiro_repasse", ref, _local(2026, 11, 30, 11, 59))
+    assert velha("financeiro_repasse", ref, _local(2026, 11, 30, 12, 0))
+
+
+def test_cabecalhos_do_setor_e_do_repasse_sao_de_varredura():
+    """Sem eles, o `/recuperar` trataria a janela com recuo de texto e a
+    narração do turno viraria mensagem."""
+    assert "[Pendências do Financeiro — " in CABECALHOS_VARREDURA
+    assert "[Repasse do Midas — " in CABECALHOS_VARREDURA

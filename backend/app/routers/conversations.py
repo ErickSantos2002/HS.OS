@@ -1916,6 +1916,12 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
             pronta = await _mensagem_gravada(outra["message_id"], user_id) if outra else None
             if pronta:
                 logger.info("Outra chamada já gravou o run %s; devolvendo a dela.", run_id)
+                # ⚠️ O `/recuperar` da tela pode gravar antes do coletor — e o
+                # turno do setor do Midas é na sessão do Erick, que abre essa
+                # conversa de manhã. Sem isto, a linha ficava `rodando` e o
+                # Financeiro não recebia o repasse (30/11/2026).
+                if varredura:
+                    await _quadro_entregue(run_id, texto)
                 return RespostaOut(status="pronta", message=pronta)
             return RespostaOut(status="executando")
 
@@ -1930,14 +1936,14 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                      {"agent_id": agent_id, "message": saida.model_dump()})
         logger.info("Resposta de %s gravada (run %s, %d chars)", agent_id, run_id, len(texto))
         if varredura:
-            await _quadro_entregue(run_id)
+            await _quadro_entregue(run_id, texto)
         return RespostaOut(status="pronta", message=saida)
 
 
 PREFIXO_VARREDURA = "hsos-varredura-"
 
 
-async def _quadro_entregue(run_id: str) -> None:
+async def _quadro_entregue(run_id: str, texto: str = "") -> None:
     """O quadro da Nina (e a semana financeira do Midas) vira `entregue` quando
     a resposta é gravada.
 
@@ -1948,12 +1954,21 @@ async def _quadro_entregue(run_id: str) -> None:
     """
     try:
         async with sessao(role="service_role") as conn:
-            await conn.execute(
+            linha = await conn.fetchrow(
                 """UPDATE public.varreduras
                       SET status = 'entregue', entregue_em = now()
-                    WHERE run_id = $1 AND tipo IN ('quadro', 'financeiro')
-                      AND status = 'rodando'""",
+                    WHERE run_id = $1
+                      AND tipo IN ('quadro', 'financeiro', 'financeiro_setor')
+                      AND status = 'rodando'
+                RETURNING id::text AS id, tipo, dia""",
                 run_id)
+            # As pendências do Financeiro seguem para o Guardi do setor
+            # (spec 2026-11-30): o texto do Midas é o que vai, verbatim.
+            if linha and linha["tipo"] == "financeiro_setor":
+                from app.varredura import financeiro_setor
+                n = await financeiro_setor.ao_entregar_setor(conn, linha["id"], linha["dia"], texto)
+                logger.info("Pendências do Financeiro de %s: %d repasse(s) semeado(s).",
+                            linha["dia"], n)
     except Exception:  # noqa: BLE001 — acessório à resposta
         logger.exception("Não marquei o quadro do run %s como entregue.", run_id)
 

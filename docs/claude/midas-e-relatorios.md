@@ -155,3 +155,32 @@ não muda), depois do teste de turno aberto. O OpenClaw não tem reset por agent
 Custo aceito: o Midas não lembra a conversa da véspera; perguntas do mesmo dia têm
 contexto. **Número de painel diário em sessão longa é número velho esperando para
 ser copiado.**
+
+### Pendências do Financeiro pelo Guardi — 30/11/2026
+
+Spec e plano: `docs/superpowers/{specs,plans}/2026-11-30-pendencias-do-financeiro*`.
+Quem dá baixa e cobra (Leandro e Lidisay) não fala com o Midas; lê o próprio Guardi.
+Dois tipos novos na fila `varreduras` (migração `048`), em `app/varredura/financeiro_setor.py`:
+
+- **`financeiro_setor`** — turno do Midas às **08:10** de dia útil (limite 11:00),
+  na sessão do **Erick** (`SESSAO_DO_MIDAS`): o Midas só fala com Nicholson e Erick,
+  e a resposta na conversa do Erick é a cópia de conferência do que foi ao setor.
+  Sessão zerada antes, como o `financeiro`. Instrução `_SETOR`: só as linhas
+  `pagar_vencido_sem_baixa`, `cliente_virou_inadimplente` e
+  `faturamento_recorrente_nao_emitido` da `alertas-financeiros`, vencidos novos e
+  (segunda) tarefas do calendário — **nada de faturamento, meta, caixa, resultado,
+  dívida ou dividendos** (escolha do Erick).
+- ⚠️ **Guarda de conteúdo no servidor** (`texto_proibido`): texto com meta, projeção,
+  ritmo, dividendo, DRE, prejuízo, lucro ou margem **não é repassado** — a linha vira
+  `erro` e fica o log. Palavra inteira: "metade" e "faturamento da locação" passam.
+- **`financeiro_repasse`** — semeado na entrega do setor (`_quadro_entregue`, também
+  no ramo `_JaGravado`: o `/recuperar` do Erick pode gravar antes do coletor), um por
+  destinatário, limite 12:00. Grava o texto **verbatim** como recado na conversa com
+  o Guardi (push pelo trigger) e marca `entregue` na mesma transação; depois, sem
+  turno aberto, um turno mudo do Guardi (`NO_REPLY`, texto como dado externo) para
+  ele saber detalhar pelo DataCore se a pessoa perguntar. Turno aberto = só o recado.
+- **Chave** `pendencias_financeiro` = `{ligado, destinatarios}` —
+  `scripts/pendencias-financeiro.py` (ensaio sem `--aplicar`; recusa quem não tem
+  Guardi). Precisa também da `varredura` ligada.
+- ⚠️ **HEARTBEAT do Midas** diz que esse turno é do sistema (sem isso a trava nominal
+  pode recusar): `scripts/heartbeat-midas-setor.py --aplicar`.

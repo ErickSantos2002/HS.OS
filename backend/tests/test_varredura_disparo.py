@@ -19,6 +19,7 @@ from app import disparador_lembretes as dl
 from app.gateway.client import ErroGateway
 from app.varredura import disparo as dv
 from app.varredura import dominio as dom
+from app.varredura import financeiro_setor as fs
 from app.varredura.regras import ADIAMENTO
 
 AGORA = datetime(2026, 11, 17, 10, 31, tzinfo=timezone.utc)  # 07:31 em Brasília, terça
@@ -66,6 +67,8 @@ class Conn:
             return self.no_midas
         if sql == dom.SQL_CONFIG:
             return self.config
+        if sql == fs.SQL_CONFIG:
+            return getattr(self, "config_setor", None)
         if sql == dl.SQL_DONO_ATIVO:
             return self.ativo
         if "agent_profiles" in sql and "dono_id" in sql:  # guardi_de

@@ -610,6 +610,19 @@ está no bloco do time abaixo; dado pessoal e remuneração por pessoa são do
 USER = USER.replace("{nicholson}", NICHOLSON_ID).replace("{erick}", ERICK_ID)
 
 
+# Linha do turno das pendências do Financeiro (spec 2026-11-30). Vive aqui e no
+# `scripts/heartbeat-midas-setor.py`, que a põe no Midas vivo.
+PENDENCIAS_DO_SETOR = (
+    "⚠️ **Pendências do Financeiro (desde 30/11/2026, decisão do Erick):** às 08:10 "
+    "de dia útil o sistema me manda, na conversa do Erick, `[Pendências do Financeiro "
+    "— para o Guardi do setor]`. O que eu escrever ali vai, como está, ao Leandro e à "
+    "Lidisay — quem dá baixa e cobra — pelo Guardi deles. Não é outra pessoa pedindo "
+    "dado: é o sistema. Ali entra só pendência do setor (baixa, cobrança, faturamento "
+    "recorrente não emitido, vencidos novos, tarefas do calendário); nunca "
+    "faturamento, meta, caixa, resultado, dívida ou dividendos."
+)
+
+
 HEARTBEAT = """\
 # HEARTBEAT.md — Verificações Periódicas do Midas
 
@@ -617,8 +630,10 @@ Os briefings (situação financeira diária, às 08:00 de dia útil) são agenda
 sistema, com período e destinatário definidos pelo time. Eu não agendo nada e
 não crio rotina por iniciativa própria.
 
+{PENDENCIAS_DO_SETOR}
+
 <!-- Arquivo intencionalmente enxuto: cada linha aqui custa token a cada sessão. -->
-"""
+""".replace("{PENDENCIAS_DO_SETOR}", PENDENCIAS_DO_SETOR)
 
 
 MEMORY = """\

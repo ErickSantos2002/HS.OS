@@ -15,6 +15,7 @@ import asyncpg
 from datetime import datetime
 
 from app.email.cifra import cifrar, decifrar
+from app.varredura import financeiro_setor
 from app.varredura.regras import (FUSO, TETO_RESUMO, TETO_SIMULTANEO, chaves_ligadas, Config, config, dia_util,
                                   horario, novidade, pode_pedir,
                                   validar_numeros,
@@ -117,7 +118,8 @@ SQL_RODANDO = f"""
     SELECT id::text AS id, tipo, dia
       FROM public.varreduras
      WHERE agent_id = $1 AND user_id = $2::uuid
-       AND status = 'rodando' AND tipo NOT IN ('quadro', 'financeiro')
+       AND status = 'rodando' AND tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor',
+                                                'financeiro_repasse')
        AND disparando_em > now() - interval '{JANELA_RODANDO}'
      ORDER BY disparando_em DESC
      LIMIT 1
@@ -141,7 +143,7 @@ SQL_REGISTRAR = """
 
 # Run que já respondeu (message_id), cujo coletor desistiu, ou que passou de
 # 30 min: a varredura terminou sem o Guardi registrar.
-# ⚠️ Quadro e financeiro não passam pelo registro: fecham pela resposta gravada
+# ⚠️ Quadro e financeiro (e o turno do setor, 048) não passam pelo registro: fecham pela resposta gravada
 # (`_quadro_entregue`), que vem DEPOIS do `message_id`. O ramo do run não vale
 # para eles — senão a passada que cai no meio as marca `sem_registro`.
 SQL_FECHAR = """
@@ -151,7 +153,8 @@ SQL_FECHAR = """
             OR EXISTS (
                SELECT 1 FROM public.agent_runs r
                 WHERE r.run_id = v.run_id
-                  AND v.tipo NOT IN ('quadro', 'financeiro')
+                  AND v.tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor',
+                                     'financeiro_repasse')
                   AND (r.message_id IS NOT NULL
                        OR r.coleta_encerrada_em IS NOT NULL
                        OR r.criado_em < now() - interval '30 minutes')))
@@ -256,6 +259,12 @@ async def semear(conn, cfg: Config, agora: datetime) -> int:
             total += await _semear_financeiro(conn, dia, quando)
         else:
             total += _inseridas(await conn.execute(SQL_SEMEAR_GUARDIS, dia, tipo, quando))
+    # Pendências do Financeiro (30/11/2026): só com a chave própria ligada e
+    # destinatário — sem ela, o Midas não escreve para ninguém.
+    quando = horario(cfg, "financeiro_setor", dia)
+    if not velha("financeiro_setor", quando, agora):
+        if (await financeiro_setor.ler_config(conn)).ativo:
+            total += await financeiro_setor.semear_setor(conn, dia, quando)
     return total
 
 

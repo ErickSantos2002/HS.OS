@@ -274,16 +274,23 @@ def test_run_comum_mantem_o_recuo_de_hoje(ambiente):
 
 
 class _ConnVarredura(Conn):
-    def __init__(self, falha=False):
+    def __init__(self, falha=False, linha=None):
         super().__init__()
         self.falha = falha
         self.varredura = []
+        self.linha = linha  # o que o UPDATE ... RETURNING devolve
 
     async def execute(self, sql, *a):
         if "varreduras" in sql:
             if self.falha:
                 raise RuntimeError("permission denied for table varreduras")
             self.varredura.append((" ".join(sql.split()), a))
+
+    async def fetchrow(self, sql, *a):
+        if "varreduras" in sql:
+            await self.execute(sql, *a)
+            return self.linha
+        return await super().fetchrow(sql, *a)
 
 
 def test_quadro_gravado_vira_entregue(ambiente):
@@ -298,8 +305,28 @@ def test_quadro_gravado_vira_entregue(ambiente):
     [(sql, args)] = ambiente.conn.varredura
     assert "status = 'entregue'" in sql and "entregue_em = now()" in sql
     # A semana financeira do Midas fecha pelo mesmo caminho (18/11/2026).
-    assert "tipo IN ('quadro', 'financeiro')" in sql and "status = 'rodando'" in sql
+    assert "tipo IN ('quadro', 'financeiro', 'financeiro_setor')" in sql
+    assert "status = 'rodando'" in sql
     assert args == ("hsos-varredura-q1",)
+
+
+def test_setor_entregue_semeia_o_repasse_com_o_texto_do_midas(ambiente, monkeypatch):
+    """As pendências do Financeiro (30/11/2026) só chegam ao Leandro e à
+    Lidisay se a entrega do turno do Midas semear o repasse — e com o texto
+    que ele escreveu, que é o que vai verbatim ao Guardi deles."""
+    from app.varredura import financeiro_setor
+    chamadas = []
+
+    async def ao_entregar(conn, vid, dia, texto):
+        chamadas.append((vid, dia, texto))
+        return 2
+
+    monkeypatch.setattr(financeiro_setor, "ao_entregar_setor", ao_entregar)
+    ambiente.conn = _ConnVarredura(linha={"id": "v-s", "tipo": "financeiro_setor", "dia": "2026-11-30"})
+    ambiente.gateway = Gateway({"status": "ok"}, [
+        {"role": "assistant", "content": "Dar baixa em 37 contas.", "__openclaw": {"seq": 12}}])
+    assert _colher_run("hsos-varredura-s1").status == "pronta"
+    assert chamadas == [("v-s", "2026-11-30", "Dar baixa em 37 contas.")]
 
 
 def test_run_comum_nao_toca_varreduras(ambiente):

@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.29.0",
+    date: "2026-11-30",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Quem está no Financeiro passa a receber do Midas, pelo próprio Guardi, as pendências do setor todo dia útil de manhã: contas a pagar sem baixa, vencidos novos a conferir e cobranças fora do padrão. Dá para responder ao Guardi pedindo o detalhe.",
+      },
+    ],
+  },
+  {
     version: "2.28.1",
     date: "2026-11-30",
     changes: [
