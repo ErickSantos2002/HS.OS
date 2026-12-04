@@ -52,6 +52,14 @@ def com_bloco(atual: str, bloco: str) -> str:
     return atual.rstrip() + "\n\n" + bloco
 
 
+def sem_bloco(atual: str) -> str:
+    """O texto sem o bloco do time (e sem a linha em branco que sobraria)."""
+    i, f = atual.find(MARCA_INICIO), atual.find(MARCA_FIM)
+    if i == -1 or f < i:
+        return atual
+    return (atual[:i].rstrip() + "\n" + atual[f + len(MARCA_FIM):].lstrip("\n")).rstrip() + "\n"
+
+
 async def carregar(conn) -> tuple[list, list, list]:
     pessoas = await conn.fetch(
         "SELECT p.full_name, p.cargo, p.departamento, p.email FROM public.profiles p "
@@ -67,30 +75,50 @@ async def carregar(conn) -> tuple[list, list, list]:
 
 
 async def atualizar(agentes: list[str], aplicar: bool = True) -> dict[str, str]:
-    """Regrava o bloco no `USER.md` de cada agente. Confere o teto e relê."""
+    """Regrava o bloco em cada agente. Confere o teto e relê.
+
+    ⚠️ **Na 2026.10.34 o bloco muda de casa: do `USER.md` para o `AGENTS.md`.**
+    O `USER.md` ganhou teto fixo de 4.000 caracteres e o bloco sozinho tem
+    ~4.200 — continuar nele cortaria o time inteiro, calado. Na mesma passada o
+    bloco sai do `USER.md`, senão ficaria duplicado (e cortado) lá.
+    Na 2026.7.1 nada muda: segue no `USER.md`.
+    """
     from app.database import sessao
     from app.gateway import config as cfg
-    from app.gateway.client import excede_o_teto, obter_cliente, teto_do_agente
+    from app.gateway.client import (excede_o_teto, obter_cliente, teto_do_agente,
+                                    teto_do_arquivo, tools_aposentado)
     async with sessao(role="service_role") as conn:
         bloco = montar_bloco(*await carregar(conn))
     c = await cfg.carregar()
     cli = obter_cliente(c.url, c.token)
     out = {}
     for aid in agentes:
-        r = await cli.chamar("agents.files.get", {"agentId": aid, "name": "USER.md"})
+        aposentado = await tools_aposentado(cli, aid)
+        casa = "AGENTS.md" if aposentado else "USER.md"
+        r = await cli.chamar("agents.files.get", {"agentId": aid, "name": casa})
         atual = ((r.get("file") or {}).get("content")) or ""
         novo = com_bloco(atual, bloco)
-        teto = await teto_do_agente(cli, aid)
+        teto = teto_do_arquivo(casa, await teto_do_agente(cli, aid), aposentado)
+        # O USER.md velho, sem o bloco — só existe o que tirar na versão nova.
+        user_atual = user_novo = None
+        if aposentado:
+            u = await cli.chamar("agents.files.get", {"agentId": aid, "name": "USER.md"})
+            user_atual = ((u.get("file") or {}).get("content")) or ""
+            user_novo = sem_bloco(user_atual)
         if excede_o_teto(novo, teto):
-            out[aid] = f"NÃO: passaria do teto ({len(novo)} > {teto})"
-        elif novo == atual:
+            out[aid] = f"NÃO: passaria do teto do {casa} ({len(novo)} > {teto})"
+        elif novo == atual and user_novo == user_atual:
             out[aid] = "já igual"
         elif not aplicar:
-            out[aid] = f"mudaria ({len(atual)} → {len(novo)})"
+            out[aid] = f"mudaria o {casa} ({len(atual)} → {len(novo)})" + (
+                f" e o USER.md ({len(user_atual)} → {len(user_novo)})" if user_novo != user_atual else "")
         else:
-            await cli.chamar("agents.files.set", {"agentId": aid, "name": "USER.md", "content": novo})
-            v = await cli.chamar("agents.files.get", {"agentId": aid, "name": "USER.md"})
-            out[aid] = "regravado" if ((v.get("file") or {}).get("content")) == novo else "FALHOU na releitura"
+            await cli.chamar("agents.files.set", {"agentId": aid, "name": casa, "content": novo})
+            v = await cli.chamar("agents.files.get", {"agentId": aid, "name": casa})
+            ok = ((v.get("file") or {}).get("content")) == novo
+            if ok and user_novo != user_atual:
+                await cli.chamar("agents.files.set", {"agentId": aid, "name": "USER.md", "content": user_novo})
+            out[aid] = "regravado" if ok else "FALHOU na releitura"
     return out
 
 
@@ -103,7 +131,9 @@ async def agentes_com_bloco() -> list[str]:
     lista = (await cli.chamar("agents.list", {})).get("agents") or []
     com = []
     for a in lista:
-        r = await cli.chamar("agents.files.get", {"agentId": a["id"], "name": "USER.md"})
-        if MARCA_INICIO in (((r.get("file") or {}).get("content")) or ""):
-            com.append(a["id"])
+        for nome in ("USER.md", "AGENTS.md"):  # o bloco muda de casa na 2026.10.34
+            r = await cli.chamar("agents.files.get", {"agentId": a["id"], "name": nome})
+            if MARCA_INICIO in (((r.get("file") or {}).get("content")) or ""):
+                com.append(a["id"])
+                break
     return com

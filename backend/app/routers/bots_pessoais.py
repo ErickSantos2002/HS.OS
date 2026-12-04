@@ -23,6 +23,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from app.gateway.client import fundir_aposentados, tools_aposentado
 from app.gateway import agentes_config
 from app.bots_pessoais import (
     EMOJI, FORA_POR_DECISAO, arquivos_do_bot, bot_esta_fechado, id_do_bot, motivo_inelegivel,
@@ -192,7 +193,11 @@ async def criar_bot(user_id: str, deps=None) -> dict:
         # Bot que já tinha linha e agente é bot vivo: os arquivos são dele.
         # Só o recém-criado (ou o que ficou pela metade, sem linha) recebe o template.
         if criou or not linha:
-            for nome, conteudo in arquivos_do_bot(perfil).items():
+            arquivos = arquivos_do_bot(perfil)
+            # 2026.10.34: sem TOOLS.md/HEARTBEAT.md — o conteúdo vai no AGENTS.md.
+            if await tools_aposentado(deps, aid):
+                arquivos = fundir_aposentados(arquivos)
+            for nome, conteudo in arquivos.items():
                 await deps.chamar("agents.files.set",
                                   {"agentId": aid, "name": nome, "content": conteudo})
 

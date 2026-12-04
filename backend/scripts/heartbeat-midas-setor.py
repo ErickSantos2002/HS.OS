@@ -15,6 +15,11 @@ tentativa de abrir a trava; a linha diz que é o sistema e o que pode entrar.
 ⚠️ ESCRITA NO GATEWAY num dos sete arquivos: vale no turno SEGUINTE em toda
 sessão. Idempotente (linha presente = nada a fazer); mede o teto antes; insere
 antes do comentário do fim, ou no fim se ele não estiver lá.
+
+⚠️ **Na 2026.10.34 não há mais `HEARTBEAT.md`** (04/12/2026): o `doctor --fix`
+importa o arquivo para o monitor de heartbeat — que aqui está desligado
+(`every: 0m`) — e o texto deixa de chegar ao turno. Lá a linha vai no fim do
+`AGENTS.md`. O script decide pelo gateway vivo, não por parâmetro.
 """
 import argparse
 import asyncio
@@ -42,25 +47,28 @@ async def main() -> int:
     from dotenv import load_dotenv
     load_dotenv()
     from app.agentes.midas import PENDENCIAS_DO_SETOR
-    from app.gateway.client import excede_o_teto
+    from app.gateway.client import excede_o_teto, teto_do_agente, tools_aposentado
     from app.routers.bots_pessoais import _Deps
 
     deps = _Deps()
-    r = await deps.chamar("agents.files.get", {"agentId": AGENTE, "name": "HEARTBEAT.md"})
+    aposentado = await tools_aposentado(deps, AGENTE)
+    casa = "AGENTS.md" if aposentado else "HEARTBEAT.md"
+    teto = await teto_do_agente(deps, AGENTE)
+    r = await deps.chamar("agents.files.get", {"agentId": AGENTE, "name": casa})
     atual = ((r.get("file") or {}).get("content")) or ""
     novo = inserir_linha(atual, PENDENCIAS_DO_SETOR)
     if novo is None:
-        print("midas: a linha já está no HEARTBEAT.md — nada a fazer.")
+        print(f"midas: a linha já está no {casa} — nada a fazer.")
         return 0
-    print(f"midas: HEARTBEAT.md {len(atual)} → {len(novo)} caracteres.")
-    if excede_o_teto(novo):
+    print(f"midas: {casa} {len(atual)} → {len(novo)} caracteres (teto {teto}).")
+    if excede_o_teto(novo, teto):
         print("NÃO: passaria do teto; nada foi escrito.")
         return 1
     if not a.aplicar:
         print("(ensaio — nada foi escrito)\n---\n" + novo)
         return 0
-    await deps.chamar("agents.files.set", {"agentId": AGENTE, "name": "HEARTBEAT.md", "content": novo})
-    v = await deps.chamar("agents.files.get", {"agentId": AGENTE, "name": "HEARTBEAT.md"})
+    await deps.chamar("agents.files.set", {"agentId": AGENTE, "name": casa, "content": novo})
+    v = await deps.chamar("agents.files.get", {"agentId": AGENTE, "name": casa})
     ok = ((v.get("file") or {}).get("content")) == novo
     print("midas: regravado e conferido na releitura." if ok else "midas: FALHOU na releitura.")
     return 0 if ok else 1
