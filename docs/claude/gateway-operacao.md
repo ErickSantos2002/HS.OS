@@ -149,6 +149,10 @@ o `doctor`:
 - ⚠️ **Recusar o tool call de um `ssh` não para o script do outro lado.** O
   `--voltar` recusado rodou inteiro na VPS, e as edições seguintes caíram na config
   restaurada da 7.1. Depois de qualquer interrupção, `openclaw --version` antes de mexer.
+- ⚠️ **A 10.34 estourou o heap padrão do Node (~2 GB)** ao recarregar a config de 2,2 MB
+  (17:35 de 04/12, core dump, o systemd religou em 40 s). Drop-in
+  `openclaw-gateway.service.d/memoria.conf` com `NODE_OPTIONS=--max-old-space-size=4096`
+  (VPS de 8 GB). Patch grande seguido (publicar-anexos duas vezes) é o gatilho.
 - Conferência: `scripts/pos-upgrade-openclaw.py` (com `OPENCLAW_GATEWAY_URL` do túnel
   no ambiente — sem ela tenta o banco) e `scripts/conferir-contrato-gateway.py`.
 
