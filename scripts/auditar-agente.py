@@ -21,6 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 from app.gateway.client import ErroGateway, obter_cliente  # noqa: E402
+from app.gateway import agentes_config  # noqa: E402
 
 SETE = ("SOUL.md", "IDENTITY.md", "AGENTS.md", "TOOLS.md", "USER.md",
         "MEMORY.md", "HEARTBEAT.md")
@@ -50,7 +51,7 @@ async def main(agente: str):
     # ── O estado ao vivo, que é com o que os arquivos serão comparados ──
     r = await cli.chamar("config.get", {})
     parsed = ((r.get("payload") or r).get("parsed")) or {}
-    perfil = next((x for x in (parsed.get("agents") or {}).get("list") or []
+    perfil = next((x for x in agentes_config.agentes(parsed)
                    if x.get("id") == agente), None)
     if perfil is None:
         print(f"❌ agente `{agente}` não existe no gateway."); return 1

@@ -25,6 +25,7 @@ from app.agentes.regras_base import com_regras_base  # noqa: E402
 from app.gateway import config as cfg  # noqa: E402
 from app.gateway.client import obter_cliente, teto_do_agente  # noqa: E402
 from app.gateway.patch import config_do_gateway  # noqa: E402
+from app.gateway import agentes_config  # noqa: E402
 
 ESPECIALISTAS = ("nina", "atlas", "flow", "bruce", "midas")
 TOTAL_PADRAO = 60_000
@@ -32,7 +33,7 @@ TOTAL_PADRAO = 60_000
 
 def teto_total(parsed: dict, agent_id: str) -> int:
     ag = parsed.get("agents") or {}
-    proprio = next((a for a in ag.get("list") or [] if a.get("id") == agent_id), {})
+    proprio = next((a for a in agentes_config.agentes({"agents": ag}) if a.get("id") == agent_id), {})
     for v in (proprio.get("bootstrapTotalMaxChars"), (ag.get("defaults") or {}).get("bootstrapTotalMaxChars")):
         if isinstance(v, int) and v > 0:
             return v

@@ -40,6 +40,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from app.bots_pessoais import tools_do_bot  # noqa: E402
+from app.gateway import agentes_config  # noqa: E402
 from app.email.regras import FERRAMENTAS_BOT, FERRAMENTAS_EMAIL  # noqa: E402
 from app.routers.integracoes import FERRAMENTAS_WEB, escopo_mcp_do_agente, ferramentas_anexos  # noqa: E402
 from app.routers.mcp_anexos import assinatura_do_agente  # noqa: E402
@@ -86,7 +87,7 @@ def montar_patch(conf: dict, segredo: str, token: str, bots: set[str],
         novos[f"hsos-anexos-{aid}"] = entrada(f"anexos/{aid}", assinatura_do_agente(segredo, aid),
                                               ferramentas_anexos(aid))
     depois = {**servidores, **novos}
-    agentes = copy.deepcopy((conf.get("agents") or {}).get("list") or [])
+    agentes = agentes_config.agentes(conf)
     for a in agentes:
         aid = str(a.get("id"))
         if aid in bots:
@@ -94,7 +95,7 @@ def montar_patch(conf: dict, segredo: str, token: str, bots: set[str],
                                       internet=aid in com_internet)
         else:
             a["tools"] = escopo_mcp_do_agente(aid, a.get("tools") or {}, depois)
-    return {"mcp": {"servers": novos}, "agents": {"list": agentes}}, novos
+    return {"mcp": {"servers": novos}, "agents": agentes_config.patch_da_lista(conf, agentes)["agents"]}, novos
 
 
 def conferir(parsed: dict, novos: dict, bots: set[str], com_email: set[str],
@@ -105,7 +106,7 @@ def conferir(parsed: dict, novos: dict, bots: set[str], com_email: set[str],
     s = (parsed.get("mcp") or {}).get("servers") or {}
     if not all(n in s and s[n].get("url") == e["url"] for n, e in novos.items()):
         return False
-    for a in (parsed.get("agents") or {}).get("list") or []:
+    for a in agentes_config.agentes(parsed):
         aid, t = str(a.get("id")), a.get("tools") or {}
         if aid in bots and not bot_esta_fechado(t, s, aid, aid in com_email, aid in com_internet):
             return False

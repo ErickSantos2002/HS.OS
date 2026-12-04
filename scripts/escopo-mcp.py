@@ -8,6 +8,7 @@ import asyncio, json, os, sys
 sys.path.insert(0, "/home/ericks/github/HS.OS/backend")
 from app.gateway.client import obter_cliente
 from app.gateway.patch import aplicar_patch, config_do_gateway
+from app.gateway import agentes_config  # noqa: E402
 
 # Todo agente tem: identidade de quem fala com ele, base de conhecimento,
 # publicar página e o alerta. Cortar qualquer um contradiz os arquivos dele.
@@ -54,7 +55,7 @@ async def main() -> int:
              for s, c in servidores.items() if s != "hsos-alerta"
              for t in ((((c or {}).get("toolFilter") or {}).get("include")) or ["query"])}
 
-    agentes = json.loads(json.dumps(conf.get("agents", {}).get("list") or []))
+    agentes = agentes_config.agentes(conf)
     if not agentes:
         a = await cli.chamar("agents.list", {})
         agentes = json.loads(json.dumps((a.get("payload") or a).get("agents") or []))
@@ -80,7 +81,7 @@ async def main() -> int:
         print("\n  (ensaio — nada foi escrito; rode com --aplicar)")
         return 0
     def conferir(parsed: dict) -> bool:
-        lista = (parsed.get("agents") or {}).get("list") or []
+        lista = agentes_config.agentes(parsed)
         alvo = {a.get("id"): a for a in lista}
         return (all(
             "mcp__banco-datacorehs__query" not in ((alvo.get(x, {}).get("tools") or {}).get("alsoAllow") or [])
@@ -89,7 +90,7 @@ async def main() -> int:
         and "mcp__hsos-anexos-bruce__ler_anexo" in ((alvo.get("bruce", {}).get("tools") or {}).get("alsoAllow") or [])
         and "hsos-anexos-bruce__ler_anexo" in ((alvo.get("nina", {}).get("tools") or {}).get("deny") or []))
 
-    await aplicar_patch({"agents": {"list": agentes}}, base_hash, conferir)
+    await aplicar_patch(agentes_config.patch_da_lista(conf, agentes), base_hash, conferir)
     print("\n  aplicado e conferido na config.")
     return 0
 

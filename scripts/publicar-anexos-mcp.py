@@ -31,6 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 from app.gateway.patch import aplicar_patch, config_do_gateway  # noqa: E402
+from app.gateway import agentes_config  # noqa: E402
 from app.routers.integracoes import escopo_mcp_do_agente, ferramentas_anexos  # noqa: E402
 from app.routers.mcp_anexos import assinatura_do_agente  # noqa: E402
 
@@ -119,7 +120,7 @@ def montar_patch(conf: dict, segredo: str, token: str = "") -> tuple[dict, dict]
     modelo = servidores.get("hsos-relatorios")
     if not modelo:
         raise ValueError("não achei hsos-relatorios em mcp.servers para copiar URL e cabeçalhos")
-    agentes = copy.deepcopy((conf.get("agents") or {}).get("list") or [])
+    agentes = agentes_config.agentes(conf)
     if not agentes:
         raise ValueError("agents.list vazio na config — sem agentes, não há o que publicar")
     # ⚠️ Bot pessoal (`tools.profile: "minimal"`) não ganha entrada: nasceu sem
@@ -136,7 +137,7 @@ def montar_patch(conf: dict, segredo: str, token: str = "") -> tuple[dict, dict]
     depois = {**servidores, **novos}
     for a in agentes:
         a["tools"] = escopo_mcp_do_agente(str(a["id"]), a.get("tools") or {}, depois)
-    return {"mcp": {"servers": novos}, "agents": {"list": agentes}}, novos
+    return {"mcp": {"servers": novos}, "agents": agentes_config.patch_da_lista(conf, agentes)["agents"]}, novos
 
 
 def conferir_escopo(parsed: dict, novos: dict) -> bool:
@@ -145,7 +146,7 @@ def conferir_escopo(parsed: dict, novos: dict) -> bool:
     s = (parsed.get("mcp") or {}).get("servers") or {}
     if not all(n in s and s[n].get("url") == e["url"] for n, e in novos.items()):
         return False
-    lista = (parsed.get("agents") or {}).get("list") or []
+    lista = agentes_config.agentes(parsed)
     ids = {str(a.get("id")) for a in lista}
     for a in lista:
         aid = str(a.get("id"))
@@ -173,7 +174,7 @@ async def main() -> int:
         return 1
 
     print(json.dumps({"mcp": {"servers": mascarar_entradas(novos)}}, indent=2, ensure_ascii=False))
-    for a in patch["agents"]["list"]:
+    for a in agentes_config.agentes_do_patch(conf, patch):
         t = a["tools"]
         print(f"  {a['id']:8} alsoAllow {len(t['alsoAllow']):>2} | nega {len(t['deny']):>2}")
     if "--aplicar" not in sys.argv:

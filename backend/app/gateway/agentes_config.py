@@ -70,3 +70,22 @@ def patch_da_lista(cfg: dict, nova: list[dict]) -> dict:
             if d:
                 entradas[aid] = d
     return {"agents": {"entries": entradas}}
+
+
+def _mesclar(base, patch):
+    """Aplica um merge patch (RFC 7396)."""
+    if not isinstance(patch, dict):
+        return copy.deepcopy(patch)
+    out = copy.deepcopy(base) if isinstance(base, dict) else {}
+    for k, v in patch.items():
+        if v is None:
+            out.pop(k, None)
+        else:
+            out[k] = _mesclar(out.get(k), v)
+    return out
+
+
+def agentes_do_patch(cfg: dict, patch: dict) -> list[dict]:
+    """Os agentes como ficariam depois do patch — para o ensaio mostrar e conferir."""
+    return agentes(_mesclar(cfg, patch) if formato(cfg) == "entries"
+                   else {"agents": {"list": (patch.get("agents") or {}).get("list") or agentes(cfg)}})

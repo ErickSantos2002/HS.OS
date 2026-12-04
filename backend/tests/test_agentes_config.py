@@ -84,3 +84,14 @@ def test_agente_novo_e_agente_que_saiu():
 
 def test_nada_mudou_nao_gera_patch_de_agente():
     assert patch_da_lista(ENTRIES, agentes(ENTRIES)) == {"agents": {"entries": {}}}
+
+
+def test_agentes_do_patch_mostra_o_resultado_nas_duas_formas():
+    """Os scripts imprimem o ensaio a partir do patch; nos dois formatos tem que dar o mesmo."""
+    from app.gateway.agentes_config import agentes_do_patch
+    for cfg in (LISTA, ENTRIES):
+        nova = agentes(cfg)
+        nova[0]["tools"]["deny"] = ["exec", "terminal"]
+        del nova[0]["tools"]["elevated"]
+        r = agentes_do_patch(cfg, patch_da_lista(cfg, nova))
+        assert r == nova
