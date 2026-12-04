@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.31.5",
+    date: "2026-12-04",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Quando o Guardi entrega a varredura do dia mas esquece de registrá-la, o sistema agora pede o registro a ele na hora. Antes a pessoa aparecia no quadro da equipe como \"o Guardi não registrou\", mesmo tendo recebido a varredura normalmente.",
+      },
+    ],
+  },
+  {
     version: "2.31.4",
     date: "2026-11-30",
     changes: [

@@ -288,4 +288,4 @@ CABECALHOS_VARREDURA = ("[Varredura da manhã — ", "[Conferência da tarde —
                         "[Varredura pedida pela Nina — ", "[Quadro da equipe para ",
                         "[Semana financeira — ", "[Situação financeira — ",
                         "[Pendências do Financeiro — ", "[Repasse do Midas — ",
-                        "[Resposta ao seu pedido — ")
+                        "[Resposta ao seu pedido — ", "[Registro da varredura — ")

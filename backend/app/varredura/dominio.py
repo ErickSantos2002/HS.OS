@@ -160,6 +160,40 @@ SQL_FECHAR = """
                        OR r.criado_em < now() - interval '30 minutes')))
 """
 
+# ⚠️ **Cobrança do registro (04/12/2026).** O Guardi do Miguel consultou os
+# três sistemas, escreveu o cardápio abrindo com "[Varredura registrada.]" e
+# NÃO chamou `varredura_registrar` — o modelo afirmou uma ação que não fez. O
+# quadro da Nina o deu como "o Guardi não registrou" e o CEO pediu explicação.
+# Run do Guardi que RESPONDEU (`message_id`) sem registrar ganha UM turno
+# curto pedindo o registro, com os números que ele já tem na sessão. Só uma
+# vez: o run da cobrança tem prefixo próprio e não casa aqui de novo.
+# `run_id = NULL` é a posse: o `SQL_FECHAR` não casa sem run, e a passada
+# concorrente reavalia o WHERE e não acha mais a linha.
+PREFIXO_COBRANCA = "hsos-varredura-cobra-"
+
+SQL_COBRAR = f"""
+    UPDATE public.varreduras v SET run_id = NULL
+      FROM public.agent_runs r
+     WHERE r.run_id = v.run_id
+       AND v.status = 'rodando'
+       AND v.tipo IN ('manha', 'tarde', 'pedida')
+       AND v.run_id NOT LIKE '{PREFIXO_COBRANCA}%'
+       AND r.message_id IS NOT NULL
+       AND v.disparando_em > now() - interval '20 minutes'
+    RETURNING v.id::text AS id, v.agent_id, v.user_id::text AS user_id
+"""
+
+# Mesmo que o registro já tenha chegado (status mudou), o run fica gravado.
+SQL_GRAVAR_COBRANCA = """
+    UPDATE public.varreduras SET run_id = $2
+     WHERE id = $1::uuid AND run_id IS NULL
+"""
+
+SQL_SEM_REGISTRO_UMA = """
+    UPDATE public.varreduras SET status = 'sem_registro'
+     WHERE id = $1::uuid AND status = 'rodando'
+"""
+
 SQL_GUARDIS = """
     SELECT ap.dono_id::text AS user_id, ap.agent_id,
            p.full_name AS nome, p.cargo, p.departamento, u.email,
@@ -312,6 +346,12 @@ async def registrar(conn, agent_id: str, user_id: str, resumo: str, numeros: dic
 
 async def fechar_sem_registro(conn) -> int:
     return _inseridas(await conn.execute(SQL_FECHAR))
+
+
+async def a_cobrar(conn) -> list[dict]:
+    """Toma posse das varreduras que responderam sem registrar (ver `SQL_COBRAR`).
+    Chamar ANTES do `fechar_sem_registro`, na mesma passada."""
+    return [dict(r) for r in await conn.fetch(SQL_COBRAR)]
 
 
 def _decifrar(token: str | None) -> str | None:
