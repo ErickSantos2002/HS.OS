@@ -50,6 +50,8 @@ class Conn:
     async def fetchval(self, sql, *a):
         if sql == fs.SQL_CONFIG:
             return getattr(self, "config_setor", None)
+        if sql == d.SQL_CONFIG:
+            return getattr(self, "config", None)
         assert sql == d.SQL_GUARDI_DE
         return "erick-bot"
 
@@ -204,6 +206,9 @@ def test_reserva_respeita_teto_de_simultaneas():
 def test_do_dia_leva_os_sistemas_ligados():
     """O quadro precisa separar "não ligado" (escolha) de "não leu" (falha)."""
     class C:
+        async def fetchval(self, sql, *a):
+            return None
+
         async def fetch(self, sql, *a):
             if "agent_profiles" in sql:
                 return [{"user_id": "u1", "agent_id": "ana-bot", "nome": "Ana", "cargo": "X",
@@ -267,3 +272,49 @@ def test_rodando_ignora_financeiro():
     assert "v.tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor'," in ramo_run
     assert "'financeiro_repasse')" in ramo_run
     assert "v.disparando_em < now() - interval '30 minutes'" in antes
+
+
+# ─── Quem pediu para sair (04/12/2026) ──────────────────────────────────────
+
+LARA = "e3b980b6-398a-4673-8291-367a0c118fc7"
+
+
+def test_a_pedido_aparece_no_quadro_com_o_motivo_e_a_data():
+    """04/12/2026: a Lara pediu ao Guardi (26/11) para parar com a varredura. Ele
+    obedecia com `NO_REPLY`, sem registrar, e o quadro a deu como "o Guardi não
+    registrou" seis dias úteis seguidos — o CEO pediu investigação de uma falha
+    que era vontade dela. Na lista `a_pedido`, ela sai com o motivo verdadeiro,
+    mesmo que haja linha velha (`sem_registro`) do dia."""
+    from app.varredura import quadro
+    g = {"user_id": LARA, "agent_id": "lara-bot", "nome": "Lara Cocri", "cargo": "Mkt",
+         "departamento": "Mkt", "email": "l@hs.com", "sistemas_ligados": [], "email_ligado": False}
+    velha = {"user_id": LARA, "tipo": "manha", "status": "sem_registro", "numeros": None,
+             "resumo_cifrado": None, "hora": datetime(2026, 12, 4, 10, 31, tzinfo=timezone.utc)}
+    c = Conn(guardis=[g], linhas=[velha])
+    c.config = {"ligada": True, "a_pedido": {LARA: "2026-11-26"}}
+    r = rodar(d.do_dia(c, date(2026, 12, 4)))
+    assert r[0]["status"] == "a_pedido"
+    texto = quadro.formatar_equipe(r, None)
+    assert "Lara Cocri — a própria pessoa pediu para não receber a varredura" in texto
+    assert "pedido feito em 26/11" in texto and "não registrou" not in texto
+
+
+def test_a_pedido_nao_semeia_nem_aceita_pedida():
+    """Ela não pode ganhar turno por nenhum caminho: nem a agenda (o SQL exclui)
+    nem a Nina pedindo (`pedir` recusa e diz por quê, sem inserir)."""
+    assert "NOT (ap.dono_id::text = ANY($4::text[]))" in d.SQL_SEMEAR_GUARDIS
+    c = Conn()
+    c.config = {"ligada": True, "a_pedido": {LARA: "2026-11-26"}}
+    rodar(d.semear(c, config(c.config), datetime(2026, 12, 4, 10, 0, tzinfo=timezone.utc)))
+    args = [a for sql, a in c.exec if sql == d.SQL_SEMEAR_GUARDIS]
+    assert args and all(a[3] == [LARA] for a in args)
+    ok, motivo = rodar(d.pedir(c, LARA, datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)))
+    assert not ok and "pediu para não receber" in motivo
+    assert not [sql for sql, _ in c.exec if sql == d.SQL_PEDIR]
+
+
+def test_a_pedido_descarta_chave_que_nao_e_uuid():
+    from app.varredura.regras import a_pedido
+    assert a_pedido({LARA.upper(): "2026-11-26", "lara": "2026-11-26",
+                     LARA[:-1] + "0": "ontem"}) == {LARA: "2026-11-26", LARA[:-1] + "0": ""}
+    assert a_pedido(None) == {} and config({"ligada": True}).a_pedido == {}

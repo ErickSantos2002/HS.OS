@@ -6,6 +6,12 @@
     (… --so <user_id> --aplicar --mostrar-resumo imprime o resumo decifrado; o padrão é só o tamanho)
     PYTHONPATH=. .venv/bin/python scripts/varredura-agora.py --ligar [--aplicar]
     PYTHONPATH=. .venv/bin/python scripts/varredura-agora.py --desligar [--aplicar]
+    PYTHONPATH=. ~/projetos/bancos/.venv/bin/python scripts/varredura-agora.py --a-pedido <user_id> [--desde AAAA-MM-DD] [--aplicar]
+    PYTHONPATH=. ~/projetos/bancos/.venv/bin/python scripts/varredura-agora.py --tirar-a-pedido <user_id> [--aplicar]
+
+`--a-pedido`: a pessoa pediu para não receber a varredura (04/12/2026, a Lara).
+Ela sai da agenda e o quadro da Nina diz "a própria pessoa pediu", com a data,
+em vez de "o Guardi não registrou". `--desde` é a data do pedido (padrão: hoje).
 
 Spec: docs/superpowers/specs/2026-11-16-varredura-do-guardi-design.md.
 
@@ -43,14 +49,29 @@ TERMINAIS = {"entregue", "pulada", "sem_registro", "erro"}
 
 
 def valor_da_chave(ligada: bool, atual: dict | None) -> dict:
-    """Mantém horários já customizados; o que falta ganha o padrão."""
+    """Mantém o que já está na chave (horários, `a_pedido`); o que falta ganha o padrão.
+
+    ⚠️ Até 04/12/2026 guardava só manhã/tarde/quadro: ligar de novo apagaria
+    os horários do financeiro e a lista `a_pedido` em silêncio."""
     base = {"manha": "07:30", "tarde": "13:30", "quadro": "08:30"}
-    base.update({k: v for k, v in (atual or {}).items() if k in base})
+    base.update(atual or {})
     base["ligada"] = ligada
     return base
 
 
-def _gravar_chave(ligada: bool, aplicar: bool) -> int:
+def com_a_pedido(atual: dict | None, user_id: str, desde: str | None) -> dict:
+    """`desde=None` tira a pessoa da lista; o resto da chave fica como estava."""
+    novo = dict(atual or {})
+    lista = dict(novo.get("a_pedido") or {})
+    if desde is None:
+        lista.pop(user_id, None)
+    else:
+        lista[user_id] = desde
+    novo["a_pedido"] = lista
+    return novo
+
+
+def _gravar_chave(ligada: bool, aplicar: bool, mudar=None) -> int:
     sys.path.insert(0, str(Path.home() / "projetos/bancos"))
     import bancos  # noqa: E402
 
@@ -61,7 +82,7 @@ def _gravar_chave(ligada: bool, aplicar: bool) -> int:
             atual = r[0] if r else None
             if isinstance(atual, str):
                 atual = json.loads(atual)
-            novo = valor_da_chave(ligada, atual)
+            novo = mudar(atual) if mudar else valor_da_chave(ligada, atual)
             print(f"atual: {atual}\nnovo:  {novo}")
             if not aplicar:
                 print("(ensaio — nada foi escrito; use --aplicar)")
@@ -77,7 +98,7 @@ def _gravar_chave(ligada: bool, aplicar: bool) -> int:
             lido = cur.fetchone()[0]
             if isinstance(lido, str):
                 lido = json.loads(lido)
-            ok = bool(lido.get("ligada")) == ligada
+            ok = lido == novo
             print("✅ chave gravada e conferida" if ok else "❌ a releitura não bateu")
             return 0 if ok else 1
 
@@ -145,12 +166,25 @@ def main() -> int:
     g.add_argument("--so", metavar="USER_ID", help="cria uma pedida de ensaio para essa pessoa")
     g.add_argument("--ligar", action="store_true", help="liga a varredura para todos")
     g.add_argument("--desligar", action="store_true", help="desliga a varredura")
+    g.add_argument("--a-pedido", metavar="USER_ID", help="a pessoa pediu para não receber")
+    g.add_argument("--tirar-a-pedido", metavar="USER_ID", help="volta a pessoa para a varredura")
+    ap.add_argument("--desde", metavar="AAAA-MM-DD", help="no --a-pedido, a data do pedido")
     ap.add_argument("--aplicar", action="store_true", help="escreve de verdade (padrão: ensaio)")
     ap.add_argument("--mostrar-resumo", action="store_true",
                     help="no --so, imprime o resumo decifrado (padrão: só o tamanho)")
     a = ap.parse_args()
     if a.so:
         return asyncio.run(_ensaio(a.so, a.aplicar, a.mostrar_resumo))
+    if a.a_pedido or a.tirar_a_pedido:
+        from datetime import date
+        from app.varredura.regras import a_pedido as validar
+        uid = (a.a_pedido or a.tirar_a_pedido).lower()
+        desde = None if a.tirar_a_pedido else (a.desde or date.today().isoformat())
+        if not validar({uid: desde or "2000-01-01"}).get(uid):
+            print("user_id ou --desde inválido (UUID e AAAA-MM-DD).")
+            return 2
+        return _gravar_chave(False, a.aplicar,
+                             mudar=lambda atual: com_a_pedido(atual, uid, desde))
     return _gravar_chave(a.ligar, a.aplicar)
 
 

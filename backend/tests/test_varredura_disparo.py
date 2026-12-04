@@ -697,3 +697,15 @@ def test_cabecalho_da_cobranca_e_de_turno_autonomo():
     recuo de texto e gravaria a narração da cobrança como mensagem ao dono."""
     from app.varredura.regras import CABECALHOS_VARREDURA
     assert dv.mensagem_cobranca("Miguel Luiz").startswith(CABECALHOS_VARREDURA)
+
+
+def test_a_pedido_semeada_antes_vira_pulada_sem_chat_send():
+    """A tarde de hoje já estava semeada quando a pessoa entrou em `a_pedido`:
+    o disparo confere de novo e não abre turno."""
+    log = []
+    conn = Conn(log, config={"ligada": True, "a_pedido": {
+        "e3b980b6-398a-4673-8291-367a0c118fc7": "2026-11-26"}}, guardi="lara-bot")
+    v = _v(user_id="e3b980b6-398a-4673-8291-367a0c118fc7", agent_id="lara-bot", tipo="tarde")
+    _rodar(conn, v, _disparar(log))
+    assert ("marcar", "pulada") in log
+    assert not [e for e in log if e[0] == "chat.send"]

@@ -35,6 +35,7 @@ SQL_SEMEAR_GUARDIS = """
       FROM public.agent_profiles ap
       JOIN auth.users u ON u.id = ap.dono_id AND u.is_active
      WHERE ap.dono_id IS NOT NULL
+       AND NOT (ap.dono_id::text = ANY($4::text[]))  -- quem pediu para sair (`a_pedido`)
     ON CONFLICT DO NOTHING
 """
 
@@ -292,7 +293,8 @@ async def semear(conn, cfg: Config, agora: datetime) -> int:
         elif tipo == "financeiro":
             total += await _semear_financeiro(conn, dia, quando)
         else:
-            total += _inseridas(await conn.execute(SQL_SEMEAR_GUARDIS, dia, tipo, quando))
+            total += _inseridas(await conn.execute(SQL_SEMEAR_GUARDIS, dia, tipo, quando,
+                                                   list(cfg.a_pedido)))
     # Pendências do Financeiro (30/11/2026): só com a chave própria ligada e
     # destinatário — sem ela, o Midas não escreve para ninguém.
     quando = horario(cfg, "financeiro_setor", dia)
@@ -365,7 +367,9 @@ def _decifrar(token: str | None) -> str | None:
 
 
 async def do_dia(conn, dia, user_id: str | None = None) -> list[dict]:
-    """Uma linha por Guardi: a entrega mais recente, senão o que houver."""
+    """Uma linha por Guardi: a entrega mais recente, senão o que houver.
+    Quem está em `a_pedido` sai como `a_pedido`, com a data, venha o que vier."""
+    fora = config(await conn.fetchval(SQL_CONFIG)).a_pedido
     guardis = await conn.fetch(SQL_GUARDIS, user_id)
     linhas = await conn.fetch(SQL_DO_DIA, dia, user_id)
     por_pessoa: dict[str, list[dict]] = {}
@@ -382,7 +386,10 @@ async def do_dia(conn, dia, user_id: str | None = None) -> list[dict]:
                 "departamento": g["departamento"], "agent_id": g["agent_id"],
                 "email": g.get("email"),
                 "sistemas": chaves_ligadas(g.get("sistemas_ligados"), bool(g.get("email_ligado")))}
-        if escolhida is None:
+        if g["user_id"] in fora:
+            item.update(tipo=None, status="a_pedido", hora=None, numeros=None, resumo=None,
+                        a_pedido_desde=fora[g["user_id"]])
+        elif escolhida is None:
             item.update(tipo=None, status="sem_varredura", hora=None, numeros=None, resumo=None)
         else:
             item.update(tipo=escolhida["tipo"], status=escolhida["status"],
@@ -395,6 +402,9 @@ async def do_dia(conn, dia, user_id: str | None = None) -> list[dict]:
 async def pedir(conn, user_id: str, agora: datetime, por: str = "nina") -> tuple[bool, str]:
     """Registra uma varredura pedida; o teto de 2/dia vale só para a Nina."""
     dia = _dia_local(agora)
+    if user_id in config(await conn.fetchval(SQL_CONFIG)).a_pedido:
+        return False, ("Essa pessoa pediu para não receber a varredura. Diga isso a quem "
+                       "perguntou; não peça de novo.")
     if por == "nina":
         pedidas = [r["criado_em"] for r in await conn.fetch(SQL_PEDIDAS, user_id, dia)]
         ok, motivo = pode_pedir(pedidas, agora)
