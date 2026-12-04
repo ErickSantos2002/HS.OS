@@ -696,7 +696,20 @@ sub-projeto B, ao ligar a Admin API, tem que levar a permissão do editor junto
 público do próprio host), `listening-ip`/`relay-ip` e `no-tcp-relay` são o que
 impede o relay de virar túnel para dentro; `testes/testar-config.sh` exige cada um.
 
-## A regra dos sete arquivos
+## A regra dos sete arquivos (cinco desde a 2026.10.34)
+
+⚠️ **Desde 04/12/2026 o gateway é a 2026.10.34, e a regra encolheu.** `TOOLS.md` e
+`HEARTBEAT.md` foram aposentados: o `doctor` fundiu o `TOOLS.md` no fim do
+`AGENTS.md` e levou o `HEARTBEAT.md` para o monitor de heartbeat — `files.get/set`
+dos dois dá `unsupported file`, e o `PUT /agents/{id}/arquivos/{nome}` recusa com 400.
+Sobram `AGENTS.md`, `SOUL.md`, `IDENTITY.md`, `USER.md` e `MEMORY.md`. **O `USER.md`
+tem teto FIXO de 4.000** (o bloco do time mora agora no `AGENTS.md`); o teto padrão
+dos outros subiu para **40.000** (`agents.defaults.bootstrapMaxChars`, nina incluída).
+A config trocou `agents.list` por **`agents.entries.<id>`** — todo código passa por
+`app/gateway/agentes_config.py`, que lê e escreve nas duas formas. O texto abaixo
+fala em "sete" e "20.000" porque foi escrito na 7.1; vale o que está neste aviso.
+Operação do upgrade e armadilhas em `docs/claude/gateway-operacao.md`.
+
 
 ⚠️ **O OpenClaw carrega exatamente sete nomes no contexto do agente**: `AGENTS.md`, `SOUL.md`,
 `TOOLS.md`, `IDENTITY.md`, `USER.md`, `HEARTBEAT.md` e `MEMORY.md`. Arquivo com qualquer outro

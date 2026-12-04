@@ -99,6 +99,10 @@ aplicar() {
     npm i -g "openclaw@$ALVO" --no-fund --no-audit >>"$LOG" 2>&1
     [ "$(versao)" = "$ALVO" ] || { echo "❌ instalou $(versao)"; exit 1; }
 
+    passo "Config no formato da 10.34 (sem isto o doctor não converge — 04/12/2026)"
+    python3 "$AQUI/migrar-config.py" "$OC/openclaw.json" | tee -a "$LOG"
+    openclaw config validate | tee -a "$LOG"
+
     passo "doctor --fix (migra estado e config; instala o plugin DeepSeek)"
     openclaw doctor --fix --non-interactive >>"$LOG" 2>&1
     grep -E "Installed missing configured plugin|unfinished|Upgraded agent database" "$LOG" | tail -12 || true
