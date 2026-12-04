@@ -1,8 +1,52 @@
 {
-  "tools": {"deny": ["agents_wait", "ask_user", "conversations_list", "conversations_send", "conversations_turn",
-                     "dashboard", "gateway", "heartbeat_respond", "ls", "plugins", "portal", "presence",
-                     "progress_card", "secrets", "sessions", "sessions_search", "terminal", "theme", "view_image"]},
-  "session": {"notifyOnCreate": false},
-  "plugins": {"entries": {"memory-core": {"config": {"dreaming": {"enabled": false}}}}},
-  "agents": {"defaults": {"bootstrapMaxChars": 40000}, "entries": {"nina": {"bootstrapMaxChars": 40000}}}
+  "tools": {
+    "deny": [
+      "agents_wait",
+      "ask_user",
+      "conversations_list",
+      "conversations_send",
+      "conversations_turn",
+      "dashboard",
+      "gateway",
+      "heartbeat_respond",
+      "ls",
+      "plugins",
+      "portal",
+      "presence",
+      "progress_card",
+      "secrets",
+      "sessions",
+      "sessions_search",
+      "terminal",
+      "theme",
+      "view_image"
+    ],
+    "elevated": {
+      "enabled": false
+    }
+  },
+  "session": {
+    "notifyOnCreate": false
+  },
+  "plugins": {
+    "entries": {
+      "memory-core": {
+        "config": {
+          "dreaming": {
+            "enabled": false
+          }
+        }
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "bootstrapMaxChars": 40000
+    },
+    "entries": {
+      "nina": {
+        "bootstrapMaxChars": 40000
+      }
+    }
+  }
 }

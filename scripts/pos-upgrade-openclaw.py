@@ -42,13 +42,14 @@ NOVAS = [
     "progress_card", "secrets", "sessions", "sessions_search", "terminal", "theme", "view_image",
 ]
 TETO_POR_ARQUIVO = 40_000
+SANDBOX = ("nina", "atlas", "bruce")  # PK-06: elevated fechado por agente
 TETOS_DE_AGENTE_ACIMA = {"nina"}  # quem tem bootstrapMaxChars próprio menor que o novo padrão
 
 
 def montar_patch(cfg: dict) -> dict:
     deny = list((cfg.get("tools") or {}).get("deny") or [])
     patch: dict = {
-        "tools": {"deny": deny + [n for n in NOVAS if n not in deny]},
+        "tools": {"deny": deny + [n for n in NOVAS if n not in deny], "elevated": {"enabled": False}},
         "session": {"notifyOnCreate": False},
         "plugins": {"entries": {"memory-core": {"config": {"dreaming": {"enabled": False}}}}},
         "agents": {"defaults": {"bootstrapMaxChars": TETO_POR_ARQUIVO}},
@@ -57,6 +58,8 @@ def montar_patch(cfg: dict) -> dict:
     for a in lista:
         if a["id"] in TETOS_DE_AGENTE_ACIMA and (a.get("bootstrapMaxChars") or 0) < TETO_POR_ARQUIVO:
             a["bootstrapMaxChars"] = TETO_POR_ARQUIVO
+        if a["id"] in SANDBOX:
+            a.setdefault("tools", {})["elevated"] = {"enabled": False}
     patch["agents"].update(agentes_config.patch_da_lista(cfg, lista)["agents"])
     return patch
 
@@ -65,6 +68,12 @@ def conferir_config(cfg: dict) -> list[str]:
     erros = []
     if not set(NOVAS) <= set((cfg.get("tools") or {}).get("deny") or []):
         erros.append("tools.deny global sem todas as novas")
+    if ((cfg.get("tools") or {}).get("elevated") or {}).get("enabled") is not False:
+        erros.append("tools.elevated global não está desligado (saída do sandbox — PK-06)")
+    for aid in SANDBOX:
+        a = agentes_config.agente(cfg, aid) or {}
+        if ((a.get("tools") or {}).get("elevated") or {}).get("enabled") is not False:
+            erros.append(f"{aid}: tools.elevated não está desligado")
     if (cfg.get("session") or {}).get("notifyOnCreate") is not False:
         erros.append("session.notifyOnCreate não está false")
     mc = (((cfg.get("plugins") or {}).get("entries") or {}).get("memory-core") or {})

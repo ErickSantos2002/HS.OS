@@ -132,11 +132,16 @@ o `doctor`:
   `defaults.modelPolicy.allow` = chaves de `defaults.models`,
   `defaults.systemAgent`/`authInheritance` = `{agentId: "nina"}`; aposentados sem
   substituto: `compaction.reserveTokens`/`reserveTokensFloor`/`truncateAfterCompaction`,
-  `tools.elevated` por agente, `tools.web.x_search`, `session.agentToAgent`
+  `tools.web.x_search`, `session.agentToAgent`
   (`maxPingPongTurns`), `gateway.channelHealthCheckMinutes`,
   `controlUi.allowInsecureAuth`, `tailscale.resetOnExit`, `meta.lastTouchedAt`;
   renomeado: `gateway.nodes.denyCommands` → `nodes.commands.deny`.
   `vps-gateway/upgrade/migrar-config.py` faz isso.
+- ⚠️ **`tools.elevated` por agente CONTINUA valendo na 10.34 — não apague.** Na
+  pressa de validar a config ele foi tirado de nina, atlas e bruce, que caíram no
+  padrão do OpenClaw (LIGADO): a saída do sandbox do PK-06 ficou aberta das 14:50 às
+  17:09. Ninguém a usou (log conferido). Hoje há também `tools.elevated.enabled:
+  false` global, que cobre agente novo; o `pos-upgrade-openclaw.py` falha sem ele.
 - **19 ferramentas nativas novas** (`terminal`, `secrets`, `gateway`, `plugins`…)
   ficam abertas se nada as negar: vão num `tools.deny` GLOBAL
   (`vps-gateway/upgrade/pos-upgrade.patch.json`), aplicado com o gateway parado.
