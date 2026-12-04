@@ -78,6 +78,19 @@ _CARDAPIO = (
     "ofereça mais de uma coisa."
 )
 
+_COBRANCA = (
+    "Você terminou a varredura sem chamar `varredura_registrar` — o registro NÃO "
+    "foi feito (escrever \"registrada\" não registra nada). Chame agora "
+    "`varredura_registrar` com o `resumo` e os `numeros` das consultas que você "
+    "acabou de fazer, sem consultar de novo. Depois responda só `NO_REPLY`: seu "
+    "dono já recebeu o cardápio e não deve receber outra mensagem."
+)
+
+
+def mensagem_cobranca(nome: str) -> str:
+    return f"[Registro da varredura — {_primeiro_nome(nome)}]\n{_COBRANCA}"
+
+
 _TARDE = ("Se a ferramenta responder `novidade: false`, responda só `NO_REPLY` "
           "— não há o que dizer de novo desde a manhã.")
 
@@ -270,6 +283,30 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
             logger.info("Varredura %s: posse perdida ao gravar o run_id.", v["id"])
 
 
+async def cobrar_registro(sessao_fn, c: dict, disparar) -> None:
+    """Um turno curto pedindo o `varredura_registrar` que faltou (ver
+    `dominio.SQL_COBRAR`). Com o agente em outro turno, ou se o turno não abrir,
+    vira `sem_registro` na hora — não se atropela conversa por um registro."""
+    agente = normalizar_agent_id(c["agent_id"])
+    async with sessao_fn(role="service_role") as conn:
+        aberto = bool(await conn.fetchval(SQL_TURNO_ABERTO, agente, float(JANELA_TURNO_S)))
+        nome = await conn.fetchval(SQL_NOME, c["user_id"])
+    if not aberto:
+        try:
+            run_id = await disparar(c["agent_id"], c["user_id"], mensagem_cobranca(nome),
+                                    prefixo=dominio.PREFIXO_COBRANCA)
+        except Exception as e:  # noqa: BLE001 — ErroGateway ou qualquer outra
+            logger.warning("Varredura %s: cobrança do registro não abriu: %s", c["id"], e)
+        else:
+            async with sessao_fn(role="service_role") as conn:
+                await conn.execute(dominio.SQL_GRAVAR_COBRANCA, c["id"], run_id)
+            logger.info("Varredura %s: %s respondeu sem registrar; cobrança %s.",
+                        c["id"], c["agent_id"], run_id)
+            return
+    async with sessao_fn(role="service_role") as conn:
+        await conn.execute(dominio.SQL_SEM_REGISTRO_UMA, c["id"])
+
+
 async def _repassar(sessao_fn, v: dict, marcar, disparar) -> None:
     """O repasse ao Guardi do setor (spec 2026-11-30): recado verbatim com o
     texto do Midas e, sem turno aberto, um turno mudo do Guardi para ele saber
@@ -318,8 +355,17 @@ async def etapa_varredura(sessao_fn, agora: datetime, disparar=None) -> int:
         cfg = await dominio.ler_config(conn)
         if cfg.ligada:
             await dominio.semear(conn, cfg, agora)
+        # Antes do fechamento: o que vai ser cobrado não pode virar `sem_registro`.
+        cobrar = await dominio.a_cobrar(conn)
         await dominio.fechar_sem_registro(conn)
         reservadas = await dominio.reservar(conn, so_pedidas=not cfg.ligada)
+    if disparar is None:
+        from app.routers.conversations import disparar_turno as disparar
+    for c in cobrar:
+        try:
+            await cobrar_registro(sessao_fn, c, disparar)
+        except Exception:  # noqa: BLE001 — a cobrança não derruba a etapa
+            logger.exception("Varredura %s quebrou na cobrança do registro.", c["id"])
     for v in reservadas:
         try:
             await disparar_varredura(sessao_fn, v, agora, disparar=disparar)

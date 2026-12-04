@@ -490,6 +490,15 @@ remetente e assunto de e-mail) na descrição, no topo do retorno e no texto do 
   semeada fica parada e vira `pulada` pelo limite. ⚠️ **Runtime por modo**, sempre de `backend/` com
   `PYTHONPATH=.`: `--so` no venv do backend (`.venv/bin/python`); `--ligar`/`--desligar`
   em `~/projetos/bancos/.venv/bin/python` (o do backend não tem o cadastro `bancos`).
+- ⚠️ **Escrever "registrada" não é registrar (04/12/2026).** O `miguel-bot`
+  (DeepSeek, sessão recém-reiniciada) fez as consultas, abriu o cardápio com
+  "[Varredura registrada.]" e não chamou a ferramenta; o quadro o deu como "o Guardi
+  não registrou". Run do Guardi que **respondeu** sem registrar ganha **uma**
+  cobrança (`dominio.SQL_COBRAR`, prefixo `hsos-varredura-cobra-`, cabeçalho
+  "[Registro da varredura — "): registrar com os números que já tem e `NO_REPLY`.
+  A posse é `run_id = NULL`, tomada antes do `SQL_FECHAR`; turno aberto ou gateway
+  fora = `sem_registro` na hora. Run que termina **sem** mensagem (caso da Lara desde
+  25/11) não é cobrado — é outro defeito.
 - **Dias úteis** (seg–sex menos feriados nacionais, móveis pela Páscoa), fuso São
   Paulo, banco em UTC. Passou do limite sem rodar (manhã 12:00, tarde 17:00, quadro
   11:00) = `pulada`: não dispara velho.

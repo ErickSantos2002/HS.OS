@@ -90,6 +90,12 @@ class Conn:
         if sql == dom.SQL_FECHAR:
             self.log.append(("fechar",))
             return "UPDATE 0"
+        if sql == dom.SQL_GRAVAR_COBRANCA:
+            self.log.append(("gravar_cobranca", a[0], a[1]))
+            return "UPDATE 1"
+        if sql == dom.SQL_SEM_REGISTRO_UMA:
+            self.log.append(("sem_registro", a[0]))
+            return "UPDATE 1"
         raise AssertionError(sql)
 
     def transaction(self):
@@ -102,6 +108,9 @@ class Conn:
         return _Savepoint()
 
     async def fetch(self, sql, *a):
+        if sql == dom.SQL_COBRAR:
+            self.log.append(("cobrar",))
+            return list(getattr(self, "a_cobrar", []))
         if sql == dom.SQL_RESERVAR:
             # $1 = só pedidas. O filtro de verdade é o SQL (trancado em
             # `test_reserva_so_pedidas_esta_no_sql`); aqui o falso o imita.
@@ -626,3 +635,65 @@ def test_servicos_sabe_quais_consultas_contam():
     assert "hsgrowth_servicos_consultar" in manha
     assert "pendencias" in manha and "minhas" in manha
     assert "colaborador" in manha
+
+
+# ─── Cobrança do registro (04/12/2026) ──────────────────────────────────────
+
+_COBRADA = {"id": "v-miguel", "agent_id": "miguel-bot", "user_id": "u-miguel"}
+
+
+def test_resposta_sem_registro_ganha_uma_cobranca_antes_do_fechamento():
+    """04/12/2026: o Guardi do Miguel consultou TaskHS, HSGrowth e e-mail,
+    escreveu o cardápio abrindo com "[Varredura registrada.]" e não chamou
+    `varredura_registrar`. O fechamento o marcou `sem_registro`, o quadro da
+    Nina o deu como "o Guardi não registrou" e o CEO mandou investigar uma
+    falha que não existia. Agora o servidor cobra o registro uma vez — e a
+    posse é tomada ANTES do fechamento, senão a mesma passada a fecharia."""
+    log = []
+    conn = Conn(log, config={"ligada": True}, guardi="miguel-bot", nome="Miguel Luiz")
+    conn.a_cobrar = [_COBRADA]
+    asyncio.run(dv.etapa_varredura(_sessao(conn), AGORA, disparar=_disparar(log)))
+    eventos = [e[0] for e in log]
+    assert eventos.index("cobrar") < eventos.index("fechar")
+    envios = [e for e in log if e[0] == "chat.send"]
+    assert len(envios) == 1
+    _, agente, user, msg, prefixo = envios[0]
+    assert (agente, user, prefixo) == ("miguel-bot", "u-miguel", dom.PREFIXO_COBRANCA)
+    assert "varredura_registrar" in msg and "NO_REPLY" in msg
+    assert ("gravar_cobranca", "v-miguel", f"{dom.PREFIXO_COBRANCA}abc") in log
+    assert "sem_registro" not in eventos
+
+
+def test_cobranca_com_turno_aberto_ou_gateway_fora_vira_sem_registro():
+    """Não se atropela a conversa do dono por um registro, e um turno que não
+    abriu não pode deixar a linha `rodando` sem run até o corte de 30 min."""
+    for kw, disparar in (({"turno_aberto": True}, None),
+                         ({}, ErroGateway("fora"))):
+        log = []
+        conn = Conn(log, config={"ligada": True}, **kw)
+        conn.a_cobrar = [_COBRADA]
+        asyncio.run(dv.etapa_varredura(_sessao(conn), AGORA,
+                                       disparar=_disparar(log, falha=disparar)))
+        assert ("sem_registro", "v-miguel") in log
+        assert not [e for e in log if e[0] == "gravar_cobranca"]
+
+
+def test_cobranca_so_uma_vez_e_so_do_guardi():
+    """O run da cobrança tem prefixo próprio e o SQL o exclui: um Guardi que
+    falhar de novo vira `sem_registro` pelo fechamento, sem laço de turnos. Só
+    manhã/tarde/pedida — quadro e financeiro não passam pelo registro. E o
+    prefixo continua sendo de varredura, senão o `NO_REPLY` viraria texto."""
+    sql = " ".join(dom.SQL_COBRAR.split())
+    assert f"v.run_id NOT LIKE '{dom.PREFIXO_COBRANCA}%'" in sql
+    assert "v.tipo IN ('manha', 'tarde', 'pedida')" in sql
+    assert "r.message_id IS NOT NULL" in sql
+    assert "SET run_id = NULL" in sql
+    assert dom.PREFIXO_COBRANCA.startswith(dv.PREFIXO_RUN)
+    assert "_" not in dom.PREFIXO_COBRANCA  # curinga do LIKE
+
+
+def test_cabecalho_da_cobranca_e_de_turno_autonomo():
+    """Sem o cabeçalho em `CABECALHOS_VARREDURA`, o `/recuperar` aplicaria o
+    recuo de texto e gravaria a narração da cobrança como mensagem ao dono."""
+    from app.varredura.regras import CABECALHOS_VARREDURA
+    assert dv.mensagem_cobranca("Miguel Luiz").startswith(CABECALHOS_VARREDURA)
