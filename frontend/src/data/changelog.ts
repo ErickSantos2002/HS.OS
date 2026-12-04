@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.32.0",
+    date: "2026-12-04",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "Os agentes passaram para a versão estável mais nova da plataforma que os roda. Nada muda no jeito de conversar com eles; é a base para novidades como busca na internet e novos especialistas.",
+      },
+    ],
+  },
+  {
     version: "2.31.6",
     date: "2026-12-04",
     changes: [

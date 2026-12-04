@@ -109,8 +109,43 @@ que delegou não precisa ficar consultando depois. E o destino recebe a mensagem
 **dado entre sessões**, não como instrução de usuário — o que é uma defesa de graça contra usar
 um agente para injetar comando noutro.
 
-⚠️ **`agents.list` é array: merge patch substitui o array inteiro.** Para mudar um agente, mande a
+⚠️ *(Até a 7.1.)* **`agents.list` é array: merge patch substitui o array inteiro.** Para mudar um agente, mande a
 lista completa e confira no `conferir` que o `alsoAllow` dos outros sobreviveu.
+
+⚠️ **Na 2026.10.34 (04/12/2026) a lista virou mapa `agents.entries.<id>`, e o formato
+antigo é RECUSADO na escrita.** Objeto mescla: chave tirada tem que ir como `null`.
+Não monte patch de agente à mão — `agentes_config.patch_da_lista(cfg, nova)` faz o
+diff no formato vivo, e `agentes_config.agentes(cfg)` lê nas duas formas.
+
+## Upgrade 2026.7.1 → 2026.10.34 (04/12/2026) — o que custou
+
+Spec em `docs/superpowers/specs/2026-12-04-upgrade-openclaw-design.md`; roteiro em
+`vps-gateway/upgrade/`. O ensaio com o estado copiado provou o contrato, mas **não**
+o `doctor`:
+
+- ⚠️ **O `doctor --fix` não converge enquanto a config tiver chave que a 10.34
+  recusa.** O sintoma é só `Plugin migration source config changed or could not be
+  read; rerun Doctor` — rodar de novo dá o mesmo, para sempre. Destrava com a config
+  válida (`openclaw config validate --json` lista o que falta); aí o `doctor` dá exit 0
+  e instala o plugin DeepSeek. O que foi feito à mão em produção:
+  `agents.list`→`entries` (sem `id`/`default`), `agents.ownership: "explicit"`,
+  `defaults.modelPolicy.allow` = chaves de `defaults.models`,
+  `defaults.systemAgent`/`authInheritance` = `{agentId: "nina"}`; aposentados sem
+  substituto: `compaction.reserveTokens`/`reserveTokensFloor`/`truncateAfterCompaction`,
+  `tools.elevated` por agente, `tools.web.x_search`, `session.agentToAgent`
+  (`maxPingPongTurns`), `gateway.channelHealthCheckMinutes`,
+  `controlUi.allowInsecureAuth`, `tailscale.resetOnExit`, `meta.lastTouchedAt`;
+  renomeado: `gateway.nodes.denyCommands` → `nodes.commands.deny`.
+  `vps-gateway/upgrade/migrar-config.py` faz isso.
+- **19 ferramentas nativas novas** (`terminal`, `secrets`, `gateway`, `plugins`…)
+  ficam abertas se nada as negar: vão num `tools.deny` GLOBAL
+  (`vps-gateway/upgrade/pos-upgrade.patch.json`), aplicado com o gateway parado.
+  Dreaming e `session.notifyOnCreate` nascem ligados — desligados no mesmo patch.
+- ⚠️ **Recusar o tool call de um `ssh` não para o script do outro lado.** O
+  `--voltar` recusado rodou inteiro na VPS, e as edições seguintes caíram na config
+  restaurada da 7.1. Depois de qualquer interrupção, `openclaw --version` antes de mexer.
+- Conferência: `scripts/pos-upgrade-openclaw.py` (com `OPENCLAW_GATEWAY_URL` do túnel
+  no ambiente — sem ela tenta o banco) e `scripts/conferir-contrato-gateway.py`.
 
 ⚠️ **Servidor MCP se pausa sozinho depois de erros seguidos** (`bundle-mcp server "X" is paused
 after repeated failures`). A `nina` chutou três nomes de coluna e derrubou o `banco-hsos` para ela
