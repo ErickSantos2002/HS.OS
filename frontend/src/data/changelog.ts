@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.33.0",
+    date: "2026-12-04",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Chegou o Radar, o agente de inteligência de mercado: pesquisa concorrentes, tendências do setor e o mercado na internet e responde sempre dizendo de onde tirou cada informação. Por enquanto atende a diretoria.",
+      },
+    ],
+  },
+  {
     version: "2.32.0",
     date: "2026-12-04",
     changes: [
