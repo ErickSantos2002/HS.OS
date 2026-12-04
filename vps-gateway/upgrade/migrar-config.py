@@ -19,16 +19,18 @@ a, g = c["agents"], c.get("gateway", {})
 d = a["defaults"]
 padrao = None
 if "list" in a:
-    padrao = next((x["id"] for x in a["list"] if x.get("default")), None)
+    # Na 7.1 o padrão é o `default: true` ou, sem ele, o PRIMEIRO da lista
+    # (`defaultId` do agents.list) — em 04/12/2026, a nina, sem default explícito.
+    padrao = next((x["id"] for x in a["list"] if x.get("default")), None) or \
+        (a["list"][0]["id"] if a["list"] else None)
     a["entries"] = {x["id"]: {k: v for k, v in x.items() if k not in ("id", "default")} for x in a.pop("list")}
 a["ownership"] = "explicit"
 d["modelPolicy"] = {"allow": list(d.get("models", {}).keys())}
-# Agente de sistema e herança de credencial = o `default: true` da 7.1, como o
-# doctor fez no ensaio. Sem um default explícito, para: escolher "o primeiro"
-# entregaria a credencial de todo mundo a um agente qualquer.
+# Agente de sistema e herança de credencial = o agente padrão da 7.1 (quem já
+# era a origem da credencial herdada), como o doctor fez no ensaio.
 if "systemAgent" not in d:
     if not padrao:
-        sys.exit("❌ nenhum agente com default: true; passe o agente de sistema à mão")
+        sys.exit("❌ sem agentes na config; nada a herdar")
     d["systemAgent"] = {"agentId": padrao}
     d["authInheritance"] = {"agentId": padrao}
 for k in ("reserveTokensFloor", "reserveTokens", "truncateAfterCompaction"):
