@@ -51,9 +51,11 @@ def test_escopo_abre_internet_e_fecha_o_resto():
     assert set(INTERNET) <= allow and not set(INTERNET) & set(t["deny"])
     assert not any("datacorehs" in x or "gestorhs" in x or "compradores" in x
                    or "inadimplencia" in x or "anexos-midas" in x for x in allow)
-    assert {"mcp__hsos-anexos-radar__ler_anexo", "mcp__banco-diretorio-hs-os__query"} <= allow
+    assert allow == {"web_search", "web_fetch", "mcp__hsos-anexos-radar__ler_anexo",
+                     "mcp__hsos-anexos-radar__enviar_arquivo"}
     assert set(DENY_OBRIGATORIO) <= set(t["deny"])
-    assert {"banco-datacorehs__query", "hsos-anexos-midas__ler_anexo"} <= set(t["deny"])
+    assert {"banco-datacorehs__query", "hsos-anexos-midas__ler_anexo",
+            "banco-diretorio-hs-os__query", "hsos-relatorios__documento_ler"} <= set(t["deny"])
     assert radar_esta_fechado(t, SERVIDORES)
 
 
@@ -88,3 +90,13 @@ def test_especialista_sem_internet_explicita_continua_negando():
 
     t = escopo_mcp_do_agente("atlas", {"profile": "coding", "alsoAllow": [], "deny": []}, SERVIDORES)
     assert {"web_search", "web_fetch", "x_search"} <= set(t["deny"])
+
+
+def test_qualquer_ferramenta_a_mais_reprova():
+    """Com `web_fetch`, o que mais estiver à mão pode vazar por injeção numa página:
+    diretório, base de conhecimento, banco. A conferência exige a lista exata."""
+    t = escopo_final(MIDAS, SERVIDORES)
+    for extra in ("mcp__banco-diretorio-hs-os__query", "mcp__hsos-relatorios__documento_ler"):
+        mais = {**t, "alsoAllow": t["alsoAllow"] + [extra],
+                "deny": [d for d in t["deny"] if d != extra[len("mcp__"):]]}
+        assert not radar_esta_fechado(mais, SERVIDORES)
