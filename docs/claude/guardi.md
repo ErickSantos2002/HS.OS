@@ -499,6 +499,14 @@ remetente e assunto de e-mail) na descrição, no topo do retorno e no texto do 
   A posse é `run_id = NULL`, tomada antes do `SQL_FECHAR`; turno aberto ou gateway
   fora = `sem_registro` na hora. Run que termina **sem** mensagem (caso da Lara desde
   25/11) não é cobrado — é outro defeito.
+- ⚠️ **Pedido para sair mora na chave, não no bot (04/12/2026).** A Lara pediu ao
+  `lara-bot` (26/11) para parar; ele respondia `NO_REPLY` a todo disparo (4 tokens de
+  saída, invisível no `chat.history`) e o quadro a deu como "o Guardi não registrou"
+  seis dias úteis. Hoje `app_settings.varredura.a_pedido = {user_id: "AAAA-MM-DD"}`:
+  não semeia, o disparo pula a já semeada, `pedir` recusa e o quadro diz "a própria
+  pessoa pediu…, pedido feito em DD/MM". Pôr/tirar: `varredura-agora.py --a-pedido
+  <user_id> [--desde …] --aplicar` / `--tirar-a-pedido`. **Sintoma para reconhecer:**
+  `sem_registro` diário sem mensagem gravada = procure na conversa um pedido para parar.
 - **Dias úteis** (seg–sex menos feriados nacionais, móveis pela Páscoa), fuso São
   Paulo, banco em UTC. Passou do limite sem rodar (manhã 12:00, tarde 17:00, quadro
   11:00) = `pulada`: não dispara velho.

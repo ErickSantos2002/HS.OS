@@ -5,7 +5,7 @@ hora local (America/Sao_Paulo); só o retorno de `horario` vai para UTC, que é
 como o banco guarda o agendamento.
 """
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -110,6 +110,32 @@ class Config:
     quadro: time
     financeiro: time = _PADRAO["financeiro"]
     financeiro_setor: time = _PADRAO["financeiro_setor"]
+    # user_id → data ISO em que a pessoa pediu para sair (04/12/2026, ver `a_pedido`).
+    a_pedido: dict = field(default_factory=dict)
+
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def a_pedido(valor) -> dict:
+    """Quem pediu para não receber a varredura: `{user_id: "AAAA-MM-DD"}`.
+
+    ⚠️ 04/12/2026: a Lara pediu ao Guardi (26/11) para parar. Ele obedecia
+    respondendo `NO_REPLY` a todo disparo, sem registrar, e o quadro da Nina a
+    dava como "o Guardi não registrou" seis dias úteis seguidos — o CEO pediu
+    investigação de uma falha que era vontade dela. Quem está aqui não tem
+    varredura semeada nem disparada, e o quadro diz o motivo. Chave que não é
+    UUID é descartada; data ruim vira "" (o quadro omite o "desde")."""
+    if not isinstance(valor, dict):
+        return {}
+    saida = {}
+    for k, v in valor.items():
+        if isinstance(k, str) and _UUID.match(k.lower()):
+            try:
+                saida[k.lower()] = date.fromisoformat(v).isoformat()
+            except (TypeError, ValueError):
+                saida[k.lower()] = ""
+    return saida
 
 
 def _parse(valor, padrao: time) -> time:
@@ -129,6 +155,7 @@ def config(valor) -> Config:
         quadro=_parse(v.get("quadro"), _PADRAO["quadro"]),
         financeiro=_parse(v.get("financeiro"), _PADRAO["financeiro"]),
         financeiro_setor=_parse(v.get("financeiro_setor"), _PADRAO["financeiro_setor"]),
+        a_pedido=a_pedido(v.get("a_pedido")),
     )
 
 

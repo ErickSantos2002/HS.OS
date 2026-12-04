@@ -18,6 +18,7 @@ AVISO_CORTE = "(lista cortada: peça por pessoa)"
 
 _MOTIVO = {
     "sem_registro": "o Guardi não registrou",
+    "a_pedido": "a própria pessoa pediu para não receber a varredura (não é falha)",
     "pulada": "pulada (a pessoa estava conversando com o Guardi, ou fora do horário)",
     "erro": "erro no disparo",
     "sem_varredura": "nenhuma varredura hoje",
@@ -92,6 +93,14 @@ def _nao_ligados(l: dict) -> str:
     return f"não ligados a este Guardi (não é falha): {', '.join(fora)}" if fora else ""
 
 
+def _motivo(l: dict) -> str:
+    m = _MOTIVO.get(l["status"], l["status"])
+    desde = l.get("a_pedido_desde") or ""
+    if l["status"] == "a_pedido" and len(desde) == 10:
+        m += f", pedido feito em {desde[8:10]}/{desde[5:7]}"
+    return m
+
+
 def formatar_equipe(linhas: list[dict], pessoa: str | None, teto: int = TETO_RETORNO) -> str:
     entregues = [l for l in linhas if _entregue(l)]
     sem = [l for l in linhas if not _entregue(l)]
@@ -111,7 +120,7 @@ def formatar_equipe(linhas: list[dict], pessoa: str | None, teto: int = TETO_RET
         out += ["", "Totais (soma de quem entregou):"] + tot
     if sem:
         out += ["", "Sem varredura (NÃO invente número para essas pessoas; diga que ficaram sem):"]
-        out += [f"- {l['nome']} — {_MOTIVO.get(l['status'], l['status'])}" for l in sem]
+        out += [f"- {l['nome']} — {_motivo(l)}" for l in sem]
     cabeca = "\n".join(out)
     cortou = False
     corpo = []

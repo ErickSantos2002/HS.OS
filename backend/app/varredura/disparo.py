@@ -102,7 +102,8 @@ _QUADRO = (
     "contagem antes de enviar), com o que está atrasado e o que vence logo, e no fim os "
     "destaques. Nunca invente número — use só o que a ferramenta devolveu. Diga "
     "nominalmente quem ficou sem varredura hoje e por quê (sistema fora, o "
-    "Guardi não registrou, pulada). Sistema \"não ligado\" é escolha da "
+    "Guardi não registrou, pulada, ou a própria pessoa pediu para não receber — "
+    "diga isso com essas palavras, não é falha). Sistema \"não ligado\" é escolha da "
     "empresa, não falha — não o trate como problema. Responda aqui no chat — NUNCA publique "
     "em página (`publicar_pagina` gera link público)."
 )
@@ -234,6 +235,10 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
             ativo = bool(await conn.fetchval(SQL_DONO_ATIVO, v["user_id"]))
             guardi = await guardi_de(conn, v["user_id"])
             valido = ativo and bool(guardi) and normalizar_agent_id(guardi) == agente
+            # Semeada antes de a pessoa entrar em `a_pedido` (a tarde do mesmo dia).
+            if valido and v["user_id"] in dominio.config(
+                    await conn.fetchval(dominio.SQL_CONFIG)).a_pedido:
+                valido = False
         if valido:
             aberto = bool(await conn.fetchval(SQL_TURNO_ABERTO, agente, float(JANELA_TURNO_S)))
             nome = await conn.fetchval(SQL_NOME, v["user_id"])
