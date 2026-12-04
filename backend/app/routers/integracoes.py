@@ -21,6 +21,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.gateway import agentes_config
 from app.credenciais import ValorReservado, abrir as abrir_credenciais, fechar as _fechar
 from app.database import sessao
 from app.gateway import config as cfg_gateway, patch as patch_gw
@@ -1957,7 +1958,7 @@ async def aplicar_escopo_mcp(agent_id: str, travas: tuple[str, ...] = ()) -> Non
     """
     parsed, base_hash = await patch_gw.config_do_gateway()
     servidores = ((parsed.get("mcp") or {}).get("servers")) or {}
-    lista = [dict(a) for a in (parsed.get("agents") or {}).get("list") or []]
+    lista = agentes_config.agentes(parsed)
     alvo = next((a for a in lista if str(a.get("id")) == agent_id), None)
     if alvo is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND,
@@ -1975,10 +1976,10 @@ async def aplicar_escopo_mcp(agent_id: str, travas: tuple[str, ...] = ()) -> Non
         return any(
             str(x.get("id")) == agent_id
             and set((x.get("tools") or {}).get("deny") or []) == esperado
-            for x in ((c.get("agents") or {}).get("list") or [])
+            for x in agentes_config.agentes(c)
         )
 
-    await patch_gw.aplicar_patch({"agents": {"list": lista}}, base_hash, conferir=_conferir)
+    await patch_gw.aplicar_patch(agentes_config.patch_da_lista(parsed, lista), base_hash, conferir=_conferir)
     logger.info("Escopo de MCP aplicado a %s: nega %d ferramentas", agent_id, len(esperado))
 
 
@@ -2091,7 +2092,7 @@ async def publicar_banco(
     # fazendo outra — e é a permissão que fica sobrando, não faltando. Aconteceu
     # em 13/08/2026: um banco ficou sem agente na tela e a Nina continuou com a
     # ferramenta dele.
-    antes = (parsed.get("agents") or {}).get("list") or []
+    antes = agentes_config.agentes(parsed)
     servidores_depois = {**(((parsed.get("mcp") or {}).get("servers")) or {}),
                          apelido: servidor}
 
@@ -2115,7 +2116,7 @@ async def publicar_banco(
         # ⚠️ `agents.list` é ARRAY, e array SUBSTITUI no merge patch. Mandar só os
         # agentes alterados apagaria os demais. Por isso a lista vai inteira, com
         # os não-alterados preservados como estão.
-        patch["agents"] = {"list": lista_agentes}
+        patch["agents"] = agentes_config.patch_da_lista(parsed, lista_agentes)["agents"]
 
     # ⚠️ **Conferir a concessão, não só o servidor.** A versão anterior olhava
     # apenas se `mcp.servers.<apelido>` existia — e ele já existia de uma
@@ -2139,7 +2140,7 @@ async def publicar_banco(
         if entrada.get("url") != BANCO_MCP_URL or entrada.get("command"):
             return False
         vivos = {a.get("id"): (a.get("tools") or {})
-                 for a in ((c.get("agents") or {}).get("list") or [])}
+                 for a in agentes_config.agentes(c)}
         tem = {i for i, t in vivos.items() if ferramenta in (t.get("alsoAllow") or [])}
         if not all(x in tem for x in agentes if x in vivos):
             return False
@@ -2188,7 +2189,7 @@ async def _despublicar_banco(nome: str) -> bool:
     #
     # O `deny` é recalculado junto: o servidor deixou de existir, e deixar o nome
     # dele nas listas de recusa acumula entrada morta a cada conector excluído.
-    lista = (parsed.get("agents") or {}).get("list") or []
+    lista = agentes_config.agentes(parsed)
     restantes = {k: v for k, v in (((parsed.get("mcp") or {}).get("servers")) or {}).items()
                  if k != apelido}
     novos = []
@@ -2199,7 +2200,7 @@ async def _despublicar_banco(nome: str) -> bool:
         t["deny"] = _deny_de_mcp(atuais, t.get("deny") or [], restantes)
         novos.append({**a, "tools": t})
     if novos != lista:
-        patch["agents"] = {"list": novos}
+        patch["agents"] = agentes_config.patch_da_lista(parsed, novos)["agents"]
 
     try:
         await patch_gw.aplicar_patch(

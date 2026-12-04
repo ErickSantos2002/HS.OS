@@ -28,11 +28,13 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
+from app.gateway import agentes_config
 from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
 from app.gateway import config as cfg
-from app.gateway.client import (ErroGateway, TETO_ARQUIVO_AGENTE, excede_o_teto, teto_do_agente,
+from app.gateway.client import (APOSENTADOS, ErroGateway, TETO_ARQUIVO_AGENTE, excede_o_teto,
+                                teto_do_agente, teto_do_arquivo, tools_aposentado,
                                 obter_cliente)
 
 logger = logging.getLogger(__name__)
@@ -657,7 +659,7 @@ async def _trocar_modelo(agent_id: str, modelo: str | None) -> str | None:
     from app.gateway import patch as patch_gw
 
     parsed, base_hash = await patch_gw.config_do_gateway()
-    lista = [dict(a) for a in (parsed.get("agents") or {}).get("list") or []]
+    lista = agentes_config.agentes(parsed)
     atual = next((a for a in lista if str(a.get("id")) == agent_id), None)
     if atual is None:
         raise ErroGateway(f"Agente {agent_id} não está no gateway.")
@@ -676,10 +678,10 @@ async def _trocar_modelo(agent_id: str, modelo: str | None) -> str | None:
             a["model"] = modelo
 
     await patch_gw.aplicar_patch(
-        {"agents": {"list": lista}}, base_hash,
+        agentes_config.patch_da_lista(parsed, lista), base_hash,
         conferir=lambda c: any(
             str(x.get("id")) == agent_id and primario(x.get("model")) == modelo
-            for x in ((c.get("agents") or {}).get("list") or [])
+            for x in agentes_config.agentes(c)
         ),
     )
     return anterior
@@ -697,15 +699,15 @@ async def _devolver_modelo(agent_id: str, anterior) -> None:
         from app.gateway import patch as patch_gw
 
         parsed, base_hash = await patch_gw.config_do_gateway()
-        lista = [dict(a) for a in (parsed.get("agents") or {}).get("list") or []]
+        lista = agentes_config.agentes(parsed)
         for a in lista:
             if str(a.get("id")) == agent_id:
                 a["model"] = anterior
         await patch_gw.aplicar_patch(
-            {"agents": {"list": lista}}, base_hash,
+            agentes_config.patch_da_lista(parsed, lista), base_hash,
             conferir=lambda c: any(
                 str(x.get("id")) == agent_id and x.get("model") == anterior
-                for x in ((c.get("agents") or {}).get("list") or [])
+                for x in agentes_config.agentes(c)
             ),
         )
     except Exception as e:  # noqa: BLE001
@@ -1487,7 +1489,7 @@ def _briefing(d: AgenteNovoIn) -> str:
 
 _PEDIDO_AO_AGENTE = """Você acabou de ser criado, e a orquestradora escreveu os seus sete arquivos. Falta a parte que só você pode fazer.
 
-Ela não tem as suas ferramentas — quem tem é você. Então o TOOLS.md dela foi escrito sem poder abrir o que você abre.
+Ela não tem as suas ferramentas — quem tem é você. Então a descrição das suas ferramentas foi escrita sem poder abrir o que você abre. Ela mora no TOOLS.md ou, se ele não existir no seu workspace, na seção "## Ferramentas" no fim do seu AGENTS.md.
 
 Sua tarefa, agora:
 
@@ -1495,7 +1497,7 @@ Sua tarefa, agora:
 2. Se alguma for banco de dados, CONSULTE o schema real antes de descrevê-lo:
    SELECT table_schema, table_name FROM information_schema.tables
     WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1,2;
-3. Reescreva o seu TOOLS.md com o que existe de verdade: o schema certo, uma
+3. Reescreva essa descrição (TOOLS.md, ou a seção "## Ferramentas" do AGENTS.md) com o que existe de verdade: o schema certo, uma
    tabela de "pergunta -> onde" com tabelas que existem, e as regras de
    consultar sem desperdiçar contexto (LIMIT sempre, count(*) para "quantos",
    só as colunas que importam).
@@ -1736,7 +1738,7 @@ async def _conceder_alerta(agent_id: str) -> None:
         )
     ferramenta = f"mcp__{servidor}__avisar_administrador"
 
-    lista = [dict(a) for a in (parsed.get("agents") or {}).get("list") or []]
+    lista = agentes_config.agentes(parsed)
     alvo = next((a for a in lista if str(a.get("id")) == agent_id), None)
     if alvo is None:
         raise ErroGateway(f"Agente {agent_id} não está no gateway.")
@@ -1749,11 +1751,11 @@ async def _conceder_alerta(agent_id: str) -> None:
     alvo["tools"] = tools
 
     await patch_gw.aplicar_patch(
-        {"agents": {"list": lista}}, base_hash,
+        agentes_config.patch_da_lista(parsed, lista), base_hash,
         conferir=lambda c: any(
             str(x.get("id")) == agent_id
             and ferramenta in ((x.get("tools") or {}).get("alsoAllow") or [])
-            for x in ((c.get("agents") or {}).get("list") or [])
+            for x in agentes_config.agentes(c)
         ),
     )
     logger.info("Ferramenta de alerta concedida a %s", agent_id)
@@ -2156,8 +2158,10 @@ async def reenviar_briefing(
         f'PERSONA:\n"{a["persona_description"] or "Não definida — use a especialidade como referência"}"\n\n'
         f'Restrições:\n"{a["behavior"] or "Nenhuma definida"}"\n\n'
         f"{crons}\n\n"
-        f"Verifique se SOUL.md, IDENTITY.md, TOOLS.md, AGENTS.md, MEMORY.md e "
-        f"HEARTBEAT.md existem no workspace {a['workspace']}. Se não existirem, crie. "
+        f"Verifique se SOUL.md, IDENTITY.md, AGENTS.md, USER.md e MEMORY.md "
+        f"existem no workspace {a['workspace']}. Se não existirem, crie. As ferramentas "
+        "vão numa seção \"## Ferramentas\" no fim do AGENTS.md; o USER.md fica abaixo "
+        "de 4.000 caracteres (acima disso o gateway corta). "
         "Se existirem mas estiverem incompletos, atualize. Confirme no "
         "AGENTS_DIRECTORY.md, reinicie o gateway e liste os arquivos "
         "criados/atualizados."
@@ -2271,7 +2275,16 @@ async def gravar_arquivo(
     # ⚠️ Recusa antes de gravar: passar do teto não dá erro no gateway, ele
     # simplesmente corta o fim do arquivo ao injetar no contexto. Quem edita
     # pela tela não teria como saber.
-    teto = await teto_do_agente(obter_cliente(c.url, c.token), agent_id)
+    cli_arq = obter_cliente(c.url, c.token)
+    # 2026.10.34: USER.md tem teto fixo de 4.000, e TOOLS/HEARTBEAT não existem mais.
+    aposentado = await tools_aposentado(cli_arq, agent_id)
+    if aposentado and nome in APOSENTADOS:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            f"O {nome} não existe mais nesta versão do gateway: o conteúdo dele "
+            "passou para o fim do AGENTS.md. Edite lá.",
+        )
+    teto = teto_do_arquivo(nome, await teto_do_agente(cli_arq, agent_id), aposentado)
     if excede_o_teto(dados.content, teto):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
@@ -2423,7 +2436,7 @@ async def _guardrails_do_gateway(agent_id: str) -> list[dict]:
         return []
 
     alvo = agent_id.lower()
-    perfil = next((a for a in ((parsed.get("agents") or {}).get("list") or [])
+    perfil = next((a for a in agentes_config.agentes(parsed)
                    if str(a.get("id", "")).lower() == alvo), None)
     if perfil is None:
         return []
@@ -3207,7 +3220,7 @@ async def _integracoes_do_gateway(agent_id: str, tipo: str | None) -> list[dict]
 
     alvo = agent_id.lower()
     perfil = next(
-        (a for a in ((parsed.get("agents") or {}).get("list") or [])
+        (a for a in agentes_config.agentes(parsed)
          if str(a.get("id", "")).lower() == alvo),
         None,
     )

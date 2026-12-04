@@ -36,6 +36,8 @@ class Falso:
                      "agents": {"list": agentes or [{"id": "nina", "tools": {}}]}}
         self.falhar_patch = falhar_patch
         self.log, self.patches, self.desfeitos = [], [], []
+        self.gravados: dict[str, str] = {}
+        self.versao_nova = False
 
     async def perfil(self, user_id):
         return self.perfis.get(user_id)
@@ -52,6 +54,12 @@ class Falso:
 
     async def chamar(self, metodo, params):
         self.log.append(metodo)
+        if metodo == "agents.files.set":
+            self.gravados[params["name"]] = params["content"]
+        if metodo == "agents.files.list":
+            nomes = ["AGENTS.md", "SOUL.md", "USER.md", "MEMORY.md"] if self.versao_nova else [
+                "AGENTS.md", "SOUL.md", "TOOLS.md", "IDENTITY.md", "USER.md", "HEARTBEAT.md", "MEMORY.md"]
+            return {"files": [{"name": n} for n in nomes]}
         if metodo == "agents.create":
             self.conf["agents"]["list"].append({"id": params["name"], "workspace": params["workspace"]})
         return {}
@@ -83,8 +91,9 @@ def test_cria_na_ordem_gateway_primeiro():
     assert r["resultado"] == "criado" and r["agent_id"] == "andre-bot"
     assert f.log[0] == "agents.create"
     assert f.log[1] == "INSERT"
-    assert f.log[2:9] == ["agents.files.set"] * 7
-    assert f.log[9] == "config.patch"
+    assert f.log[2] == "agents.files.list"  # pergunta se ainda há TOOLS.md
+    assert f.log[3:10] == ["agents.files.set"] * 7
+    assert f.log[10] == "config.patch"
     assert bot_esta_fechado(_tools(f, "andre-bot"), SERVIDORES)
     assert ALERTA in _tools(f, "andre-bot")["alsoAllow"]
 
@@ -237,3 +246,16 @@ def test_rerodar_nao_tira_o_email_do_bot():
     f.conf["mcp"]["servers"] = servidores
     r = asyncio.run(criar_bot("u-andre", f))
     assert r["resultado"] == "já existia" and "config.patch" not in f.log
+
+
+def test_na_2026_10_o_tools_vai_dentro_do_agents():
+    """Na 10.34 `agents.files.set TOOLS.md` é recusado (`unsupported file`):
+    gravar os sete derrubaria a criação no meio, com o agente já no gateway."""
+    f = Falso()
+    f.versao_nova = True
+    r = asyncio.run(criar_bot("u-andre", f))
+    assert r["resultado"] == "criado"
+    assert "TOOLS.md" not in f.gravados and "HEARTBEAT.md" not in f.gravados
+    assert f.log.count("agents.files.set") == 5
+    assert "## Ferramentas" in f.gravados["AGENTS.md"]
+    assert "avisar_administrador" in f.gravados["AGENTS.md"]

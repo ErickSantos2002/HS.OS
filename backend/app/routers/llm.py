@@ -63,6 +63,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.gateway import agentes_config
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel
 from app.gateway import config as cfg
@@ -297,7 +298,7 @@ async def listar(_: Usuario = Depends(exige_papel("administrador"))):
         },
         "catalogo": list((padroes.get("models") or {}).keys()),
         "agentes": [{"id": a.get("id"), "model": a.get("model")}
-                    for a in (agentes_cfg.get("list") or [])],
+                    for a in agentes_config.agentes(parsed)],
         "padrao": padroes.get("model"),
         "ops": ops,
     }
@@ -691,7 +692,7 @@ async def remover(dados: RemocaoIn, _: Usuario = Depends(exige_papel("administra
     for fb in padrao.get("fallbacks") or []:
         if str(fb).startswith(f"{ident}/"):
             em_uso.append("fallback da instância")
-    for a in agentes.get("list") or []:
+    for a in agentes_config.agentes(parsed):
         if str(a.get("model") or "").startswith(f"{ident}/"):
             em_uso.append(f"agente {a.get('id')}")
 

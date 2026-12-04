@@ -22,6 +22,8 @@ from typing import Any
 
 import websockets
 
+from app.gateway import agentes_config
+
 logger = logging.getLogger(__name__)
 
 PROTOCOLO = 4
@@ -225,7 +227,7 @@ def excede_o_teto(conteudo: str, teto: int = TETO_ARQUIVO_AGENTE) -> bool:
 def teto_na_config(parsed: dict, agent_id: str) -> int:
     """O `bootstrapMaxChars` que vale para o agente: o dele, o padrão da config, o do gateway."""
     agentes = (parsed.get("agents") or {})
-    proprio = next((a for a in agentes.get("list") or [] if a.get("id") == agent_id), {})
+    proprio = agentes_config.agente(parsed, agent_id) or {}
     for v in (proprio.get("bootstrapMaxChars"), (agentes.get("defaults") or {}).get("bootstrapMaxChars")):
         if isinstance(v, int) and not isinstance(v, bool) and v > 0:
             return v
@@ -255,6 +257,66 @@ async def teto_do_agente(cliente, agent_id: str) -> int:
     teto = teto_na_config(parsed, agent_id)
     _teto_cache[agent_id] = (teto, agora)
     return teto
+
+
+# ⚠️ **Na 2026.10.34 os "sete arquivos" viraram cinco** (upgrade de 04/12/2026,
+# levantado no ensaio com o estado de produção). `TOOLS.md` e `HEARTBEAT.md`
+# saíram: o `openclaw doctor --fix` funde o `TOOLS.md` no FIM do `AGENTS.md` e
+# importa o `HEARTBEAT.md` para o monitor de heartbeat, e `agents.files.get/set`
+# passam a recusar os dois (`unsupported file`). E o `USER.md` ganhou teto FIXO
+# de 4.000 caracteres — `bootstrapMaxChars` só consegue baixá-lo.
+#
+# O backend vai ao ar antes do gateway subir, então tudo aqui funciona nas duas
+# versões, decidindo pelo comportamento e não por número de versão: na 2026.7.1
+# o `agents.files.list` devolve os sete, até os ausentes (`missing: true`); na
+# 10.34 não devolve `TOOLS.md`.
+APOSENTADOS = ("TOOLS.md", "HEARTBEAT.md")
+TETO_USER_MD = 4_000
+_TITULO_FUNDIDO = {"TOOLS.md": "## Ferramentas", "HEARTBEAT.md": "## Turnos do sistema"}
+
+
+async def tools_aposentado(cliente, agent_id: str) -> bool:
+    """Se o gateway já não tem `TOOLS.md`/`HEARTBEAT.md` (2026.10.34+).
+
+    Na dúvida (gateway fora), `False`: é o comportamento de hoje, e quem grava
+    vai receber o erro do próprio gateway em vez de fundir à toa.
+    """
+    try:
+        r = await cliente.chamar("agents.files.list", {"agentId": agent_id})
+    except Exception:  # noqa: BLE001 — gateway fora ou dublê de teste sem o método
+        return False
+    nomes = {f.get("name") for f in r.get("files") or []}
+    return bool(nomes) and "TOOLS.md" not in nomes
+
+
+def fundir_aposentados(arquivos: dict[str, str]) -> dict[str, str]:
+    """Os arquivos sem `TOOLS.md`/`HEARTBEAT.md`, com o conteúdo deles no fim do `AGENTS.md`.
+
+    Mesmo lugar onde o `doctor` põe o que migra, para que um agente criado
+    depois do upgrade fique igual a um que foi migrado. O título `# TOOLS.md`
+    do arquivo velho vira uma seção do `AGENTS.md`; arquivo vazio ou só com
+    título não vira seção nenhuma.
+    """
+    saida = {k: v for k, v in arquivos.items() if k not in APOSENTADOS}
+    partes = [saida.get("AGENTS.md", "").rstrip()]
+    for nome in APOSENTADOS:
+        corpo = arquivos.get(nome) or ""
+        linhas = corpo.strip().splitlines()
+        if linhas and linhas[0].lstrip("# ").strip() == nome:
+            linhas = linhas[1:]
+        texto = "\n".join(linhas).strip()
+        if texto:
+            partes.append(f"{_TITULO_FUNDIDO[nome]}\n\n{texto}")
+    if len(partes) > 1 or "AGENTS.md" in saida:
+        saida["AGENTS.md"] = "\n\n".join(p for p in partes if p) + "\n"
+    return saida
+
+
+def teto_do_arquivo(nome: str, teto_do_agente_: int, aposentado: bool) -> int:
+    """O teto de um arquivo: o do agente, e no `USER.md` da 10.34 no máximo 4.000."""
+    if nome == "USER.md" and aposentado:
+        return min(teto_do_agente_, TETO_USER_MD)
+    return teto_do_agente_
 
 
 def chave_de_sessao(agent_id: str, sufixo: str) -> str:
@@ -312,3 +374,40 @@ async def encerrar_cliente() -> None:
     if _cliente_espera is not None:
         await _cliente_espera.fechar()
         _cliente_espera = None
+
+
+MARCA_DO_USER_INICIO = "<!-- veio-do-user:inicio -->"
+MARCA_DO_USER_FIM = "<!-- veio-do-user:fim -->"
+
+
+def caber_no_user(user: str, agents: str, teto_user: int = TETO_USER_MD) -> tuple[str, str]:
+    """Move seções `## ` do FIM do `USER.md` para o fim do `AGENTS.md` até o `USER.md` caber.
+
+    ⚠️ 2026.10.34: `USER.md` tem teto fixo de 4.000 e o corte é calado e no fim.
+    Mover inteiras as últimas seções preserva o texto palavra por palavra — só
+    muda o arquivo que o carrega, e os dois entram no contexto em todo turno.
+    Vão entre marcas, para uma segunda passada não duplicar e para dar para
+    desfazer. Se nem tirando tudo menos o título couber, devolve como veio: aí é
+    caso de enxugar à mão, não de mover.
+    """
+    if len(user) <= teto_user:
+        return user, agents
+    import re
+    secoes = re.split(r"(?m)^(?=## )", user)
+    cabeca, corpo = secoes[0], secoes[1:]
+    movidas: list[str] = []
+    while corpo and len(cabeca + "".join(corpo)) > teto_user:
+        movidas.insert(0, corpo.pop())
+    novo_user = (cabeca + "".join(corpo)).rstrip() + "\n"
+    if len(novo_user) > teto_user or not movidas:
+        return user, agents
+    bloco = "\n".join([MARCA_DO_USER_INICIO, "".join(movidas).strip(), MARCA_DO_USER_FIM])
+    i, f = agents.find(MARCA_DO_USER_INICIO), agents.find(MARCA_DO_USER_FIM)
+    if i != -1 and f > i:
+        anterior = agents[i + len(MARCA_DO_USER_INICIO):f].strip()
+        bloco = "\n".join([MARCA_DO_USER_INICIO, "".join(movidas).strip() + "\n\n" + anterior,
+                           MARCA_DO_USER_FIM])
+        novo_agents = agents[:i].rstrip() + "\n\n" + bloco + agents[f + len(MARCA_DO_USER_FIM):]
+    else:
+        novo_agents = agents.rstrip() + "\n\n" + bloco + "\n"
+    return novo_user, novo_agents

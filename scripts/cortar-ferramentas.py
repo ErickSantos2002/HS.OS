@@ -23,6 +23,7 @@ import sys
 from app.gateway import config as cfg
 from app.gateway.client import obter_cliente
 from app.gateway.patch import aplicar_patch, config_do_gateway
+from app.gateway import agentes_config  # noqa: E402
 from app.routers.integracoes import EXECUCAO_E_ESCRITA
 
 LEITURA_ALHEIA = ("sessions_list", "sessions_history")
@@ -89,7 +90,7 @@ async def principal(argv: list[str]) -> int:
         return 0 if ok else 1
 
     parsed, base_hash = await config_do_gateway()
-    lista = (parsed.get("agents") or {}).get("list") or []
+    lista = agentes_config.agentes(parsed)
     nova, novos = montar_lista(lista)
     if not novos:
         print("Nada a cortar: os denies já estão na config. Rode --conferir.")
@@ -104,10 +105,10 @@ async def principal(argv: list[str]) -> int:
 
     def conferir(c: dict) -> bool:
         vivos = {a.get("id"): set((a.get("tools") or {}).get("deny") or [])
-                 for a in ((c.get("agents") or {}).get("list") or [])}
+                 for a in agentes_config.agentes(c)}
         return all(vivos.get(i) == d for i, d in esperado.items())
 
-    await aplicar_patch({"agents": {"list": nova}}, base_hash, conferir=conferir)
+    await aplicar_patch(agentes_config.patch_da_lista(parsed, nova), base_hash, conferir=conferir)
     print("Gravado e conferido na config relida. Agora: --conferir (o efeito real).")
     return 0
 
