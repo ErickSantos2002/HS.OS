@@ -19,7 +19,18 @@ o Radar faz GET em URL escolhida pelo modelo: uma página com instrução escond
 poderia mandá-lo ler algo interno e enviar na URL. Por isso ele só tem o que não
 vaza nada da empresa — internet, os próprios anexos (o que a pessoa anexou) e o
 alerta. Sem diretório, sem base de conhecimento, sem banco (revisão de segurança,
-04/12/2026). Do Midas ele herda só o `profile` e as travas.
+04/12/2026).
+
+⚠️ **Perfil `minimal`, como o Guardi — não o `coding` do Midas.** O `coding` traz
+ferramentas nativas (`read`, `memory_get`, `subagents`…), e o Radar não roda no
+sandbox: um `read` alcançaria o disco da VPS, config com segredos inclusive, e o
+`web_fetch` levaria para fora. No `minimal` só existe `session_status` mais o que
+o `alsoAllow` traz; `bundle-mcp` é o que deixa passar as ferramentas MCP, e o
+deny fecha todas as que não são dele. Do Midas ele herda só o deny base.
+
+⚠️ O `publicar-anexos-mcp.py` não declara entrada para perfil `minimal` (é como
+reconhece o Guardi): a `hsos-anexos-radar` foi declarada na criação e o patch dele
+só ACRESCENTA servidores — ela fica. Se um dia sumir, o Radar perde só os anexos.
 """
 from __future__ import annotations
 
@@ -337,10 +348,15 @@ def _proprias() -> tuple[str, ...]:
     return tuple(f"mcp__{_ANEXOS}{AGENTE}__{f}" for f in ("ler_anexo", "enviar_arquivo"))
 
 
+PERFIL = "minimal"
+ALERTA = "mcp__hsos-alerta__avisar_administrador"
+BUNDLE = "bundle-mcp"
+
+
 def tools_do_radar(tools_do_midas: dict) -> dict:
-    """Lista fechada: internet + anexos próprios. Do Midas, só `profile` e o deny base."""
-    t = {"profile": (tools_do_midas or {}).get("profile") or "coding",
-         "alsoAllow": list(INTERNET) + list(_proprias())}
+    """Lista fechada no perfil `minimal`: internet, anexos próprios e alerta."""
+    t = {"profile": PERFIL,
+         "alsoAllow": [ALERTA, *INTERNET, *_proprias(), BUNDLE]}
     deny = [x for x in (tools_do_midas or {}).get("deny") or [] if x not in INTERNET
             and not x.startswith(f"{_ANEXOS}{AGENTE}__")]
     t["deny"] = deny + [d for d in DENY_OBRIGATORIO if d not in deny]
@@ -369,13 +385,16 @@ def radar_esta_fechado(tools: dict, servidores: dict) -> bool:
 
     allow = {_sem_prefixo(x) for x in (tools or {}).get("alsoAllow") or []}
     deny = set((tools or {}).get("deny") or [])
-    esperado = set(INTERNET)
+    if (tools or {}).get("profile") != PERFIL:
+        return False
+    esperado = set(INTERNET) | {_sem_prefixo(ALERTA), BUNDLE}
     if f"{_ANEXOS}{AGENTE}" in (servidores or {}):
         esperado |= {_sem_prefixo(x) for x in _proprias()}
     if allow != esperado or set(INTERNET) & deny or not set(DENY_OBRIGATORIO) <= deny:
         return False
     todas = {f"{s}__{f}" for s, c in (servidores or {}).items() if s != SERVIDOR_ALERTA
              for f in ((((c or {}).get("toolFilter") or {}).get("include")) or ["query"])}
+    # com `bundle-mcp`, todo MCP que o deny não fecha fica visível: falha fechada
     return todas - allow <= deny
 
 
