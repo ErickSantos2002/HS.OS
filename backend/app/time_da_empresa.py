@@ -57,7 +57,8 @@ def sem_bloco(atual: str) -> str:
     i, f = atual.find(MARCA_INICIO), atual.find(MARCA_FIM)
     if i == -1 or f < i:
         return atual
-    return (atual[:i].rstrip() + "\n" + atual[f + len(MARCA_FIM):].lstrip("\n")).rstrip() + "\n"
+    antes, depois = atual[:i].rstrip(), atual[f + len(MARCA_FIM):].strip()
+    return antes + ("\n\n" + depois if depois else "") + "\n"
 
 
 async def carregar(conn) -> tuple[list, list, list]:

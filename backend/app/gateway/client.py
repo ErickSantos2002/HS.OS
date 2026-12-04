@@ -374,3 +374,40 @@ async def encerrar_cliente() -> None:
     if _cliente_espera is not None:
         await _cliente_espera.fechar()
         _cliente_espera = None
+
+
+MARCA_DO_USER_INICIO = "<!-- veio-do-user:inicio -->"
+MARCA_DO_USER_FIM = "<!-- veio-do-user:fim -->"
+
+
+def caber_no_user(user: str, agents: str, teto_user: int = TETO_USER_MD) -> tuple[str, str]:
+    """Move seções `## ` do FIM do `USER.md` para o fim do `AGENTS.md` até o `USER.md` caber.
+
+    ⚠️ 2026.10.34: `USER.md` tem teto fixo de 4.000 e o corte é calado e no fim.
+    Mover inteiras as últimas seções preserva o texto palavra por palavra — só
+    muda o arquivo que o carrega, e os dois entram no contexto em todo turno.
+    Vão entre marcas, para uma segunda passada não duplicar e para dar para
+    desfazer. Se nem tirando tudo menos o título couber, devolve como veio: aí é
+    caso de enxugar à mão, não de mover.
+    """
+    if len(user) <= teto_user:
+        return user, agents
+    import re
+    secoes = re.split(r"(?m)^(?=## )", user)
+    cabeca, corpo = secoes[0], secoes[1:]
+    movidas: list[str] = []
+    while corpo and len(cabeca + "".join(corpo)) > teto_user:
+        movidas.insert(0, corpo.pop())
+    novo_user = (cabeca + "".join(corpo)).rstrip() + "\n"
+    if len(novo_user) > teto_user or not movidas:
+        return user, agents
+    bloco = "\n".join([MARCA_DO_USER_INICIO, "".join(movidas).strip(), MARCA_DO_USER_FIM])
+    i, f = agents.find(MARCA_DO_USER_INICIO), agents.find(MARCA_DO_USER_FIM)
+    if i != -1 and f > i:
+        anterior = agents[i + len(MARCA_DO_USER_INICIO):f].strip()
+        bloco = "\n".join([MARCA_DO_USER_INICIO, "".join(movidas).strip() + "\n\n" + anterior,
+                           MARCA_DO_USER_FIM])
+        novo_agents = agents[:i].rstrip() + "\n\n" + bloco + agents[f + len(MARCA_DO_USER_FIM):]
+    else:
+        novo_agents = agents.rstrip() + "\n\n" + bloco + "\n"
+    return novo_user, novo_agents
