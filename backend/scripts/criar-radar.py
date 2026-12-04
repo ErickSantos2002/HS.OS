@@ -182,6 +182,12 @@ async def criar_radar(deps, aplicar: bool) -> dict:
         lista = ac.agentes(conf)
         alvo = next(a for a in lista if a["id"] == AGENTE)
         alvo["tools"] = escopo_final((ac.agente(conf, ORIGEM) or {}).get("tools") or {}, servidores)
+        # ⚠️ Ligar `web_fetch` no gateway entrega a ferramenta a quem não a nega.
+        # Antes de ligar: todo outro agente tem que negar web_fetch e x_search.
+        abertos = [a["id"] for a in lista if a["id"] != AGENTE
+                   and not {"web_fetch", "x_search"} <= set((a.get("tools") or {}).get("deny") or [])]
+        if abertos:
+            raise RuntimeError(f"não nego web_fetch/x_search em: {abertos} — nada ligado")
         patch = ac.patch_da_lista(conf, lista)
         patch["tools"] = {"web": {"fetch": {"enabled": True}}}
         outros = {a["id"]: a.get("tools") for a in lista if a["id"] != AGENTE}

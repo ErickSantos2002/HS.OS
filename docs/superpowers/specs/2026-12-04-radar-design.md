@@ -13,13 +13,17 @@ TOOLS). Pedido do Erick: trazer "como eles deixaram".
   ou travam o turno.
 - **Cinco arquivos** (nasce na 2026.10.34): ferramentas como seção do `AGENTS.md`; bloco
   do time no `AGENTS.md`; `USER.md` com 1.113 caracteres (teto 4.000).
-- **Escopo a partir do Midas** lido do gateway: sem bancos de negócio, sem relatórios
-  financeiros, anexos próprios, `web_search` + `web_fetch` abertos (ofício dele), exec e
-  escrita negados (PK-05), `memory_search` negado como no Midas (alcança conversas de
-  outras sessões).
+- **Escopo é LISTA FECHADA** (revisão de segurança de 04/12): `web_search`, `web_fetch`,
+  `ler_anexo`/`enviar_arquivo` da entrada `hsos-anexos-radar` e o alerta. Nada interno:
+  sem banco, sem diretório, sem base de conhecimento, sem `memory_search`. Com `web_fetch`
+  o modelo faz GET em URL que ele escolhe — uma página com instrução escondida poderia
+  mandar o que estivesse à mão para fora na URL. `radar_esta_fechado` exige o conjunto
+  exato. O `USER.md` reconhece quem fala pelo id da chave, sem consultar o diretório.
+  Do Midas ele herda só o `profile` e as travas (exec e escrita negados, PK-05).
 - **Acesso e líder copiados do Midas:** Nicholson e Erick; líder Nina; DeepSeek.
-- **`web_fetch` ligado no gateway** (`tools.web.fetch.enabled`): os outros 28 o negam por
-  agente; conferido com `tools.effective`.
+- **`web_fetch` ligado no gateway** (`tools.web.fetch.enabled`): o `criar-radar.py` só liga
+  depois de conferir que todo outro agente nega `web_fetch` e `x_search`; conferido também
+  com `tools.effective`.
 - **Provedor de busca:** Parallel Free (sem chave), escolhido pelo Erick.
 
 ## Armadilha que custou
