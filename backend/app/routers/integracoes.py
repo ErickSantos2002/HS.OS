@@ -1883,7 +1883,11 @@ def _deny_de_mcp(also_allow: list[str], deny_atual: list[str],
         for t in ((((cfg or {}).get("toolFilter") or {}).get("include")) or ["query"])
     }
     meus = {_sem_prefixo(x) for x in also_allow}
-    preservados = [x for x in deny_atual if x in _DENY_PRESERVADO]
+    # Internet é a única trava preservada que o `alsoAllow` explícito desfaz: o
+    # Radar (04/12/2026) a tem por ofício. Exec, escrita e as outras seguem
+    # vencendo o alsoAllow, como sempre.
+    preservados = [x for x in deny_atual if x in _DENY_PRESERVADO
+                   and not (x in FERRAMENTAS_WEB and x in meus)]
     return sorted(todas - meus) + preservados
 
 
@@ -1938,8 +1942,11 @@ def escopo_mcp_do_agente(agent_id: str, tools: dict, servidores: dict) -> dict:
     # Especialista (todo perfil que não é o `minimal` do Guardi) não tem
     # internet. O Guardi passa por aqui também (`publicar-anexos-mcp.py`), e o
     # dele quem decide é `tools_do_bot` — não mexer.
+    # ⚠️ Exceção: internet posta EXPLICITAMENTE no `alsoAllow` — o Radar, cujo
+    # ofício é pesquisa externa (04/12/2026). Sem ela, a primeira publicação de
+    # anexos depois da criação dele o deixou sem internet: deny ganha de alsoAllow.
     if t.get("profile") != "minimal":
-        deny += [f for f in FERRAMENTAS_WEB if f not in deny]
+        deny += [f for f in FERRAMENTAS_WEB if f not in deny and f not in atuais]
     t["deny"] = deny
     return t
 
