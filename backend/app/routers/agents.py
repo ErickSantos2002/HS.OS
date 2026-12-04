@@ -28,6 +28,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
+from app.gateway import agentes_config
 from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
@@ -657,7 +658,7 @@ async def _trocar_modelo(agent_id: str, modelo: str | None) -> str | None:
     from app.gateway import patch as patch_gw
 
     parsed, base_hash = await patch_gw.config_do_gateway()
-    lista = [dict(a) for a in (parsed.get("agents") or {}).get("list") or []]
+    lista = agentes_config.agentes(parsed)
     atual = next((a for a in lista if str(a.get("id")) == agent_id), None)
     if atual is None:
         raise ErroGateway(f"Agente {agent_id} não está no gateway.")
@@ -676,10 +677,10 @@ async def _trocar_modelo(agent_id: str, modelo: str | None) -> str | None:
             a["model"] = modelo
 
     await patch_gw.aplicar_patch(
-        {"agents": {"list": lista}}, base_hash,
+        agentes_config.patch_da_lista(parsed, lista), base_hash,
         conferir=lambda c: any(
             str(x.get("id")) == agent_id and primario(x.get("model")) == modelo
-            for x in ((c.get("agents") or {}).get("list") or [])
+            for x in agentes_config.agentes(c)
         ),
     )
     return anterior
@@ -697,15 +698,15 @@ async def _devolver_modelo(agent_id: str, anterior) -> None:
         from app.gateway import patch as patch_gw
 
         parsed, base_hash = await patch_gw.config_do_gateway()
-        lista = [dict(a) for a in (parsed.get("agents") or {}).get("list") or []]
+        lista = agentes_config.agentes(parsed)
         for a in lista:
             if str(a.get("id")) == agent_id:
                 a["model"] = anterior
         await patch_gw.aplicar_patch(
-            {"agents": {"list": lista}}, base_hash,
+            agentes_config.patch_da_lista(parsed, lista), base_hash,
             conferir=lambda c: any(
                 str(x.get("id")) == agent_id and x.get("model") == anterior
-                for x in ((c.get("agents") or {}).get("list") or [])
+                for x in agentes_config.agentes(c)
             ),
         )
     except Exception as e:  # noqa: BLE001
@@ -1736,7 +1737,7 @@ async def _conceder_alerta(agent_id: str) -> None:
         )
     ferramenta = f"mcp__{servidor}__avisar_administrador"
 
-    lista = [dict(a) for a in (parsed.get("agents") or {}).get("list") or []]
+    lista = agentes_config.agentes(parsed)
     alvo = next((a for a in lista if str(a.get("id")) == agent_id), None)
     if alvo is None:
         raise ErroGateway(f"Agente {agent_id} não está no gateway.")
@@ -1749,11 +1750,11 @@ async def _conceder_alerta(agent_id: str) -> None:
     alvo["tools"] = tools
 
     await patch_gw.aplicar_patch(
-        {"agents": {"list": lista}}, base_hash,
+        agentes_config.patch_da_lista(parsed, lista), base_hash,
         conferir=lambda c: any(
             str(x.get("id")) == agent_id
             and ferramenta in ((x.get("tools") or {}).get("alsoAllow") or [])
-            for x in ((c.get("agents") or {}).get("list") or [])
+            for x in agentes_config.agentes(c)
         ),
     )
     logger.info("Ferramenta de alerta concedida a %s", agent_id)
@@ -2423,7 +2424,7 @@ async def _guardrails_do_gateway(agent_id: str) -> list[dict]:
         return []
 
     alvo = agent_id.lower()
-    perfil = next((a for a in ((parsed.get("agents") or {}).get("list") or [])
+    perfil = next((a for a in agentes_config.agentes(parsed)
                    if str(a.get("id", "")).lower() == alvo), None)
     if perfil is None:
         return []
@@ -3207,7 +3208,7 @@ async def _integracoes_do_gateway(agent_id: str, tipo: str | None) -> list[dict]
 
     alvo = agent_id.lower()
     perfil = next(
-        (a for a in ((parsed.get("agents") or {}).get("list") or [])
+        (a for a in agentes_config.agentes(parsed)
          if str(a.get("id", "")).lower() == alvo),
         None,
     )

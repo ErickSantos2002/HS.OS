@@ -26,6 +26,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.gateway import agentes_config
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
 from app.gateway import config as cfg
@@ -344,7 +345,7 @@ async def definir_agentes(
     from app.gateway import patch as patch_gw
 
     parsed, base_hash = await patch_gw.config_do_gateway()
-    lista = (parsed.get("agents") or {}).get("list") or []
+    lista = agentes_config.agentes(parsed)
     if not lista:
         raise HTTPException(502, "O gateway não devolveu nenhum agente.")
 
@@ -386,7 +387,7 @@ async def definir_agentes(
         nova_lista.append(novo)
 
     def conferir(cf: dict) -> bool:
-        viva = {str(x.get("id")): x.get("skills") for x in ((cf.get("agents") or {}).get("list") or [])}
+        viva = {str(x.get("id")): x.get("skills") for x in agentes_config.agentes(cf)}
         if set(viva) != set(alvo):
             return False
         return all(
@@ -397,7 +398,7 @@ async def definir_agentes(
 
     # ⚠️ `agents.list` é array: merge patch substitui o array inteiro, então a
     # lista vai completa, com os agentes não alterados preservados.
-    await patch_gw.aplicar_patch({"agents": {"list": nova_lista}}, base_hash, conferir)
+    await patch_gw.aplicar_patch(agentes_config.patch_da_lista(parsed, nova_lista), base_hash, conferir)
 
     logger.info("Skill %s liberada para %s", slug, dados.agent_ids or "(ninguém)")
     return {

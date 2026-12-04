@@ -23,6 +23,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from app.gateway import agentes_config
 from app.bots_pessoais import (
     EMOJI, FORA_POR_DECISAO, arquivos_do_bot, bot_esta_fechado, id_do_bot, motivo_inelegivel,
     nome_do_bot, tools_do_bot,
@@ -112,7 +113,7 @@ class _Deps:
 
 
 def _no_gateway(conf: dict, agent_id: str) -> dict | None:
-    return next((a for a in (conf.get("agents") or {}).get("list") or []
+    return next((a for a in agentes_config.agentes(conf)
                  if str(a.get("id")) == agent_id), None)
 
 
@@ -197,11 +198,11 @@ async def criar_bot(user_id: str, deps=None) -> dict:
 
         conf, base_hash = await deps.config()
         servidores = _servidores(conf)
-        lista = [dict(a) for a in (conf.get("agents") or {}).get("list") or []]
+        lista = agentes_config.agentes(conf)
         alvo = next(a for a in lista if str(a.get("id")) == aid)
         alvo["tools"] = tools_do_bot(servidores, aid, email, internet)
         await deps.patch(
-            {"agents": {"list": lista}}, base_hash,
+            agentes_config.patch_da_lista(conf, lista), base_hash,
             lambda c: bot_esta_fechado((_no_gateway(c, aid) or {}).get("tools") or {}, servidores,
                                        aid, email, internet),
         )

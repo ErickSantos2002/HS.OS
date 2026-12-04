@@ -22,6 +22,8 @@ from typing import Any
 
 import websockets
 
+from app.gateway import agentes_config
+
 logger = logging.getLogger(__name__)
 
 PROTOCOLO = 4
@@ -225,7 +227,7 @@ def excede_o_teto(conteudo: str, teto: int = TETO_ARQUIVO_AGENTE) -> bool:
 def teto_na_config(parsed: dict, agent_id: str) -> int:
     """O `bootstrapMaxChars` que vale para o agente: o dele, o padrão da config, o do gateway."""
     agentes = (parsed.get("agents") or {})
-    proprio = next((a for a in agentes.get("list") or [] if a.get("id") == agent_id), {})
+    proprio = agentes_config.agente(parsed, agent_id) or {}
     for v in (proprio.get("bootstrapMaxChars"), (agentes.get("defaults") or {}).get("bootstrapMaxChars")):
         if isinstance(v, int) and not isinstance(v, bool) and v > 0:
             return v
