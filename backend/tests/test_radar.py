@@ -52,7 +52,9 @@ def test_escopo_abre_internet_e_fecha_o_resto():
     assert not any("datacorehs" in x or "gestorhs" in x or "compradores" in x
                    or "inadimplencia" in x or "anexos-midas" in x for x in allow)
     assert allow == {"web_search", "web_fetch", "mcp__hsos-anexos-radar__ler_anexo",
-                     "mcp__hsos-anexos-radar__enviar_arquivo"}
+                     "mcp__hsos-anexos-radar__enviar_arquivo",
+                     "mcp__hsos-alerta__avisar_administrador", "bundle-mcp"}
+    assert t["profile"] == "minimal"
     assert set(DENY_OBRIGATORIO) <= set(t["deny"])
     assert {"banco-datacorehs__query", "hsos-anexos-midas__ler_anexo",
             "banco-diretorio-hs-os__query", "hsos-relatorios__documento_ler"} <= set(t["deny"])
@@ -100,3 +102,10 @@ def test_qualquer_ferramenta_a_mais_reprova():
         mais = {**t, "alsoAllow": t["alsoAllow"] + [extra],
                 "deny": [d for d in t["deny"] if d != extra[len("mcp__"):]]}
         assert not radar_esta_fechado(mais, SERVIDORES)
+
+
+def test_perfil_coding_reprova():
+    """O `coding` traz `read` e o Radar não roda no sandbox: com `web_fetch`, ler a
+    config do gateway e mandar para fora seria uma página maliciosa de distância."""
+    t = escopo_final(MIDAS, SERVIDORES)
+    assert not radar_esta_fechado({**t, "profile": "coding"}, SERVIDORES)
