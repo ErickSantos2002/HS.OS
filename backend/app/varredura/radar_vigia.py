@@ -28,13 +28,14 @@ from __future__ import annotations
 import json
 import logging
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 import asyncpg
 
 from app.email.cifra import cifrar, decifrar
-from app.varredura.regras import primeiro_dia_util_da_semana
+from app.disparador_lembretes import SQL_NOME, _primeiro_nome
+from app.varredura.regras import dia_util, primeiro_dia_util_da_semana
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ TIPOS = ("radar_diario", "radar_semanal")
 PREFIXO_RUN = "hsos-varredura-radar-"
 CABECALHO_DIARIO = "[Vigia do Radar — diário]"
 CABECALHO_SEMANAL = "[Vigia do Radar — semana]"
-LINHA_COPIA = "📡 Cópia do vigia enviado ao Nicholson"
+LINHA_COPIA = "📡 Cópia do vigia enviado a"  # + primeiro nome do destino
 TETO_AVISADOS = 6000
 DIAS_AVISADOS = 14
 
@@ -83,6 +84,13 @@ def config(valor) -> Config:
                   copias=tuple(dict.fromkeys(ids)))
 
 
+def dia_util_anterior(dia: date) -> date:
+    d = dia - timedelta(days=1)
+    while not dia_util(d):
+        d -= timedelta(days=1)
+    return d
+
+
 def tipo_do_dia(dia: date) -> str:
     return "radar_semanal" if primeiro_dia_util_da_semana(dia) else "radar_diario"
 
@@ -106,16 +114,21 @@ _COMUM = (
     "É um disparo automático do vigia, não uma conversa: sem saudação, sem "
     "anunciar o que vai pesquisar, sem narrar entre uma busca e outra. "
     "Português; toda afirmação com fonte e data. Licitação fica fora do foco "
-    "(decisão do Nicholson): não procure nem relate edital."
+    "(decisão da diretoria): não procure nem relate edital.\n"
+    "Não tire conclusão jurídica além do que a norma diz: projeto não é lei, e "
+    "regra de fiscalização de trânsito (blitz, polícia) não cria dever para o "
+    "empregador. O \"o que fazer\" diz o que muda para a venda, sem inflar a obrigação."
 )
 
 _DIARIO = (
-    "Olhe, no seu mapa do setor, o que foi publicado DESDE O ÚLTIMO DIA ÚTIL: "
+    "Olhe, no seu mapa do setor, o que foi publicado DESDE {desde} (inclusive): "
     "norma (Inmetro, MTE, Contran, Congresso); os concorrentes com plataforma "
     "conectada (TeleWorld, Mestria, Creare); guias e portais de fornecedor de "
     "Vale, Gerdau, CSN, Usiminas e ArcelorMittal; acidente ou condenação "
     "envolvendo álcool no trabalho em siderurgia, mineração ou logística. "
     "No máximo 8 buscas.\n"
+    "Publicação anterior a {desde} NÃO entra, mesmo que pareça relevante: o que "
+    "é mais antigo já está no seu mapa ou já foi visto.\n"
     "Só traga o que PEDE AÇÃO — muda o que a Health & Safety vende, diz ou "
     "cobra. Para cada item: o fato, a fonte com data e o que fazer, em poucas "
     "linhas.\n"
@@ -124,7 +137,7 @@ _DIARIO = (
 )
 
 _SEMANAL = (
-    "Resumo da semana para o Nicholson, que lê no celular: no máximo 2.500 "
+    "Resumo da semana (desde {desde}) para {nome}, que lê no celular: no máximo 2.500 "
     "caracteres, em quatro blocos curtos — Norma, Concorrência, Setor e "
     "Empresas com sinal novo (com o sinal e a fonte). Bloco sem novidade vira "
     "uma linha dizendo isso. No máximo 15 buscas. Feche com no máximo duas "
@@ -132,16 +145,18 @@ _SEMANAL = (
 )
 
 
-def mensagem(tipo: str, avisados_txt: str) -> str:
+def mensagem(tipo: str, avisados_txt: str, desde: date, nome: str) -> str:
     """O texto do turno. Instrução nossa, fixa; o "já avisado" é texto do
-    próprio Radar, de dias anteriores."""
+    próprio Radar, de dias anteriores. `desde` vai escrito: "desde o último dia
+    útil" sem data virou opinião no ensaio de 07/12 (artigos de 27/10 como novidade)."""
+    d = desde.strftime("%d/%m/%Y")
     if tipo == "radar_semanal":
-        partes = [CABECALHO_SEMANAL, _SEMANAL, _COMUM]
+        partes = [CABECALHO_SEMANAL, _SEMANAL.format(desde=d, nome=nome), _COMUM]
     else:
-        partes = [CABECALHO_DIARIO, _DIARIO, _COMUM]
+        partes = [CABECALHO_DIARIO, _DIARIO.format(desde=d), _COMUM]
     if avisados_txt.strip():
         partes.append(
-            "Já avisado ao Nicholson nos últimos 14 dias (mais recente primeiro). "
+            f"Já avisado a {nome} nos últimos 14 dias (mais recente primeiro). "
             "Não repita o que está aqui; só traga o mesmo assunto se houver fato "
             "novo sobre ele:\n" + avisados_txt.strip())
     return "\n\n".join(partes)
@@ -250,11 +265,12 @@ async def ao_entregar(conn, varredura_id: str, texto: str) -> int:
         return 0
     await conn.execute(SQL_GUARDAR_TEXTO, varredura_id, cifrar(texto))
     cfg = await ler_config(conn)
+    nome = _primeiro_nome(await conn.fetchval(SQL_NOME, cfg.destino)) if cfg.destino else "o destino"
     n = 0
     for uid in cfg.copias:
         if uid == cfg.destino or not await atendido(conn, uid):
             continue
-        await conn.execute(SQL_COPIA, AGENTE, uid, f"{LINHA_COPIA}\n\n{texto}")
+        await conn.execute(SQL_COPIA, AGENTE, uid, f"{LINHA_COPIA} {nome}\n\n{texto}")
         n += 1
     return n
 

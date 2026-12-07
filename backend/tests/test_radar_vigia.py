@@ -20,6 +20,7 @@ from app.varredura import radar_vigia as rv
 ERICK = "77071556-7a52-41d5-805a-cbbd3923da45"
 NICHOLSON = "83bc4b9d-c002-49a3-b0e4-3e7c95f5f37c"
 OUTRO = "11111111-1111-1111-1111-111111111111"
+DESDE = date(2026, 12, 4)
 
 
 def test_config_ausente_e_desligada():
@@ -45,23 +46,23 @@ def test_avisados_mais_recente_primeiro_e_teto():
 
 
 def test_mensagem_diaria_manda_no_reply_e_sem_licitacao():
-    m = rv.mensagem("radar_diario", "")
+    m = rv.mensagem("radar_diario", "", DESDE, "Nicholson")
     assert m.startswith(rv.CABECALHO_DIARIO)
     assert "NO_REPLY" in m and "8 buscas" in m and "TeleWorld" in m
     assert "licitação" in m.lower() and "fora" in m.lower()  # só para dizer que está fora
 
 
 def test_mensagem_semanal_sempre_entrega():
-    m = rv.mensagem("radar_semanal", "")
+    m = rv.mensagem("radar_semanal", "", DESDE, "Nicholson")
     assert m.startswith(rv.CABECALHO_SEMANAL)
     assert "NO_REPLY" not in m
     assert "2.500" in m and "15 buscas" in m
 
 
 def test_mensagem_leva_ja_avisado():
-    m = rv.mensagem("radar_diario", "X-AVISO")
+    m = rv.mensagem("radar_diario", "X-AVISO", DESDE, "Nicholson")
     assert "X-AVISO" in m and "não repita" in m.lower()
-    assert "não repita" not in rv.mensagem("radar_diario", "").lower()
+    assert "não repita" not in rv.mensagem("radar_diario", "", DESDE, "Nicholson").lower()
 
 
 # ── Banco falso ──────────────────────────────────────────────────────────────
@@ -76,6 +77,8 @@ class Conn:
     async def fetchval(self, sql, *a):
         if sql == rv.SQL_CONFIG:
             return self.chave
+        if sql == rv.SQL_NOME:
+            return "Nicholson Pimentel"
         if sql == rv.SQL_ATENDIDO_PELO_RADAR:
             return a[0] in self.atendidos
         if sql == rv.SQL_SILENCIO:
@@ -98,7 +101,7 @@ def test_copia_so_a_quem_o_radar_atende():
     assert len(copias) == 1
     agente, user, texto = copias[0]
     assert agente == "radar" and user == ERICK
-    assert texto.startswith(rv.LINHA_COPIA) and texto.endswith("Inmetro publicou X.")
+    assert texto.startswith(f"{rv.LINHA_COPIA} Nicholson") and texto.endswith("Inmetro publicou X.")
     assert any(sql == rv.SQL_GUARDAR_TEXTO for sql, _ in conn.log)
 
 
@@ -168,3 +171,24 @@ def test_vencidas_do_radar_alertam():
     assert asyncio.run(rv.fechar_vencidas(C(), avisar=avisar)) == 1
     assert avisos and "radar_diario" in avisos[0][2]
     assert "status = 'sem_registro'" in rv.SQL_FECHAR_VENCIDAS
+
+
+def test_dia_util_anterior():
+    assert rv.dia_util_anterior(date(2026, 12, 8)) == date(2026, 12, 7)   # terça → segunda
+    assert rv.dia_util_anterior(date(2026, 12, 7)) == date(2026, 12, 4)   # segunda → sexta
+    assert rv.dia_util_anterior(date(2026, 12, 28)) == date(2026, 12, 24)  # Natal no meio
+
+
+def test_mensagem_traz_a_data_e_corta_o_antigo():
+    """No ensaio de 07/12 o Radar trouxe artigos de 27/10 como "novidade" com a
+    instrução "desde o último dia útil": sem a data escrita, a regra vira
+    opinião. E concluiu que um projeto de blitz criava dever ao empregador."""
+    m = rv.mensagem("radar_diario", "", DESDE, "Nicholson")
+    assert "04/12/2026" in m and "anterior a 04/12/2026" in m
+    assert "projeto não é lei" in m.lower()
+
+
+def test_mensagem_usa_o_nome_do_destino():
+    """No ensaio com destino = Erick, o texto falava do Nicholson em 3ª pessoa."""
+    m = rv.mensagem("radar_semanal", "X", DESDE, "Erick")
+    assert "Nicholson" not in m and "Erick" in m
