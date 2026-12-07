@@ -26,7 +26,7 @@ from app.dependencies import normalizar_agent_id
 from app.disparador_lembretes import (SQL_DONO_ATIVO, SQL_NOME, SQL_RECADO,
                                       SQL_TURNO_ABERTO, _primeiro_nome)
 from app.routers.mcp_anexos import JANELA_TURNO_S
-from app.varredura import dominio, financeiro_setor
+from app.varredura import dominio, financeiro_setor, radar_vigia
 from app.varredura.regras import (ADIAMENTO, ADIAMENTO_MAX, dia_do_fechamento,
                                   primeiro_dia_util_da_semana, velha)
 
@@ -212,8 +212,20 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
         return
 
     agente = normalizar_agent_id(v["agent_id"])
+    radar = v["tipo"] in radar_vigia.TIPOS
+    avisados_txt = ""
     async with sessao_fn(role="service_role") as conn:
-        if v["tipo"] == "financeiro_setor":
+        if radar:
+            # Semeado de manhã não é autorização na hora: a chave segue ligada,
+            # o destino é o mesmo e o Radar ainda o atende.
+            rcfg = await radar_vigia.ler_config(conn)
+            valido = (rcfg.ativo and v["user_id"] == rcfg.destino and agente == radar_vigia.AGENTE
+                      and bool(await conn.fetchval(SQL_DONO_ATIVO, v["user_id"]))
+                      and await radar_vigia.atendido(conn, v["user_id"]))
+            if valido:
+                avisados_txt = radar_vigia.formatar_avisados(
+                    await radar_vigia.avisados(conn, v["user_id"]))
+        elif v["tipo"] == "financeiro_setor":
             # O turno é na sessão do Erick, mas o texto vai ao setor: vale só
             # com a chave ligada hoje, o Erick ativo e ainda atendido pelo Midas.
             valido = (v["user_id"] == financeiro_setor.SESSAO_DO_MIDAS
@@ -265,7 +277,7 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
 
     if not await marcar("rodando", limpar_pendente=True):
         return
-    if v["tipo"] in ("financeiro", "financeiro_setor"):
+    if v["tipo"] in ("financeiro", "financeiro_setor", *radar_vigia.TIPOS):
         # ⚠️ 23/11/2026: com dias de conversa na sessão, o Midas copiou o alerta
         # de caixa de 19/11 em vez de rodar a consulta. Sessão limpa = nada
         # velho para copiar. Depois do teste de turno aberto, para não derrubar
@@ -275,9 +287,12 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
         except Exception as e:  # noqa: BLE001 — ErroGateway, OSError
             logger.warning("Varredura %s: sessão não zerada antes do financeiro: %s", v["id"], e)
     try:
-        run_id = await disparar(v["agent_id"], v["user_id"],
-                                mensagem(v["tipo"], nome, v.get("pedida_por"), v.get("dia")),
-                                prefixo=PREFIXO_RUN)
+        if radar:
+            texto, prefixo = radar_vigia.mensagem(v["tipo"], avisados_txt), radar_vigia.PREFIXO_RUN
+        else:
+            texto = mensagem(v["tipo"], nome, v.get("pedida_por"), v.get("dia"))
+            prefixo = PREFIXO_RUN
+        run_id = await disparar(v["agent_id"], v["user_id"], texto, prefixo=prefixo)
     except Exception as e:  # noqa: BLE001 — ErroGateway ou qualquer outra
         logger.warning("Varredura %s: turno não abriu: %s", v["id"], e)
         await marcar("erro")
@@ -360,6 +375,8 @@ async def etapa_varredura(sessao_fn, agora: datetime, disparar=None) -> int:
         cfg = await dominio.ler_config(conn)
         if cfg.ligada:
             await dominio.semear(conn, cfg, agora)
+        # O vigia do Radar tem chave própria: roda com os Guardis desligados.
+        await dominio.semear_radar(conn, cfg, agora)
         # Antes do fechamento: o que vai ser cobrado não pode virar `sem_registro`.
         cobrar = await dominio.a_cobrar(conn)
         await dominio.fechar_sem_registro(conn)

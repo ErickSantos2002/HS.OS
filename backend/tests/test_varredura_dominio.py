@@ -270,7 +270,10 @@ def test_rodando_ignora_financeiro():
     # O corte de 30 min continua fechando a que nunca respondeu.
     antes, ramo_run = d.SQL_FECHAR.split("OR EXISTS")
     assert "v.tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor'," in ramo_run
-    assert "'financeiro_repasse')" in ramo_run
+    assert "'financeiro_repasse', 'radar_diario', 'radar_semanal')" in ramo_run
+    # O vigia do Radar (07/12/2026) também fecha pela colheita (`_quadro_entregue`
+    # ou `ao_silencio`), e não é Guardi: o registro não pode achá-lo.
+    assert "'radar_diario'," in d.SQL_RODANDO and "'radar_semanal')" in d.SQL_RODANDO
     assert "v.disparando_em < now() - interval '30 minutes'" in antes
 
 
