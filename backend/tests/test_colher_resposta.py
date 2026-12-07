@@ -305,7 +305,7 @@ def test_quadro_gravado_vira_entregue(ambiente):
     [(sql, args)] = ambiente.conn.varredura
     assert "status = 'entregue'" in sql and "entregue_em = now()" in sql
     # A semana financeira do Midas fecha pelo mesmo caminho (18/11/2026).
-    assert "tipo IN ('quadro', 'financeiro', 'financeiro_setor')" in sql
+    assert "tipo IN ('quadro', 'financeiro', 'financeiro_setor', 'radar_diario', 'radar_semanal')" in sql
     assert "status = 'rodando'" in sql
     assert args == ("hsos-varredura-q1",)
 
@@ -366,3 +366,77 @@ def test_recuperar_reconhece_os_quatro_cabecalhos():
     for tipo, por in (("manha", None), ("tarde", None), ("pedida", "nina"), ("quadro", None)):
         janela = [{"role": "user", "content": mensagem(tipo, "Erick Santos", por)}]
         assert c._eh_turno_de_varredura(janela), tipo
+
+
+# ── Vigia do Radar (spec 2026-12-07-radar-vigia-design.md) ───────────────────
+
+def test_terminou_em_no_reply():
+    """Silêncio do vigia é só o `NO_REPLY` explícito no fim do turno."""
+    assert c._terminou_em_no_reply(_TARDE_SEM_NOVIDADE, 10) is True
+    com_texto = _TARDE_SEM_NOVIDADE[:-1] + [
+        {"role": "assistant", "content": "Inmetro publicou X.\nNO_REPLY", "__openclaw": {"seq": 15}}]
+    assert c._terminou_em_no_reply(com_texto, 10) is False
+    vazio = _TARDE_SEM_NOVIDADE[:-1]  # morreu depois da ferramenta, sem texto
+    assert c._terminou_em_no_reply(vazio, 10) is False
+    assert c._terminou_em_no_reply([], 10) is False
+
+
+def test_no_reply_com_conteudo_entrega():
+    """Regra de 20/08 vale para o Radar: `NO_REPLY` colado a conteúdo real
+    entrega o conteúdo, sem o token — jogar o bloco fora levaria o aviso junto."""
+    msgs = [{"role": "assistant", "content": "Inmetro publicou X.\nNO_REPLY",
+             "__openclaw": {"seq": 12}}]
+    assert c._texto_da_resposta(msgs, 10, recuo=False) == "Inmetro publicou X."
+
+
+def test_vazio_radar_chama_ao_silencio(ambiente, monkeypatch):
+    """Dia sem novidade (`NO_REPLY`) e run morto sem texto chegam iguais ao
+    coletor; só o primeiro é `nada_novo`. Sem a distinção, o Radar ficaria
+    mudo por semanas com o banco dizendo "mercado calmo"."""
+    from app.varredura import radar_vigia
+    chamadas = []
+
+    async def ao_silencio(conn, run_id, explicito, avisar=None):
+        chamadas.append((run_id, explicito))
+        return "nada_novo" if explicito else "erro"
+
+    monkeypatch.setattr(radar_vigia, "ao_silencio", ao_silencio)
+    ambiente.gateway = Gateway({"status": "ok"}, _TARDE_SEM_NOVIDADE)
+    r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-1",
+                                      "agent:radar:x", 10, UID))
+    assert r.status == "erro" and ambiente.publicados == []
+    ambiente.gateway = Gateway({"status": "ok"}, _TARDE_SEM_NOVIDADE[:-1])
+    asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-2",
+                                  "agent:radar:x", 10, UID))
+    assert chamadas == [("hsos-varredura-radar-1", True), ("hsos-varredura-radar-2", False)]
+
+
+def test_vazio_de_guardi_nao_chama_ao_silencio(ambiente, monkeypatch):
+    from app.varredura import radar_vigia
+    chamadas = []
+
+    async def ao_silencio(*a, **k):
+        chamadas.append(a)
+
+    monkeypatch.setattr(radar_vigia, "ao_silencio", ao_silencio)
+    ambiente.gateway = Gateway({"status": "ok"}, _TARDE_SEM_NOVIDADE)
+    _colher_run("hsos-varredura-abc")
+    assert chamadas == []
+
+
+def test_quadro_entregue_radar_chama_ao_entregar(ambiente, monkeypatch):
+    """O texto entregue vira "já avisado" de amanhã e a cópia do Erick."""
+    from app.varredura import radar_vigia
+    chamadas = []
+
+    async def ao_entregar(conn, vid, texto):
+        chamadas.append((vid, texto))
+        return 1
+
+    monkeypatch.setattr(radar_vigia, "ao_entregar", ao_entregar)
+    ambiente.conn = _ConnVarredura(linha={"id": "v-r", "tipo": "radar_diario", "dia": "2026-12-08"})
+    ambiente.gateway = Gateway({"status": "ok"}, [
+        {"role": "assistant", "content": "Inmetro publicou X.", "__openclaw": {"seq": 12}}])
+    assert asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-3",
+                                         "agent:radar:x", 10, UID)).status == "pronta"
+    assert chamadas == [("v-r", "Inmetro publicou X.")]

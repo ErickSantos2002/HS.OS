@@ -826,6 +826,27 @@ def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -
     return traduzir_falhas(final or (_juntar(assistentes) if recuo else ""))
 
 
+def _terminou_em_no_reply(mensagens: list, desde_seq: int) -> bool:
+    """O turno terminou com o agente dizendo **exatamente** `NO_REPLY`?
+
+    Para o vigia do Radar (07/12/2026), "sem texto a entregar" tem duas causas
+    que chegam iguais ao coletor: o dia sem novidade (`NO_REPLY`, silêncio) e o
+    run que morreu (provedor, contexto, busca) sem escrever nada. Só a primeira
+    é `nada_novo`; a segunda é falha e alerta. Chamado quando o texto já veio
+    vazio — então basta olhar a última mensagem do agente depois do envio.
+    """
+    seqs = [(m.get("__openclaw") or {}).get("seq") for m in mensagens]
+    ultimas = [m for m, s in zip(mensagens, seqs)
+               if s is not None and s > desde_seq and m.get("role") == "assistant"]
+    if not ultimas:
+        return False
+    c = ultimas[-1].get("content")
+    texto = c if isinstance(c, str) else "\n".join(
+        b.get("text", "") for b in (c or []) if isinstance(b, dict) and b.get("type") == "text")
+    linhas = [l.strip() for l in (texto or "").splitlines() if l.strip()]
+    return linhas == ["NO_REPLY"]
+
+
 # ⚠️ **`chat.history` com `limit=1` NÃO devolve a mensagem mais nova.** Medido em
 # 19/08/2026 na sessão do `atlas`: 52 mensagens numeradas de 1 a 52, sem buracos,
 # e `limit=1` respondeu a de `seq=41`. Com `limit=3` vieram 50, 51 e 52,
@@ -1898,6 +1919,16 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
         if not texto and varredura:
             # `NO_REPLY` da tarde sem novidade: o coletor encerra o run e nada
             # vai para a conversa. O registro já está na `varreduras`.
+            from app.varredura import radar_vigia
+            if run_id.startswith(radar_vigia.PREFIXO_RUN):
+                # O vigia do Radar não tem registro: o silêncio é gravado aqui,
+                # separando o `NO_REPLY` (nada_novo) do run morto (erro + alerta).
+                try:
+                    async with sessao(role="service_role") as conn:
+                        await radar_vigia.ao_silencio(
+                            conn, run_id, explicito=_terminou_em_no_reply(mensagens, corte))
+                except Exception:  # noqa: BLE001 — o fechamento de 30 min cobre
+                    logger.exception("Vigia do Radar: não gravei o silêncio do run %s.", run_id)
             return RespostaOut(status="erro", detalhe="Varredura sem texto a entregar.")
         if not texto:
             return RespostaOut(
@@ -1971,7 +2002,7 @@ async def _quadro_entregue(run_id: str, texto: str = "") -> None:
                 """UPDATE public.varreduras
                       SET status = 'entregue', entregue_em = now()
                     WHERE run_id = $1
-                      AND tipo IN ('quadro', 'financeiro', 'financeiro_setor')
+                      AND tipo IN ('quadro', 'financeiro', 'financeiro_setor', 'radar_diario', 'radar_semanal')
                       AND status = 'rodando'
                 RETURNING id::text AS id, tipo, dia""",
                 run_id)
@@ -1982,6 +2013,11 @@ async def _quadro_entregue(run_id: str, texto: str = "") -> None:
                 n = await financeiro_setor.ao_entregar_setor(conn, linha["id"], linha["dia"], texto)
                 logger.info("Pendências do Financeiro de %s: %d repasse(s) semeado(s).",
                             linha["dia"], n)
+            # Vigia do Radar: o texto vira "já avisado" de amanhã e vai em cópia.
+            if linha and linha["tipo"] in ("radar_diario", "radar_semanal"):
+                from app.varredura import radar_vigia
+                n = await radar_vigia.ao_entregar(conn, linha["id"], texto)
+                logger.info("Vigia do Radar entregue (%s): %d cópia(s).", linha["tipo"], n)
     except Exception:  # noqa: BLE001 — acessório à resposta
         logger.exception("Não marquei o quadro do run %s como entregue.", run_id)
 
