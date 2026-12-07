@@ -24,7 +24,7 @@ import type { Person } from "@/hooks/use-people";
 import { normalizeAgentId } from "@/lib/active-agents";
 import { idDoAnexoDeAudio } from "@/lib/audio-de-mensagem";
 import { getAgentDisplayName } from "@/lib/channel-agents";
-import { separarCitacao } from "@/lib/citacao";
+import { separarCitacao, type Citacao } from "@/lib/citacao";
 import { estadoNoCanal, type EstadoDoVisto } from "@/lib/vistos";
 import { AudioDoAnexo, Bolha, Pensando, type ReacaoNaBolha } from "./Bolha";
 import { corDoNome, horaCurta, mesmoDia, nomeDoAutorNoCanal, rotuloDoDia } from "./formato";
@@ -44,6 +44,11 @@ export interface AcoesDoCanal {
   responder: (m: ChannelMessage) => void;
   abrirThread: (m: ChannelMessage) => void;
   ampliar: (src: string) => void;
+  /**
+   * Clique no cartão da citação: leva até a mensagem citada (#2749, 07/12/2026).
+   * Até aqui a citação no celular era só texto — não ia a lugar nenhum.
+   */
+  irParaCitada: (m: ChannelMessage, citacao: Citacao) => void;
 }
 
 /**
@@ -202,7 +207,7 @@ const ItemDoCanal = memo(function ItemDoCanal({
           <p style={{ margin: 0, color: "var(--muted)", fontStyle: "italic" }}>Mensagem apagada</p>
         ) : (
           <>
-            {citacao && <span className="cel-cit"><b>{citacao.autor}</b><span>{citacao.texto}</span></span>}
+            {citacao && <button type="button" className="cel-cit" title="Ir para a mensagem" onClick={() => acoes.irParaCitada(m, citacao)}><b>{citacao.autor}</b><span>{citacao.texto}</span></button>}
             {audioDePessoa && <AudioDoAnexo id={audioId ?? undefined} url={audioId ? undefined : m.audio_url ?? undefined} semente={m.id} rotulo="voz" />}
             {(m.attachments ?? []).map((a, k) => <MidiaDoCanal key={k} att={a} aoAmpliar={acoes.ampliar} />)}
             {mostrarTexto && (

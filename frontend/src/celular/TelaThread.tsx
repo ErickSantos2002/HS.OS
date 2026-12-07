@@ -32,6 +32,7 @@ import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaC
 import { Composer } from "./Composer";
 import { FolhaDeAcoes, FolhaDeEmoji } from "./Folhas";
 import { ListaDoCanal, type AcoesDoCanal } from "./ListaDoCanal";
+import { irParaCitadaNoCelular } from "./ir-para-citada";
 import { nomeDoAutorNoCanal } from "./formato";
 import { Ampliada } from "./Midia";
 import { useMapaDmDoAgente } from "./use-lista";
@@ -147,6 +148,11 @@ export function TelaThread({ canalId, raizId, ativa, aoVoltar }: { canalId: stri
     responder,
     abrirThread: () => {},
     ampliar: setAmpliada,
+    // A citada pode ser a raiz ou outra resposta; fora da thread, o aviso diz.
+    irParaCitada: (m, citacao) => irParaCitadaNoCelular({
+      caixa: fundoRef.current, mensagens: raiz ? [raiz, ...respostas] : respostas, resposta: m, citacao,
+      autorDe: (x) => autorDaCitacao(x.author_id === user?.id, nomeDeQuemEscreve({ profile, user: user! }), nomeDoAutor(x)),
+    }),
   });
   const listaDaRaiz = useMemo(() => (raiz ? [raiz] : []), [raiz]);
   const comuns = {

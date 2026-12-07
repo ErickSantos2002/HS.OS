@@ -76,6 +76,7 @@ function Conversa({
     responder: nada,
     abrirThread: nada,
     ampliar: nada,
+    irParaCitada: nada,
   });
   return (
     <>

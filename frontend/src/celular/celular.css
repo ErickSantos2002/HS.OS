@@ -157,6 +157,8 @@
 .cel-rodape .lido { color: var(--accent); }
 .cel-fim { clear: both; }
 .cel-cit { display: block; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--surface-2) 70%, transparent); border-radius: 6px; padding: 5px 8px; margin: 1px 0 6px; font-size: 14px; }
+/* Botão desde 07/12/2026 (#2749): tira o visual de botão, mantém a borda da esquerda. */
+button.cel-cit { width: 100%; text-align: left; font: inherit; color: inherit; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
 .cel-cit b { display: block; color: var(--accent); font-size: 13px; }
 .cel-cit span { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cel-reacoes { display: flex; gap: 4px; flex-wrap: wrap; margin: -4px 0 0 12px; position: relative; z-index: 1; }
