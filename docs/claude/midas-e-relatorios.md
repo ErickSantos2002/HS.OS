@@ -184,3 +184,20 @@ Dois tipos novos na fila `varreduras` (migração `048`), em `app/varredura/fina
   Guardi). Precisa também da `varredura` ligada.
 - ⚠️ **HEARTBEAT do Midas** diz que esse turno é do sistema (sem isso a trava nominal
   pode recusar): `scripts/heartbeat-midas-setor.py --aplicar`.
+
+### Vigia do Radar — mesma fila do resumo das 8h (07/12/2026)
+
+Spec e plano: `docs/superpowers/{specs,plans}/2026-12-07-radar-vigia*`. Tipos
+`radar_diario` (dia útil, 07:30, **silencioso**: só fala se algo pede ação) e
+`radar_semanal` (primeiro dia útil da semana) na fila `varreduras` (migração `051`),
+código em `app/varredura/radar_vigia.py`. Turno na conversa do destino, sessão
+zerada antes (como o Midas); o "já avisado" dos últimos 14 dias vai na mensagem.
+
+- ⚠️ **Chave própria `radar_vigia`, independente de `varredura.ligada`**: desligar
+  os Guardis não cala o Radar. Nasce desligada. Ligar, ensaiar e ver o estado:
+  `backend/scripts/ensaiar-vigia-radar.py` (a linha de ensaio leva `pedida_por = 'ensaio'` — migração `052` — e passa do limite das 10:00).
+- Falha também alerta: provedor (texto fixo traduzido), semanal com `NO_REPLY`, turno que não abre, run não colhido em 30 min (`fechar_vencidas`).
+- ⚠️ **Silêncio é só o `NO_REPLY` explícito** (`_terminou_em_no_reply`): vira
+  `nada_novo`. Run que morre sem texto vira `erro` e alerta o admin — contado como
+  "nada novo", o Radar ficaria mudo por semanas sem ninguém notar.
+- A cópia ao Erick é mensagem inserida (`ao_entregar`), não segundo turno: mesmo texto.

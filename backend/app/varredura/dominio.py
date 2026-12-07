@@ -15,7 +15,7 @@ import asyncpg
 from datetime import datetime
 
 from app.email.cifra import cifrar, decifrar
-from app.varredura import financeiro_setor
+from app.varredura import financeiro_setor, radar_vigia
 from app.varredura.regras import (FUSO, TETO_RESUMO, TETO_SIMULTANEO, chaves_ligadas, Config, config, dia_util,
                                   horario, novidade, pode_pedir,
                                   validar_numeros,
@@ -71,7 +71,7 @@ SQL_RESERVAR = """
             WHERE x.status = 'agendada'
               AND x.proximo_em <= now()
               AND (x.disparando_em IS NULL OR x.disparando_em < now() - interval '10 minutes')
-              AND (NOT $1 OR x.tipo = 'pedida')
+              AND (NOT $1 OR x.tipo IN ('pedida', 'radar_diario', 'radar_semanal'))
             ORDER BY x.proximo_em
             -- ⚠️ Teto de varreduras rodando ao mesmo tempo (16/11/2026): os 23
             -- Guardis juntos saturaram o backend — o gateway não conseguiu abrir
@@ -84,7 +84,7 @@ SQL_RESERVAR = """
             FOR UPDATE SKIP LOCKED)
        AND v.status = 'agendada'
        AND (v.disparando_em IS NULL OR v.disparando_em < now() - interval '10 minutes')
-       AND (NOT $1 OR v.tipo = 'pedida')
+       AND (NOT $1 OR v.tipo IN ('pedida', 'radar_diario', 'radar_semanal'))
     RETURNING v.id::text AS id, v.user_id::text AS user_id, v.agent_id, v.dia,
               v.tipo, v.pedida_por, v.proximo_em, v.turno_pendente_desde,
               v.disparando_em
@@ -120,7 +120,8 @@ SQL_RODANDO = f"""
       FROM public.varreduras
      WHERE agent_id = $1 AND user_id = $2::uuid
        AND status = 'rodando' AND tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor',
-                                                'financeiro_repasse')
+                                                'financeiro_repasse', 'radar_diario',
+                                                'radar_semanal')
        AND disparando_em > now() - interval '{JANELA_RODANDO}'
      ORDER BY disparando_em DESC
      LIMIT 1
@@ -155,7 +156,7 @@ SQL_FECHAR = """
                SELECT 1 FROM public.agent_runs r
                 WHERE r.run_id = v.run_id
                   AND v.tipo NOT IN ('quadro', 'financeiro', 'financeiro_setor',
-                                     'financeiro_repasse')
+                                     'financeiro_repasse', 'radar_diario', 'radar_semanal')
                   AND (r.message_id IS NOT NULL
                        OR r.coleta_encerrada_em IS NOT NULL
                        OR r.criado_em < now() - interval '30 minutes')))
@@ -302,6 +303,22 @@ async def semear(conn, cfg: Config, agora: datetime) -> int:
         if (await financeiro_setor.ler_config(conn)).ativo:
             total += await financeiro_setor.semear_setor(conn, dia, quando)
     return total
+
+
+async def semear_radar(conn, cfg: Config, agora: datetime) -> int:
+    """O vigia do Radar de hoje — com a chave DELE, independente de `cfg.ligada`
+    (a dos Guardis). Ver `app/varredura/radar_vigia.py`."""
+    dia = _dia_local(agora)
+    if not dia_util(dia):
+        return 0
+    rcfg = await radar_vigia.ler_config(conn)
+    if not rcfg.ativo:
+        return 0
+    tipo = radar_vigia.tipo_do_dia(dia)
+    quando = horario(cfg, "radar", dia)
+    if velha(tipo, quando, agora):
+        return 0
+    return await radar_vigia.semear(conn, rcfg, dia, quando)
 
 
 async def reservar(conn, so_pedidas: bool = False, teto: int = TETO_SIMULTANEO) -> list[dict]:

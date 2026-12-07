@@ -1,0 +1,170 @@
+"""Vigia do Radar (spec 2026-12-07-radar-vigia-design.md) — o módulo puro e o
+que ele grava.
+
+O que custaria caro errar em silêncio:
+- vigia que "sempre fala" treina o Nicholson a não ler, e no dia que importar
+  ninguém vê — por isso o diário só fala com algo que pede ação, e o silêncio
+  tem de ser `NO_REPLY` explícito;
+- silêncio que engole falha: run morto sem texto contado como "nada novo"
+  deixaria o Radar mudo por semanas com o banco dizendo "mercado calmo";
+- cópia ao Erick para quem o Radar não atende mais vazaria o vigia a quem
+  saiu do acesso;
+- sem o "já avisado", o Radar (que não lembra de ontem: a sessão é zerada)
+  repetiria a mesma notícia todo dia.
+"""
+import asyncio
+from datetime import date
+
+from app.varredura import radar_vigia as rv
+
+ERICK = "77071556-7a52-41d5-805a-cbbd3923da45"
+NICHOLSON = "83bc4b9d-c002-49a3-b0e4-3e7c95f5f37c"
+OUTRO = "11111111-1111-1111-1111-111111111111"
+
+
+def test_config_ausente_e_desligada():
+    assert rv.config(None).ativo is False
+    assert rv.config({"ativo": True, "destino": "x"}).destino is None
+    assert rv.config({"ativo": True, "destino": "x"}).ativo is False  # sem destino não roda
+    c = rv.config('{"ativo": true, "destino": "%s", "copias": ["%s", "lixo"]}' % (NICHOLSON, ERICK))
+    assert c.ativo and c.destino == NICHOLSON and c.copias == (ERICK,)
+
+
+def test_segunda_e_semanal():
+    assert rv.tipo_do_dia(date(2026, 12, 7)) == "radar_semanal"   # segunda
+    assert rv.tipo_do_dia(date(2026, 12, 8)) == "radar_diario"
+
+
+def test_avisados_mais_recente_primeiro_e_teto():
+    t = ["A" * 2900, "B" * 2900, "C" * 2900]
+    s = rv.formatar_avisados(t)
+    assert len(s) <= 6000
+    assert s.index("A") < s.index("B")
+    assert "C" * 100 not in s
+    assert rv.formatar_avisados([]) == ""
+
+
+def test_mensagem_diaria_manda_no_reply_e_sem_licitacao():
+    m = rv.mensagem("radar_diario", "")
+    assert m.startswith(rv.CABECALHO_DIARIO)
+    assert "NO_REPLY" in m and "8 buscas" in m and "TeleWorld" in m
+    assert "licitação" in m.lower() and "fora" in m.lower()  # só para dizer que está fora
+
+
+def test_mensagem_semanal_sempre_entrega():
+    m = rv.mensagem("radar_semanal", "")
+    assert m.startswith(rv.CABECALHO_SEMANAL)
+    assert "NO_REPLY" not in m
+    assert "2.500" in m and "15 buscas" in m
+
+
+def test_mensagem_leva_ja_avisado():
+    m = rv.mensagem("radar_diario", "X-AVISO")
+    assert "X-AVISO" in m and "não repita" in m.lower()
+    assert "não repita" not in rv.mensagem("radar_diario", "").lower()
+
+
+# ── Banco falso ──────────────────────────────────────────────────────────────
+
+class Conn:
+    def __init__(self, chave=None, atendidos=(ERICK, NICHOLSON), linha=True):
+        self.chave = chave if chave is not None else {
+            "ativo": True, "destino": NICHOLSON, "copias": [ERICK, OUTRO]}
+        self.atendidos, self.linha = set(atendidos), linha
+        self.log = []
+
+    async def fetchval(self, sql, *a):
+        if sql == rv.SQL_CONFIG:
+            return self.chave
+        if sql == rv.SQL_ATENDIDO_PELO_RADAR:
+            return a[0] in self.atendidos
+        if sql == rv.SQL_SILENCIO:
+            self.log.append(("silencio", a))
+            if not self.linha:
+                return None
+            return getattr(self, "status_gravado", a[1])
+        raise AssertionError(sql)
+
+    async def execute(self, sql, *a):
+        self.log.append((sql, a))
+        return "UPDATE 1"
+
+
+def test_copia_so_a_quem_o_radar_atende():
+    conn = Conn(atendidos=(ERICK, NICHOLSON))  # OUTRO está em `copias`, mas saiu do Radar
+    n = asyncio.run(rv.ao_entregar(conn, "id-1", "Inmetro publicou X."))
+    assert n == 1
+    copias = [a for sql, a in conn.log if sql == rv.SQL_COPIA]
+    assert len(copias) == 1
+    agente, user, texto = copias[0]
+    assert agente == "radar" and user == ERICK
+    assert texto.startswith(rv.LINHA_COPIA) and texto.endswith("Inmetro publicou X.")
+    assert any(sql == rv.SQL_GUARDAR_TEXTO for sql, _ in conn.log)
+
+
+def test_silencio_explicito_vira_nada_novo():
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    conn = Conn()
+    st = asyncio.run(rv.ao_silencio(conn, "hsos-varredura-radar-1", explicito=True, avisar=avisar))
+    assert st == "nada_novo" and not avisos
+    assert conn.log[0][1][1] == "nada_novo"
+
+
+def test_vazio_sem_no_reply_vira_erro_e_alerta():
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    conn = Conn()
+    st = asyncio.run(rv.ao_silencio(conn, "hsos-varredura-radar-1", explicito=False, avisar=avisar))
+    assert st == "erro"
+    assert avisos and avisos[0][0] == "radar"
+
+
+def test_silencio_sem_linha_rodando_nao_alerta():
+    """Outro worker já fechou a linha: nada a fazer, nada a alertar."""
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    st = asyncio.run(rv.ao_silencio(Conn(linha=False), "r", explicito=False, avisar=avisar))
+    assert st is None and not avisos
+
+
+def test_semanal_com_no_reply_vira_erro_e_alerta():
+    """O resumo da segunda sempre entrega: `NO_REPLY` nele é falha, não "semana
+    calma". O banco decide pelo tipo (CASE no SQL) e o alerta segue o status
+    gravado — senão a segunda sumiria sem aviso a ninguém."""
+    assert "WHEN tipo = 'radar_semanal' THEN 'erro'" in " ".join(rv.SQL_SILENCIO.split())
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    conn = Conn()
+    conn.status_gravado = "erro"   # o que o CASE grava para o semanal
+    st = asyncio.run(rv.ao_silencio(conn, "r", explicito=True, avisar=avisar))
+    assert st == "erro" and avisos
+
+
+def test_vencidas_do_radar_alertam():
+    """Coletor fora da janela (o Nicholson escreveu ao Radar no meio do vigia),
+    turno que não abriu: sem alerta, dia quebrado e dia calmo ficam iguais."""
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    class C:
+        async def fetch(self, sql, *a):
+            assert sql == rv.SQL_FECHAR_VENCIDAS
+            return [{"tipo": "radar_diario", "run_id": "hsos-varredura-radar-7"}]
+    assert asyncio.run(rv.fechar_vencidas(C(), avisar=avisar)) == 1
+    assert avisos and "radar_diario" in avisos[0][2]
+    assert "status = 'sem_registro'" in rv.SQL_FECHAR_VENCIDAS

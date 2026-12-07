@@ -27,7 +27,10 @@ ADIAMENTO_MAX = timedelta(minutes=30)
 # "vencido desde o último dia útil" já não é o da manhã de quem vai dar baixa.
 LIMITE = {"manha": time(12), "tarde": time(17), "quadro": time(11),
           "financeiro": time(11), "financeiro_setor": time(11),
-          "financeiro_repasse": time(12)}
+          "financeiro_repasse": time(12),
+          # Vigia do Radar (07/12/2026): "o que saiu desde ontem" das 07:30
+          # chegando ao meio-dia já é outra coisa.
+          "radar_diario": time(10), "radar_semanal": time(10)}
 SISTEMAS = {"taskhs", "hsgrowth", "email"}
 # Saíram da varredura; o Guardi de sessão antiga ainda pode mandá-los, e a chave
 # é descartada em silêncio (`sem_aposentados`). ⚠️ GestorHS (23/11/2026): a OS
@@ -38,7 +41,8 @@ APOSENTADOS = {"gestorhs"}
 # 08:10, não 08:00: às 08:00 o Midas está no resumo do Erick, que é a MESMA
 # sessão do turno do setor (spec 2026-11-30).
 _PADRAO = {"manha": time(7, 30), "tarde": time(13, 30), "quadro": time(8, 30),
-           "financeiro": time(8), "financeiro_setor": time(8, 10)}
+           "financeiro": time(8), "financeiro_setor": time(8, 10),
+           "radar": time(7, 30)}
 _HORA = re.compile(r"^([0-9]{1,2}):([0-9]{2})\Z")
 _CHAVE = re.compile(r"^[a-z0-9_]{1,30}\Z")
 _MAX_CHAVES = 8
@@ -110,6 +114,7 @@ class Config:
     quadro: time
     financeiro: time = _PADRAO["financeiro"]
     financeiro_setor: time = _PADRAO["financeiro_setor"]
+    radar: time = _PADRAO["radar"]
     # user_id → data ISO em que a pessoa pediu para sair (04/12/2026, ver `a_pedido`).
     a_pedido: dict = field(default_factory=dict)
 
@@ -155,6 +160,7 @@ def config(valor) -> Config:
         quadro=_parse(v.get("quadro"), _PADRAO["quadro"]),
         financeiro=_parse(v.get("financeiro"), _PADRAO["financeiro"]),
         financeiro_setor=_parse(v.get("financeiro_setor"), _PADRAO["financeiro_setor"]),
+        radar=_parse(v.get("radar"), _PADRAO["radar"]),
         a_pedido=a_pedido(v.get("a_pedido")),
     )
 
@@ -315,4 +321,5 @@ CABECALHOS_VARREDURA = ("[Varredura da manhã — ", "[Conferência da tarde —
                         "[Varredura pedida pela Nina — ", "[Quadro da equipe para ",
                         "[Semana financeira — ", "[Situação financeira — ",
                         "[Pendências do Financeiro — ", "[Repasse do Midas — ",
-                        "[Resposta ao seu pedido — ", "[Registro da varredura — ")
+                        "[Resposta ao seu pedido — ", "[Registro da varredura — ",
+                        "[Vigia do Radar — ")

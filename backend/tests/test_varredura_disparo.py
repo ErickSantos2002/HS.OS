@@ -20,6 +20,7 @@ from app.gateway.client import ErroGateway
 from app.varredura import disparo as dv
 from app.varredura import dominio as dom
 from app.varredura import financeiro_setor as fs
+from app.varredura import radar_vigia as rv
 from app.varredura.regras import ADIAMENTO
 
 AGORA = datetime(2026, 11, 17, 10, 31, tzinfo=timezone.utc)  # 07:31 em Brasília, terça
@@ -69,6 +70,10 @@ class Conn:
             return self.config
         if sql == fs.SQL_CONFIG:
             return getattr(self, "config_setor", None)
+        if sql == rv.SQL_CONFIG:
+            return getattr(self, "config_radar", None)
+        if sql == rv.SQL_ATENDIDO_PELO_RADAR:
+            return getattr(self, "no_radar", True)
         if sql == dl.SQL_DONO_ATIVO:
             return self.ativo
         if "agent_profiles" in sql and "dono_id" in sql:  # guardi_de
@@ -87,6 +92,9 @@ class Conn:
                    dom.SQL_SEMEAR_FINANCEIRO):
             self.log.append(("semear",))
             return "INSERT 0 0"
+        if sql == rv.SQL_SEMEAR:
+            self.log.append(("semear_radar", a[2]))
+            return "INSERT 0 1"
         if sql == dom.SQL_FECHAR:
             self.log.append(("fechar",))
             return "UPDATE 0"
@@ -117,7 +125,11 @@ class Conn:
             so_pedidas = a[0]
             self.log.append(("reservar", so_pedidas))
             return [r for r in self.reservadas
-                    if not so_pedidas or r["tipo"] == "pedida"]
+                    if not so_pedidas or r["tipo"] in ("pedida", *rv.TIPOS)]
+        if sql == rv.SQL_AVISADOS:
+            return []
+        if sql == rv.SQL_FECHAR_VENCIDAS:
+            return []
         raise AssertionError(sql)
 
 
@@ -172,8 +184,9 @@ def test_reserva_so_pedidas_esta_no_sql():
     """O filtro mora no SQL, nos dois níveis (subselect e conferência de fora),
     e o padrão continua reservando tudo."""
     sql = " ".join(dom.SQL_RESERVAR.split())
-    assert sql.count("(NOT $1 OR x.tipo = 'pedida')") == 1
-    assert sql.count("(NOT $1 OR v.tipo = 'pedida')") == 1
+    # O vigia do Radar (07/12/2026) passa com a chave dos Guardis desligada.
+    assert sql.count("(NOT $1 OR x.tipo IN ('pedida', 'radar_diario', 'radar_semanal'))") == 1
+    assert sql.count("(NOT $1 OR v.tipo IN ('pedida', 'radar_diario', 'radar_semanal'))") == 1
 
     chamadas = []
 
@@ -709,3 +722,126 @@ def test_a_pedido_semeada_antes_vira_pulada_sem_chat_send():
     _rodar(conn, v, _disparar(log))
     assert ("marcar", "pulada") in log
     assert not [e for e in log if e[0] == "chat.send"]
+
+
+# ── Vigia do Radar (spec 2026-12-07-radar-vigia-design.md) ───────────────────
+
+NICHOLSON = "83bc4b9d-c002-49a3-b0e4-3e7c95f5f37c"
+RADAR_LIGADO = {"ativo": True, "destino": NICHOLSON, "copias": []}
+
+
+def _vr(**kw):
+    return _v(**{"id": "v-radar", "user_id": NICHOLSON, "agent_id": "radar",
+                 "tipo": "radar_diario", **kw})
+
+
+def test_radar_roda_com_varredura_desligada():
+    """Desligar a varredura dos Guardis num incidente não pode calar o Radar:
+    a chave dele é outra. Com `varredura.ligada=false` e `radar_vigia.ativo`, o
+    Radar semeia e a reserva só-pedidas o deixa passar."""
+    log = []
+    conn = Conn(log, config={"ligada": False}, reservadas=[_vr()])
+    conn.config_radar = RADAR_LIGADO
+    asyncio.run(dv.etapa_varredura(_sessao(conn), AGORA, disparar=_disparar(log)))
+    assert ("semear_radar", "radar_diario") in log
+    assert "semear" not in [e[0] for e in log]  # os Guardis seguem parados
+    assert [e for e in log if e[0] == "chat.send"]
+
+
+def test_radar_desligado_nao_semeia():
+    log = []
+    conn = Conn(log, config={"ligada": True}, reservadas=[])
+    asyncio.run(dv.etapa_varredura(_sessao(conn), AGORA, disparar=_disparar(log)))
+    assert "semear_radar" not in [e[0] for e in log]
+
+
+def test_radar_dispara_com_prefixo_e_zera_sessao():
+    """Prefixo próprio (a colheita reconhece o Radar por ele) e sessão zerada
+    antes: o Radar não lembra de ontem, o "já avisado" vem do banco."""
+    log = []
+    conn = Conn(log)
+    conn.config_radar = RADAR_LIGADO
+    zerados = []
+
+    async def zerar(agent_id, user_id):
+        zerados.append((agent_id, user_id))
+        log.append(("zerar",))
+    asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(), AGORA,
+                                      disparar=_disparar(log), zerar=zerar))
+    [envio] = [e for e in log if e[0] == "chat.send"]
+    assert envio[1] == "radar" and envio[2] == NICHOLSON
+    assert envio[3].startswith(rv.CABECALHO_DIARIO) and envio[4] == rv.PREFIXO_RUN
+    assert zerados == [("radar", NICHOLSON)]
+    assert [e[0] for e in log].index("zerar") < [e[0] for e in log].index("chat.send")
+
+
+def test_radar_pulado_se_destino_nao_e_mais_atendido():
+    log = []
+    conn = Conn(log)
+    conn.config_radar = RADAR_LIGADO
+    conn.no_radar = False
+    _rodar(conn, _vr(), _disparar(log))
+    assert "chat.send" not in [e[0] for e in log]
+    assert conn.marcados[0][1] == "pulada"
+
+
+def test_radar_pulado_se_chave_desligada_depois_de_semeado():
+    log = []
+    conn = Conn(log)
+    conn.config_radar = {"ativo": False, "destino": NICHOLSON}
+    _rodar(conn, _vr(), _disparar(log))
+    assert "chat.send" not in [e[0] for e in log]
+
+
+def test_radar_turno_aberto_adia():
+    """O Nicholson conversando com o Radar às 07:30: adia, não atropela."""
+    log = []
+    conn = Conn(log, turno_aberto=True)
+    conn.config_radar = RADAR_LIGADO
+    _rodar(conn, _vr(), _disparar(log))
+    assert "chat.send" not in [e[0] for e in log]
+    assert conn.marcados[0][1] == "agendada"
+
+
+def test_radar_depois_das_10_vira_pulada():
+    """Vigia das 07:30 chegando ao meio-dia já não é "o que saiu desde ontem"."""
+    log = []
+    conn = Conn(log)
+    conn.config_radar = RADAR_LIGADO
+    tarde = AGORA.replace(hour=14)  # 11:00 em Brasília
+    asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(), tarde, disparar=_disparar(log)))
+    assert "chat.send" not in [e[0] for e in log]
+    assert conn.marcados[0][1] == "pulada"
+
+
+def test_radar_ensaio_ignora_o_limite_das_10h():
+    """O deploy é no fim do dia; o ensaio sai pelo script à tarde. Sem a marca,
+    a linha virava `pulada` na primeira passada e o script dizia "inserida"."""
+    log = []
+    conn = Conn(log)
+    conn.config_radar = RADAR_LIGADO
+    tarde = AGORA.replace(hour=18)  # 15:00 em Brasília
+    asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(pedida_por="ensaio"), tarde,
+                                      disparar=_disparar(log), zerar=_zerar_nada))
+    assert [e for e in log if e[0] == "chat.send"]
+
+
+async def _zerar_nada(*_):
+    return None
+
+
+def test_radar_turno_que_nao_abre_alerta(monkeypatch):
+    """Gateway fora às 07:30: a linha vira `erro` e alguém precisa saber."""
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    monkeypatch.setattr(rv, "_avisar_padrao", lambda: avisar)
+    log = []
+    conn = Conn(log)
+    conn.config_radar = RADAR_LIGADO
+    asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(), AGORA,
+                                      disparar=_disparar(log, falha=ErroGateway("fora")),
+                                      zerar=_zerar_nada))
+    assert conn.marcados[-1][1] == "erro" and avisos
