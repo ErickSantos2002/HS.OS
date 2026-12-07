@@ -26,7 +26,7 @@ from pydantic import BaseModel
 from app.gateway.client import fundir_aposentados, tools_aposentado
 from app.gateway import agentes_config
 from app.bots_pessoais import (
-    EMOJI, FORA_POR_DECISAO, arquivos_do_bot, bot_esta_fechado, id_do_bot, motivo_inelegivel,
+    EMOJI, FORA_POR_DECISAO, SKILLS_DO_BOT, arquivos_do_bot, bot_esta_fechado, id_do_bot, motivo_inelegivel,
     nome_do_bot, tools_do_bot,
 )
 from app.database import sessao
@@ -206,6 +206,7 @@ async def criar_bot(user_id: str, deps=None) -> dict:
         lista = agentes_config.agentes(conf)
         alvo = next(a for a in lista if str(a.get("id")) == aid)
         alvo["tools"] = tools_do_bot(servidores, aid, email, internet)
+        alvo["skills"] = list(SKILLS_DO_BOT)
         await deps.patch(
             agentes_config.patch_da_lista(conf, lista), base_hash,
             lambda c: bot_esta_fechado((_no_gateway(c, aid) or {}).get("tools") or {}, servidores,

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import unicodedata
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -35,6 +36,31 @@ def validar_prefixo(prefixo: str) -> str:
     if not _PREFIXO.match(p):
         raise ValueError("Use de 2 a 20 caracteres: letras, números, espaço ou ponto (o sufixo é fixo).")
     return p
+
+
+def _normal(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", texto or "")
+    return " ".join("".join(c for c in sem_acento if not unicodedata.combining(c)).lower().split())
+
+
+def nome_que_colide(prefixo: str, dono: str, pessoas: list[str], agentes: list[str]) -> str | None:
+    """O nome (pessoa ou agente) com que o prefixo se confunde, ou `None`.
+
+    ⚠️ Compara com o nome inteiro e com o PRIMEIRO nome de cada pessoa, sem
+    acento. As partes do nome do próprio dono passam: o padrão do Guardi é o
+    primeiro nome dele (PK-17, 07/12/2026).
+    """
+    p = _normal(prefixo)
+    if p in _normal(dono).split() or p == _normal(dono):
+        return None
+    for nome in agentes:
+        if p == _normal(nome):
+            return nome
+    for nome in pessoas:
+        n = _normal(nome)
+        if n and (p == n or p == n.split()[0]):
+            return nome
+    return None
 
 
 def nome_com_sufixo(prefixo: str) -> str:
@@ -105,9 +131,23 @@ async def alterar_meu_bot(dados: MeuBotIn, usuario: Usuario = Depends(usuario_at
         nome = b["name"]
         if dados.prefixo is not None:
             try:
-                nome = nome_com_sufixo(validar_prefixo(dados.prefixo))
+                prefixo = validar_prefixo(dados.prefixo)
             except ValueError as e:
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from e
+            if prefixo != prefixo_de(b["name"]):
+                pessoas = [r["full_name"] for r in await conn.fetch(
+                    "SELECT full_name FROM public.profiles WHERE full_name IS NOT NULL "
+                    "   AND id <> $1::uuid", usuario.id)]
+                # Especialistas, inclusive os arquivados, e os Guardis dos outros.
+                agentes = [prefixo_de(r["name"]) for r in await conn.fetch(
+                    "SELECT name FROM public.agent_profiles WHERE name IS NOT NULL "
+                    "   AND (dono_id IS NULL OR dono_id <> $1::uuid)", usuario.id)]
+                igual = nome_que_colide(prefixo, b["full_name"] or "", pessoas, agentes)
+                if igual:
+                    raise HTTPException(
+                        status.HTTP_400_BAD_REQUEST,
+                        f"“{prefixo}” se confunde com {igual}, que já está no HS.OS. Escolha outro nome.")
+            nome = nome_com_sufixo(prefixo)
         avatar = b["avatar_url"]
         if dados.avatar_url is not None:
             if dados.avatar_url and not validar_avatar(dados.avatar_url, b["agent_id"]):

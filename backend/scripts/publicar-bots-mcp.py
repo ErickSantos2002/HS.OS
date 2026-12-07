@@ -39,7 +39,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from app.bots_pessoais import tools_do_bot  # noqa: E402
+from app.bots_pessoais import SKILLS_DO_BOT, tools_do_bot  # noqa: E402
 from app.gateway import agentes_config  # noqa: E402
 from app.email.regras import FERRAMENTAS_BOT, FERRAMENTAS_EMAIL  # noqa: E402
 from app.routers.integracoes import FERRAMENTAS_WEB, escopo_mcp_do_agente, ferramentas_anexos  # noqa: E402
@@ -93,6 +93,7 @@ def montar_patch(conf: dict, segredo: str, token: str, bots: set[str],
         if aid in bots:
             a["tools"] = tools_do_bot(depois, aid, email=aid in com_email,
                                       internet=aid in com_internet)
+            a["skills"] = list(SKILLS_DO_BOT)  # PK-17: nenhuma skill
         else:
             a["tools"] = escopo_mcp_do_agente(aid, a.get("tools") or {}, depois)
     return {"mcp": {"servers": novos}, "agents": agentes_config.patch_da_lista(conf, agentes)["agents"]}, novos
@@ -110,6 +111,8 @@ def conferir(parsed: dict, novos: dict, bots: set[str], com_email: set[str],
         aid, t = str(a.get("id")), a.get("tools") or {}
         if aid in bots and not bot_esta_fechado(t, s, aid, aid in com_email, aid in com_internet):
             return False
+        if aid in bots and a.get("skills") != SKILLS_DO_BOT:
+            return False  # PK-17: sem a lista, o Guardi herda todas as skills
         if aid not in bots and not set(FERRAMENTAS_WEB) <= set(t.get("deny") or []):
             return False  # especialista com internet (spec 2026-11-18)
         deny = set(t.get("deny") or [])

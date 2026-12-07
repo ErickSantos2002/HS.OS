@@ -259,3 +259,6 @@ def test_na_2026_10_o_tools_vai_dentro_do_agents():
     assert f.log.count("agents.files.set") == 5
     assert "## Ferramentas" in f.gravados["AGENTS.md"]
     assert "avisar_administrador" in f.gravados["AGENTS.md"]
+    # PK-17: a frase da fase de casca não volta, nem fundida.
+    assert "única ferramenta" not in f.gravados["AGENTS.md"]
+    assert "Sem acesso a sistema" not in f.gravados["AGENTS.md"]
