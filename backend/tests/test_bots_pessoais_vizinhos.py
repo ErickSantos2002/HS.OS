@@ -91,3 +91,33 @@ def test_publicar_banco_recusa_bot_pessoal():
     fonte = inspect.getsource(integ.publicar_banco)
     assert "_bots_pessoais_entre" in fonte
     assert fonte.index("_bots_pessoais_entre") < fonte.index("config_do_gateway")
+
+
+
+def _publicador_de_bots():
+    caminho = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "publicar-bots-mcp.py"
+    spec = importlib.util.spec_from_file_location("publicar_bots_mcp_viz", caminho)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_guardi_sai_sem_skill_nenhuma():
+    """PK-17 (07/12/2026): sem lista, o Guardi herdava as 30 skills elegíveis do
+    gateway — as financeiras do Midas, `ponto-flash`, `criar-agente`. `[]` é
+    "nenhuma" no OpenClaw; omitir é "todas". O especialista não é tocado."""
+    bots = _publicador_de_bots()
+    servidores = {"hsos-relatorios": MODELO,
+                  "hsos-alerta": {"toolFilter": {"include": ["avisar_administrador"]}}}
+    conf = {"mcp": {"servers": servidores},
+            "agents": {"list": [{"id": "nina", "tools": {}, "skills": ["criar-agente"]},
+                                {"id": "andre-bot", "tools": {}}]}}
+    patch, novos = bots.montar_patch(conf, "segredo", "token", {"andre-bot"}, set())
+    lista = {a["id"]: a for a in patch["agents"]["list"]}
+    assert lista["andre-bot"]["skills"] == []
+    assert lista["nina"]["skills"] == ["criar-agente"]
+    # a conferência na config relida recusa o Guardi sem a lista
+    relida = {"mcp": {"servers": {**servidores, **novos}}, "agents": {"list": list(lista.values())}}
+    assert bots.conferir(relida, novos, {"andre-bot"}, set()) is True
+    del lista["andre-bot"]["skills"]
+    assert bots.conferir(relida, novos, {"andre-bot"}, set()) is False

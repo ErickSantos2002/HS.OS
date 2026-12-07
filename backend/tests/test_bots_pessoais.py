@@ -369,3 +369,25 @@ def test_guardi_com_internet_fechado_conta_como_ja_existia():
     rota passa a flag lida do banco para a conferência e para o refecho."""
     t = tools_do_bot(SERVIDORES, "erick-bot", internet=True)
     assert bot_esta_fechado(t, SERVIDORES, "erick-bot", False, True)
+
+
+def test_reescrever_agents_md_preserva_o_bloco_do_time():
+    """PK-17 (07/12/2026): na 10.34 o bloco do time saiu do USER.md (teto fixo
+    de 4.000) e foi para o AGENTS.md. O `agents_md_novo` só guardava o bloco da
+    empresa: reescrever o template nos 23 Guardis — o que o PK-17 precisava
+    fazer — apagaria de todos quem é quem na empresa, sem erro nenhum.
+
+    E a cauda que o `doctor` fundiu do TOOLS.md antigo ("É a única ferramenta
+    que tenho") tem de SAIR — é justamente o que a reescrita conserta.
+    """
+    from app.bots_pessoais import agents_md_novo
+    from app.routers.integracoes import _MARCA_FIM, _MARCA_INICIO
+    from app.time_da_empresa import MARCA_FIM, MARCA_INICIO
+    atual = ("velho\n\n## Tools\n\n### Local notes (migrated from TOOLS.md)\n\n# TOOLS.md\n\n"
+             "- `avisar_administrador` — É a única ferramenta que tenho por enquanto.\n\n"
+             f"{_MARCA_INICIO}\nempresa\n{_MARCA_FIM}\n\n{MARCA_INICIO}\nMiguel — SDR\n{MARCA_FIM}\n")
+    novo = agents_md_novo(_DONO, atual)
+    assert "Miguel — SDR" in novo and MARCA_FIM in novo
+    assert f"{_MARCA_INICIO}\nempresa\n{_MARCA_FIM}" in novo
+    assert "única ferramenta" not in novo and "migrated from TOOLS.md" not in novo
+    assert "Sem acesso a sistema" not in novo

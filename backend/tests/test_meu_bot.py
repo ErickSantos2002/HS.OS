@@ -39,3 +39,22 @@ def test_arquivos_com_nome_novo():
     from app.bots_pessoais import arquivos_do_bot
     a = arquivos_do_bot({"full_name": "Gustavo Oliveira", "email": "q@x.com"}, nome_bot="Gugu-bot")
     assert "Gugu-bot" in a["IDENTITY.md"] and "Gugu-bot" in a["SOUL.md"] and "Gustavo-bot" not in a["SOUL.md"]
+
+
+def test_nome_que_colide_com_pessoa_ou_agente_e_recusado():
+    """PK-17 (07/12/2026): "Nina-Guardi" ou "Nicholson-Guardi" passavam — o
+    `validar_prefixo` só olhava formato. Quem lê "Nina" numa conversa não sabe se
+    é a orquestradora ou o Guardi de alguém. A regra do DN.OS recusa nome de
+    pessoa da empresa; aqui com a exceção que ela esquece: o padrão do Guardi é
+    o primeiro nome do PRÓPRIO dono ("Djalma-Guardi"), e isso tem que passar.
+    """
+    pessoas = ["Nicholson Ferreira", "Lídia Sena", "Erick Santos"]
+    agentes = ["Nina", "Midas", "Íris"]
+    dono = "Erick Santos"
+    assert m.nome_que_colide("Erick", dono, pessoas, agentes) is None       # o próprio dono
+    assert m.nome_que_colide("Gugu", dono, pessoas, agentes) is None
+    assert m.nome_que_colide("nina", dono, pessoas, agentes) == "Nina"       # especialista
+    assert m.nome_que_colide("Iris", dono, pessoas, agentes) == "Íris"       # sem acento, arquivada
+    assert m.nome_que_colide("Nicholson", dono, pessoas, agentes) == "Nicholson Ferreira"
+    assert m.nome_que_colide("Lidia Sena", dono, pessoas, agentes) == "Lídia Sena"
+    assert m.nome_que_colide("Santos", dono, pessoas, agentes) is None      # sobrenome do dono

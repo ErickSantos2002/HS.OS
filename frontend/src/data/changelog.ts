@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "melhoria",
+        text: "Ao trocar o nome do seu Guardi, nomes que se confundem com alguém da empresa ou com outro agente (como \"Nina\") são recusados, para ninguém ficar em dúvida sobre quem está falando. O seu próprio nome continua valendo.",
+      },
+      {
+        kind: "melhoria",
         text: "Quando um agente não consegue responder, ele agora diz o motivo em português — falta de crédito no provedor de IA, limite de uso, demora demais ou conexão perdida — em vez de uma mensagem genérica em inglês. Se a falha precisar de alguém agir, como o crédito acabar, o administrador é avisado na hora.",
       },
       {
