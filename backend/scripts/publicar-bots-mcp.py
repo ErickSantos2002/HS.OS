@@ -338,7 +338,16 @@ async def main() -> int:
         print("Bots com e-mail:", sorted(com_email) or "(nenhum)")
         print("Bots com internet (web_search):", sorted(com_internet) or "(nenhum)")
         print("Entradas:", json.dumps(_mascarar(novos), ensure_ascii=False, indent=1))
-        print(f"agents.list reescrito: {len(patch['agents']['list'])} agentes")
+        # 10.34: o patch vem em `agents.entries` e só com o que MUDA — imprime
+        # quais chaves de quais agentes; na 7.1, `agents.list` inteiro.
+        ag = patch["agents"]
+        if "entries" in ag:
+            mudam = {aid: sorted((v or {}).keys()) for aid, v in ag["entries"].items()}
+            print(f"agents.entries: {len(mudam)} agentes mudam")
+            for aid, chaves in sorted(mudam.items()):
+                print(f"  {aid:16} {', '.join(chaves) or '(removido)'}")
+        else:
+            print(f"agents.list reescrito: {len(ag['list'])} agentes")
         if not a.aplicar:
             print("(ensaio — nada foi escrito)")
             return 0
