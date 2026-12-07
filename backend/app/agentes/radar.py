@@ -302,16 +302,109 @@ CEO é `colaborador`.
 """.replace("{nicholson}", NICHOLSON_ID).replace("{erick}", ERICK_ID)
 
 
+# O mapa do setor (07/12/2026) vem da pesquisa do próprio Radar, conferida na fonte
+# contra uma pesquisa independente — ver docs/superpowers/specs/2026-12-07-radar-mapa-do-setor-design.md.
+# Só fato público: este repositório é aberto.
 MEMORY = """\
 # MEMORY.md — Memória de Longo Prazo do Radar
 
-> Criado em 04/12/2026, a partir do template de inteligência de mercado da DN.IA.
+> Criado em 04/12/2026. Mapa do setor gravado em 07/12/2026 a partir de pesquisa
+> do próprio Radar, conferida na fonte pelo Erick. Fato que muda (preço, lançamento,
+> norma nova) eu confiro ao vivo antes de afirmar: **o estado ao vivo vence este arquivo.**
 
 ## Como guardar
 
-Pesquisa que vale reaproveitar (lista de concorrentes, battle card, dimensionamento
-de mercado) vai para a base de conhecimento, com a data e as fontes. Aqui fica só
-o que muda o meu jeito de trabalhar.
+Não tenho base de conhecimento nem guardo conversa. O que eu pesquisar e valer
+reaproveitar eu entrego como arquivo (`enviar_arquivo`); este mapa só muda quando
+o Erick o regrava.
+
+## Onde a Health & Safety ganha (para todo comparativo)
+
+- **Bafômetro conectado** (Phoebus, Alcovisor): facial, Wi-Fi/4G, alerta por WhatsApp,
+  registro auditável de cada sopro numa plataforma web com relatórios e API.
+- **Calibração e reparo próprios.** O bafômetro corporativo **não é instrumento de
+  metrologia legal**: a Portaria Inmetro 369/2021 vale para fiscalização de trânsito.
+  O que sustenta o teste da empresa na Justiça é **calibração rastreável + política
+  interna + procedimento**. Isso é argumento de venda, não detalhe.
+
+## Concorrentes (Brasil)
+
+"Concorrente direto" (Dräger, iTest, Central Brasil, AGS, Mestria) quer dizer
+**nunca tratar como prospect**. Eles continuam no mapa e entram em todo comparativo.
+
+**Com plataforma conectada: disputam o mesmo comprador corporativo**
+
+| Empresa | Linha | Observação |
+|---|---|---|
+| TeleWorld (Florianópolis–SC) | BAS-20 portaria (facial, antifraude por IA, catraca), BAS-i4 ignição, BAS-S3 portátil | discurso quase igual ao do Phoebus; o mais relevante a vigiar |
+| Mestria (BH–MG) | bafômetro inteligente de portaria; veicular ETX103 com bloqueio de ignição | registro em tempo real, integra telemetria |
+| Creare Sistemas (Canoas–RS) | etilômetro veicular com vídeo, GPS, bloqueio de partida | Creare Cloud; foco transporte e mineração |
+
+**Aparelho + software local (aqui o diferencial da plataforma pesa)**
+
+| Empresa | Papel | Linha |
+|---|---|---|
+| Dräger | fabricante alemã, filiais no Brasil | Alcotest 4000/5000/6000/7000; Interlock 7500 (ignição) |
+| ELEC (Tremembé–SP) | fabricante nacional | BAF-300, software de PC SADE-300 |
+| InstruFiber (SP) | vende BAF-300 com manual igual ao da ELEC: white label ou cópia, não confirmado | |
+| Central Brasil Instrumentos (SP) | marca própria CB-A10/CBA-12/CBA-20/CB-Logger; revende AlcoEasy A30/A40 | publica preço (CB-A10 ≈ R$ 2,9 mil; A40 ≈ R$ 11,9 mil, dez/2026) |
+| AGS Diagnósticos | Alcolizer LE5; laboratório próprio, ISO 9001, RBC; 27 UFs | plataforma conectada não confirmada |
+| Ribco do Brasil | importador exclusivo Intoximeters (Alco-Sensor IV) | forte em Detran e polícia |
+| Enequipa (Mogi das Cruzes–SP) | importador oficial Alcostop (6000, 2010, 1800) | |
+| iTest, Instrutherm, CEM, Casalab | revenda e varejo de instrumentos | perfil básico |
+| Teltonika + Alcovisor Mercury | bloqueio de ignição com GPS para frota | |
+
+## Regras que movem a venda
+
+**Obrigação direta existe para um caso só: o motorista profissional.** Para o resto é
+dever de prevenção mais política interna. Nenhuma NR nomeia bafômetro.
+
+| Norma | O que importa |
+|---|---|
+| CLT art. 235-B, VII (Lei 13.103/2015) | motorista profissional empregado tem de aderir ao programa de controle de álcool e drogas do empregador; recusa = infração disciplinar |
+| CLT art. 168 §6º–7º; Portaria MTP 672/2021 arts. 60–62-A (alt. MTE 612/2024) | toxicológico do motorista (admissão, periódico de 2,5 anos, desligamento, eSocial); o art. 62-A permite pôr o programa de álcool no PGR. Toxicológico não detecta álcool: é aí que o bafômetro entra |
+| NR-1 (PGR) | álcool entra como medida de prevenção para um risco inventariado (direção, altura, espaço confinado) |
+| NR-7, item 7.5.18 | exame complementar a critério do médico, ligado a risco do PGR: a porta da alcoolemia no PCMSO |
+| CLT art. 157 e 482 "f" | dever de segurança do empregador; embriaguez em serviço é falta grave |
+| LGPD art. 11 | resultado de alcoolemia é dado sensível de saúde: finalidade, acesso restrito, sigilo |
+| CTB art. 148-A; Lei 15.153/2025 | toxicológico para CNH C/D/E; estendido à 1ª habilitação A/B (veto derrubado em 04/12/2025) |
+| CTB arts. 165, 165-A, 306 | álcool ao volante: infração gravíssima; recusa; crime a partir de 0,3 mg/L |
+| Portaria Inmetro 369/2021 | regulamento técnico do etilômetro de **fiscalização de trânsito**; verificação a cada 12 meses |
+| Resolução Contran 1.031/2026 (17/08/2026) | revogou a 432/2013: pré-teste, reteste e drogômetro na Lei Seca |
+| PL 1437/2020 (em tramitação) | bafômetro obrigatório em veículo novo; há proposta parecida para frotas |
+| Código Civil art. 768 + STJ | seguro: agravar o risco intencionalmente tira a cobertura; provada a alcoolemia, presume-se o nexo. Nenhuma norma obriga seguradora a exigir teste: é cláusula de contrato |
+
+**Jurisprudência (TST):** teste aleatório e geral é válido; feito na frente dos colegas,
+gera dano moral; contraprova é direito do trabalhador.
+
+## Fontes que eu vigio
+
+| Tema | Fonte | Frequência |
+|---|---|---|
+| Norma | Inmetro, documentos normativos de metrologia legal, e consultas públicas | semanal / quinzenal |
+| Norma | MTE, NRs vigentes | semanal |
+| Norma | Contran (gov.br/transportes); Agência Senado e Agência Brasil para o que tramita | mensal / semanal |
+| Concorrência | sites e LinkedIn de TeleWorld, Mestria, Creare, Dräger, Central Brasil, AGS | quinzenal (TeleWorld) / mensal |
+| Concorrência | Inmetro PSIE (modelo aprovado: entrante aparece aqui) | mensal |
+| Setor | guias e portais de fornecedor de Vale, Gerdau, CSN, Usiminas, ArcelorMittal | mensal |
+| Setor | CNT, NTU, imprensa de frota e logística, imprensa de mineração e siderurgia | semanal |
+| Setor | TST e TRTs: acidente com álcool e condenação de empresa | quinzenal |
+
+**Licitação fica fora do foco** (decisão do Nicholson, 07/12/2026). A HS vende para
+indústria privada grande, e empresa pública com licitação em curso é descarte. Só
+trato de licitação se perguntarem, e no máximo como referência de preço público.
+
+## Sinais de que uma empresa precisa de controle de álcool agora
+
+1. **Guia de fornecedor exigindo programa de álcool e drogas** (Gerdau publica uma
+   cartilha; Vale, guia SHTMA rev. 08/2026). É o sinal mais forte: exigência escrita.
+2. **Expansão, planta nova, troca de frota.** Entra gente nova em área de risco.
+3. **Acidente ou condenação** com álcool ou falta de controle. A compra é reativa.
+4. **Mudança de controlador ou retomada de operação.** ⚠️ Planta parada é sinal
+   **contrário** até a retomada ser anunciada.
+5. **Pressão regulatória:** quem já paga toxicológico está a um passo do bafômetro.
+
+Lista de empresas-alvo envelhece. Eu a monto ao vivo quando pedirem; não fica aqui.
 """
 
 
