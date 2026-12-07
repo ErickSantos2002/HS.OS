@@ -109,3 +109,21 @@ def test_perfil_coding_reprova():
     config do gateway e mandar para fora seria uma página maliciosa de distância."""
     t = escopo_final(MIDAS, SERVIDORES)
     assert not radar_esta_fechado({**t, "profile": "coding"}, SERVIDORES)
+
+
+def test_memory_tem_o_mapa_e_nao_promete_o_que_ele_nao_tem():
+    """O mapa do setor (07/12/2026) existe porque o Radar não guarda nada entre
+    conversas: sem ele, cada pergunta refazia 16 concorrentes do zero (337 mil
+    tokens numa rodada). E o MEMORY de 04/12 mandava guardar pesquisa "na base de
+    conhecimento", que o Radar não tem, de propósito (lê a internet).
+
+    As duas leituras erradas do perfil que o mapa corrige também ficam trancadas:
+    a Dräger é concorrente (o perfil diz "nunca tratar como prospect", e ele a
+    tirou da lista), e licitação é fora do foco (decisão do Nicholson, 07/12;
+    ele recomendava vigiar o PNCP toda semana, contra o descarte do perfil)."""
+    from app.agentes.radar import MEMORY
+    assert "vai para a base de conhecimento" not in MEMORY
+    for termo in ("TeleWorld", "Mestria", "Creare", "Dräger", "235-B", "369/2021",
+                  "Licitação fica fora do foco", "calibração rastreável"):
+        assert termo in MEMORY, termo
+    assert len(MEMORY) <= 20_000
