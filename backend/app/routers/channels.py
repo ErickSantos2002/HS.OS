@@ -31,6 +31,8 @@ from app.recibos import eh_uuid
 from app.gateway.client import (ErroGateway, chave_de_sessao, obter_cliente,
                                 obter_cliente_de_espera)
 from app.realtime import hub, topico_canal
+from app import alerta_provedor
+from app.gateway.falhas import classe_da_falha
 from app.routers.conversations import _MAX_CHARS_HISTORICO, _texto_da_resposta
 
 import asyncpg
@@ -1236,6 +1238,9 @@ async def _responder_no_canal(channel_id: str, agent_id: str) -> None:
             texto = ""
 
         await _publicar_do_agente(channel_id, agent_id, nome, texto or _AVISO_FALHA, marco)
+        # Saldo acabado ou acesso recusado também calam o agente no canal (PK-13).
+        if classe_da_falha(texto):
+            await alerta_provedor.avisar_se_preciso(texto, agent_id)
     except Exception:  # noqa: BLE001
         logger.exception("Resposta de %s em %s morreu", agent_id, channel_id)
     finally:
@@ -1249,7 +1254,7 @@ async def _responder_no_canal(channel_id: str, agent_id: str) -> None:
 
 def _merece_audio(texto: str) -> bool:
     """O aviso de que o agente não respondeu não vira resumo falado para o canal."""
-    return texto != _AVISO_FALHA
+    return texto != _AVISO_FALHA and not classe_da_falha(texto)
 
 
 async def _publicar_do_agente(
