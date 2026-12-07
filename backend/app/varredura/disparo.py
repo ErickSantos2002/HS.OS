@@ -291,7 +291,7 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
         if radar:
             dia_v = v.get("dia") or agora.astimezone(FUSO).date()
             texto = radar_vigia.mensagem(v["tipo"], avisados_txt,
-                                         radar_vigia.dia_util_anterior(dia_v), _primeiro_nome(nome))
+                                         radar_vigia.desde_do_turno(v["tipo"], dia_v), _primeiro_nome(nome))
             prefixo = radar_vigia.PREFIXO_RUN
         else:
             texto = mensagem(v["tipo"], nome, v.get("pedida_por"), v.get("dia"))

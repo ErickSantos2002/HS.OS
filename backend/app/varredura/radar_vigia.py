@@ -91,6 +91,12 @@ def dia_util_anterior(dia: date) -> date:
     return d
 
 
+def desde_do_turno(tipo: str, dia: date) -> date:
+    """Diário: o dia útil anterior. Semanal: sete dias atrás — na segunda, o
+    dia útil anterior é sexta, e o "resumo da semana" cobriria três dias."""
+    return dia - timedelta(days=7) if tipo == "radar_semanal" else dia_util_anterior(dia)
+
+
 def tipo_do_dia(dia: date) -> str:
     return "radar_semanal" if primeiro_dia_util_da_semana(dia) else "radar_diario"
 
@@ -141,7 +147,11 @@ _SEMANAL = (
     "caracteres, em quatro blocos curtos — Norma, Concorrência, Setor e "
     "Empresas com sinal novo (com o sinal e a fonte). Bloco sem novidade vira "
     "uma linha dizendo isso. No máximo 15 buscas. Feche com no máximo duas "
-    "recomendações de ação."
+    "recomendações de ação.\n"
+    "Publicação anterior a {desde} NÃO entra em nenhum bloco, nem como \"sinal "
+    "novo\" de empresa: guia, cartilha ou vídeo antigo não é novidade da semana. "
+    "E não apresente como descoberta o que o seu mapa já diz (ex.: quem já tem "
+    "plataforma) — novidade é só o que muda o mapa."
 )
 
 

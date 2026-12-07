@@ -192,3 +192,19 @@ def test_mensagem_usa_o_nome_do_destino():
     """No ensaio com destino = Erick, o texto falava do Nicholson em 3ª pessoa."""
     m = rv.mensagem("radar_semanal", "X", DESDE, "Erick")
     assert "Nicholson" not in m and "Erick" in m
+
+
+def test_semanal_corta_o_antigo_e_o_que_o_mapa_ja_diz():
+    """Ensaio do semanal em 07/12: o guia da Vale de abril e vídeos da Mestria
+    de dois meses vieram como "sinal novo", e "a Mestria passou a ter
+    plataforma" saiu como descoberta — o mapa já dizia isso."""
+    m = rv.mensagem("radar_semanal", "", date(2026, 11, 30), "Nicholson")
+    assert "anterior a 30/11/2026 NÃO entra" in m
+    assert "seu mapa já diz" in m
+
+
+def test_desde_do_semanal_e_uma_semana():
+    """Segunda 07/12: o dia útil anterior é sexta, e o "resumo da semana"
+    cobriria três dias."""
+    assert rv.desde_do_turno("radar_semanal", date(2026, 12, 7)) == date(2026, 11, 30)
+    assert rv.desde_do_turno("radar_diario", date(2026, 12, 7)) == date(2026, 12, 4)
