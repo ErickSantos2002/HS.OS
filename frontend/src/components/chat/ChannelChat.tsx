@@ -24,6 +24,7 @@ import { acoesDaMensagemDoCanal } from "@/lib/acoes-da-mensagem";
 import SeloEncaminhada from "@/components/chat/SeloEncaminhada";
 import { ehPessoal, nomeDaConversaPessoal, PLACEHOLDER_PESSOAL } from "@/lib/conversa-pessoal";
 import { acharCitada, autorDaCitacao, montarResposta, separarCitacao, trechoParaCitar, type Citacao, textoDaCitacao, idDaCitada } from "@/lib/citacao";
+import { irParaMensagem } from "@/lib/ir-para-mensagem";
 import { abrirCacheDeRespostas, consumirResposta } from "@/lib/resposta-rapida";
 import {
   anexosDoCanal, apagarNoCanal, apagarParaMimNoCanal, editarNoCanal, enviarAudioNoCanal, publicarAudioNaThread,
@@ -1293,14 +1294,21 @@ export default function ChannelChat({
     const alvo = acharCitada(
       messages.map((m) => ({ id: m.id, content: m.content, autor: autorNaCitacao(m), anexos: m.attachments })),
       idDaResposta, citacao);
-    const el = alvo ? scrollRef.current?.querySelector<HTMLElement>(`[data-message-id="${alvo}"]`) : null;
-    if (!el) {
-      toast.info("A mensagem citada não está mais na conversa carregada.");
-      return;
-    }
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.add("ring-2", "ring-primary");
-    setTimeout(() => el.classList.remove("ring-2", "ring-primary"), 1800);
+    // ⚠️ Trava o "colar no fim" como o `?message=` faz: sem isso a primeira
+    // imagem que carregava no caminho devolvia a tela à mais recente (#2749).
+    const foi = !!alvo && irParaMensagem(scrollRef.current, alvo, {
+      travar: () => {
+        deepLinkTargetRef.current = alvo;
+        shouldAutoScrollRef.current = false;
+        initialPinUntilRef.current = 0;
+        unreadAnchorActiveRef.current = true;
+      },
+      soltar: () => {
+        if (deepLinkTargetRef.current === alvo) deepLinkTargetRef.current = null;
+      },
+      classes: ["ring-2", "ring-primary"],
+    });
+    if (!foi) toast.info("A mensagem citada não está mais na conversa carregada.");
   }, [messages, autorNaCitacao]);
 
   // Panel / dialog state

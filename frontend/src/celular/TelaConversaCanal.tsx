@@ -48,6 +48,7 @@ import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaC
 import { Composer } from "./Composer";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji, FolhaDeGif } from "./Folhas";
 import { ListaDoCanal, type AcoesDoCanal } from "./ListaDoCanal";
+import { irParaCitadaNoCelular } from "./ir-para-citada";
 import { nomeDoAutorNoCanal } from "./formato";
 import { Ampliada } from "./Midia";
 import type { Painel, Tela } from "./pilha";
@@ -253,6 +254,12 @@ export function TelaConversaCanal({
     responder,
     abrirThread: (m) => aoAbrir({ tipo: "thread", canal: canalId, raiz: m.id }),
     ampliar: setAmpliada,
+    irParaCitada: (m, citacao) => irParaCitadaNoCelular({
+      caixa: fundoRef.current, mensagens: messages, resposta: m, citacao,
+      autorDe: (x) => autorDaCitacao(x.author_id === user?.id, nomeProprio, nomeDoAutor(x)),
+      // A cola é o `colado`: o próximo scroll da pessoa a recalcula.
+      travar: () => { colado.current = false; },
+    }),
   });
 
   const visiveis = useMemo(() => (busca.trim()

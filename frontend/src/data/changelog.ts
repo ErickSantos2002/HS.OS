@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.33.1",
+    date: "2026-12-07",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Clicar numa resposta que cita um anexo agora leva ao anexo certo, mesmo quando há vários arquivos com o mesmo nome — antes a tela voltava para a mensagem mais recente.",
+      },
+      {
+        kind: "correcao",
+        text: "No celular, tocar na citação de uma resposta leva até a mensagem citada, no canal e na thread. Antes a citação não respondia ao toque.",
+      },
+    ],
+  },
+  {
     version: "2.33.0",
     date: "2026-12-04",
     changes: [
