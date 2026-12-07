@@ -195,7 +195,8 @@ zerada antes (como o Midas); o "já avisado" dos últimos 14 dias vai na mensage
 
 - ⚠️ **Chave própria `radar_vigia`, independente de `varredura.ligada`**: desligar
   os Guardis não cala o Radar. Nasce desligada. Ligar, ensaiar e ver o estado:
-  `backend/scripts/ensaiar-vigia-radar.py`.
+  `backend/scripts/ensaiar-vigia-radar.py` (a linha de ensaio leva `pedida_por = 'ensaio'` — migração `052` — e passa do limite das 10:00).
+- Falha também alerta: provedor (texto fixo traduzido), semanal com `NO_REPLY`, turno que não abre, run não colhido em 30 min (`fechar_vencidas`).
 - ⚠️ **Silêncio é só o `NO_REPLY` explícito** (`_terminou_em_no_reply`): vira
   `nada_novo`. Run que morre sem texto vira `erro` e alerta o admin — contado como
   "nada novo", o Radar ficaria mudo por semanas sem ninguém notar.

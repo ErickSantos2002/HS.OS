@@ -440,3 +440,26 @@ def test_quadro_entregue_radar_chama_ao_entregar(ambiente, monkeypatch):
     assert asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-3",
                                          "agent:radar:x", 10, UID)).status == "pronta"
     assert chamadas == [("v-r", "Inmetro publicou X.")]
+
+
+def test_falha_do_provedor_no_vigia_nao_vai_ao_ceo(ambiente, monkeypatch):
+    """Na 10.34 run morto não chega vazio: chega com o texto fixo do OpenClaw,
+    que vira "⚠️ Não consegui responder…". Sem esta guarda, isso ia para a
+    conversa do Nicholson às 07:30 com push, virava "já avisado" de amanhã e
+    seguia em cópia ao Erick — e a fila dizia `entregue`."""
+    from app.varredura import radar_vigia
+    chamadas = []
+
+    async def ao_silencio(conn, run_id, explicito, avisar=None):
+        chamadas.append((run_id, explicito))
+        return "erro"
+
+    monkeypatch.setattr(radar_vigia, "ao_silencio", ao_silencio)
+    ambiente.gateway = Gateway({"status": "ok"}, [
+        {"role": "assistant", "content": "The agent run failed before producing a reply.",
+         "__openclaw": {"seq": 12}}])
+    r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-9",
+                                      "agent:radar:x", 10, UID))
+    assert r.status == "erro"
+    assert ambiente.publicados == [] and ambiente.conn.updates == []
+    assert chamadas == [("hsos-varredura-radar-9", False)]

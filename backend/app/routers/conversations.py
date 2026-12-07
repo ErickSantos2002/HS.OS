@@ -1916,6 +1916,16 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                         "sozinho. Comece uma nova conversa no botão acima.",
             )
 
+        if texto and run_id.startswith("hsos-varredura-radar-") and classe_da_falha(texto):
+            # Na 10.34 run morto chega com o texto fixo do OpenClaw (já traduzido):
+            # não é o vigia do dia, não vai ao Nicholson nem vira "já avisado".
+            from app.varredura import radar_vigia
+            try:
+                async with sessao(role="service_role") as conn:
+                    await radar_vigia.ao_silencio(conn, run_id, explicito=False)
+            except Exception:  # noqa: BLE001 — o fechamento de 30 min cobre
+                logger.exception("Vigia do Radar: não gravei a falha do run %s.", run_id)
+            return RespostaOut(status="erro", detalhe="Vigia do Radar: falha do provedor.")
         if not texto and varredura:
             # `NO_REPLY` da tarde sem novidade: o coletor encerra o run e nada
             # vai para a conversa. O registro já está na `varreduras`.

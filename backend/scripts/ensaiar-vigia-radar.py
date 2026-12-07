@@ -7,7 +7,8 @@
 
 `disparar` põe uma linha `agendada` para AGORA, para o destino da chave: o
 backend em produção a pega na próxima passada (a fila roda no disparador de
-lembretes). Precisa da chave ligada — sem ela o disparo valida e pula.
+lembretes). Precisa da chave ligada — sem ela o disparo valida e pula. A marca
+`pedida_por='ensaio'` deixa a linha passar do limite das 10:00 (o deploy é à tarde).
 
 Ordem do ensaio (spec, "Conferência"): ligar com destino = Erick e sem cópia;
 disparar um diário e um semanal; conferir o texto, o `nada_novo` no dia
@@ -29,8 +30,8 @@ SQL_GRAVAR = """
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
 """
 SQL_LINHA = """
-    INSERT INTO public.varreduras (user_id, agent_id, dia, tipo, proximo_em)
-    VALUES ($1::uuid, 'radar', $2::date, $3, now())
+    INSERT INTO public.varreduras (user_id, agent_id, dia, tipo, proximo_em, pedida_por)
+    VALUES ($1::uuid, 'radar', $2::date, $3, now(), 'ensaio')
     ON CONFLICT DO NOTHING
     RETURNING id::text
 """

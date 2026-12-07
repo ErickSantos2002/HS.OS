@@ -203,7 +203,8 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
             logger.info("Varredura %s: posse perdida ao marcar %s.", v["id"], status)
         return ok
 
-    if velha(v["tipo"], v["proximo_em"], agora):
+    ensaio = v["tipo"] in radar_vigia.TIPOS and v.get("pedida_por") == "ensaio"
+    if velha(v["tipo"], v["proximo_em"], agora) and not ensaio:
         await marcar("pulada", limpar_pendente=True)
         return
 
@@ -296,6 +297,8 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
     except Exception as e:  # noqa: BLE001 — ErroGateway ou qualquer outra
         logger.warning("Varredura %s: turno não abriu: %s", v["id"], e)
         await marcar("erro")
+        if radar:
+            await radar_vigia.alertar(f"O turno do {v['tipo']} não abriu no gateway: {e}")
         return
     # ⚠️ Não é `marcar("rodando")`: o registro pode já ter acontecido.
     async with sessao_fn(role="service_role") as conn:
@@ -379,6 +382,7 @@ async def etapa_varredura(sessao_fn, agora: datetime, disparar=None) -> int:
         await dominio.semear_radar(conn, cfg, agora)
         # Antes do fechamento: o que vai ser cobrado não pode virar `sem_registro`.
         cobrar = await dominio.a_cobrar(conn)
+        await radar_vigia.fechar_vencidas(conn)  # antes do geral, que fecharia em silêncio
         await dominio.fechar_sem_registro(conn)
         reservadas = await dominio.reservar(conn, so_pedidas=not cfg.ligada)
     if disparar is None:

@@ -179,11 +179,25 @@ SQL_COPIA = """
 """
 
 # Só a linha ainda `rodando`: se outro worker já fechou, não há o que fazer.
+# ⚠️ O semanal SEMPRE entrega: `NO_REPLY` nele é falha, e o CASE decide pelo
+# tipo da linha — o chamador não precisa saber qual é.
 SQL_SILENCIO = """
-    UPDATE public.varreduras SET status = $2, entregue_em = now()
+    UPDATE public.varreduras
+       SET status = CASE WHEN tipo = 'radar_semanal' THEN 'erro' ELSE $2 END,
+           entregue_em = now()
      WHERE run_id = $1 AND status = 'rodando'
        AND tipo IN ('radar_diario', 'radar_semanal')
-    RETURNING id::text
+    RETURNING status
+"""
+
+# O vigia que o coletor não colheu em 30 min (o Nicholson escreveu ao Radar no
+# meio da pesquisa e o run mais novo passou a ser o dele) fecharia em silêncio
+# pelo `SQL_FECHAR` geral; este fecha antes, e devolve para alertar.
+SQL_FECHAR_VENCIDAS = """
+    UPDATE public.varreduras SET status = 'sem_registro'
+     WHERE status = 'rodando' AND tipo IN ('radar_diario', 'radar_semanal')
+       AND disparando_em < now() - interval '30 minutes'
+    RETURNING tipo, run_id
 """
 
 _avisou_sem_051 = False
@@ -245,21 +259,38 @@ async def ao_entregar(conn, varredura_id: str, texto: str) -> int:
     return n
 
 
+def _avisar_padrao():
+    from app.routers.mcp_alerta import avisar_administradores
+    return avisar_administradores
+
+
+async def alertar(detalhe: str, avisar=None) -> None:
+    """Falha do vigia vai ao admin: dia quebrado não pode parecer dia calmo."""
+    avisar = avisar or _avisar_padrao()
+    try:
+        await avisar(AGENTE, "Vigia do Radar não entregou", detalhe, "atencao")
+    except Exception:  # noqa: BLE001 — o status já está gravado
+        logger.exception("Vigia do Radar: não consegui alertar o admin.")
+
+
 async def ao_silencio(conn, run_id: str, explicito: bool, avisar=None) -> str | None:
     """O turno terminou sem texto a entregar. `explicito` (o Radar respondeu
-    exatamente `NO_REPLY`) é o dia sem novidade: `nada_novo`. Qualquer outro
-    vazio é falha: `erro` e alerta ao admin."""
-    status = "nada_novo" if explicito else "erro"
-    if not await conn.fetchval(SQL_SILENCIO, run_id, status):
+    exatamente `NO_REPLY`) é o dia sem novidade: `nada_novo` — menos no
+    semanal, que sempre entrega (o SQL grava `erro`). Qualquer outro vazio, ou
+    falha do provedor, é `erro` e alerta ao admin."""
+    status = await conn.fetchval(SQL_SILENCIO, run_id, "nada_novo" if explicito else "erro")
+    if not status:
         return None
-    if not explicito:
-        if avisar is None:
-            from app.routers.mcp_alerta import avisar_administradores as avisar
-        try:
-            await avisar(AGENTE, "Vigia do Radar sem resposta",
-                         f"O turno do vigia ({run_id}) terminou sem texto e sem `NO_REPLY`: "
-                         "o Radar não entregou nada hoje. Pode ser o provedor, o contexto "
-                         "ou uma busca que falhou — ver o log do gateway.", "atencao")
-        except Exception:  # noqa: BLE001 — o status já está gravado
-            logger.exception("Vigia do Radar: não consegui alertar o admin (%s).", run_id)
+    if status == "erro":
+        await alertar(f"O turno do vigia ({run_id}) terminou sem o que entregar"
+                      f"{' (semanal com NO_REPLY)' if explicito else ''}: falha do provedor, "
+                      "contexto ou busca. Ver o log do gateway.", avisar)
     return status
+
+
+async def fechar_vencidas(conn, avisar=None) -> int:
+    linhas = await conn.fetch(SQL_FECHAR_VENCIDAS)
+    for l in linhas:
+        await alertar(f"O {l['tipo']} ({l['run_id']}) passou de 30 min sem ser colhido "
+                      "— provavelmente alguém escreveu ao Radar no meio do vigia.", avisar)
+    return len(linhas)

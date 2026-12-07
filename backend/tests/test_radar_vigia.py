@@ -80,7 +80,9 @@ class Conn:
             return a[0] in self.atendidos
         if sql == rv.SQL_SILENCIO:
             self.log.append(("silencio", a))
-            return "id-1" if self.linha else None
+            if not self.linha:
+                return None
+            return getattr(self, "status_gravado", a[1])
         raise AssertionError(sql)
 
     async def execute(self, sql, *a):
@@ -133,3 +135,36 @@ def test_silencio_sem_linha_rodando_nao_alerta():
 
     st = asyncio.run(rv.ao_silencio(Conn(linha=False), "r", explicito=False, avisar=avisar))
     assert st is None and not avisos
+
+
+def test_semanal_com_no_reply_vira_erro_e_alerta():
+    """O resumo da segunda sempre entrega: `NO_REPLY` nele é falha, não "semana
+    calma". O banco decide pelo tipo (CASE no SQL) e o alerta segue o status
+    gravado — senão a segunda sumiria sem aviso a ninguém."""
+    assert "WHEN tipo = 'radar_semanal' THEN 'erro'" in " ".join(rv.SQL_SILENCIO.split())
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    conn = Conn()
+    conn.status_gravado = "erro"   # o que o CASE grava para o semanal
+    st = asyncio.run(rv.ao_silencio(conn, "r", explicito=True, avisar=avisar))
+    assert st == "erro" and avisos
+
+
+def test_vencidas_do_radar_alertam():
+    """Coletor fora da janela (o Nicholson escreveu ao Radar no meio do vigia),
+    turno que não abriu: sem alerta, dia quebrado e dia calmo ficam iguais."""
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    class C:
+        async def fetch(self, sql, *a):
+            assert sql == rv.SQL_FECHAR_VENCIDAS
+            return [{"tipo": "radar_diario", "run_id": "hsos-varredura-radar-7"}]
+    assert asyncio.run(rv.fechar_vencidas(C(), avisar=avisar)) == 1
+    assert avisos and "radar_diario" in avisos[0][2]
+    assert "status = 'sem_registro'" in rv.SQL_FECHAR_VENCIDAS

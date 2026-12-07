@@ -128,6 +128,8 @@ class Conn:
                     if not so_pedidas or r["tipo"] in ("pedida", *rv.TIPOS)]
         if sql == rv.SQL_AVISADOS:
             return []
+        if sql == rv.SQL_FECHAR_VENCIDAS:
+            return []
         raise AssertionError(sql)
 
 
@@ -810,3 +812,36 @@ def test_radar_depois_das_10_vira_pulada():
     asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(), tarde, disparar=_disparar(log)))
     assert "chat.send" not in [e[0] for e in log]
     assert conn.marcados[0][1] == "pulada"
+
+
+def test_radar_ensaio_ignora_o_limite_das_10h():
+    """O deploy é no fim do dia; o ensaio sai pelo script à tarde. Sem a marca,
+    a linha virava `pulada` na primeira passada e o script dizia "inserida"."""
+    log = []
+    conn = Conn(log)
+    conn.config_radar = RADAR_LIGADO
+    tarde = AGORA.replace(hour=18)  # 15:00 em Brasília
+    asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(pedida_por="ensaio"), tarde,
+                                      disparar=_disparar(log), zerar=_zerar_nada))
+    assert [e for e in log if e[0] == "chat.send"]
+
+
+async def _zerar_nada(*_):
+    return None
+
+
+def test_radar_turno_que_nao_abre_alerta(monkeypatch):
+    """Gateway fora às 07:30: a linha vira `erro` e alguém precisa saber."""
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    monkeypatch.setattr(rv, "_avisar_padrao", lambda: avisar)
+    log = []
+    conn = Conn(log)
+    conn.config_radar = RADAR_LIGADO
+    asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(), AGORA,
+                                      disparar=_disparar(log, falha=ErroGateway("fora")),
+                                      zerar=_zerar_nada))
+    assert conn.marcados[-1][1] == "erro" and avisos
