@@ -27,7 +27,7 @@ from app.disparador_lembretes import (SQL_DONO_ATIVO, SQL_NOME, SQL_RECADO,
                                       SQL_TURNO_ABERTO, _primeiro_nome)
 from app.routers.mcp_anexos import JANELA_TURNO_S
 from app.varredura import dominio, financeiro_setor, radar_vigia
-from app.varredura.regras import (ADIAMENTO, ADIAMENTO_MAX, dia_do_fechamento,
+from app.varredura.regras import (ADIAMENTO, ADIAMENTO_MAX, FUSO, dia_do_fechamento,
                                   primeiro_dia_util_da_semana, velha)
 
 logger = logging.getLogger(__name__)
@@ -289,7 +289,10 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
             logger.warning("Varredura %s: sessão não zerada antes do financeiro: %s", v["id"], e)
     try:
         if radar:
-            texto, prefixo = radar_vigia.mensagem(v["tipo"], avisados_txt), radar_vigia.PREFIXO_RUN
+            dia_v = v.get("dia") or agora.astimezone(FUSO).date()
+            texto = radar_vigia.mensagem(v["tipo"], avisados_txt,
+                                         radar_vigia.dia_util_anterior(dia_v), _primeiro_nome(nome))
+            prefixo = radar_vigia.PREFIXO_RUN
         else:
             texto = mensagem(v["tipo"], nome, v.get("pedida_por"), v.get("dia"))
             prefixo = PREFIXO_RUN
