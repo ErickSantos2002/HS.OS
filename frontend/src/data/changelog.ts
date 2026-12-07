@@ -30,9 +30,13 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
-    version: "2.33.1",
+    version: "2.34.0",
     date: "2026-12-07",
     changes: [
+      {
+        kind: "melhoria",
+        text: "Quando um agente não consegue responder, ele agora diz o motivo em português — falta de crédito no provedor de IA, limite de uso, demora demais ou conexão perdida — em vez de uma mensagem genérica em inglês. Se a falha precisar de alguém agir, como o crédito acabar, o administrador é avisado na hora.",
+      },
       {
         kind: "correcao",
         text: "Clicar numa resposta que cita um anexo agora leva ao anexo certo, mesmo quando há vários arquivos com o mesmo nome — antes a tela voltava para a mensagem mais recente.",

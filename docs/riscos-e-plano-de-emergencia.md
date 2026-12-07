@@ -20,7 +20,7 @@
 | **Túnel SSH** (`openclaw-tunnel`, roda na VPS da aplicação) | A API não alcança o gateway: a tela diz "Não foi possível falar com o servidor". | `Restart=always`. Sem ele não há scopes — o domínio público não serve de reserva (ver `DEPLOY.md`). |
 | **`mcp-ponte`** (loopback `:18791`) | Os agentes perdem todas as ferramentas `hsos-*`: anexos, e-mail, relatórios, agenda. | systemd. Volta à API direta: `scripts/trocar-mcp-ponte.py --voltar`. |
 | **`banco-mcp`** (loopback `:18790`) | Os agentes perdem a consulta aos bancos (DataCore, TaskHS…). | systemd. Volta às entradas `npx` do backup: `scripts/trocar-banco-mcp.py --voltar` (é o formato que dava OOM). |
-| **DeepSeek** | **Todos** os agentes param: é o único provedor em uso, sem modelo reserva (decisão 04-7). Saldo pré-pago. | Nenhuma ainda — o alerta de saldo é o **PK-13**. |
+| **DeepSeek** | **Todos** os agentes param: é o único provedor em uso, sem modelo reserva (decisão 04-7). Saldo pré-pago. | Desde 07/12/2026 (**PK-13**): a falha chega com o motivo na tela e, se for saldo, acesso recusado ou modelo sumido, o administrador recebe alerta (1×/hora por classe, `app/alerta_provedor.py`). Ainda não há aviso de saldo BAIXO antes de zerar. |
 | **Cloudflare R2** (`hsos-arquivos`) | Anexo, avatar e arquivo não abrem e não sobem. O chat em texto segue. | Gerenciado pela Cloudflare. |
 | **Microsoft Entra** (SSO) | Administrador não entra: desde o PK-04, admin só entra pelo "Entrar com Microsoft". O colaborador ainda entra por senha. | Porta de emergência `LOGIN_SENHA_ADMIN_EMERGENCIA`. O client secret **vence** (24 meses). |
 | **Sistemas que os agentes leem** (DataCore, TaskHS, HSGrowth, GestorHS…) | O agente daquele assunto responde sem dado ou com dado velho — o Midas, por exemplo, fica sem número. | Cada um com seu backup; fora deste documento. |
@@ -51,7 +51,8 @@ leva banco e dumps juntos. Ela também hospeda os bancos dos outros sistemas.
 ### R3 — Um provedor de LLM só (alto)
 Todos os agentes usam `deepseek/deepseek-chat`, e não há reserva por decisão
 (04-7). Saldo zerado ou instabilidade do provedor = empresa sem agentes, e hoje
-a tela não diz por quê (PK-13).
+a falha agora diz por quê na tela e avisa o administrador (PK-13, 07/12/2026)
+— mas só DEPOIS de zerar: aviso de saldo baixo ainda não existe.
 
 ### R4 — Uma pessoa só opera (alto)
 VPS, gateway, EasyPanel, migração e deploy: o Erick, com o Claude. As
@@ -175,8 +176,10 @@ alguém treinado nisso, a resposta honesta é "os agentes param até ele voltar"
    `vps-gateway/backup/configurar-registro.sh`.
 2. **Dumps do banco para fora da máquina** (R2): mesmo bucket do gateway, outro
    prefixo, com o mesmo bloqueio de 30 dias, e teste de restauração.
-3. **PK-13 — saldo e motivo na tela** (R3): o agente que falha por saldo diz
-   isso, e o administrador é avisado antes de zerar.
+3. **PK-13 — saldo e motivo na tela** (R3): ✅ o agente que falha por saldo diz
+   isso e o administrador é avisado (07/12/2026). Falta o aviso ANTES de zerar —
+   a chave da DeepSeek mora só na VPS, e o saldo (`GET /user/balance`) teria de
+   ser lido de lá.
 4. **Confirmar o snapshot da Hostinger da VPS da aplicação** no hPanel.
 5. **Uma segunda pessoa** que tenha lido o §3 e testado um roteiro com o
    acesso do cofre (R4).

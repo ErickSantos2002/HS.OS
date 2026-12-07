@@ -30,6 +30,8 @@ from app.arquivos_da_conversa import arquivos_da_conversa
 from app.database import sessao
 from app.dependencies import (Usuario, agente_visivel, exige_papel,
                               normalizar_agent_id, usuario_atual)
+from app import alerta_provedor
+from app.gateway.falhas import classe_da_falha, traduzir_falhas
 from app.gateway import config as cfg
 from app.gateway.client import (ErroGateway, chave_de_sessao, obter_cliente,
                                 obter_cliente_de_espera)
@@ -818,7 +820,10 @@ def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -
 
     assistentes = [m for m in novas if m.get("role") == "assistant"]
     final = _juntar([m for m in assistentes if (_seq(m) or 0) > corte])
-    return final or (_juntar(assistentes) if recuo else "")
+    # ⚠️ Falha do provedor chega como texto fixo em inglês ("The AI service
+    # reported a billing problem…"); vira o motivo em português aqui, no ponto
+    # por onde passam o `/reply`, o `/recuperar` e os canais (PK-13).
+    return traduzir_falhas(final or (_juntar(assistentes) if recuo else ""))
 
 
 # ⚠️ **`chat.history` com `limit=1` NÃO devolve a mensagem mais nova.** Medido em
@@ -1723,8 +1728,14 @@ def _audio_se_nova(linha, nova: bool, agent_id: str, user_id: str, texto: str) -
     Se o `/recuperar` gravou antes, ele já disparou — um segundo disparo daria
     dois players na mesma mensagem (`_gravar_resposta` devolve `nova=False`).
     """
-    if nova:
-        voz_entrega.disparar(voz_entrega.audio_da_conversa(str(linha["id"]), agent_id, user_id, texto))
+    if not nova:
+        return
+    # Falha do provedor (PK-13): sem áudio de "não consegui responder", e o
+    # administrador avisado quando a falha exige alguém agir (saldo, acesso).
+    if classe_da_falha(texto):
+        voz_entrega.disparar(alerta_provedor.avisar_se_preciso(texto, agent_id))
+        return
+    voz_entrega.disparar(voz_entrega.audio_da_conversa(str(linha["id"]), agent_id, user_id, texto))
 
 
 @router.get("/{agent_id}/reply", response_model=RespostaOut)

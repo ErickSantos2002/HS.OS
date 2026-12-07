@@ -646,3 +646,17 @@ parcial o `replacePaths` do `aplicar_patch` tiraria os outros agentes). Backup:
 ⚠️ **Compactação com roteiro não existe pelo RPC:** `sessions.compact` aceita só `key`, `agentId`
 e `maxLines` (`additionalProperties: false`), e não há instrução configurável para a automática.
 O `/compact <instruções>` é mensagem de chat — e mensagem não compacta sessão estourada.
+
+## Falha do agente com motivo — depende do texto do OpenClaw (PK-13, 07/12/2026)
+
+O `chat.history` apaga `errorMessage`/`errorCode` do turno que falhou, nas duas
+versões. A 10.34 escreve no lugar um texto **fixo por classe** (`billing`,
+`rate_limit`, `timeout`, `overloaded`, `auth`…), definido em
+`ASSISTANT_REQUEST_FAILURE_COPY` (`dist/assistant-request-failure-copy-*.mjs`).
+`app/gateway/falhas.py` reconhece essas frases e troca pelo motivo em
+português; `app/alerta_provedor.py` avisa o administrador (1×/hora por classe)
+quando é saldo, acesso ou modelo sumido.
+
+⚠️ **Em todo upgrade do gateway, confira essas frases no `dist/` novo.** Se o
+OpenClaw mudar uma vírgula, a falha volta a chegar em inglês — sem erro, sem
+teste quebrando. `tests/test_falhas_do_provedor.py` tranca as frases da 10.34.
