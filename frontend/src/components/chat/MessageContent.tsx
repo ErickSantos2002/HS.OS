@@ -1,10 +1,14 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import { Check, Copy, Eye } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { ChartBlock } from "@/components/chat/ChartBlock";
+import { BlocoBlock } from "@/components/chat/Blocos";
+import { normalizarGrafico, tipoDeGrafico } from "@/lib/graficos";
+import { normalizarBloco, tipoDeBloco } from "@/lib/blocos";
 import { copyToClipboard } from "@/lib/clipboard";
 import {
   Dialog,
@@ -72,10 +76,43 @@ function CodePreviewDialog({ code, open, onOpenChange }: { code: string; open: b
   );
 }
 
+/** Linguagens que o HS.OS DESENHA na bolha em vez de mostrar como texto (portado do DN.OS). */
+const LINGUAGENS_DE_GRAFICO = new Set(["chart", "grafico", "gráfico"]);
+
+/**
+ * Gráfico ou bloco visual (KPIs, comparação, progresso…): o agente manda DADO
+ * em JSON, o HS.OS desenha. Nada executa no navegador — por isso aparece na
+ * conversa, diferente do artefato HTML, que fica num iframe atrás de um clique.
+ *
+ * Etiqueta errada não pode custar o desenho (lição do DN.OS, 13/08): bloco
+ * ```json ou sem linguagem também vale, mas só com `tipo` conhecido — um JSON
+ * qualquer não vira gráfico por engano.
+ */
+function visualDoBloco(language: string, codeString: string) {
+  const texto = codeString.trim();
+  const tipo = /"(?:tipo|type)"\s*:\s*"([^"]{1,40})"/i.exec(texto)?.[1];
+  if (LINGUAGENS_DE_GRAFICO.has(language)) {
+    if (tipo && tipoDeBloco(tipo)) { const b = normalizarBloco(texto); return b ? { bloco: b } : null; }
+    const g = normalizarGrafico(texto); return g ? { grafico: g } : null;
+  }
+  if ((language === "json" || language === "") && texto.startsWith("{") && tipo) {
+    if (tipoDeBloco(tipo)) { const b = normalizarBloco(texto); return b ? { bloco: b } : null; }
+    if (tipoDeGrafico(tipo)) { const g = normalizarGrafico(texto); return g ? { grafico: g } : null; }
+  }
+  return null;
+}
+
 function CodeBlock({ className, children }: { className?: string; children: React.ReactNode }) {
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const language = /language-(\w+)/.exec(className || "")?.[1] || "";
+  const language = (/language-([\w-]+)/.exec(className || "")?.[1] || "").toLowerCase();
   const codeString = extractText(children);
+  const visual = useMemo(() => visualDoBloco(language, codeString), [language, codeString]);
+  if (visual && "grafico" in visual) return <ChartBlock grafico={visual.grafico} />;
+  if (visual && "bloco" in visual) return <BlocoBlock bloco={visual.bloco} />;
+  return <CodigoCru className={className} language={language} codeString={codeString}>{children}</CodigoCru>;
+}
+
+function CodigoCru({ className, language, codeString, children }: { className?: string; language: string; codeString: string; children: React.ReactNode }) {
+  const [previewOpen, setPreviewOpen] = useState(false);
   const canPreview = PREVIEWABLE_LANGS.has(language);
 
   return (

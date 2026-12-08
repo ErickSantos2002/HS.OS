@@ -45,6 +45,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "novidade",
         text: "Na conversa com um especialista (Midas, Atlas, Flow…), digite / para ver as skills dele e escolher uma: a pergunta vai pedindo que ele use aquela skill, para a resposta sair pela régua certa.",
       },
+      {
+        kind: "novidade",
+        text: "Gráficos e números em destaque direto na conversa: o agente pode responder com gráfico de barras, linha, pizza, funil ou cartões de indicadores, desenhados nas cores do sistema — sem precisar abrir um artefato. Dá para ampliar, copiar e baixar a imagem.",
+      },
     ],
   },
   {
