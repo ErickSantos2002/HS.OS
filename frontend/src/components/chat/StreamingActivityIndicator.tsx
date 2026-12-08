@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Check, Loader2, Search, FileText, Brain, Sparkles, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { agruparAtividades } from "@/lib/andamento";
 
 /* ── Activity event system ── */
 
@@ -79,10 +80,18 @@ function ShimmerBar({ finishing }: { finishing: boolean }) {
 
 /* ── Activity Chip ── */
 
-function ActivityChip({ item }: { item: ActivityItem }) {
+function ActivityChip({ item, vezes = 1 }: { item: ActivityItem; vezes?: number }) {
   const Icon = activityIcon[item.type] ?? Zap;
   const isDone = item.status === "done";
-  const label = item.type === "preview" ? (item.description || "Processando...") : (shortLabel[item.type] ?? item.description);
+  const label = item.description || shortLabel[item.type];
+  // "há 12 s" na ação em curso: o tempo que ela leva é a informação útil.
+  const [agora, setAgora] = useState(Date.now());
+  useEffect(() => {
+    if (isDone || !item.timestamp) return;
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [isDone, item.timestamp]);
+  const ha = !isDone && item.timestamp ? Math.max(0, Math.round((agora - item.timestamp) / 1000)) : 0;
 
   return (
     <span
@@ -100,6 +109,8 @@ function ActivityChip({ item }: { item: ActivityItem }) {
         <Icon className="h-3 w-3 shrink-0 animate-pulse" />
       )}
       {label}
+      {vezes > 1 && <span className="opacity-70">×{vezes}</span>}
+      {ha >= 3 && <span className="tabular-nums opacity-70">há {ha} s</span>}
       {!isDone && (
         <Loader2 className="h-2.5 w-2.5 animate-spin opacity-60 shrink-0" />
       )}
@@ -107,32 +118,12 @@ function ActivityChip({ item }: { item: ActivityItem }) {
   );
 }
 
-/* ── Fallback phases ── */
+/* ── Antes da primeira ação real ── */
 
-const FALLBACK_PHASES = [
-  { delay: 0, type: "thinking" as const },
-  { delay: 2500, type: "search" as const },
-  { delay: 6000, type: "read_file" as const },
-  { delay: 10000, type: "generating" as const },
-];
-
-function buildFallbackActivities(elapsed: number): ActivityItem[] {
-  const items: ActivityItem[] = [];
-  for (let i = 0; i < FALLBACK_PHASES.length; i++) {
-    const phase = FALLBACK_PHASES[i];
-    if (elapsed < phase.delay) break;
-    const nextDelay = FALLBACK_PHASES[i + 1]?.delay ?? Infinity;
-    const isRunning = elapsed < nextDelay;
-    items.push({
-      id: `fallback-${i}`,
-      type: phase.type,
-      description: shortLabel[phase.type],
-      status: isRunning ? "running" : "done",
-      timestamp: 0,
-    });
-  }
-  return items;
-}
+// ⚠️ Havia aqui fases encenadas por cronômetro ("Buscando na web" aos 2,5 s,
+// "Lendo arquivos" aos 6 s) — mentira em agente sem busca, vista pelo Erick em
+// 23/11. Até a primeira ação real chegar (`lib/andamento.ts`), só "Pensando".
+const PENSANDO: ActivityItem = { id: "pensando", type: "thinking", description: "Pensando", status: "running", timestamp: 0 };
 
 /* ── Main component ── */
 
@@ -178,8 +169,8 @@ export default React.memo(function StreamingActivityIndicator({
       const detail = (e as CustomEvent<ChatActivityDetail>).detail;
       if (detail.agentId !== agentId) return;
 
-      hadRealActivityRef.current = true;
       setActivities((prev) => {
+        if (!hadRealActivityRef.current) prev = prev.filter((a) => a.id !== "pensando");
         const existing = prev.findIndex((a) => a.id === detail.activity.id);
         let next: ActivityItem[];
         if (existing >= 0) {
@@ -189,6 +180,7 @@ export default React.memo(function StreamingActivityIndicator({
         } else {
           next = [...prev, detail.activity].slice(-8);
         }
+        hadRealActivityRef.current = true;
         syncStore(next, true);
         return next;
       });
@@ -210,31 +202,9 @@ export default React.memo(function StreamingActivityIndicator({
     // Always reset when starting a new interaction
     hadRealActivityRef.current = false;
     startedAtRef.current = Date.now();
-    setActivities([]);
-    syncStore([], false);
 
-    // Schedule fallback phases from scratch
-    const timers: ReturnType<typeof setTimeout>[] = [];
-
-    const tick = () => {
-      if (hadRealActivityRef.current) return;
-      const elapsed = Date.now() - startedAtRef.current;
-      const fallback = buildFallbackActivities(elapsed);
-      setActivities(fallback);
-      syncStore(fallback, false);
-    };
-
-    // Immediate tick
-    tick();
-
-    // Schedule future phase transitions
-    FALLBACK_PHASES.forEach((phase) => {
-      if (phase.delay > 0) {
-        timers.push(setTimeout(tick, phase.delay + 50));
-      }
-    });
-
-    return () => timers.forEach(clearTimeout);
+    setActivities([PENSANDO]);
+    syncStore([PENSANDO], false);
   }, [isWorking, agentId, syncStore]);
 
   // When streaming text starts, mark all as done and show "Escrevendo"
@@ -271,8 +241,8 @@ export default React.memo(function StreamingActivityIndicator({
 
       {activities.length > 0 && (
         <div className="flex flex-row flex-wrap gap-1.5 items-center">
-          {activities.map((item) => (
-            <ActivityChip key={item.id} item={item} />
+          {agruparAtividades(activities).map((item) => (
+            <ActivityChip key={item.id} item={item} vezes={item.vezes} />
           ))}
         </div>
       )}

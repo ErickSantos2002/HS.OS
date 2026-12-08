@@ -57,6 +57,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "melhoria",
         text: "Mensagem com várias imagens mostra uma faixa que desliza para o lado, com contador; tocar abre a galeria em tela cheia, com setas, miniaturas e Baixar.",
       },
+      {
+        kind: "melhoria",
+        text: "Enquanto o agente trabalha, a faixa mostra o que ele está fazendo de verdade — \"Consultando o DataCore ×3\", \"Abrindo a skill caixa-projetado\", há quanto tempo — em vez das etapas genéricas que apareciam sempre iguais. No celular, a bolha de \"pensando\" diz a mesma coisa.",
+      },
     ],
   },
   {

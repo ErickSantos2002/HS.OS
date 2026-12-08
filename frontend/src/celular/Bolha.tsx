@@ -301,11 +301,11 @@ export function ImagemDaBolha({ src, nome, aoAmpliar, aoErro }: { src: string; n
   );
 }
 
-export function Pensando({ nome }: { nome: string }) {
+export function Pensando({ nome, acao }: { nome: string; acao?: string | null }) {
   return (
     <>
       <span className="cel-pensando" aria-hidden="true"><i /><i /><i /></span>
-      <span className="cel-pensando-txt">{nome} está pensando…</span>
+      <span className="cel-pensando-txt">{acao ? `${acao}…` : `${nome} está pensando…`}</span>
     </>
   );
 }

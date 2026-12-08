@@ -18,6 +18,8 @@
  *    eventos no WebSocket e está na fila do pós-entrega.
  */
 
+import { emitActivity } from "@/components/chat/StreamingActivityIndicator";
+import { acaoParaAtividade, type AcaoDoAgente } from "@/lib/andamento";
 import { api, ErroApi } from "@/lib/api";
 
 /** Quantas rodadas de espera antes de desistir. Cada uma segura até 20s no
@@ -80,6 +82,42 @@ export async function enviarParaAgente(
     return { status: "erro", detalhe: mensagemDeErro(e) };
   }
 
+  // A faixa "o que o agente está fazendo" (PK-21): enquanto o /reply espera,
+  // pergunta o andamento a cada 3 s. Acessório — erro aqui é silencioso.
+  const pararAndamento = acompanharAndamento(agentId, runId, sinal);
+  try {
+    return await esperarResposta(agentId, runId, sinal);
+  } finally {
+    pararAndamento();
+  }
+}
+
+const INTERVALO_ANDAMENTO_MS = 3000;
+
+function acompanharAndamento(agentId: string, runId: string, sinal?: AbortSignal): () => void {
+  let vivo = true;
+  const vistos = new Map<string, string>();
+  const rodada = async () => {
+    if (!vivo || sinal?.aborted) return;
+    try {
+      const { acoes } = await api<{ acoes: AcaoDoAgente[] }>(
+        `/conversations/${encodeURIComponent(agentId)}/andamento?run_id=${encodeURIComponent(runId)}`,
+        { signal: sinal },
+      );
+      for (const a of acoes) {
+        const item = acaoParaAtividade(a);
+        const marca = `${item.status}:${item.description}`;
+        if (vistos.get(item.id) === marca) continue;
+        vistos.set(item.id, marca);
+        if (vivo) emitActivity(agentId, item);
+      }
+    } catch { /* acessório */ }
+  };
+  const timer = setInterval(() => void rodada(), INTERVALO_ANDAMENTO_MS);
+  return () => { vivo = false; clearInterval(timer); };
+}
+
+async function esperarResposta(agentId: string, runId: string, sinal?: AbortSignal): Promise<RespostaDoAgente> {
   for (let i = 0; i < MAX_ESPERAS; i++) {
     if (sinal?.aborted) return { status: "erro", detalhe: "Espera cancelada." };
     try {
