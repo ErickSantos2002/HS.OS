@@ -91,6 +91,7 @@ import { SeloDoModelo } from "@/components/chat/SeloDoModelo";
 import { GravacaoNoCampo } from "@/components/chat/GravacaoNoCampo";
 import { MAX_GRAVACAO_SEG } from "@/lib/gravacao";
 import { MenuMais } from "@/components/chat/MenuMais";
+import { FaixaDeImagens, ehImagemDaFaixa, usaFaixa } from "@/components/chat/FaixaDeImagens";
 import { MenuDeSkills, TarjaDaSkill, type MenuDeSkillsHandle } from "@/components/chat/MenuDeSkills";
 import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
 import { comandoEmAndamento, pedidoComSkill, textoSemOComando, type ComandoEmAndamento, type SkillDoMenu } from "@/lib/comando-do-chat";
@@ -559,7 +560,9 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                           <CollapsiblePlainText text={msg.content} className="text-sm text-foreground/90" />
                         )
                       )}
-                      {Array.isArray(msg.media) && msg.media.map((att, i) => att.type === "email_aprovacao" && att.id ? (
+                      {/* Várias imagens: faixa que desliza, não um paredão (item 2.3). */}
+                      {usaFaixa(msg.media) && <FaixaDeImagens media={msg.media!} />}
+                      {Array.isArray(msg.media) && msg.media.filter((att) => !(usaFaixa(msg.media) && ehImagemDaFaixa(att))).map((att, i) => att.type === "email_aprovacao" && att.id ? (
                         <CartaoAprovacaoEmail key={i} id={att.id} />
                       ) : att.type === "acao_aprovacao" && att.id ? (
                         <CartaoAcao key={i} id={att.id} rotulo={att.rotulo} par={att.par} />

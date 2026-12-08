@@ -53,6 +53,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "novidade",
         text: "Diagramas (fluxogramas, sequências, cronogramas) aparecem desenhados na conversa quando o agente os escreve, e avisos importantes vêm em destaque colorido.",
       },
+      {
+        kind: "melhoria",
+        text: "Mensagem com várias imagens mostra uma faixa que desliza para o lado, com contador; tocar abre a galeria em tela cheia, com setas, miniaturas e Baixar.",
+      },
     ],
   },
   {
