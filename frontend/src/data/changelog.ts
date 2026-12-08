@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.36.1",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Ao abrir uma conversa enquanto o agente ainda trabalha, não aparecem mais bolhas soltas como \"Vou ler os documentos…\" antes da resposta. Também deixou de aparecer um aviso de falha quando a varredura automática simplesmente não tinha novidade.",
+      },
+    ],
+  },
+  {
     version: "2.36.0",
     date: "2026-12-08",
     changes: [

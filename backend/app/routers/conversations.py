@@ -1140,13 +1140,19 @@ def _janelas_por_pergunta(mensagens: list) -> list[tuple[int, list]]:
             b.get("text", "") for b in (c or []) if isinstance(b, dict))
         return "continue the openclaw runtime event" in (t or "").strip().lower()
 
+    # ⚠️ **A pergunta fica na janela, como primeira mensagem.** O
+    # `_eh_turno_de_varredura` reconhece a janela pelo cabeçalho dela, e até
+    # 08/12/2026 ela era descartada aqui — a proteção de varredura do
+    # `/recuperar` nunca valeu em produção (o teste usava a lista crua). Não
+    # muda o resto: `_texto_da_resposta` só junta assistente, e o `fim_ms` é o
+    # máximo, que a pergunta (a mais antiga) não altera.
     grupos: list[list] = []
     atual: list = []
     for m in mensagens:
         if m.get("role") == "user" and not _sintetico(m):
             if atual:
                 grupos.append(atual)
-            atual = []
+            atual = [m]
             continue
         atual.append(m)
     if atual:
@@ -1220,6 +1226,14 @@ def _turno_terminou(msgs: list) -> bool:
     conteudo = ultima.get("content")
     if isinstance(conteudo, str):
         return bool(conteudo.strip())
+    # ⚠️ **Na 10.34 a narração e a chamada de ferramenta vêm na MESMA
+    # mensagem** (`["text", "toolCall"]`). Com a ferramenta rodando, ela é a
+    # última da janela e tem texto — e o turno não acabou. Em 05/12/2026 o
+    # Nicholson recebeu assim três bolhas de bastidor do Radar, uma por
+    # abertura da tela. Mensagem que chama ferramenta nunca fecha o turno.
+    if any(isinstance(b, dict) and b.get("type") in ("toolCall", "tool_use")
+           for b in (conteudo or [])):
+        return False
     return any(isinstance(b, dict) and b.get("type") == "text" and (b.get("text") or "").strip()
                for b in (conteudo or []))
 

@@ -506,3 +506,67 @@ def test_visto_do_agente_resposta_fora_da_pagina_conta():
 def test_envio_aceita_pergunta_id():
     assert c.EnvioIn(content="oi", pergunta_id="x").pergunta_id == "x"
     assert c.MensagemOut(id="1", agent_id="a", role="user", created_at="t").recibo is None
+
+
+# ── Narração no mesmo bloco da ferramenta (10.34, achado em 08/12/2026) ──────
+
+def _assistente(seq, *blocos):
+    return {"role": "assistant", "content": list(blocos), "__openclaw": {"seq": seq}}
+
+
+def _t(texto):
+    return {"type": "text", "text": texto}
+
+
+_CHAMADA = {"type": "toolCall", "id": "call_1", "name": "web_fetch", "arguments": "{}"}
+
+
+def test_turno_com_ferramenta_em_curso_nao_terminou():
+    """Na 10.34 a narração e a chamada de ferramenta vêm na MESMA mensagem
+    (`["text", "toolCall"]`). Enquanto a ferramenta roda, ela é a última da
+    janela — e o `_turno_terminou`, que só olhava "assistente com texto",
+    dava o turno por acabado. Em 05/12/2026 o Nicholson recebeu assim três
+    bolhas de bastidor do Radar ("Vou ler os documentos…", "Os PDFs são
+    imagem escaneada…"), uma por abertura da tela, antes da resposta."""
+    janela = [{"role": "user", "content": "e o detran rr?", "__openclaw": {"seq": 1}},
+              _assistente(2, _t("Vou ler os documentos do processo."), _CHAMADA)]
+    assert c._turno_terminou(janela) is False
+
+
+def test_narracao_colada_na_ferramenta_e_bastidor():
+    """Com o turno acabado, o `toolResult` já faz de fronteira e a narração
+    colada na ferramenta fica de fora — trancado aqui na forma da 10.34, para
+    ninguém "simplificar" o corte achando que `toolCall` só vem como papel."""
+    janela = [{"role": "user", "content": "e o detran rr?", "__openclaw": {"seq": 1}},
+              _assistente(2, _t("Vou ler os documentos do processo."), _CHAMADA),
+              {"role": "toolResult", "content": "{}", "__openclaw": {"seq": 3}},
+              _assistente(4, _t("Os PDFs são imagem escaneada."), _CHAMADA),
+              {"role": "toolResult", "content": "{}", "__openclaw": {"seq": 5}},
+              _assistente(6, _t("# Detran-RR — aquisição"))]
+    assert c._turno_terminou(janela) is True
+    assert c._texto_da_resposta(janela, 0) == "# Detran-RR — aquisição"
+    assert c._texto_da_janela(janela) == "# Detran-RR — aquisição"
+
+
+def test_janela_do_recuperar_guarda_a_pergunta_que_a_abre():
+    """O `_eh_turno_de_varredura` reconhece a janela pela PRIMEIRA mensagem —
+    a pergunta com o cabeçalho. Mas o `_janelas_por_pergunta` descartava essa
+    mensagem ao fatiar, e a proteção nunca valeu em produção: o teste de
+    16/11 passava a lista crua, não o que a rota monta. Em 08/12/2026 o
+    `/recuperar` gravou na conversa do Erick com o Radar a reserva da 10.34,
+    já traduzida ("⚠️ Terminei as consultas…"), de um vigia que tinha calado."""
+    reserva = {"role": "assistant", "content": [{"type": "text", "text": (
+        "The tool run finished, but no final summary was produced. "
+        "I did not repeat any completed actions.")}],
+        "idempotencyKey": "hsos-varredura-radar-1:settled-finalization-fallback",
+        "__openclaw": {"seq": 5, "recordTimestampMs": 2000}}
+    historico = [
+        {"role": "user", "content": "[Vigia do Radar — diário]\n\nOlhe…",
+         "__openclaw": {"seq": 1, "recordTimestampMs": 1000}},
+        {"role": "toolResult", "content": "{}", "__openclaw": {"seq": 3, "recordTimestampMs": 1500}},
+        reserva,
+    ]
+    [(fim, msgs)] = c._janelas_por_pergunta(historico)
+    assert fim == 2000
+    assert c._eh_turno_de_varredura(msgs)
+    assert c._texto_da_janela(msgs) == ""
