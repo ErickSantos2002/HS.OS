@@ -2,8 +2,8 @@
 name: caixa-projetado
 description: >-
   O caixa projetado da Health & Safety para as próximas 13 semanas, pelo
-  DataCoreHS: o que deve entrar e sair por semana, o fluxo acumulado, a semana
-  mais apertada e quanto é preciso ter em conta hoje para não ficar no vermelho.
+  DataCoreHS: saldo real dos bancos, o que deve entrar e sair por semana, o
+  saldo projetado, a semana mais apertada e se o caixa fura o piso sugerido.
   Use SEMPRE que perguntarem "vamos ter caixa?", fluxo de caixa, caixa projetado,
   próximas semanas ou meses, aperto de caixa, "dá para pagar X em tal data",
   "quanto preciso ter em conta" ou capital de giro.
@@ -30,9 +30,17 @@ o valor que ficou de fora e por quê, em uma linha.
 
 ## O que você precisa saber antes de responder
 
-1. **É FLUXO, não saldo.** O saldo bancário não chega a você. A tabela diz quanto
-   entra menos quanto sai; o saldo é o de hoje somado a isso. Se a pessoa disser o
-   saldo, use-o (Consulta 2). Se não disser, a resposta é *quanto precisa ter em conta*.
+1. **O saldo dos bancos chega pelo Open Finance** (DataCore, 08/12/2026).
+   `saldo_inicial` é o disponível somado dos bancos, lido em `saldo_lido_em`; o
+   saldo da semana é ele somado ao fluxo acumulado. **Não peça o saldo quando ele
+   vier preenchido** — use-o e diga de quando é. Se a pessoa informar outro saldo,
+   **o informado vale** (Consulta 2).
+   - **Saldo nulo** = algum banco ou a conciliação não atualiza há mais de 3 dias (o
+     DataCore nunca soma parcial). Diga o `saldo_motivo` e volte ao modo sem saldo:
+     peça o saldo ou responda *quanto precisa ter em conta*.
+   - **Título já resolvido no banco sai da conta:** o que a conciliação casou com o
+     extrato já está no saldo, mesmo sem baixa no Tiny. Fica em
+     `entrada_ja_recebida_no_banco` / `saida_ja_paga_no_banco`, só para conferência.
 2. **O a pagar é quase todo ESTIMADO.** O Financeiro lança a conta depois de paga,
    então a saída das próximas semanas vem do ritmo histórico de pagamento, por dia do
    mês. A entrada das primeiras semanas é quase toda **conhecida** (títulos já
@@ -58,6 +66,8 @@ SELECT semana,
        round(fluxo_liquido)               AS fluxo_da_semana,
        round(fluxo_acumulado)             AS acumulado,
        round(fluxo_acumulado_conservador) AS acumulado_pessimista,
+       round(saldo_projetado)             AS saldo_fim_semana,
+       round(saldo_projetado_conservador) AS saldo_fim_semana_pessimista,
        confianca,
        erro_tipico_entrada_pct, erro_tipico_saida_pct,
        data_referencia
@@ -67,15 +77,25 @@ SELECT semana,
 
 ## Consulta 2 — o veredito
 
-Troque `NULL` pelo saldo em conta **se a pessoa o informou** (número, sem pontuação de
-milhar). Sem saldo, deixe `NULL`.
+Sem saldo informado, deixe os dois `NULL::numeric` como estão: vale o saldo do banco.
+Se a pessoa **informou** um saldo, troque **os dois** `NULL::numeric` da CTE `s` pelo
+número (sem pontuação de milhar) — o primeiro é o saldo, o segundo marca que foi informado.
 
 ```sql
-WITH s AS (SELECT NULL::numeric AS saldo_hoje),
-c AS (SELECT * FROM gold.caixa_semanal),
+WITH c AS (SELECT * FROM gold.caixa_semanal),
+s AS (SELECT coalesce(NULL::numeric, (SELECT saldo_inicial FROM c LIMIT 1)) AS saldo_hoje,
+             NULL::numeric IS NOT NULL                                   AS informado),
 pior AS (
   SELECT semana, inicio_semana, fim_semana, fluxo_acumulado_conservador
     FROM c ORDER BY fluxo_acumulado_conservador, semana LIMIT 1),
+base AS (SELECT saldo_lido_em, saldo_motivo, piso_sugerido,
+                round(sum(entrada_ja_recebida_no_banco) OVER ()) AS ja_recebido_no_banco,
+                round(sum(saida_ja_paga_no_banco) OVER ())       AS ja_pago_no_banco
+           FROM c LIMIT 1),
+abaixo AS (
+  SELECT min(c.semana) AS semana
+    FROM c CROSS JOIN s CROSS JOIN base b
+   WHERE s.saldo_hoje + c.fluxo_acumulado_conservador < b.piso_sugerido),
 imp AS (
   SELECT round(avg(importacao)) AS importacao_media_mes,
          count(*) FILTER (WHERE importacao > 0) AS meses_com_importacao
@@ -83,35 +103,52 @@ imp AS (
    WHERE mes_lancado
      AND mes >= date_trunc('month', current_date) - interval '12 months'
      AND mes <  date_trunc('month', current_date))
-SELECT (SELECT data_referencia FROM c LIMIT 1)                       AS data_referencia,
-       round((SELECT sum(fluxo_liquido) FROM c))                     AS fluxo_13_semanas,
+SELECT (SELECT data_referencia FROM c LIMIT 1)                          AS data_referencia,
+       round(s.saldo_hoje)                                              AS saldo_hoje,
+       CASE WHEN s.informado THEN 'informado' WHEN s.saldo_hoje IS NOT NULL
+            THEN 'banco' END                                            AS origem_do_saldo,
+       to_char(b.saldo_lido_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM HH24:MI')
+                                                                        AS saldo_lido_em,
+       b.saldo_motivo,
+       round(b.piso_sugerido)                                           AS piso_sugerido,
+       round((SELECT sum(fluxo_liquido) FROM c))                        AS fluxo_13_semanas,
        round((SELECT max(fluxo_acumulado_conservador) FILTER (WHERE semana = 12) FROM c))
-                                                                     AS acumulado_pessimista_13_semanas,
-       pior.semana                                                   AS semana_mais_apertada,
+                                                                        AS acumulado_pessimista_13_semanas,
+       pior.semana                                                      AS semana_mais_apertada,
        to_char(pior.inicio_semana, 'DD/MM') || ' a ' || to_char(pior.fim_semana, 'DD/MM')
-                                                                     AS periodo_mais_apertado,
-       round(pior.fluxo_acumulado_conservador)                       AS pior_acumulado_pessimista,
-       round(greatest(0, -pior.fluxo_acumulado_conservador))         AS precisa_ter_em_conta_hoje,
+                                                                        AS periodo_mais_apertado,
+       round(pior.fluxo_acumulado_conservador)                          AS pior_acumulado_pessimista,
+       round(s.saldo_hoje + pior.fluxo_acumulado_conservador)           AS saldo_minimo_pessimista,
+       round(greatest(0, -pior.fluxo_acumulado_conservador))            AS precisa_ter_em_conta_hoje,
        (SELECT to_char(min(c1.inicio_semana), 'DD/MM') FROM c c1
          WHERE NOT EXISTS (SELECT 1 FROM c c2
                             WHERE c2.semana >= c1.semana
                               AND c2.fluxo_acumulado_conservador < 0))
-                                                                     AS positivo_de_vez_a_partir_de,
-       round(s.saldo_hoje + pior.fluxo_acumulado_conservador)        AS saldo_minimo_projetado,
+                                                                        AS positivo_de_vez_a_partir_de,
+       a.semana                                                         AS semana_abaixo_do_piso,
+       (SELECT to_char(inicio_semana, 'DD/MM') || ' a ' || to_char(fim_semana, 'DD/MM')
+          FROM c WHERE c.semana = a.semana)                             AS periodo_abaixo_do_piso,
        CASE WHEN s.saldo_hoje IS NULL THEN
               CASE WHEN pior.fluxo_acumulado_conservador >= 0
-                   THEN 'o fluxo não fica negativo em nenhuma semana, mesmo no cenário pessimista'
-                   ELSE 'é preciso ter em conta hoje pelo menos o valor de precisa_ter_em_conta_hoje' END
-            WHEN s.saldo_hoje + pior.fluxo_acumulado_conservador >= 0
-              THEN 'o saldo informado cobre as 13 semanas no cenário pessimista'
-            ELSE 'o saldo informado NÃO cobre: falta dinheiro na semana mais apertada' END
-                                                                     AS veredito,
-       (SELECT count(*) FILTER (WHERE confianca = 'alta')  FROM c)   AS semanas_confianca_alta,
-       (SELECT count(*) FILTER (WHERE confianca = 'baixa') FROM c)   AS semanas_confianca_baixa,
-       round((SELECT sum(saida_importacao) FROM c))                  AS importacao_lancada_no_periodo,
+                   THEN 'sem saldo; o fluxo não fica negativo nem no pessimista'
+                   ELSE 'sem saldo; é preciso ter em conta hoje pelo menos precisa_ter_em_conta_hoje' END
+            WHEN s.saldo_hoje + pior.fluxo_acumulado_conservador < 0
+              THEN 'o saldo NÃO cobre: fica negativo na semana mais apertada'
+            WHEN a.semana IS NOT NULL
+              THEN 'cobre, mas fura o piso sugerido na semana_abaixo_do_piso'
+            ELSE 'cobre as 13 semanas acima do piso sugerido, mesmo no pessimista' END
+                                                                        AS veredito,
+       b.ja_recebido_no_banco, b.ja_pago_no_banco,
+       (SELECT count(*) FILTER (WHERE confianca = 'alta')  FROM c)      AS semanas_confianca_alta,
+       (SELECT count(*) FILTER (WHERE confianca = 'baixa') FROM c)      AS semanas_confianca_baixa,
+       round((SELECT sum(saida_importacao) FROM c))                     AS importacao_lancada_no_periodo,
        imp.importacao_media_mes, imp.meses_com_importacao
-  FROM s CROSS JOIN pior CROSS JOIN imp;
+  FROM s CROSS JOIN pior CROSS JOIN base b CROSS JOIN abaixo a CROSS JOIN imp;
 ```
+
+`saldo_lido_em` já sai no horário de Brasília. O `veredito` compara o saldo pessimista
+com o **piso sugerido** e com o zero; `semana_abaixo_do_piso` é calculada sobre o saldo
+usado (banco ou informado), não lida da tabela.
 
 ## Confira antes de responder
 
@@ -122,23 +159,38 @@ SELECT (SELECT data_referencia FROM c LIMIT 1)                       AS data_ref
 
 ## Ao responder
 
-- **Comece pelo veredito da Consulta 2**, em uma frase. Sem saldo: *"Nas próximas 13
-  semanas, no cenário pessimista, o aperto maior é a semana de 16/11 a 22/11: é preciso
-  ter pelo menos R$ X em conta hoje."* Com saldo: *"Com R$ Y em conta, o saldo mínimo
-  projetado é R$ Z, na semana de …"*.
+- **Comece pelo veredito da Consulta 2**, em uma frase, **pelo piso, não pelo zero**:
+  - Com saldo: *"Com R$ Y nos bancos (saldo de 07/12 09:53), o saldo pessimista fica
+    acima do piso nas 13 semanas; o mínimo é R$ Z, na semana de …"* — ou *"… fura o
+    piso na semana de DD/MM a DD/MM"* (`periodo_abaixo_do_piso`). Saldo informado pela
+    pessoa: diga que a conta usou o dela.
+  - **Saldo pessimista negativo** (`o saldo NÃO cobre`) é o alerta mais grave e vem
+    antes de qualquer conversa sobre piso.
+  - Sem saldo: comece pelo `saldo_motivo` e siga como antes — *"no cenário pessimista,
+    o aperto maior é a semana de 16/11 a 22/11: é preciso ter pelo menos R$ X em conta
+    hoje."*
+- ⚠️ **O piso é SUGESTÃO, e se diz assim:** *"pelo histórico, um colchão de ~4 semanas
+  de saída é R$ X"*. É a mediana do que saiu do banco em 4 semanas seguidas (fora
+  retirada de sócio, aplicação e transferência entre contas). Quem decide o piso da
+  empresa é o Erick e o Nicholson — não o chame de mínimo obrigatório.
+- **Uma linha de conferência** quando `ja_recebido_no_banco` ou `ja_pago_no_banco`
+  for maior que zero: *"R$ X a receber e R$ Y a pagar já resolvidos no banco, ainda
+  sem baixa no Tiny — fora da conta."*
 - **"Quando o aperto passa"** é o `positivo_de_vez_a_partir_de` (a semana desde a
   qual o acumulado pessimista não volta a ficar negativo). Nunca leia isso da tabela
   à mão: em 19/11/2026 a resposta disse "de 30/11 em diante" e a semana de 30/11 ainda
   dava −R$ 17 mil. Nulo = o acumulado pessimista termina as 13 semanas negativo.
 - Em seguida, **o fluxo das 13 semanas** e, se pedirem, a tabela da Consulta 1 —
   `entra`, `sai`, `acumulado` e `confianca`. Semana com confiança `baixa` vai marcada.
-- **Sempre, as três ressalvas, curtas:** (1) é fluxo, não saldo; (2) a importação
+- **Sempre, as três ressalvas, curtas:** (1) com saldo: *"saldo do banco de DD/MM
+  HH:MM"* (`saldo_lido_em`); sem saldo: é fluxo, não saldo; (2) a importação
   só entra se lançada — cite `importacao_media_mes` e `meses_com_importacao` do último
   ano e pergunte se há importação prevista; (3) o erro típico é grande, então o número
   é direção, não valor exato.
 - **Pagamento ou investimento pontual** ("dá para pagar R$ 200 mil em dezembro?"):
   subtraia o valor do `acumulado_pessimista` a partir da semana do pagamento **pela
-  consulta**, não de cabeça — some uma coluna no SQL com `CASE WHEN inicio_semana >=
+  consulta**, não de cabeça, e compare o resultado somado ao saldo com o
+  `piso_sugerido` — some uma coluna no SQL com `CASE WHEN inicio_semana >=
   DATE '…' THEN fluxo_acumulado_conservador - 200000 ELSE fluxo_acumulado_conservador END`
   e leia o menor valor.
 - **Não explique o porquê** de uma semana ser negativa além do que as colunas mostram
