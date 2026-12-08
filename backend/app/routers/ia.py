@@ -47,6 +47,12 @@ _MODELO_AUDIO = "whisper-1"
 
 _TIMEOUT = httpx.Timeout(120.0, connect=15.0)
 
+# Teto do áudio: o mesmo da OpenAI (25 MB), recusado aqui com mensagem que diz o
+# que fazer, em vez de subir o arquivo inteiro para ouvir um 413 genérico de lá.
+# Em webm/opus é mais de meia hora de fala; a tela para sozinha aos 10 minutos.
+# Spec 2026-12-08-campo-de-mensagem.
+MAX_AUDIO_BYTES = 25 * 1024 * 1024
+
 
 async def _chave() -> str:
     valor = await ler_segredo("OPENAI_API_KEY")
@@ -111,9 +117,14 @@ async def transcrever(
     que a tela espera para não mostrar falha quando a pessoa simplesmente não
     falou nada.
     """
-    conteudo = await arquivo.read()
+    conteudo = await arquivo.read(MAX_AUDIO_BYTES + 1)
     if not conteudo:
         return {"text": ""}
+    if len(conteudo) > MAX_AUDIO_BYTES:
+        raise HTTPException(
+            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            "Áudio grande demais para transcrever (mais de 25 MB). Grave em partes menores.",
+        )
 
     chave = await _chave()
     try:

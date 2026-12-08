@@ -14,6 +14,9 @@ import { getPendingAgentsForChannel, subscribeToChannelAgentPending } from "@/li
 import { useAgentAvatar } from "@/hooks/use-agent-avatar";
 import { normalizeAgentId } from "@/lib/active-agents";
 import { useChatMedia } from "@/hooks/use-chat-media";
+import { useAudioLevel } from "@/hooks/use-audio-level";
+import { GravacaoNoCampo } from "@/components/chat/GravacaoNoCampo";
+import { MAX_GRAVACAO_SEG } from "@/lib/gravacao";
 import { useAudioRecorder } from "@/hooks/use-audio-recorder";
 import AnexoResolvido from "@/components/chat/AnexoResolvido";
 import { formatFileSize, isImageFile } from "@/lib/file-upload";
@@ -128,11 +131,6 @@ export function ChannelIcon({ type }: { type: Channel["type"] }) {
 }
 
 
-function formatDuration(secs: number) {
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
 
 // ─── Emoji Picker ───────────────────────────────────────────
 function EmojiPicker({ onSelect }: { onSelect: (emoji: string) => void }) {
@@ -1016,6 +1014,7 @@ export default function ChannelChat({
   // the unread-message UX.
   const unreadAnchorActiveRef = useRef(false);
   const recorder = useAudioRecorder();
+  const nivelDoAudio = useAudioLevel();
   const channelMedia = useChatMedia();
   const [uploadingFiles, setUploadingFiles] = useState(false);
   // Re-entrancy lock: prevents duplicate inserts when the user hits Enter / Send
@@ -1813,6 +1812,7 @@ export default function ChannelChat({
 
   const handleAudioStop = async () => {
     if (!user) return;
+    nivelDoAudio.stop();
     recorder.setIsProcessing(true);
     try {
       const blob = await recorder.stop();
@@ -1834,6 +1834,22 @@ export default function ChannelChat({
   };
 
   const isBusy = recorder.isProcessing || uploadingFiles;
+
+  const descartarAudio = () => {
+    nivelDoAudio.stop();
+    recorder.cancel();
+  };
+
+  // Teto de 10 minutos (spec 2026-12-08-campo-de-mensagem): no canal o áudio
+  // vai como áudio, então ao bater o teto ele é enviado como está.
+  const pararNoTeto = useRef(handleAudioStop);
+  pararNoTeto.current = handleAudioStop;
+  useEffect(() => {
+    if (recorder.isRecording && recorder.duration >= MAX_GRAVACAO_SEG) {
+      toast.info("Gravação parada em 10 minutos — enviando o áudio.");
+      void pararNoTeto.current();
+    }
+  }, [recorder.isRecording, recorder.duration]);
 
   return (
     <div
@@ -2126,16 +2142,14 @@ export default function ChannelChat({
         )}
 
         {recorder.isRecording ? (
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={recorder.cancel} className="shrink-0 text-destructive hover:text-destructive rounded-full">
-              <X className="h-4 w-4" />
-            </Button>
-            <div className="flex-1 flex items-center gap-3 px-3 py-2 rounded-full bg-destructive/10 border border-destructive/20">
-              <span className="h-2.5 w-2.5 rounded-full bg-destructive animate-pulse" />
-              <span className="text-sm font-mono text-destructive">{formatDuration(recorder.duration)}</span>
-              <span className="text-xs text-muted-foreground">Gravando...</span>
-            </div>
-            <button onClick={handleAudioStop} className="btn-send-gradient"><Send className="h-4 w-4" /></button>
+          <div className="glass-input px-3 py-1.5">
+            <GravacaoNoCampo
+              bars={nivelDoAudio.bars}
+              duration={recorder.duration}
+              isProcessing={false}
+              onCancel={descartarAudio}
+              onSend={() => void handleAudioStop()}
+            />
           </div>
         ) : recorder.isProcessing || uploadingFiles ? (
           <div className="glass-input flex items-center gap-3 px-4 py-2.5">
@@ -2299,7 +2313,8 @@ export default function ChannelChat({
               <button
                 onClick={async () => {
                   try {
-                    await recorder.start();
+                    const stream = await recorder.start();
+                    if (stream) nivelDoAudio.start(stream);
                   } catch (e) {
                     console.error("Audio start failed:", e);
                   }

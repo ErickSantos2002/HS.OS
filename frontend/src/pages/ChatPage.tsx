@@ -82,14 +82,16 @@ import { useNotificationsContext } from "@/components/NotificationsProvider";
 import { MarkdownMessageContent, PlainMessageContent, StreamingMarkdownContent } from "@/components/chat/MessageContent";
 import CollapsiblePlainText from "@/components/chat/CollapsiblePlainText";
 import ArtifactMessage from "@/components/chat/ArtifactMessage";
-import { FolderButton } from "@/components/chat/FolderButton";
 import { FolderBadge } from "@/components/chat/FolderBadge";
 import ArtifactPanel from "@/components/chat/ArtifactPanel";
 import LiveArtifactViewer from "@/components/LiveArtifactViewer";
 import ArtifactsList from "@/components/chat/ArtifactsList";
 import { ContextWindowIndicator } from "@/components/chat/ContextWindowIndicator";
 import { SeloDoModelo } from "@/components/chat/SeloDoModelo";
-import AudioRecordingOverlay from "@/components/chat/AudioRecordingOverlay";
+import { GravacaoNoCampo } from "@/components/chat/GravacaoNoCampo";
+import { MAX_GRAVACAO_SEG } from "@/lib/gravacao";
+import { MenuMais } from "@/components/chat/MenuMais";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { type ArtifactType, extractAllArtifacts, type ConversationArtifact } from "@/lib/artifact-extractor";
 
 import StreamingActivityIndicator, { CHAT_ACTIVITY_EVENT } from "@/components/chat/StreamingActivityIndicator";
@@ -878,6 +880,9 @@ export default function ChatPage() {
 
   const media = useChatMedia();
   const audioLevel = useAudioLevel();
+  const celular = useIsMobile();
+  // O ↑ da gravação foi apertado: o campo mostra "Transcrevendo e enviando…".
+  const [enviandoVoz, setEnviandoVoz] = useState(false);
   const audioRecorder = useAudioRecorder();
   useAllAvatars();
 
@@ -1741,6 +1746,7 @@ export default function ChatPage() {
     if (!user || !effectiveAgentId) return;
     const sendingAgentId = effectiveAgentId;
     audioLevel.stop();
+    setEnviandoVoz(true);
     audioRecorder.setIsProcessing(true);
     try {
       const blob = await audioRecorder.stop();
@@ -1758,8 +1764,18 @@ export default function ChatPage() {
       toast.error("Erro ao enviar o áudio.");
     } finally {
       audioRecorder.setIsProcessing(false);
+      setEnviandoVoz(false);
     }
   }, [audioLevel, audioRecorder, user, effectiveAgentId, enviarVoz]);
+
+  // Teto de 10 minutos (spec 2026-12-08-campo-de-mensagem): para sozinho e põe
+  // o texto no campo para a pessoa revisar, em vez de crescer sem fim.
+  useEffect(() => {
+    if (audioRecorder.isRecording && audioRecorder.duration >= MAX_GRAVACAO_SEG) {
+      toast.info("Gravação parada em 10 minutos — o texto vai para o campo.");
+      void handleAudioTranscribe();
+    }
+  }, [audioRecorder.isRecording, audioRecorder.duration, handleAudioTranscribe]);
 
   /* ── Channel create handler ── */
   const handleCreateChannel = async (
@@ -2173,15 +2189,24 @@ export default function ChatPage() {
         >
           <AvaliacaoGuardi ehGuardi={!!effectiveAgentId && ehMeuGuardi(selectedAgent, user?.id)} />
           <StagedPreview items={media.staged} onRemove={media.removeStaged} />
+          {audioRecorder.isRecording || audioRecorder.isProcessing ? (
+            <div className="glass-input px-3 py-1.5">
+              <GravacaoNoCampo
+                bars={audioLevel.bars}
+                duration={audioRecorder.duration}
+                isProcessing={audioRecorder.isProcessing}
+                enviando={enviandoVoz}
+                celular={celular}
+                onCancel={handleAudioCancel}
+                onStop={handleAudioTranscribe}
+                onSend={handleAudioSend}
+              />
+            </div>
+          ) : (
           <div className={`glass-input flex gap-2 px-3 py-1.5 items-center`}>
-            {/* Left tools */}
-            <div className="flex h-8 items-center gap-0.5 shrink-0">
-              <button onClick={media.pickFile} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors touch-target rounded-full hover:bg-secondary/30" title="Anexar arquivo">
-                <Paperclip className="h-4 w-4" />
-              </button>
-              {/* Pasta local usa a File System Access API, que não existe no
-                  navegador do celular — o botão só ocuparia espaço ali. */}
-              <FolderButton iconClassName="h-4 w-4" />
+            {/* + : anexar, foto, câmera e pasta (spec 2026-12-08-campo-de-mensagem) */}
+            <div className="flex h-8 items-center shrink-0">
+              <MenuMais aoAnexar={media.pickFile} aoFoto={media.pickImage} aoCamera={media.pickCamera} celular={celular} />
             </div>
 
             {/* Center: textarea */}
@@ -2217,20 +2242,10 @@ export default function ChatPage() {
                   </button>
             </div>
           </div>
+          )}
         </div>
       </div>
 
-      {/* Audio recording fullscreen overlay */}
-      {(audioRecorder.isRecording || audioRecorder.isProcessing) && (
-        <AudioRecordingOverlay
-          bars={audioLevel.bars}
-          duration={audioRecorder.duration}
-          isProcessing={audioRecorder.isProcessing}
-          onCancel={handleAudioCancel}
-          onTranscribe={handleAudioTranscribe}
-          onSend={handleAudioSend}
-        />
-      )}
     </div>
   );
 

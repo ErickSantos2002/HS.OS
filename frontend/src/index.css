@@ -911,3 +911,9 @@ a:hover svg[class*="lucide-trash"] {
   color: #ffffff !important;
   stroke: #ffffff !important;
 }
+
+/* Bolinha da gravação no campo (GravacaoNoCampo, spec 2026-12-08-campo-de-mensagem). */
+@keyframes gravacao-gira { to { transform: rotate(360deg); } }
+@keyframes gravacao-pulsa { 0%, 100% { scale: 1; } 50% { scale: 1.15; } }
+.gravacao-bola { animation: gravacao-gira 2.4s linear infinite, gravacao-pulsa 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gravacao-bola { animation: none; } }

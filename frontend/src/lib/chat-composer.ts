@@ -1,5 +1,8 @@
 export const CHAT_COMPOSER_MIN_HEIGHT = 40;
-export const CHAT_COMPOSER_MAX_HEIGHT = 120;
+// Três linhas (20 px cada + 12 px de respiro) e depois rola — como no DN.OS
+// (spec 2026-12-08-campo-de-mensagem). Eram 120 px, ~6 linhas, e o campo
+// comia a conversa ao colar um texto.
+export const CHAT_COMPOSER_MAX_HEIGHT = 72;
 
 let resizeRafId: number | null = null;
 
