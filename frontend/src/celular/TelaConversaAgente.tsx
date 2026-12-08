@@ -30,6 +30,7 @@ import { consumirParaOGuardi, textoParaOGuardi, useVersaoParaOGuardi } from "@/l
 import { toCanonicalAgentId } from "@/lib/agent-id";
 import type { ArtifactType } from "@/lib/artifact-extractor";
 import { ehMeuGuardi } from "@/lib/bots-pessoais";
+import { AvaliacaoGuardi } from "@/components/feedback/AvaliacaoGuardi";
 import { acrescentarCitacao } from "@/lib/conversas-anteriores";
 import type { ChatMessage } from "@/lib/mock-data";
 import { Cabecalho, Sobreposta } from "./Cabecalho";
@@ -177,7 +178,8 @@ export function TelaConversaAgente({
         <ListaDoAgente mensagens={mensagens} isAgentWorking={isAgentWorking} destaqueId={acoesDe?.id ?? null} hoje={hoje} acoes={acoesDaLista} />
         {isAgentWorking && <BolhaPensandoDoAgente nome={nome} parcial={parcial} inicio={mensagens.at(-1)?.role !== "agent"} />}
       </div>
-      <div style={{ paddingBottom: bottomOffset }}>
+      <div style={{ paddingBottom: bottomOffset, position: "relative" }}>
+        <AvaliacaoGuardi ehGuardi={ehMeuGuardi(agente, user?.id)} />
         <Composer
           campoRef={campoRef}
           placeholder={`Mensagem para ${nome}`}

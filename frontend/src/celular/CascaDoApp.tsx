@@ -12,6 +12,7 @@ import { useLocation } from "react-router-dom";
 
 import { AppLayout } from "@/components/AppLayout";
 import { JanelaDeLembrete } from "@/components/agenda/JanelaDeLembrete";
+import { PesquisaObrigatoria } from "@/components/feedback/PesquisaObrigatoria";
 import { NotificationsProvider } from "@/components/NotificationsProvider";
 import { NovidadesProvider } from "@/components/novidades/NovidadesProvider";
 import { useAuthContext } from "@/contexts/auth-context";
@@ -53,6 +54,7 @@ export function CascaDoApp({ children }: { children: ReactNode }) {
       {/* Fora das duas cascas: uma janela só, valendo no desktop e no celular,
           e que não remonta (nem toca o som de novo) ao trocar de casca. */}
       <JanelaDeLembrete />
+      <PesquisaObrigatoria />
     </NovidadesProvider>
   );
 }

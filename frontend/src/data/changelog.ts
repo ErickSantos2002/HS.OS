@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.38.0",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Avaliação do HS.OS e do Guardi: uma nota de 0 a 10 e um comentário sobre cada um. Você terá 2 dias para responder; depois disso, o HS.OS (e a conversa com o seu Guardi) só volta a funcionar com a avaliação respondida. Os lembretes do Guardi continuam chegando normalmente.",
+      },
+    ],
+  },
+  {
     version: "2.37.1",
     date: "2026-12-08",
     changes: [
