@@ -10,6 +10,7 @@
  * ⚠️ Prop nova tem que ter identidade estável entre teclas — ver
  * `ListaDoAgente.digitacao.test.tsx`.
  */
+import { tempoDeResposta } from "@/lib/tempo-de-resposta";
 import { FaixaDeImagens, ehImagemDaFaixa, usaFaixa } from "@/components/chat/FaixaDeImagens";
 import { Fragment, memo, useCallback } from "react";
 
@@ -67,6 +68,7 @@ export const ListaDoAgente = memo(function ListaDoAgente({
             trabalhando={erro && isAgentWorking}
             destaque={destaqueId === m.id}
             acoes={acoes}
+            duracao={tempoDeResposta(mensagens, i)}
           />
         );
       })}
@@ -75,9 +77,11 @@ export const ListaDoAgente = memo(function ListaDoAgente({
 });
 
 const ItemDoAgente = memo(function ItemDoAgente({
-  m, rotuloDia, inicio, eu, erro, visto, trabalhando, destaque, acoes,
+  m, rotuloDia, inicio, eu, erro, visto, trabalhando, destaque, acoes, duracao,
 }: {
   m: ChatMessage;
+  /** "em 36 s" — só na primeira bolha da resposta (`tempo-de-resposta.ts`). */
+  duracao?: string | null;
   /** Separador de dia acima da bolha, já calculado contra `hoje`; `null` = sem. */
   rotuloDia: string | null;
   inicio: boolean;
@@ -98,7 +102,7 @@ const ItemDoAgente = memo(function ItemDoAgente({
         id={m.id}
         eu={eu}
         inicio={inicio}
-        hora={horaCurta(m.timestamp)}
+        hora={duracao ? `${horaCurta(m.timestamp)} · ${duracao}` : horaCurta(m.timestamp)}
         visto={visto}
         erro={erro}
         aoSegurar={aoSegurar}

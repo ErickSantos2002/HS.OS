@@ -91,6 +91,7 @@ import { SeloDoModelo } from "@/components/chat/SeloDoModelo";
 import { GravacaoNoCampo } from "@/components/chat/GravacaoNoCampo";
 import { MAX_GRAVACAO_SEG } from "@/lib/gravacao";
 import { MenuMais } from "@/components/chat/MenuMais";
+import { tempoDeResposta } from "@/lib/tempo-de-resposta";
 import { FaixaDeImagens, ehImagemDaFaixa, usaFaixa } from "@/components/chat/FaixaDeImagens";
 import { MenuDeSkills, TarjaDaSkill, type MenuDeSkillsHandle } from "@/components/chat/MenuDeSkills";
 import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
@@ -488,6 +489,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
         const isAgent = msg.role === "agent";
         const isErrorContent = !!msg.content && msg.content.startsWith("[error]");
         const time = new Date(msg.timestamp).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        const duracao = tempoDeResposta(messages, index);
         const bubbleClass = msg.isError
           ? "rounded-2xl border border-destructive/30 bg-destructive/10 px-3.5 py-2 text-foreground backdrop-blur-md"
           : isOwn
@@ -525,7 +527,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                 {!isOwn && (
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm text-foreground">{agentName || "Agente"}</span>
-                    <span className="text-[10px] text-muted-foreground">{time}</span>
+                    <span className="text-[10px] text-muted-foreground">{time}{duracao && <span title="Tempo que o agente levou para responder"> · {duracao}</span>}</span>
                   </div>
                 )}
 
