@@ -16,7 +16,6 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -28,6 +27,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -52,8 +52,11 @@ import {
   Building2,
   CalendarClock,
   Inbox,
+  MoreHorizontal,
+  LayoutGrid,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { SUITE_HS } from "@/lib/suite-hs";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useNotificationsContext } from "@/components/NotificationsProvider";
 import { useUserStatus } from "@/hooks/use-user-status";
 import { UserStatusBadge } from "@/components/UserStatusBadge";
@@ -74,62 +77,83 @@ interface NavGroup {
   items: NavItem[];
 }
 
-const memberGroups: NavGroup[] = [
-  {
-    items: [
-      { title: "Chat", url: "/chat", icon: MessageSquare },
-      // O escritório virtual (WorkAdventure) é da empresa inteira — por isso
-      // está nos dois menus. Spec 2026-10-15-escritoriohs-b.
-      { title: "Escritório", url: ESCRITORIO_URL, icon: Building2, external: true },
-      { title: "Arenas", url: "/arenas", icon: Swords },
-      // Para o colaborador esta página é o mapa da frota, em leitura: clicar
-      // num agente abre o `AgentResumoPanel`, não o `AgentDetailPanel`.
-      { title: "Super agentes", url: "/agents", icon: Bot },
-      { title: "Tasks", url: "/tasks", icon: ListChecks },
-      { title: "Artefatos Vivos", url: "/artefatos", icon: Radio },
-      { title: "Conhecimento", url: "/base-de-conhecimento", icon: BookOpen },
-    ],
-  },
-];
+/*
+ * Menu do dia a dia + "Mais" (PK-45, item 4.1 do cartão 2880).
+ *
+ * Eram 7 itens para o colaborador e 15 para o admin, em três grupos — o que
+ * se usa todo dia disputava espaço com War room e Automações. Agora o trilho
+ * tem só o do dia, e o resto vai num "Mais" agrupado, que abre de lado. Se a
+ * página aberta está dentro do "Mais", o botão fica aceso, para a pessoa não
+ * perder onde está.
+ */
+interface Menu {
+  dia: NavItem[];
+  mais: NavGroup[];
+}
 
+const menuColaborador: Menu = {
+  dia: [
+    { title: "Chat", url: "/chat", icon: MessageSquare },
+    // O escritório virtual (WorkAdventure) é da empresa inteira — por isso
+    // está nos dois menus. Spec 2026-10-15-escritoriohs-b.
+    { title: "Escritório", url: ESCRITORIO_URL, icon: Building2, external: true },
+    { title: "Conhecimento", url: "/base-de-conhecimento", icon: BookOpen },
+    { title: "Artefatos Vivos", url: "/artefatos", icon: Radio },
+    // Para o colaborador esta página é o mapa da frota, em leitura: clicar
+    // num agente abre o `AgentResumoPanel`, não o `AgentDetailPanel`.
+    { title: "Super agentes", url: "/agents", icon: Bot },
+  ],
+  mais: [
+    {
+      items: [
+        { title: "Tasks", url: "/tasks", icon: ListChecks },
+        { title: "Arenas", url: "/arenas", icon: Swords },
+      ],
+    },
+  ],
+};
 
-const adminGroups: NavGroup[] = [
-  {
-    label: "Principal",
-    items: [
-      { title: "Chat", url: "/chat", icon: MessageSquare },
-      // O escritório virtual (WorkAdventure) é da empresa inteira — por isso
-      // está nos dois menus. Spec 2026-10-15-escritoriohs-b.
-      { title: "Escritório", url: ESCRITORIO_URL, icon: Building2, external: true },
-      { title: "Arenas", url: "/arenas", icon: Swords },
-    ],
-  },
-  {
-    label: "Workspace",
-    items: [
-      { title: "Super agentes", url: "/agents", icon: Bot },
-      // Fila do administrador: o que os agentes trouxeram (spec 2026-11-30).
-      { title: "Pendências", url: "/pendencias", icon: Inbox },
-      { title: "Tasks", url: "/tasks", icon: ListChecks },
-      { title: "Automações", url: "/automacoes", icon: Zap },
-      { title: "Artefatos Vivos", url: "/artefatos", icon: Radio },
-      { title: "Conhecimento", url: "/base-de-conhecimento", icon: BookOpen },
-    ],
-  },
+const menuAdmin: Menu = {
+  dia: [
+    { title: "Chat", url: "/chat", icon: MessageSquare },
+    { title: "Escritório", url: ESCRITORIO_URL, icon: Building2, external: true },
+    // Fila do administrador: o que os agentes trouxeram (spec 2026-11-30).
+    { title: "Pendências", url: "/pendencias", icon: Inbox },
+    { title: "Super agentes", url: "/agents", icon: Bot },
+    { title: "Conhecimento", url: "/base-de-conhecimento", icon: BookOpen },
+    { title: "Artefatos Vivos", url: "/artefatos", icon: Radio },
+  ],
+  mais: [
+    {
+      label: "Agentes",
+      items: [
+        { title: "Skills", url: "/skills", icon: Puzzle },
+        { title: "Conectores", url: "/settings?tab=integrations", icon: Plug },
+        { title: "Analytics", url: "/analytics", icon: BarChart2 },
+      ],
+    },
+    {
+      label: "Ferramentas",
+      items: [
+        { title: "Tasks", url: "/tasks", icon: ListChecks },
+        { title: "Automações", url: "/automacoes", icon: Zap },
+        { title: "Arenas", url: "/arenas", icon: Swords },
+        // Abre em aba separada: a war room é uma tela cheia que fica espelhada
+        // na TV, não uma seção que se navega dentro do app.
+        { title: "War room", url: "/warroom", icon: MonitorPlay },
+      ],
+    },
+    {
+      label: "Sistema",
+      items: [{ title: "Configurações", url: "/settings", icon: Settings }],
+    },
+  ],
+};
 
-  {
-    label: "Sistema",
-    items: [
-      { title: "Conectores", url: "/settings?tab=integrations", icon: Plug },
-      { title: "Skills", url: "/skills", icon: Puzzle },
-      { title: "Analytics", url: "/analytics", icon: BarChart2 },
-      // Abre em aba separada: a war room é uma tela cheia que fica espelhada
-      // na TV, não uma seção que se navega dentro do app.
-      { title: "War room", url: "/warroom", icon: MonitorPlay },
-      { title: "Configurações", url: "/settings", icon: Settings },
-    ],
-  },
-];
+/** A página aberta está dentro do "Mais"? (acende o botão) */
+export function paginaNoMais(mais: NavGroup[], pathname: string): boolean {
+  return mais.some((g) => g.items.some((it) => !it.external && pathname.startsWith(it.url.split("?")[0])));
+}
 
 export function AppSidebar() {
   const { state } = useSidebar();
@@ -155,11 +179,12 @@ export function AppSidebar() {
   // "Agenda" é dos lembretes do Guardi: só aparece para quem tem um. Entra
   // depois de Chat e Escritório (o Escritório logo depois do Chat é trancado
   // por teste), no primeiro grupo dos dois menus.
-  const groups: NavGroup[] = (role === "administrador" ? adminGroups : memberGroups).map((g, i) =>
-    i === 0 && temGuardi
-      ? { ...g, items: [...g.items.slice(0, 2), { title: "Agenda", url: "/agenda", icon: CalendarClock }, ...g.items.slice(2)] }
-      : g,
-  );
+  const menu = role === "administrador" ? menuAdmin : menuColaborador;
+  const dia: NavItem[] = temGuardi
+    ? [...menu.dia.slice(0, 2), { title: "Agenda", url: "/agenda", icon: CalendarClock }, ...menu.dia.slice(2)]
+    : menu.dia;
+  const { pathname } = useLocation();
+  const maisAceso = paginaNoMais(menu.mais, pathname);
 
   const handleSignOut = async () => {
     await signOut();
@@ -252,20 +277,69 @@ export function AppSidebar() {
 
 
       <SidebarContent>
-        {groups.map((group, idx) => (
-          <SidebarGroup key={group.label ?? `g-${idx}`}>
-            {group.label && !collapsed && (
-              <SidebarGroupLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-display">
-                {group.label}
-              </SidebarGroupLabel>
-            )}
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map(renderNavItem)}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {dia.map(renderNavItem)}
+              <SidebarMenuItem>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <SidebarMenuButton
+                      className={`${collapsed ? "!w-full !max-w-none mx-auto justify-center px-0" : "px-3 border-l-2 border-transparent"} flex items-center gap-3 py-2 rounded-lg ${maisAceso ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground"} hover:text-foreground hover:bg-secondary`}
+                      title={collapsed ? "Mais" : undefined}
+                    >
+                      <MoreHorizontal className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span className="text-sm flex-1 text-left">Mais</span>}
+                    </SidebarMenuButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent side="right" align="start" className="w-56">
+                    {menu.mais.map((g, gi) => (
+                      <div key={g.label ?? gi}>
+                        {gi > 0 && <DropdownMenuSeparator />}
+                        {g.label && <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/70">{g.label}</DropdownMenuLabel>}
+                        {g.items.map((it) => (
+                          <DropdownMenuItem key={it.url} onClick={() => navigate(it.url)} className="gap-2">
+                            <it.icon className="h-4 w-4" />
+                            {it.title}
+                          </DropdownMenuItem>
+                        ))}
+                      </div>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <SidebarMenuButton
+                      className={`${collapsed ? "!w-full !max-w-none mx-auto justify-center px-0" : "px-3 border-l-2 border-transparent"} flex items-center gap-3 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary`}
+                      title={collapsed ? "Sistemas HS" : undefined}
+                    >
+                      <LayoutGrid className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span className="text-sm flex-1 text-left">Sistemas HS</span>}
+                    </SidebarMenuButton>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent side="right" align="start" className="w-72">
+                    <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                      Outros sistemas — abrem em aba nova
+                    </DropdownMenuLabel>
+                    {SUITE_HS.map((sis) => (
+                      <DropdownMenuItem key={sis.url} asChild>
+                        <a href={sis.url} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 cursor-pointer">
+                          <sis.icone className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+                          <span className="flex flex-col leading-tight">
+                            <span className="text-sm">{sis.nome}</span>
+                            <span className="text-[11px] text-muted-foreground">{sis.descricao}</span>
+                          </span>
+                        </a>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter className="p-4 space-y-2">

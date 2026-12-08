@@ -34,6 +34,14 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-08",
     changes: [
       {
+        kind: "melhoria",
+        text: "O menu lateral ficou só com o que se usa no dia a dia. O resto está em \"Mais\", que acende quando a página aberta está lá dentro.",
+      },
+      {
+        kind: "novidade",
+        text: "\"Sistemas HS\" no menu abre a lista dos outros sistemas da empresa (TaskHS, GrowthHS, DataCoreHS, GestorHS e os demais), cada um em aba nova.",
+      },
+      {
         kind: "correcao",
         text: "A mensagem que você acabou de enviar não volta mais para o campo de texto.",
       },
