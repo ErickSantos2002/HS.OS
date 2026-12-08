@@ -26,6 +26,8 @@ import asyncio
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Annotated
+
 from pydantic import BaseModel, Field
 
 from app.gateway import agentes_config
@@ -256,6 +258,10 @@ class PerfilCompletoOut(BaseModel):
     behavior: str | None = None
     tts_voice_id: str | None = None
     tts_voice_name: str | None = None
+    # Ficha (056): o que o agente faz e quando acioná-lo.
+    responsabilidades: list[str] = []
+    quando_chamar: str | None = None
+    quando_nao_chamar: str | None = None
 
 
 @router.get("/resultados")
@@ -396,7 +402,8 @@ async def obter(agent_id: str, usuario: Usuario = Depends(usuario_atual)):
                    skills_description, skills_tags, crons_description, description,
                    department, color, avatar_url, workspace, is_leader, leader_id,
                    access_type, allowed_user_ids, status,
-                   openclaw_id, role, behavior, tts_voice_id, tts_voice_name
+                   openclaw_id, role, behavior, tts_voice_id, tts_voice_name,
+                   responsabilidades, quando_chamar, quando_nao_chamar
             FROM public.agent_profiles WHERE agent_id = $1
             """,
             agent_id,
@@ -435,6 +442,9 @@ async def obter(agent_id: str, usuario: Usuario = Depends(usuario_atual)):
         behavior=d.get("behavior"),
         tts_voice_id=d.get("tts_voice_id"),
         tts_voice_name=d.get("tts_voice_name"),
+        responsabilidades=[str(r) for r in (d.get("responsabilidades") or [])],
+        quando_chamar=d.get("quando_chamar"),
+        quando_nao_chamar=d.get("quando_nao_chamar"),
     )
 
 
@@ -534,6 +544,10 @@ class PerfilAgentePatch(BaseModel):
     # um atributo dele, não uma configuração da tela.
     tts_voice_id: str | None = Field(default=None, max_length=120)
     tts_voice_name: str | None = Field(default=None, max_length=200)
+    # Ficha do agente (056, item 4.6).
+    responsabilidades: list[Annotated[str, Field(max_length=300)]] | None = Field(default=None, max_length=20)
+    quando_chamar: str | None = Field(default=None, max_length=2000)
+    quando_nao_chamar: str | None = Field(default=None, max_length=2000)
 
 
 _ACESSOS = {"all", "admins_only", "specific_users"}
@@ -930,6 +944,9 @@ async def atualizar(
     _: Usuario = Depends(exige_papel("administrador")),
 ):
     campos = dados.model_dump(exclude_unset=True)
+    if "responsabilidades" in campos:
+        # A coluna é NOT NULL; `null` vindo da tela quer dizer "nenhuma".
+        campos["responsabilidades"] = [r.strip() for r in (campos["responsabilidades"] or []) if r.strip()]
     if not campos:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Nada para atualizar.")
 

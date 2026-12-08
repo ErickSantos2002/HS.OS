@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-08",
     changes: [
       {
+        kind: "melhoria",
+        text: "A ficha de cada agente agora é em abas — Perfil, Atividade, Configurações e Arquivos — e o Perfil ganhou Responsabilidades, Quando chamar e Quando não chamar, para quem chega saber a quem pedir o quê.",
+      },
+      {
         kind: "novidade",
         text: "Organograma (no menu \"Mais\"): a empresa por setor, cada pessoa com o seu Guardi e os especialistas IA. Monta sozinho a partir do departamento de cada um e dá para baixar como imagem.",
       },

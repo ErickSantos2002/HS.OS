@@ -31,9 +31,11 @@ export default function AgentDetailPage() {
 
       <div className="flex gap-4 items-start">
         <div className="flex-1 min-w-0 space-y-4">
-          <AgentDetailPanel agentId={decodedId} fullWidth />
-          <AgentFilesSection agentId={decodedId} />
-          <OnboardingDoLiderLog agentId={decodedId} />
+          <AgentDetailPanel
+            agentId={decodedId}
+            fullWidth
+            arquivos={<><AgentFilesSection agentId={decodedId} /><OnboardingDoLiderLog agentId={decodedId} /></>}
+          />
         </div>
 
 
