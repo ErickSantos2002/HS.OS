@@ -79,3 +79,14 @@ def ler(args: dict, agent_id: str, segredo: str | None, agora: float) -> tuple[d
     if agente.strip().lower() != (agent_id or "").strip().lower():
         raise CrachaInvalido("crachá de outro agente")
     return limpos, Cracha(agente=agente, sessao=sessao, run=run, pessoa=pessoa_da_sessao(sessao))
+
+
+PREFIXO_RECADO = "hsos-recado-"
+
+
+def em_turno_de_recado(cr: "Cracha | None") -> bool:
+    """O turno é o mudo do recado (ou a volta dele)? Nele nenhuma ferramenta
+    carimbada roda: o texto foi escrito por um especialista que pode ter lido
+    uma página plantada, e o clique de quem mandou não pega instrução escondida
+    (spec 2026-12-08-recado-pelo-guardi)."""
+    return bool(cr and (cr.run or "").startswith(PREFIXO_RECADO))

@@ -31,7 +31,7 @@ from app.email.regras import (FERRAMENTAS_EMAIL, anexos_extras, como_dado_extern
                               validar_enderecos)
 from app.integracoes import exige_segredo, ler_segredo
 from app.routers.mcp_anexos import JANELA_TURNO_S, assinatura_do_agente, turno_em_curso
-from app.cracha import CrachaInvalido
+from app.cracha import CrachaInvalido, em_turno_de_recado
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/mcp", tags=["mcp"])
@@ -288,6 +288,8 @@ async def executar(agent_id: str, nome: str, args: dict) -> tuple[str, bool]:
     agent_id = normalizar_agent_id(agent_id)
     try:
         args, cr = await ler_cracha(args, agent_id)
+        if em_turno_de_recado(cr):
+            raise _Recusa("Num turno de recado eu não uso ferramentas.")
         async with sessao(role="service_role") as conn:
             ctx = await _contexto(conn, agent_id, cr)
             return em_brasilia(await _rodar(conn, agent_id, nome, args or {}, ctx)), False
