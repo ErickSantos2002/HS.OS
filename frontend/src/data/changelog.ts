@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "melhoria",
+        text: "As abas das Configurações estão agrupadas em Você, Empresa e Sistema, e cada uma tem uma linha dizendo o que guarda. \"Gateway\" virou \"Servidor\".",
+      },
+      {
+        kind: "melhoria",
         text: "O menu lateral ficou só com o que se usa no dia a dia. O resto está em \"Mais\", que acende quando a página aberta está lá dentro.",
       },
       {

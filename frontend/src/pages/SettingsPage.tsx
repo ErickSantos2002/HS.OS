@@ -45,6 +45,16 @@ import {
   requestPermission as requestBrowserNotifPermission,
 } from "@/lib/browser-notifications";
 
+type TabId = "profile" | "identity" | "gateway" | "artifacts" | "hsos" | "users" | "documentation" | "integrations" | "empresa" | "feedback";
+
+interface AbaDeConfig {
+  id: TabId;
+  label: string;
+  icon: React.ElementType;
+  grupo: "Você" | "Empresa" | "Sistema";
+  legenda: string;
+}
+
 export default function SettingsPage() {
   // Gateway state
   const [url, setUrl] = useState("");
@@ -188,7 +198,6 @@ export default function SettingsPage() {
   };
 
   const [searchParams] = useSearchParams();
-  type TabId = "profile" | "identity" | "gateway" | "artifacts" | "hsos" | "users" | "documentation" | "integrations" | "empresa" | "feedback";
   // A aba "dnos" virou "hsos" no rebrand. Link antigo — bookmark, mensagem
   // no chat, aquele redirect de `/dnos` que ficou de herança — continua
   // abrindo a aba certa em vez de cair no perfil sem explicação.
@@ -468,18 +477,27 @@ export default function SettingsPage() {
 
   const isMemberOrAdmin = role === "administrador" || role === "colaborador";
 
-  const tabs: { id: TabId; label: string; icon: React.ElementType }[] = [
-    { id: "profile", label: "Meu Perfil", icon: User },
-    ...(isAdmin ? [{ id: "empresa" as TabId, label: "Empresa", icon: Building2 }] : []),
-    ...(isAdmin ? [{ id: "identity" as TabId, label: "Personalização", icon: Palette }] : []),
-    ...(isAdmin ? [{ id: "users" as TabId, label: "Usuários", icon: UserCog }] : []),
-    ...(isAdmin ? [{ id: "integrations" as TabId, label: "Conectores", icon: KeyRound }] : []),
-    { id: "artifacts", label: "Artefatos", icon: Link2 },
-    ...(isMemberOrAdmin ? [{ id: "documentation" as TabId, label: "Documentação", icon: BookOpen }] : []),
-    ...(isAdmin ? [{ id: "gateway" as TabId, label: "Gateway", icon: Wifi }] : []),
-    ...(isAdmin ? [{ id: "feedback" as TabId, label: "Feedback", icon: MessageSquareHeart }] : []),
-    { id: "hsos", label: "HS.OS", icon: FileText },
+  // Abas em grupos, com uma linha dizendo o que cada uma tem (PK-45, item 4.3).
+  // Eram 10 abas soltas, e "Gateway" e "HS.OS" não diziam nada a quem não
+  // programou o sistema.
+  const tabs: AbaDeConfig[] = [
+    { id: "profile", label: "Meu Perfil", icon: User, grupo: "Você", legenda: "Foto, nome, status e o seu Guardi." },
+    { id: "artifacts", label: "Artefatos", icon: Link2, grupo: "Você", legenda: "Páginas que você publicou ou criou com os agentes." },
+    ...(isMemberOrAdmin ? [{ id: "documentation" as TabId, label: "Documentação", icon: BookOpen, grupo: "Você" as const, legenda: "Como usar o HS.OS e os agentes." }] : []),
+    { id: "hsos", label: "HS.OS", icon: FileText, grupo: "Você", legenda: "Sobre o sistema: versão e o que há de novo." },
+    ...(isAdmin ? [
+      { id: "empresa" as TabId, label: "Empresa", icon: Building2, grupo: "Empresa" as const, legenda: "O perfil da empresa que os agentes conhecem." },
+      { id: "identity" as TabId, label: "Personalização", icon: Palette, grupo: "Empresa" as const, legenda: "Nome, logos e cor do sistema." },
+      { id: "users" as TabId, label: "Usuários", icon: UserCog, grupo: "Empresa" as const, legenda: "Quem entra, com que papel, e a senha de cada um." },
+      { id: "feedback" as TabId, label: "Feedback", icon: MessageSquareHeart, grupo: "Empresa" as const, legenda: "O que o time respondeu nas rodadas de feedback." },
+      { id: "integrations" as TabId, label: "Conectores", icon: KeyRound, grupo: "Sistema" as const, legenda: "Os sistemas e serviços que os agentes acessam." },
+      { id: "gateway" as TabId, label: "Servidor", icon: Wifi, grupo: "Sistema" as const, legenda: "A conexão com o servidor onde os agentes rodam." },
+    ] : []),
   ];
+  const gruposDeAbas = (["Você", "Empresa", "Sistema"] as const)
+    .map((g) => ({ grupo: g, abas: tabs.filter((t) => t.grupo === g) }))
+    .filter((g) => g.abas.length > 0);
+  const legendaDaAba = tabs.find((t) => t.id === activeTab)?.legenda;
 
 
   const [artifactSubTab, setArtifactSubTab] = useState<"published" | "created">("published");
@@ -534,14 +552,20 @@ export default function SettingsPage() {
               v{VERSAO_ATUAL} · {formatBuildDate()}
             </span>
           </h1>
-          <p className="text-xs text-muted-foreground mt-1 ml-10">Perfil, identidade visual e conexão do gateway</p>
+          <p className="text-xs text-muted-foreground mt-1 ml-10">Você, a empresa e o sistema</p>
 
         </div>
       </div>
 
       {/* Tabs */}
-      <nav className="flex flex-wrap items-center gap-1.5 p-1.5 bg-background/60 backdrop-blur-2xl border border-white/10 rounded-[20px] shadow-2xl">
-        {tabs.map((tab) => {
+      <div className="space-y-2">
+      <nav className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1.5 bg-background/60 backdrop-blur-2xl border border-white/10 rounded-[20px] shadow-2xl">
+        {gruposDeAbas.map(({ grupo, abas }) => (
+        <div key={grupo} className="flex flex-wrap items-center gap-1.5">
+        {gruposDeAbas.length > 1 && (
+          <span className="px-2 text-[10px] uppercase tracking-wider text-muted-foreground/60 font-display">{grupo}</span>
+        )}
+        {abas.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
@@ -561,7 +585,11 @@ export default function SettingsPage() {
             </button>
           );
         })}
+        </div>
+        ))}
       </nav>
+      {legendaDaAba && <p className="text-xs text-muted-foreground px-3">{legendaDaAba}</p>}
+      </div>
 
       {/* Artifacts Tab */}
       {activeTab === "artifacts" && (
