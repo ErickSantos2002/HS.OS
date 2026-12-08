@@ -463,3 +463,89 @@ def test_falha_do_provedor_no_vigia_nao_vai_ao_ceo(ambiente, monkeypatch):
     assert r.status == "erro"
     assert ambiente.publicados == [] and ambiente.conn.updates == []
     assert chamadas == [("hsos-varredura-radar-9", False)]
+
+
+# ── Reserva da finalização da 10.34 depois de NO_REPLY (08/12/2026) ──────────
+
+_PEDIDO_DE_FINAL = ("The previous assistant turn completed its tool calls but did not "
+                    "produce a user-visible answer. Continue from the current transcript "
+                    "and produce the final user-visible answer now.")
+_RESERVA = ("The tool run finished, but no final summary was produced. "
+            "I did not repeat any completed actions.")
+
+# O que a 2026.10.34 faz com o `NO_REPLY` depois de ferramenta: não aceita o
+# silêncio, pede o final mais duas vezes (o agente repete `NO_REPLY`) e cola a
+# reserva em inglês como última mensagem. Forma tirada do transcript do vigia
+# do Radar de 08/12 (`settled-turn-finalization` no dist do OpenClaw).
+_NO_REPLY_COM_RESERVA = _TARDE_SEM_NOVIDADE + [
+    {"role": "user", "content": _PEDIDO_DE_FINAL, "__openclaw": {"seq": 16}},
+    {"role": "assistant", "content": "NO_REPLY", "__openclaw": {"seq": 17}},
+    {"role": "user", "content": _PEDIDO_DE_FINAL, "__openclaw": {"seq": 18}},
+    {"role": "assistant", "content": "NO_REPLY", "__openclaw": {"seq": 19}},
+    {"role": "assistant", "content": _RESERVA, "__openclaw": {"seq": 20}},
+]
+
+
+def test_reserva_depois_de_no_reply_e_silencio(ambiente):
+    """Desde o upgrade (04/12) a frase chegou 24 vezes às conversas dos Guardis,
+    em inglês e com push, toda tarde sem novidade e depois do turno de
+    registro da manhã — e no diário do Radar de 08/12, que a fila deu como
+    `entregue` e guardou como "já avisado". O agente tinha feito o certo
+    (`NO_REPLY`); quem falava era o OpenClaw."""
+    assert c._texto_da_resposta(_NO_REPLY_COM_RESERVA, 10, recuo=False) == ""
+    assert c._terminou_em_no_reply(_NO_REPLY_COM_RESERVA, 10) is True
+    ambiente.gateway = Gateway({"status": "ok"}, _NO_REPLY_COM_RESERVA)
+    r = _colher_run("hsos-varredura-abc")
+    assert r.status == "erro"
+    assert ambiente.conn.updates == [] and ambiente.publicados == []
+
+
+def test_reserva_depois_de_no_reply_no_radar_e_nada_novo(ambiente, monkeypatch):
+    from app.varredura import radar_vigia
+    chamadas = []
+
+    async def ao_silencio(conn, run_id, explicito, avisar=None):
+        chamadas.append((run_id, explicito))
+        return "nada_novo"
+
+    monkeypatch.setattr(radar_vigia, "ao_silencio", ao_silencio)
+    ambiente.gateway = Gateway({"status": "ok"}, _NO_REPLY_COM_RESERVA)
+    r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-5",
+                                      "agent:radar:x", 10, UID))
+    assert r.status == "erro" and ambiente.publicados == []
+    assert chamadas == [("hsos-varredura-radar-5", True)]
+
+
+def test_reserva_sem_no_reply_e_falha_em_portugues(ambiente, monkeypatch):
+    """Sem `NO_REPLY` antes, o agente de fato não escreveu nada depois das
+    ferramentas: é falha, e no Radar vai para erro + alerta, não ao Nicholson."""
+    sem_texto = _TARDE_SEM_NOVIDADE[:-1] + [
+        {"role": "assistant", "content": _RESERVA, "__openclaw": {"seq": 15}}]
+    texto = c._texto_da_resposta(sem_texto, 10, recuo=False)
+    assert "The tool run finished" not in texto and texto.startswith("⚠️")
+    assert c._terminou_em_no_reply(sem_texto, 10) is False
+
+    from app.varredura import radar_vigia
+    chamadas = []
+
+    async def ao_silencio(conn, run_id, explicito, avisar=None):
+        chamadas.append((run_id, explicito))
+        return "erro"
+
+    monkeypatch.setattr(radar_vigia, "ao_silencio", ao_silencio)
+    ambiente.gateway = Gateway({"status": "ok"}, sem_texto)
+    r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-6",
+                                      "agent:radar:x", 10, UID))
+    assert r.status == "erro" and ambiente.publicados == []
+    assert chamadas == [("hsos-varredura-radar-6", False)]
+
+
+def test_resposta_de_verdade_antes_da_reserva_continua_entregue(ambiente):
+    """A manhã da Ellen de 08/12: briefing de verdade, depois a reserva. O
+    briefing entra; a reserva não."""
+    msgs = _TARDE_SEM_NOVIDADE[:-1] + [
+        {"role": "assistant", "content": "Bom dia, Ellen.", "__openclaw": {"seq": 15}},
+        {"role": "assistant", "content": "NO_REPLY", "__openclaw": {"seq": 16}},
+        {"role": "assistant", "content": _RESERVA, "__openclaw": {"seq": 17}},
+    ]
+    assert c._texto_da_resposta(msgs, 10, recuo=False) == "Bom dia, Ellen."

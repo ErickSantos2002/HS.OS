@@ -21,6 +21,20 @@ from __future__ import annotations
 
 import re
 
+# ⚠️ **A 10.34 não aceita `NO_REPLY` depois de ferramenta.** Trata como "faltou
+# a resposta", pede o final mais duas vezes sem ferramentas e, quando o agente
+# repete `NO_REPLY`, cola esta frase como última mensagem do turno
+# (`settled-turn-finalization.ts`, `MAX_EMPTY_SETTLED_FINALIZATION_ATTEMPTS = 2`).
+# Não há parâmetro do `chat.send` que diga "silêncio é esperado" — sai da
+# proveniência interna do OpenClaw. Custou 24 mensagens em inglês aos Guardis
+# entre 04 e 08/12/2026 e um diário do Radar "entregue" com ela.
+RESERVA_DA_FINALIZACAO = "The tool run finished, but no final summary was produced."
+
+
+def eh_reserva_da_finalizacao(texto: str) -> bool:
+    return (texto or "").strip().startswith(RESERVA_DA_FINALIZACAO)
+
+
 # Classes cuja falha não passa sozinha: alguém precisa agir na conta/config.
 AVISAR_ADMIN = frozenset({"billing", "auth", "model_not_found"})
 
@@ -67,6 +81,13 @@ _FALHAS: tuple[tuple[str, str, str], ...] = (
      "O provedor de IA recusou a conversa. Comece uma nova conversa no botão acima."),
     ("incompleta", "The task couldn't finish.",
      "A tarefa não terminou. Algumas ações podem ter sido feitas — confira antes de continuar."),
+    # A reserva da finalização (`SETTLED_TOOL_FINALIZATION_FALLBACK_TEXT`): o
+    # agente usou ferramenta e não escreveu nada visível. Quando ele tinha dito
+    # `NO_REPLY`, o coletor descarta a reserva antes de chegar aqui (silêncio);
+    # se chegou, é porque o turno de fato terminou mudo.
+    ("incompleta", RESERVA_DA_FINALIZACAO,
+     "Terminei as consultas, mas não consegui escrever a resposta. Nada foi repetido — "
+     "pergunte de novo."),
     ("desconhecida", "The agent run failed before producing a reply.",
      "Não consegui terminar esta resposta, e o gateway não disse o motivo. Tente de novo; "
      "se repetir, avise o administrador."),
