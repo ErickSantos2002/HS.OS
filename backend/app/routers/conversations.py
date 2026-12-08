@@ -31,7 +31,8 @@ from app.database import sessao
 from app.dependencies import (Usuario, agente_visivel, exige_papel,
                               normalizar_agent_id, usuario_atual)
 from app import alerta_provedor
-from app.gateway.falhas import classe_da_falha, traduzir_falhas
+from app.gateway.falhas import (classe_da_falha, eh_reserva_da_finalizacao,
+                                 traduzir_falhas)
 from app.gateway import config as cfg
 from app.gateway.client import (ErroGateway, chave_de_sessao, obter_cliente,
                                 obter_cliente_de_espera)
@@ -710,6 +711,21 @@ class RespostaOut(BaseModel):
     detalhe: str | None = None
 
 
+def _texto_unido(m) -> str:
+    c = m.get("content")
+    return c if isinstance(c, str) else "\n".join(
+        b.get("text", "") for b in (c or []) if isinstance(b, dict) and b.get("type") == "text")
+
+
+def _so_no_reply(m) -> bool:
+    linhas = [l.strip() for l in (_texto_unido(m) or "").splitlines() if l.strip()]
+    return linhas == ["NO_REPLY"]
+
+
+def _eh_reserva(m) -> bool:
+    return eh_reserva_da_finalizacao(_texto_unido(m))
+
+
 def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -> str:
     """O texto do agente depois do nosso envio — **só o turno final**.
 
@@ -819,6 +835,11 @@ def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -
         return "\n\n".join(p for p in partes if p)
 
     assistentes = [m for m in novas if m.get("role") == "assistant"]
+    # ⚠️ **A reserva da 10.34 depois de `NO_REPLY` é do OpenClaw, não do agente**
+    # — ver `RESERVA_DA_FINALIZACAO`. Com `NO_REPLY` no turno, ela sai e o
+    # silêncio fica; sem ele, fica e vira falha em português adiante.
+    if any(_so_no_reply(m) for m in assistentes):
+        assistentes = [m for m in assistentes if not _eh_reserva(m)]
     final = _juntar([m for m in assistentes if (_seq(m) or 0) > corte])
     # ⚠️ Falha do provedor chega como texto fixo em inglês ("The AI service
     # reported a billing problem…"); vira o motivo em português aqui, no ponto
@@ -838,13 +859,11 @@ def _terminou_em_no_reply(mensagens: list, desde_seq: int) -> bool:
     seqs = [(m.get("__openclaw") or {}).get("seq") for m in mensagens]
     ultimas = [m for m, s in zip(mensagens, seqs)
                if s is not None and s > desde_seq and m.get("role") == "assistant"]
-    if not ultimas:
-        return False
-    c = ultimas[-1].get("content")
-    texto = c if isinstance(c, str) else "\n".join(
-        b.get("text", "") for b in (c or []) if isinstance(b, dict) and b.get("type") == "text")
-    linhas = [l.strip() for l in (texto or "").splitlines() if l.strip()]
-    return linhas == ["NO_REPLY"]
+    # A reserva que a 10.34 cola depois do `NO_REPLY` não conta como a última
+    # palavra do agente — ver `RESERVA_DA_FINALIZACAO`.
+    while ultimas and _eh_reserva(ultimas[-1]):
+        ultimas.pop()
+    return bool(ultimas) and _so_no_reply(ultimas[-1])
 
 
 # ⚠️ **`chat.history` com `limit=1` NÃO devolve a mensagem mais nova.** Medido em
