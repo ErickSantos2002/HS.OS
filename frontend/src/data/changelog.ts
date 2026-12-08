@@ -41,6 +41,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "melhoria",
         text: "O clipe virou um botão +, com Anexar arquivo, Foto, Câmera (no celular) e Pasta do computador. O campo cresce até 3 linhas e depois rola, para não cobrir a conversa.",
       },
+      {
+        kind: "novidade",
+        text: "Na conversa com um especialista (Midas, Atlas, Flow…), digite / para ver as skills dele e escolher uma: a pergunta vai pedindo que ele use aquela skill, para a resposta sair pela régua certa.",
+      },
     ],
   },
   {
