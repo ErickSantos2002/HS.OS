@@ -689,6 +689,44 @@ async def _trocar_modelo(agent_id: str, modelo: str | None) -> str | None:
     return anterior
 
 
+def separar_modelo(campos: dict) -> tuple[dict, bool]:
+    """`model` vazio (`null`/`""`) é "Padrão do Gateway": sai do que vai ao
+    `agents.update` — que recusa vazio (`NonEmptyString`) — e vira desfixar
+    (PK-14). Devolve os campos sem ele e se é para desfixar."""
+    if "model" in campos and not campos["model"]:
+        return {k: v for k, v in campos.items() if k != "model"}, True
+    return dict(campos), False
+
+
+async def _desfixar_modelo(agent_id: str) -> None:
+    """Apaga a chave `model` do agente no gateway: ele passa a herdar
+    `agents.defaults.model`. Levanta se não conseguir (gateway primeiro).
+
+    ⚠️ Só o `config.patch` limpa — o `agents.update` recusa `null` e `""`. Na
+    10.34 a lista sem a chave vira merge patch com `model: null`, que apaga.
+    Gravar o modelo do padrão no agente PARECERIA herdar, mas fixaria de novo.
+    """
+    from app.gateway import patch as patch_gw
+
+    parsed, base_hash = await patch_gw.config_do_gateway()
+    lista = agentes_config.agentes(parsed)
+    atual = next((a for a in lista if str(a.get("id")) == agent_id), None)
+    if atual is None:
+        raise ErroGateway(f"Agente {agent_id} não está no gateway.")
+    if "model" not in atual:
+        return  # já herda
+    for a in lista:
+        if str(a.get("id")) == agent_id:
+            a.pop("model", None)
+    await patch_gw.aplicar_patch(
+        agentes_config.patch_da_lista(parsed, lista), base_hash,
+        conferir=lambda c: any(
+            str(x.get("id")) == agent_id and "model" not in x
+            for x in agentes_config.agentes(c)
+        ),
+    )
+
+
 async def _devolver_modelo(agent_id: str, anterior) -> None:
     """Volta o modelo de antes. Best effort: falhar aqui não desfaz a criação.
 
@@ -939,8 +977,18 @@ async def atualizar(
     # Antes de tocar no banco: só quando a mudança realmente alcança o gateway.
     # Persona, skills, crons e acesso são metadados nossos — editá-los com o
     # gateway fora do ar é legítimo e não pode ficar bloqueado.
-    if any(c in campos for c in _CAMPOS_DO_GATEWAY):
-        await _sincronizar_no_gateway(alvo["oid"], campos)
+    para_o_gateway, desfixar = separar_modelo(campos)
+    if desfixar:
+        try:
+            await _desfixar_modelo(alvo["oid"])
+        except ErroGateway as e:
+            raise HTTPException(
+                status.HTTP_502_BAD_GATEWAY,
+                f"O gateway recusou a alteração e nada foi salvo: {e}",
+            )
+        campos["model"] = None
+    if any(c in para_o_gateway for c in _CAMPOS_DO_GATEWAY):
+        await _sincronizar_no_gateway(alvo["oid"], para_o_gateway)
 
     virou_lider = campos.pop("is_leader", None)
 

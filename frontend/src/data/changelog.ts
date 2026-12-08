@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.37.1",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Na edição de um agente, escolher \"Padrão do Gateway\" no modelo agora desfixa de verdade: o agente passa a usar o modelo padrão e acompanha quando ele mudar. Antes a tela dizia \"Agente atualizado\" e o modelo continuava fixo.",
+      },
+    ],
+  },
+  {
     version: "2.37.0",
     date: "2026-12-08",
     changes: [
