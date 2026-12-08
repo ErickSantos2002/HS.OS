@@ -10,6 +10,7 @@
  * ⚠️ Prop nova tem que ter identidade estável entre teclas — ver
  * `ListaDoAgente.digitacao.test.tsx`.
  */
+import { FaixaDeImagens, ehImagemDaFaixa, usaFaixa } from "@/components/chat/FaixaDeImagens";
 import { Fragment, memo, useCallback } from "react";
 
 import ArtifactMessage from "@/components/chat/ArtifactMessage";
@@ -120,9 +121,10 @@ const ItemDoAgente = memo(function ItemDoAgente({
             />
           )}
         </div>
-        {Array.isArray(m.media) && m.media.map((att, k) => (
+        {usaFaixa(m.media) && <FaixaDeImagens media={m.media!} />}
+        {Array.isArray(m.media) && m.media.map((att, k) => (usaFaixa(m.media) && ehImagemDaFaixa(att) ? null : (
           <MidiaDoAgente key={k} att={att} semente={`${m.id}:${k}`} aoAmpliar={acoes.ampliar} />
-        ))}
+        )))}
         {erro && (
           <button type="button" className="cel-tentar" disabled={trabalhando} onClick={() => acoes.tentarNovamente(m.id)}>
             Tentar novamente
