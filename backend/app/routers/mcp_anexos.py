@@ -197,7 +197,7 @@ def _texto(ident, texto: str, erro: bool = False):
 JANELA_TURNO_S = 30 * 60
 
 SQL_RUNS_RECENTES = """
-    SELECT message_id, extract(epoch FROM now() - criado_em)::float AS idade_s
+    SELECT message_id, run_id, extract(epoch FROM now() - criado_em)::float AS idade_s
       FROM public.agent_runs
      WHERE regexp_replace(lower(btrim(agent_id)), '^openclaw:', '') = $1
        AND user_id = $2::uuid
@@ -212,8 +212,14 @@ def algum_turno_aberto(linhas) -> bool:
 
     A idade é conferida aqui de novo, e não só no `WHERE`, para a regra inteira
     ficar num lugar que o teste alcança."""
-    return any(l["message_id"] is None and float(l["idade_s"]) < JANELA_TURNO_S
-               for l in linhas)
+    abertos = [l for l in linhas
+               if l["message_id"] is None and float(l["idade_s"]) < JANELA_TURNO_S]
+    # ⚠️ Turno mudo do recado aberto = ninguém do outro lado pela dedução: o texto
+    # dele foi escrito por um especialista (spec 2026-12-08, revisão de segurança).
+    # Falha fechada — sem isto, com o crachá fora, o Guardi mandaria e-mail nele.
+    if any(str(l.get("run_id") or "").startswith("hsos-recado-") for l in abertos):
+        return False
+    return bool(abertos)
 
 
 async def turno_em_curso(conn, agent_id: str, user_id) -> bool:

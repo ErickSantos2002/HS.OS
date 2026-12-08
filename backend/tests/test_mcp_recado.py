@@ -164,3 +164,18 @@ def test_ferramentas_do_guardi_recusam_em_turno_de_recado(monkeypatch):
         nome = "email_caixas" if mod is mcp_email else "memoria_ler"
         texto, erro = asyncio.run(mod.executar("ellen-bot", nome, {}))
         assert erro and "recado" in texto.lower(), mod.__name__
+
+
+def test_sem_cracha_turno_de_recado_aberto_nao_conta_como_conversa():
+    """Revisão de segurança (08/12): sem crachá (plugin fora, segredo ausente),
+    e-mail, bot e anexos deduzem "a pessoa está conversando" por `agent_runs` —
+    e o turno mudo do recado é um run aberto na sessão dela. Falha fechada: run
+    de recado aberto = ninguém usa ferramenta pela dedução."""
+    from app.routers.mcp_anexos import algum_turno_aberto
+    humano = {"message_id": None, "idade_s": 10.0, "run_id": RUN}
+    recado = {"message_id": None, "idade_s": 5.0,
+              "run_id": "hsos-recado-0b7c3f7e-1d2a-4c3b-9e8f-1234567890ab"}
+    assert algum_turno_aberto([humano])
+    assert not algum_turno_aberto([recado])
+    assert not algum_turno_aberto([humano, recado])
+    assert algum_turno_aberto([humano, {**recado, "message_id": "m-1"}])
