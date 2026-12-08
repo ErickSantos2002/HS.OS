@@ -26,6 +26,7 @@ import { estadoNoAgente } from "@/lib/vistos";
 import ConversasAnteriores from "@/components/chat/ConversasAnteriores";
 import { CapacidadeNoSheet } from "@/components/guardi/Capacidade";
 import { ehMeuGuardi } from "@/lib/bots-pessoais";
+import { AvaliacaoGuardi } from "@/components/feedback/AvaliacaoGuardi";
 import ChannelFilesPanel from "@/components/chat/ChannelFilesPanel";
 import { acrescentarCitacao, semPedidoDaBusca } from "@/lib/conversas-anteriores";
 import { formatFileSize } from "@/lib/file-upload";
@@ -2168,8 +2169,9 @@ export default function ChatPage() {
 
         {/* Input area */}
         <div
-          className={`mobile-chat-composer border-t border-border/30 bg-card/70 backdrop-blur-xl p-3 md:p-4`}
+          className={`mobile-chat-composer relative border-t border-border/30 bg-card/70 backdrop-blur-xl p-3 md:p-4`}
         >
+          <AvaliacaoGuardi ehGuardi={!!effectiveAgentId && ehMeuGuardi(selectedAgent, user?.id)} />
           <StagedPreview items={media.staged} onRemove={media.removeStaged} />
           <div className={`glass-input flex gap-2 px-3 py-1.5 items-center`}>
             {/* Left tools */}

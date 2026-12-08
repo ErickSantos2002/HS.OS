@@ -31,6 +31,10 @@ class Conn:
 def test_mensagem_de_pessoa_ignora_o_relogio_do_navegador(monkeypatch):
     c = Conn()
     monkeypatch.setattr(conv, "sessao", lambda **k: c)
+
+    async def sem_trava(agent_id, usuario):  # feedback: testado em test_feedback
+        return None
+    monkeypatch.setattr(conv, "_exige_feedback_do_guardi", sem_trava)
     atrasado = (datetime.now(timezone.utc) - timedelta(seconds=66)).isoformat()
     corpo = conv.MensagemIn(role="user", content="Ótimo, agora envia", created_at=atrasado)
     asyncio.run(conv.anexar("welton-bot", corpo, Usuario("u", "e@x.com", "colaborador")))

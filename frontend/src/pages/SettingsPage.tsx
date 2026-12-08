@@ -14,8 +14,9 @@ import {
 import { useBranding } from "@/hooks/use-branding";
 import { useAuthContext } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
-import { Settings, Wifi, WifiOff, Loader2, Save, Upload, RotateCcw, Paintbrush, Image, Building2, User, Lock, AlertTriangle, Link2, FileText, UserCog, BookOpen, Bell, Download, Palette, KeyRound, Activity, Zap, DollarSign, Server, Clock, CheckCircle, XCircle, Timer } from "lucide-react";
+import { Settings, Wifi, WifiOff, Loader2, Save, Upload, RotateCcw, Paintbrush, Image, Building2, User, Lock, AlertTriangle, Link2, FileText, UserCog, BookOpen, Bell, Download, Palette, KeyRound, Activity, Zap, DollarSign, Server, Clock, CheckCircle, XCircle, Timer, MessageSquareHeart } from "lucide-react";
 import { generateDesignSystemYaml } from "@/lib/design-system-yaml";
+import { ResultadosFeedback } from "@/components/feedback/ResultadosFeedback";
 import { getPricingFor } from "@/lib/model-pricing";
 import { useGatewayStatus } from "@/hooks/useGatewayStatus";
 
@@ -186,7 +187,7 @@ export default function SettingsPage() {
   };
 
   const [searchParams] = useSearchParams();
-  type TabId = "profile" | "identity" | "gateway" | "artifacts" | "hsos" | "users" | "documentation" | "integrations" | "empresa";
+  type TabId = "profile" | "identity" | "gateway" | "artifacts" | "hsos" | "users" | "documentation" | "integrations" | "empresa" | "feedback";
   // A aba "dnos" virou "hsos" no rebrand. Link antigo — bookmark, mensagem
   // no chat, aquele redirect de `/dnos` que ficou de herança — continua
   // abrindo a aba certa em vez de cair no perfil sem explicação.
@@ -475,6 +476,7 @@ export default function SettingsPage() {
     { id: "artifacts", label: "Artefatos", icon: Link2 },
     ...(isMemberOrAdmin ? [{ id: "documentation" as TabId, label: "Documentação", icon: BookOpen }] : []),
     ...(isAdmin ? [{ id: "gateway" as TabId, label: "Gateway", icon: Wifi }] : []),
+    ...(isAdmin ? [{ id: "feedback" as TabId, label: "Feedback", icon: MessageSquareHeart }] : []),
     { id: "hsos", label: "HS.OS", icon: FileText },
   ];
 
@@ -1430,6 +1432,8 @@ export default function SettingsPage() {
       )}
 
       {/* Users Tab */}
+      {activeTab === "feedback" && isAdmin && <ResultadosFeedback />}
+
       {activeTab === "users" && isAdmin && (
         <div className="-mx-6 -mb-6">
           <UsersPage embedded />
