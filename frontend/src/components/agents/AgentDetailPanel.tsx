@@ -1,4 +1,6 @@
 import { api } from "@/lib/api";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import FichaDoAgente from "@/components/agents/FichaDoAgente";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
@@ -38,6 +40,8 @@ interface Props {
   avatar?: string | null;
   onClose?: () => void;
   fullWidth?: boolean;
+  /** Conteúdo da aba Arquivos (a página cheia passa os arquivos do workspace). */
+  arquivos?: React.ReactNode;
 }
 
 /* ── Profile (agent_profiles) ────────────────────────── */
@@ -315,7 +319,7 @@ function initialsOf(name: string) {
 
 /* ── Component ───────────────────────────────────────── */
 
-export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: avatarProp, onClose, fullWidth }: Props) {
+export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: avatarProp, onClose, fullWidth, arquivos }: Props) {
   const navigate = useNavigate();
   const { agents, refetch: recarregarAgentes } = useAgents();
   const resolvedAgent =
@@ -540,6 +544,20 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
           </div>
         </section>
 
+        {/* Abas (item 4.6 do cartão 2880): eram ~12 seções numa rolagem só. */}
+        <Tabs defaultValue="perfil" className="space-y-4">
+          <TabsList className="w-full justify-start overflow-x-auto">
+            <TabsTrigger value="perfil">Perfil</TabsTrigger>
+            <TabsTrigger value="atividade">Atividade</TabsTrigger>
+            <TabsTrigger value="configuracoes">Configurações</TabsTrigger>
+            {arquivos && <TabsTrigger value="arquivos">Arquivos</TabsTrigger>}
+          </TabsList>
+
+          <TabsContent value="perfil" className="space-y-4">
+            <FichaDoAgente agentId={shortId} />
+          </TabsContent>
+
+          <TabsContent value="atividade" className="space-y-4">
         {/* ── METRICS ROW ── */}
         <section className="grid grid-cols-2 gap-2">
           {/* Cost today */}
@@ -604,23 +622,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
         {/* ── USAGE & COST ── */}
         <UsageCostCard agentId={shortId} />
 
-        {/* ── SKILLS (full width) ── */}
-        <SkillsListCard agentId={shortId} />
-
-        {/* ── GUARDRAILS (full width) ── */}
-        <AgentGuardrails agentId={shortId} />
-
-        {/* ── INTEGRATIONS + TOOLS (2-col) ── */}
-        <section className="grid grid-cols-2 gap-2">
-          <IntegrationsCard agentId={shortId} />
-          <SkillsCard agentId={shortId} />
-        </section>
-
-        {/* ── CRON JOBS + RECENT SESSIONS (2-col) ── */}
-        <section className="grid grid-cols-2 gap-2">
-          <CronsCard agentId={shortId} />
-          <SessionsCard agent={agent} />
-        </section>
+        <SessionsCard agent={agent} />
 
         {/* ── RECENT USERS (top_sessions) ── */}
         <RecentUsersSection topSessions={meta.data?.top_sessions ?? []} loading={meta.loading} error={meta.error} />
@@ -633,6 +635,27 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
              `VoiceSection` continua abaixo, sem ser montada, para voltar ser
              descomentar esta linha. Ver `docs/EM-CONSTRUCAO.md`. ── */}
         {/* <VoiceSection agentId={shortId} /> */}
+
+          </TabsContent>
+
+          <TabsContent value="configuracoes" className="space-y-4">
+        {/* ── SKILLS (full width) ── */}
+        <SkillsListCard agentId={shortId} />
+
+        {/* ── GUARDRAILS (full width) ── */}
+        <AgentGuardrails agentId={shortId} />
+
+        {/* ── INTEGRATIONS + TOOLS (2-col) ── */}
+        <section className="grid grid-cols-2 gap-2">
+          <IntegrationsCard agentId={shortId} />
+          <SkillsCard agentId={shortId} />
+        </section>
+
+        <CronsCard agentId={shortId} />
+          </TabsContent>
+
+          {arquivos && <TabsContent value="arquivos" className="space-y-4">{arquivos}</TabsContent>}
+        </Tabs>
 
         {/* ── WORKSPACE ── */}
       </div>
