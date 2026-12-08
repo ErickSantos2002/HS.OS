@@ -443,7 +443,18 @@ async def passada(sessao_fn, agora: datetime, disparar=None) -> int:
                 logger.warning("Lembrete %s: não limpei o re-aviso: %s", l["id"], e)
 
     return (len(lembretes) + len(reavisos) + await _varredura(sessao_fn, agora, disparar)
-            + await _avisos_ausencia(sessao_fn, agora) + await _pedidos(sessao_fn, agora, disparar))
+            + await _avisos_ausencia(sessao_fn, agora) + await _pedidos(sessao_fn, agora, disparar)
+            + await _recados(sessao_fn, agora, disparar))
+
+
+async def _recados(sessao_fn, agora: datetime, disparar=None) -> int:
+    """Turno mudo do Guardi e volta ao agente do recado (spec 2026-12-08)."""
+    from app import recados
+    try:
+        return await recados.etapa_turnos(sessao_fn, agora, disparar)
+    except Exception:  # noqa: BLE001
+        logger.exception("Etapa dos recados quebrou.")
+        return 0
 
 
 async def _pedidos(sessao_fn, agora: datetime, disparar=None) -> int:

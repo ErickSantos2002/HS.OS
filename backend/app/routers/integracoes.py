@@ -1896,6 +1896,7 @@ def _deny_de_mcp(also_allow: list[str], deny_atual: list[str],
 # agente precisam concordar sobre elas.
 FERRAMENTAS_ANEXOS = ("ler_anexo", "enviar_arquivo")
 _PREFIXO_ANEXOS = "hsos-anexos-"
+_PREFIXO_RECADO = "hsos-recado-"
 
 
 def ferramentas_anexos(agent_id: str) -> tuple[str, ...]:
@@ -1937,6 +1938,13 @@ def escopo_mcp_do_agente(agent_id: str, tools: dict, servidores: dict) -> dict:
     ]
     if f"{_PREFIXO_ANEXOS}{agent_id}" in servidores:
         atuais += [x for x in proprias if x not in atuais]
+    # O recado (spec 2026-12-08) é identidade do mesmo jeito: a URL leva o HMAC
+    # do id, e enxergar o de outro é preparar recado "via" outro agente.
+    recado = f"mcp__{_PREFIXO_RECADO}{agent_id}__preparar_recado"
+    atuais = [x for x in atuais
+              if not _sem_prefixo(x).startswith(_PREFIXO_RECADO) or x == recado]
+    if f"{_PREFIXO_RECADO}{agent_id}" in servidores and recado not in atuais:
+        atuais.append(recado)
     t["alsoAllow"] = atuais
     deny = _deny_de_mcp(atuais, list(t.get("deny") or []), servidores)
     # Especialista (todo perfil que não é o `minimal` do Guardi) não tem

@@ -19,8 +19,9 @@ import fs from "node:fs";
 export const CAMPO = "_cracha";
 export const ARQUIVO_SEGREDO = process.env.HSOS_CRACHA_SEGREDO_ARQ || "/root/.config/hsos-cracha/segredo";
 // Só as ferramentas que decidem pela pessoa — e cujo backend sabe tirar o campo.
+// `recado` (08/12/2026): quem pede o recado tem de vir daqui, nunca do modelo.
 // Carimbar as outras `hsos-*` poria um argumento a mais em rota que não o espera.
-const ALVO = /^(?:mcp__)?hsos-(?:email|bot)-/;
+const ALVO = /^(?:mcp__)?hsos-(?:email|bot|recado)-/;
 
 export function assinar(segredo, agente, sessao, run, ts) {
   return crypto.createHmac("sha256", segredo).update([agente, sessao, run, String(ts)].join("\n")).digest("hex");

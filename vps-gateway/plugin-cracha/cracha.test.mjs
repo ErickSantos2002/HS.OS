@@ -24,6 +24,12 @@ test("carimba e-mail e bot, e troca o crachá que o modelo forjou", () => {
   assert.ok(carimbar(SEG, { toolName: "hsos-bot-erick-bot__lembrar", params: {} }, ctx));
 });
 
+test("carimba o recado dos especialistas (spec 2026-12-08)", () => {
+  const ctx2 = { agentId: "midas", sessionKey: "agent:midas:hsos-x", runId: "hsos-y" };
+  assert.ok(carimbar(SEG, { toolName: "hsos-recado-midas__preparar_recado", params: {} }, ctx2));
+  assert.ok(carimbar(SEG, { toolName: "mcp__hsos-recado-midas__preparar_recado", params: {} }, ctx2));
+});
+
 test("não toca no que não é alvo, nem sem segredo, nem com params estranho", () => {
   assert.equal(carimbar(SEG, { toolName: "hsos-documentos__documento_ler", params: {} }, ctx), undefined);
   assert.equal(carimbar(SEG, { toolName: "exec", params: {} }, ctx), undefined);

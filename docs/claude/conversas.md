@@ -217,3 +217,24 @@ e o `CartaoPedido` com "Responder a <Nome>" / "Resolvido" (desktop e celular).
 - **Fila** (`/pendencias`, mesmo dia, spec `2026-11-30-fila-de-pendencias-design.md`):
   status `em_andamento` e `motivo` (migração `050`); "Resolvido" exige motivo; a página
   reusa o `CartaoPedido` com `completo`. `GET /pedidos` filtra por status e agente.
+
+## Recado pelo Guardi (08/12/2026)
+
+Spec `docs/superpowers/specs/2026-12-08-recado-pelo-guardi-design.md`. Um
+especialista (`AGENTES_COM_RECADO`: midas, nina, atlas, flow, bruce, radar)
+chama `preparar_recado` (`hsos-recado-<id>`, `app/routers/mcp_recado.py`) e um
+cartão `recado_aprovacao` aparece para quem pediu; o clique em Enviar põe o
+texto verbatim na conversa de cada pessoa com o próprio Guardi. Com "Pedir
+resposta", o recado ganha `media[{type:"recado"}]` e a resposta volta à conversa
+remetente × agente. Turno mudo do Guardi e volta: `recados.etapa_turnos` na
+`passada` do disparador, run `hsos-recado-`, carimbo da plataforma.
+
+⚠️ **Quem pede vem do crachá, e sessão de pessoa não basta**: os turnos
+automáticos usam a mesma chave `agent:<id>:hsos-<user>`. O run do crachá tem de
+ser `hsos-<uuid>` com linha em `agent_runs` da pessoa, e a pessoa tem de estar em
+`app_settings.recados.remetentes`.
+
+⚠️ **No turno de recado nenhuma ferramenta do Guardi roda**: o texto foi escrito
+por um especialista (o Radar lê a internet). Três travas, de propósito: o run do
+crachá (`em_turno_de_recado`), o banco (`recado_em_curso`, que não depende do run
+que o plugin mandou) e, sem crachá, `algum_turno_aberto` falhando fechado.

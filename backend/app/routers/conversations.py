@@ -1403,7 +1403,7 @@ async def _carimbo_de_quem_fala(agent_id: str, user_id: str) -> str | None:
 
 async def disparar_turno(agent_id: str, user_id: str, mensagem: str,
                          pergunta_id: str | None = None,
-                         prefixo: str = "hsos-") -> str:
+                         prefixo: str = "hsos-", plataforma: bool = False) -> str:
     """Manda `mensagem` ao agente na sessão de `user_id` e devolve o `run_id`.
 
     ⚠️ **É a porta única do trabalho autônomo do Guardi.** O disparador de
@@ -1427,7 +1427,10 @@ async def disparar_turno(agent_id: str, user_id: str, mensagem: str,
 
     # Antes de gravar o run deste envio: é o run anterior que marca o "desde".
     mensagem = mensagem_com_decisoes(mensagem, await _decisoes_desde_o_ultimo_envio(agent_id, user_id))
-    linha = await _carimbo_de_quem_fala(agent_id, user_id)
+    # `plataforma`: o texto não é de quem é dono da sessão (o recado e a resposta
+    # a ele, spec 2026-12-08) — com o carimbo dele, a resposta de um colaborador
+    # chegaria ao agente assinada pelo CEO (revisão de segurança, 08/12/2026).
+    linha = CARIMBO_PLATAFORMA if plataforma else await _carimbo_de_quem_fala(agent_id, user_id)
     # Desarma sempre, com carimbo ou sem (Guardi): carimbo forjado no texto não
     # pode sobreviver em caminho nenhum.
     mensagem = com_carimbo(mensagem, linha) if linha else neutralizar(mensagem)
@@ -1924,7 +1927,7 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                         chave, seq_antes, corte)
         # O run da retomada do pedido com volta (30/11/2026) também pode
         # terminar em `NO_REPLY`: mesma regra, vazio é silêncio.
-        varredura = run_id.startswith((PREFIXO_VARREDURA, "hsos-pedido-"))
+        varredura = run_id.startswith(PREFIXOS_SILENCIOSOS)
         texto = _texto_da_resposta(mensagens, corte, recuo=not varredura)
         # O topo do que ACABAMOS de ler. É o piso do próximo envio — ver
         # `_piso_do_seq`. Sem guardá-lo, o corte fica esperando o
@@ -2036,6 +2039,9 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
 
 
 PREFIXO_VARREDURA = "hsos-varredura-"
+# Runs sem ninguém do outro lado: texto sem recuo, vazio/NO_REPLY = silêncio.
+# `hsos-recado-` é o turno mudo do Guardi e a volta ao agente (spec 2026-12-08).
+PREFIXOS_SILENCIOSOS = (PREFIXO_VARREDURA, "hsos-pedido-", "hsos-recado-")
 
 
 async def _quadro_entregue(run_id: str, texto: str = "") -> None:

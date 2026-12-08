@@ -42,6 +42,8 @@ from app.email.regras import FERRAMENTAS_BOT, como_dado_externo
 from app.integracoes import exige_segredo, ler_segredo
 from app.routers.mcp_anexos import assinatura_do_agente, turno_em_curso
 from app.routers.mcp_email import outro_turno_aberto, ler_cracha
+from app.cracha import em_turno_de_recado
+from app.routers.mcp_anexos import recado_em_curso
 # A recusa do crachá nasce no e-mail; aqui ela é recusa também, não "falha interna".
 from app.routers.mcp_email import _Recusa as _RecusaDoCracha
 from app import datacore_consultas as dc
@@ -2458,7 +2460,11 @@ async def _executar_cru(agent_id: str, nome: str, args: dict) -> tuple[str, bool
     agent_id = normalizar_agent_id(agent_id)
     try:
         args, cr = await ler_cracha(args, agent_id)
+        if em_turno_de_recado(cr):
+            raise _Recusa("Num turno de recado eu não uso ferramentas.")
         async with sessao(role="service_role") as conn:
+            if cr and cr.pessoa and await recado_em_curso(conn, agent_id, cr.pessoa):
+                raise _Recusa("Num turno de recado eu não uso ferramentas.")
             ctx = await _contexto(conn, agent_id, cr)
             if nome == "lembrar":
                 return await _lembrar(agent_id, str((args or {}).get("fato") or "")), False
