@@ -18,6 +18,7 @@ A parte de cima é pura; a de baixo fala com o banco.
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 import unicodedata
@@ -134,3 +135,201 @@ def mensagem_volta(remetente: str | None, destinatario: str | None, assunto: str
         + como_dado_externo(f"Assunto: {assunto.strip()}\n\nResposta:\n{resposta}",
                             origem="resposta ao recado")
     )
+
+
+# ── Banco ────────────────────────────────────────────────────────────────────
+
+
+
+SQL_CONFIG = "SELECT value FROM public.app_settings WHERE key = $1"
+
+# Quem pode receber: login ativo e Guardi (`agent_profiles.dono_id`), o mesmo
+# critério do repasse do Financeiro.
+SQL_PESSOAS = """
+    SELECT p.id::text AS id, COALESCE(p.full_name, '') AS nome,
+           COALESCE(u.email, p.email, '') AS email, ap.agent_id
+      FROM public.agent_profiles ap
+      JOIN auth.users u ON u.id = ap.dono_id AND u.is_active
+      JOIN public.profiles p ON p.id = ap.dono_id
+"""
+
+SQL_GUARDI_ATUAL = """
+    SELECT ap.agent_id FROM public.agent_profiles ap
+      JOIN auth.users u ON u.id = ap.dono_id AND u.is_active
+     WHERE ap.dono_id = $1::uuid
+     LIMIT 1
+"""
+
+SQL_NOME = "SELECT full_name FROM public.profiles WHERE id = $1::uuid"
+
+SQL_PREPARAR = """
+    INSERT INTO public.recados (agent_id, remetente_id, destinatarios, assunto, texto,
+                                pede_resposta, criado_em)
+    VALUES ($1, $2::uuid, $3::text::jsonb, $4, $5, $6, $7)
+    RETURNING id::text
+"""
+
+SQL_CONVERSA = """
+    INSERT INTO public.conversations (agent_id, user_id, role, content, media)
+    VALUES ($1, $2::uuid, 'agent', $3, $4::text::jsonb)
+    RETURNING id::text
+"""
+
+SQL_LIGAR_CARTAO = "UPDATE public.recados SET mensagem_id = $2::uuid WHERE id = $1::uuid"
+SQL_LIGAR_RECADO = "UPDATE public.recado_destinos SET mensagem_id = $2::uuid WHERE id = $1::uuid"
+
+# ⚠️ Condicional a pendente E ao remetente E à validade: dois cliques (ou dois
+# aparelhos) não dão dois recados, e cartão de ontem não sai sem querer.
+SQL_ENVIAR = """
+    UPDATE public.recados
+       SET status = 'enviado', decidido_em = now(), pede_resposta = $3
+     WHERE id = $1::uuid AND remetente_id = $2::uuid AND status = 'pendente'
+       AND criado_em > $4
+    RETURNING id::text, agent_id, remetente_id::text AS remetente_id,
+              destinatarios::text AS destinatarios, assunto, texto
+"""
+
+SQL_INSERIR_DESTINO = """
+    INSERT INTO public.recado_destinos (recado_id, destinatario_id, guardi_id, turno, turno_em)
+    VALUES ($1::uuid, $2::uuid, $3, 'agendado', now())
+    ON CONFLICT (recado_id, destinatario_id) DO NOTHING
+    RETURNING id::text
+"""
+
+SQL_CANCELAR = """
+    UPDATE public.recados SET status = 'cancelado', decidido_em = now()
+     WHERE id = $1::uuid AND remetente_id = $2::uuid AND status = 'pendente'
+    RETURNING id::text
+"""
+
+SQL_VENCER = """
+    UPDATE public.recados SET status = 'vencido', decidido_em = now()
+     WHERE id = $1::uuid AND status = 'pendente' AND criado_em <= $2
+"""
+
+SQL_VER = """
+    SELECT r.id::text AS id, r.agent_id, r.destinatarios::text AS destinatarios, r.assunto,
+           r.texto, r.pede_resposta, r.status, r.criado_em, r.decidido_em
+      FROM public.recados r
+     WHERE r.id = $1::uuid AND r.remetente_id = $2::uuid
+"""
+
+SQL_DESTINOS = """
+    SELECT d.destinatario_id::text AS id, COALESCE(p.full_name, '') AS nome,
+           d.resposta IS NOT NULL AS respondeu
+      FROM public.recado_destinos d
+      LEFT JOIN public.profiles p ON p.id = d.destinatario_id
+     WHERE d.recado_id = $1::uuid
+"""
+
+SQL_VER_DESTINO = """
+    SELECT d.id::text AS id, r.assunto, r.agent_id, r.pede_resposta,
+           COALESCE(p.full_name, '') AS remetente, d.resposta, d.respondido_em
+      FROM public.recado_destinos d
+      JOIN public.recados r ON r.id = d.recado_id
+      LEFT JOIN public.profiles p ON p.id = r.remetente_id
+     WHERE d.id = $1::uuid AND d.destinatario_id = $2::uuid
+"""
+
+# Uma resposta por pessoa, só a quem o recado foi, só se pediu resposta.
+SQL_RESPONDER = """
+    UPDATE public.recado_destinos d
+       SET resposta = $3, respondido_em = now(), volta = 'agendado', volta_em = now()
+      FROM public.recados r
+     WHERE d.id = $1::uuid AND d.destinatario_id = $2::uuid AND d.resposta IS NULL
+       AND r.id = d.recado_id AND r.pede_resposta AND r.status = 'enviado'
+    RETURNING r.agent_id, r.remetente_id::text AS remetente_id, r.assunto
+"""
+
+
+async def remetentes(conn) -> list[str]:
+    """`app_settings.recados.remetentes`. Ausente ou malformada = ninguém."""
+    v = await conn.fetchval(SQL_CONFIG, CHAVE_CONFIG)
+    if isinstance(v, str):
+        try:
+            v = json.loads(v)
+        except ValueError:
+            return []
+    lista = (v or {}).get("remetentes") if isinstance(v, dict) else None
+    return [str(x) for x in lista] if isinstance(lista, list) else []
+
+
+async def pessoas_com_guardi(conn) -> list[Pessoa]:
+    return [Pessoa(r["id"], r["nome"], r["email"], r["agent_id"]) for r in await conn.fetch(SQL_PESSOAS)]
+
+
+async def preparar(conn, agent_id: str, remetente_id: str, destinatarios: list[Pessoa],
+                   assunto: str, texto: str, pede_resposta: bool, agora) -> str:
+    """Grava o recado pendente e o cartão na conversa remetente × agente. Não envia."""
+    dest = json.dumps([{"id": p.id, "nome": p.nome} for p in destinatarios])
+    async with conn.transaction():
+        rid = await conn.fetchval(SQL_PREPARAR, agent_id, remetente_id, dest, assunto, texto,
+                                  pede_resposta, agora)
+        nomes = ", ".join(primeiro(p.nome) for p in destinatarios)
+        conv = await conn.fetchval(
+            SQL_CONVERSA, agent_id, remetente_id,
+            f"📨 Recado para {nomes} aguardando seu envio: {assunto}",
+            json.dumps([{"type": MEDIA_APROVACAO, "id": rid, "name": assunto,
+                         "mimeType": "", "base64": ""}]))
+        await conn.execute(SQL_LIGAR_CARTAO, rid, conv)
+    return rid
+
+
+async def enviar(conn, recado_id: str, quem: str, pede_resposta: bool, agora) -> dict | None:
+    """O clique em Enviar, numa transação só. `None` = não estava pendente para
+    `quem` (outro remetente, já decidido ou vencido)."""
+    async with conn.transaction():
+        r = await conn.fetchrow(SQL_ENVIAR, recado_id, quem, pede_resposta, agora - VALIDADE)
+        if not r:
+            return None
+        remetente = await conn.fetchval(SQL_NOME, r["remetente_id"])
+        conteudo = texto_recado(remetente, r["agent_id"], r["assunto"], r["texto"])
+        enviados, pulados = [], []
+        for d in json.loads(r["destinatarios"] or "[]"):
+            # Relido agora: quem perdeu o Guardi ou o login desde o preparo é pulado.
+            guardi = await conn.fetchval(SQL_GUARDI_ATUAL, d["id"])
+            if not guardi:
+                pulados.append(d["nome"])
+                continue
+            did = await conn.fetchval(SQL_INSERIR_DESTINO, r["id"], d["id"], guardi)
+            if not did:
+                continue
+            media = [{"type": MEDIA_RECADO, "id": did}] if pede_resposta else []
+            conv = await conn.fetchval(SQL_CONVERSA, guardi, d["id"], conteudo, json.dumps(media))
+            await conn.execute(SQL_LIGAR_RECADO, did, conv)
+            enviados.append(d["nome"])
+    return {"enviados": enviados, "pulados": pulados}
+
+
+async def cancelar(conn, recado_id: str, quem: str) -> bool:
+    return bool(await conn.fetchval(SQL_CANCELAR, recado_id, quem))
+
+
+async def ver(conn, recado_id: str, quem: str, agora) -> dict | None:
+    """O cartão, só para o remetente. Pendente fora do prazo vira `vencido`."""
+    await conn.execute(SQL_VENCER, recado_id, agora - VALIDADE)
+    r = await conn.fetchrow(SQL_VER, recado_id, quem)
+    if not r:
+        return None
+    out = dict(r)
+    out["destinatarios"] = json.loads(out["destinatarios"] or "[]")
+    out["destinos"] = [dict(x) for x in await conn.fetch(SQL_DESTINOS, recado_id)]
+    return out
+
+
+async def ver_destino(conn, destino_id: str, quem: str) -> dict | None:
+    r = await conn.fetchrow(SQL_VER_DESTINO, destino_id, quem)
+    return dict(r) if r else None
+
+
+async def responder(conn, destino_id: str, quem: str, texto: str) -> bool:
+    """Grava a resposta, põe na conversa remetente × agente e agenda a volta —
+    tudo junto. False = não é dele, já respondeu ou o recado não pedia resposta."""
+    async with conn.transaction():
+        r = await conn.fetchrow(SQL_RESPONDER, destino_id, quem, texto)
+        if not r:
+            return False
+        nome = await conn.fetchval(SQL_NOME, quem)
+        await conn.fetchval(SQL_CONVERSA, r["agent_id"], r["remetente_id"],
+                            texto_volta(nome, r["assunto"], texto), "[]")
+    return True
