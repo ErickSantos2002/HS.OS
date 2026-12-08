@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { ChartBlock } from "@/components/chat/ChartBlock";
 import { BlocoBlock } from "@/components/chat/Blocos";
 import { MermaidBlock } from "@/components/chat/MermaidBlock";
+import { OpcoesDoAgente } from "@/components/chat/OpcoesDoAgente";
+import { LINGUAGENS_DE_OPCOES, lerOpcoes } from "@/lib/opcoes-do-agente";
 import { normalizarGrafico, tipoDeGrafico } from "@/lib/graficos";
 import { normalizarBloco, tipoDeBloco } from "@/lib/blocos";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -112,6 +114,10 @@ function CodeBlock({ className, children }: { className?: string; children: Reac
   const codigoCru = <CodigoCru className={className} language={language} codeString={codeString}>{children}</CodigoCru>;
   // Diagrama: os agentes já sabem a sintaxe; sem compilar, fica o código cru.
   if (language === "mermaid") return <MermaidBlock codigo={codeString} fallback={codigoCru} />;
+  if (LINGUAGENS_DE_OPCOES.has(language)) {
+    const op = lerOpcoes(codeString);
+    if (op) return <OpcoesDoAgente {...op} />;
+  }
   return codigoCru;
 }
 

@@ -39,6 +39,7 @@ import { Composer } from "./Composer";
 import { MenuDeSkills, TarjaDaSkill } from "@/components/chat/MenuDeSkills";
 import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
 import { useUltimaAcao } from "@/lib/andamento";
+import { useRespostaPorOpcao } from "@/lib/opcoes-do-agente";
 import { comandoEmAndamento, pedidoComSkill, textoSemOComando, type SkillDoMenu } from "@/lib/comando-do-chat";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji } from "./Folhas";
 import { BolhaPensandoDoAgente, ListaDoAgente, type AcoesDoAgente } from "./ListaDoAgente";
@@ -124,6 +125,10 @@ export function TelaConversaAgente({
   // está quase sempre no fim; o menu olha o fim do rascunho.
   const skillsDoAgente = useSkillsDoAgente(agentId);
   const ultimaAcao = useUltimaAcao(agentId, isAgentWorking);
+  useRespostaPorOpcao(
+    (texto) => { colado.current = true; void conversa.enviarPergunta(texto, async () => []); },
+    !isAgentWorking && !enviando,
+  );
   const [skillEscolhida, setSkillEscolhida] = useState<SkillDoMenu | null>(null);
   const [menuFechado, setMenuFechado] = useState(false);
   const comando = skillsDoAgente.length && !menuFechado ? comandoEmAndamento(rascunho, rascunho.length) : null;
