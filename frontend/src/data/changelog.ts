@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.40.0",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "Gravar áudio agora acontece dentro do campo de mensagem, com a conversa à vista: ✕ descarta, ■ para e deixa o texto no campo para você revisar, ↑ envia direto. Nos canais o áudio continua indo como áudio.",
+      },
+      {
+        kind: "melhoria",
+        text: "O clipe virou um botão +, com Anexar arquivo, Foto, Câmera (no celular) e Pasta do computador. O campo cresce até 3 linhas e depois rola, para não cobrir a conversa.",
+      },
+    ],
+  },
+  {
     version: "2.39.0",
     date: "2026-12-08",
     changes: [
