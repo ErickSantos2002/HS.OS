@@ -1,5 +1,53 @@
 # Continuar aqui
 
+## ▶ 08/12/2026 — Mega atualização do front (TaskHS 2880): checklists 1–4 quase inteiros, no ar
+
+**Retomar em 09/12 pelo cartão 2880** (lista 368), item por item. Em produção:
+hsos-api + hsos-sistema, front **2.40.1** (o deploy do front estoura o tempo da
+chamada do EasyPanel mas sobe; conferir pela versão no bundle). Specs de cada item em
+`docs/superpowers/specs/2026-12-08-*.md`.
+
+**Feito e marcado (23 itens):** 1.1–1.4 e 1.7 (campo, áudio, menu +, menu "/",
+busca/rolagem do Encaminhar), 2.1–2.8 (gráficos, mermaid, faixa de imagens, andamento
+real, tempo de resposta, botões de opção, cartão de documento, cartão decidido
+compacto), 3.2 (push com foto), 3.4 (defeitos herdados PK-27), 4.1–4.6 (menu do dia +
+"Mais", Sistemas HS, Configurações em grupos, cor do agente, organograma, ficha em
+abas), 4.9 (rolagem do "O que há de novo?"), 5.2 (páginas mortas apagadas).
+
+**Abertos, em ordem sugerida:**
+1. **3.3** — ajuste de notificações (PK-50): perguntar ao Erick o caso concreto ANTES.
+2. **4.7 aba Erros** — spec pronta (`2026-12-08-aba-erros-design.md`). Primeiro gravar
+   o erro de pedido (hoje não fica rastro no banco), fora do caminho de resposta.
+3. **4.8** manual por departamento (PK-40, cartão 2830).
+4. **5.1** aposentar Arenas/Automações/Tasks/ClawHub (PK-46) — tabelas com 0 linhas,
+   mas Tasks está preso ao loop de tarefas (`use-pending-agent-task`, `TaskLoopPanel`),
+   Automações tem gatilho no chat (`lib/trigger-automation.ts`) e atalho na
+   `BottomNav`, Arenas aparecem no `AgentDetailPanel`. Precisa de plano próprio.
+5. **5.3** rebrand (~374 menções dn.ia/dnos) e **5.4** Playwright próprio.
+
+**Sobras anotadas:** ficha do agente sem histórico/propostas e sem ir ao
+`hsos:roster` (medir teto antes); 2823 sem o "não precisa" cancelar cartão de ação;
+2829 sem lixeira.
+
+**Mudou no banco em 08/12:** `056_ficha_do_agente` aplicada; `agent_profiles.color`
+preenchida para os 9 agentes com foto (`~/aplicar-hsos-cores.py`).
+
+**Armadilhas descobertas hoje:**
+- `/storage/{bucket}/…` redireciona ao R2 e um `fetch` CORS que segue o 302 chega com
+  `Origin: null`, recusado — o navegador mostra a foto mas não a LÊ (canvas, PNG). Para
+  ler, `GET /storage/foto/agent-files/avatars/…` (sem redirect; `lib/foto-direta.ts`).
+  Por isso a cor do agente é calculada no ENVIO da foto.
+- `DialogContent` envolve os filhos num `div`; diálogo em `flex flex-col` precisa do
+  `[.flex-col>&]:contents` que está lá agora, senão a lista não rola.
+- O `use-persistent-draft` tinha carga e tempo real DUPLICADOS desde 07/08 (removido).
+
+**Cartões para o Erick fechar:** 2791, 2824, 2654, 2815, 2817, 2653, 2818, 2836;
+parciais 2811, 2821 (falta 3.3), 2823, 2829.
+
+**Fora do HS.OS:** a CentralHS tem o link da War room com token no código
+(`centralhs-sistema/src/App.tsx`) — trocar o token se o repo for público.
+
+
 ## ▶ 26/11/2026 — Onda 0 fechada (12 de 12)
 
 - **Aviso de pedido de ausência ao RH (26/11, fora da Onda):** pedido pendente
