@@ -218,3 +218,16 @@ def test_com_cracha_sem_run_turno_de_recado_aberto_ainda_recusa(monkeypatch):
         nome = "email_caixas" if mod is mcp_email else "memoria_ler"
         texto, erro = asyncio.run(mod.executar("ellen-bot", nome, {}))
         assert erro and "recado" in texto.lower(), mod.__name__
+
+
+def test_coletor_que_desistiu_nao_solta_a_trava():
+    """Revisão de segurança (08/12): o coletor também encerra quando DESISTE
+    (3 falhas de gateway) — sem saber se o turno acabou. Só o fechamento limpo
+    (sem tentativa falha) solta a trava; desistência mantém até a janela."""
+    from app.routers.mcp_anexos import algum_turno_aberto
+    humano = {"message_id": None, "idade_s": 10.0, "run_id": RUN, "coleta_encerrada_em": None,
+              "coleta_tentativas": 0}
+    desistiu = {"message_id": None, "idade_s": 60.0, "coleta_encerrada_em": "2026-12-08T10:00:05Z",
+                "coleta_tentativas": 3, "run_id": "hsos-recado-0b7c3f7e-1d2a-4c3b-9e8f-1234567890ab"}
+    assert not algum_turno_aberto([humano, desistiu])
+    assert algum_turno_aberto([humano, {**desistiu, "coleta_tentativas": 0}])

@@ -197,7 +197,7 @@ def _texto(ident, texto: str, erro: bool = False):
 JANELA_TURNO_S = 30 * 60
 
 SQL_RUNS_RECENTES = """
-    SELECT message_id, run_id, coleta_encerrada_em,
+    SELECT message_id, run_id, coleta_encerrada_em, coleta_tentativas,
            extract(epoch FROM now() - criado_em)::float AS idade_s
       FROM public.agent_runs
      WHERE regexp_replace(lower(btrim(agent_id)), '^openclaw:', '') = $1
@@ -220,8 +220,11 @@ def algum_turno_aberto(linhas) -> bool:
     # Falha fechada — sem isto, com o crachá fora, o Guardi mandaria e-mail nele.
     # Só o turno de recado que ainda roda: encerrado (NO_REPLY em segundos, sem
     # `message_id`) travaria a pessoa pela janela inteira (revisão final, I-1).
+    # ⚠️ Encerrado com tentativa falha = o coletor DESISTIU (gateway fora) sem
+    # saber se o turno acabou: segue travado até a janela (revisão de segurança).
     if any(str(l.get("run_id") or "").startswith("hsos-recado-")
-           and l.get("coleta_encerrada_em") is None for l in abertos):
+           and (l.get("coleta_encerrada_em") is None or (l.get("coleta_tentativas") or 0) > 0)
+           for l in abertos):
         return False
     return bool(abertos)
 
@@ -248,7 +251,8 @@ SQL_RECADO_EM_CURSO = """
     SELECT EXISTS (SELECT 1 FROM public.agent_runs
                     WHERE regexp_replace(lower(btrim(agent_id)), '^openclaw:', '') = $1
                       AND user_id = $2::uuid AND run_id LIKE 'hsos-recado-%'
-                      AND message_id IS NULL AND coleta_encerrada_em IS NULL
+                      AND message_id IS NULL
+                      AND (coleta_encerrada_em IS NULL OR coleta_tentativas > 0)
                       AND criado_em > now() - make_interval(secs => $3))
 """
 
