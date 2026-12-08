@@ -442,7 +442,7 @@ async def _exige_feedback_do_guardi(agent_id: str, usuario: Usuario) -> None:
     isto — lembrete, varredura e recado seguem por `disparar_turno` direto."""
     async with sessao(role="service_role") as conn:
         travado = await feedback_mod.guardi_bloqueado(
-            conn, agent_id, usuario.id, datetime.now(timezone.utc))
+            conn, normalizar_agent_id(agent_id), usuario.id, datetime.now(timezone.utc))
     if travado:
         raise HTTPException(
             status.HTTP_423_LOCKED,

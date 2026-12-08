@@ -34,8 +34,8 @@ export function ResultadosFeedback() {
         <div>
           <h3 className="mb-2 text-sm font-semibold">Ainda não responderam ({data.pendentes.length})</h3>
           <ul className="space-y-1 text-sm">
-            {data.pendentes.map((p) => (
-              <li key={p.nome}>{p.nome} <span className="text-xs text-muted-foreground">— {p.faltam.map((f) => NOME[f]).join(" e ")}</span></li>
+            {data.pendentes.map((p, i) => (
+              <li key={i}>{p.nome} <span className="text-xs text-muted-foreground">— {p.faltam.map((f) => NOME[f]).join(" e ")}</span></li>
             ))}
           </ul>
         </div>

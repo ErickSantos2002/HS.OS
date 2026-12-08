@@ -29,8 +29,15 @@ export function useEstadoFeedback() {
 export function useResponderFeedback() {
   const qc = useQueryClient();
   return async (pesquisa: Pesquisa, nota: number, comentario: string) => {
-    const novo = await api<EstadoFeedback>("/feedback", { method: "POST", body: { pesquisa, nota, comentario } });
-    qc.setQueryData(CHAVE, novo);
+    try {
+      const novo = await api<EstadoFeedback>("/feedback", { method: "POST", body: { pesquisa, nota, comentario } });
+      qc.setQueryData(CHAVE, novo);
+    } catch (e) {
+      // 409 ("já respondeu" em outro aparelho, ou rodada fechada): o estado em
+      // cache está velho, e a janela do bloqueio não tem fechar. Relê.
+      void qc.invalidateQueries({ queryKey: CHAVE });
+      throw e;
+    }
   };
 }
 

@@ -147,3 +147,38 @@ def test_os_tres_caminhos_da_pessoa_chamam_a_trava():
     for f in (cv.anexar, cv.enviar, cv.comando):
         assert "_exige_feedback_do_guardi" in inspect.getsource(f), f.__name__
     assert "_exige_feedback_do_guardi" not in inspect.getsource(cv.disparar_turno)
+
+
+def test_config_estranha_nunca_trava_isento_nem_quebra():
+    """Revisão final: `isentos` como texto virava conjunto de letras e o CEO
+    passava a ser bloqueado; UUID em maiúsculas não casava; `aviso_dias`
+    enorme dava 500 em toda mensagem ao Guardi."""
+    depois = INICIO + timedelta(days=30)
+    texto = {**CFG, "isentos": "u-nich"}
+    assert _e(depois, user="u-nich", cfg=texto)["hsos"] == "ok"  # desligada
+    maius = {**CFG, "isentos": ["U-NICH"]}
+    assert _e(depois, user="u-nich", cfg=maius)["hsos"] == "ok"
+    enorme = {**CFG, "aviso_dias": 10**9}
+    assert _e(depois, cfg=enorme)["hsos"] == "ok"  # desligada, sem estourar
+
+
+def test_trava_normaliza_o_agent_id(monkeypatch):
+    import asyncio
+    from contextlib import asynccontextmanager
+    from app.routers import conversations as cv
+    vistos = []
+
+    async def guardi_bloqueado(conn, agent_id, user_id, agora):
+        vistos.append(agent_id)
+        return False
+
+    @asynccontextmanager
+    async def sessao(**_):
+        yield object()
+    monkeypatch.setattr(fb, "guardi_bloqueado", guardi_bloqueado)
+    monkeypatch.setattr(cv, "sessao", sessao)
+
+    class U:
+        id = ANA
+    asyncio.run(cv._exige_feedback_do_guardi("openclaw:Ana-Bot", U()))
+    assert vistos == [cv.normalizar_agent_id("openclaw:Ana-Bot")] and vistos[0] != "openclaw:Ana-Bot"

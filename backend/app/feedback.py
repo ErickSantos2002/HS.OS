@@ -30,9 +30,12 @@ def _rodada(cfg) -> tuple[str, datetime, int, set[str]] | None:
         dias = int(cfg.get("aviso_dias", 2))
     except (KeyError, TypeError, ValueError):
         return None
-    if not rodada or inicio.tzinfo is None:
+    isentos = cfg.get("isentos") or []
+    # Config estranha = desligada, nunca "trava todo mundo": `isentos` como
+    # texto viraria um conjunto de letras e o CEO deixaria de ser isento.
+    if not rodada or inicio.tzinfo is None or not 0 <= dias <= 60 or not isinstance(isentos, list):
         return None
-    return rodada, inicio, dias, {str(x) for x in cfg.get("isentos") or []}
+    return rodada, inicio, dias, {str(x).strip().lower() for x in isentos}
 
 
 def estado(cfg, agora: datetime, user_id: str, respondidas: set[str], tem_guardi: bool) -> dict:
@@ -41,7 +44,7 @@ def estado(cfg, agora: datetime, user_id: str, respondidas: set[str], tem_guardi
     if r is None:
         return dict(_OK)
     _, inicio, dias, isentos = r
-    if str(user_id) in isentos or agora < inicio:
+    if str(user_id).lower() in isentos or agora < inicio:
         return dict(_OK)
     prazo = inicio + timedelta(days=dias)
     fase = "aviso" if agora < prazo else "bloqueado"
@@ -139,7 +142,7 @@ async def resultados(conn) -> dict:
     feitas = {(x["user_id"], x["pesquisa"]) for x in respostas}
     pendentes = []
     for p in await conn.fetch(SQL_PUBLICO):
-        if p["user_id"] in isentos:
+        if p["user_id"].lower() in isentos:
             continue
         faltam = [q for q in PESQUISAS
                   if (p["user_id"], q) not in feitas and (q == "hsos" or p["tem_guardi"])]

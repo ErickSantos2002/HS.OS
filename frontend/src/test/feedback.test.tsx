@@ -16,7 +16,7 @@ const com = (ui: ReactNode) =>
   render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 describe("FormularioFeedback", () => {
-  beforeEach(() => api.mockReset());
+  beforeEach(() => { api.mockReset(); }); // devolver o mock o faria virar teardown
 
   it("só libera com nota e 20 caracteres de verdade", () => {
     com(<FormularioFeedback pesquisa="hsos" />);
@@ -50,5 +50,17 @@ describe("FormularioFeedback", () => {
   it("a janela do bloqueio não tem fechar", () => {
     com(<JanelaFeedback pesquisa="hsos" />);
     expect(screen.queryByRole("button", { name: "Fechar" })).toBeNull();
+  });
+
+  it("erro no envio (409: já respondeu em outro aparelho) rele o estado", async () => {
+    api.mockRejectedValue(new Error("Você já respondeu esta pesquisa."));
+    const qc = new QueryClient();
+    const rele = vi.spyOn(qc, "invalidateQueries");
+    render(<QueryClientProvider client={qc}><FormularioFeedback pesquisa="hsos" /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("radio", { name: "5" }));
+    fireEvent.change(screen.getByLabelText("Comentário"), { target: { value: "b".repeat(20) } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar avaliação" }));
+    await waitFor(() => expect(screen.getByText("Você já respondeu esta pesquisa.")).toBeTruthy());
+    expect(rele).toHaveBeenCalledWith({ queryKey: ["feedback-estado"] });
   });
 });
