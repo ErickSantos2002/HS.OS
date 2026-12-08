@@ -200,12 +200,20 @@ def previa(conteudo: str | None, anexos: list | None = None, audio: bool = False
 # `conversa` é a chave que o SW compara com a conversa aberta na tela para não
 # notificar quem está olhando; `tag` agrupa uma notificação por conversa.
 
+# ⚠️ Só o nosso storage. `avatar_url` do perfil é gravado pela própria pessoa;
+# aceitar qualquer `https` faria o celular de QUEM RECEBE buscar um endereço de
+# fora a cada mensagem — o dono do endereço ficaria sabendo o IP e a hora em
+# que cada colega foi notificado (revisão de segurança de 08/12/2026). Mesmo
+# host do `validar_avatar` do `meu_bot`.
+_FOTO_NOSSA = re.compile(r"https://hsosapi\.healthsafetytech\.com/storage/[\w./-]+\.(?:png|jpe?g|webp|gif)(?:\?[\w=&.-]*)?")
+
+
 def _foto(url: str | None) -> dict:
     """A foto de quem mandou como ícone da notificação (PK-28, item 3.2 do
-    cartão 2880). Só `https`: o sistema operacional baixa o ícone sem o nosso
-    login, e a rota `/storage/...` redireciona para um link assinado do R2.
-    Sem foto, o service worker usa o ícone do app."""
-    return {"icon": url} if url and url.startswith("https://") else {}
+    cartão 2880). O sistema operacional baixa o ícone sem o nosso login, e a
+    rota `/storage/...` redireciona para um link assinado do R2. Fora do nosso
+    storage, ou sem foto, o service worker usa o ícone do app."""
+    return {"icon": url} if url and _FOTO_NOSSA.fullmatch(url) else {}
 
 
 def payload_canal(*, canal_id: str, canal_nome: str, tipo: str, autor: str,
