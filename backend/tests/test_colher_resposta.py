@@ -465,42 +465,46 @@ def test_falha_do_provedor_no_vigia_nao_vai_ao_ceo(ambiente, monkeypatch):
     assert chamadas == [("hsos-varredura-radar-9", False)]
 
 
-# ── Reserva da finalização da 10.34 depois de NO_REPLY (08/12/2026) ──────────
+# ── Reserva da finalização da 10.34 (08/12/2026) ─────────────────────────────
 
-_PEDIDO_DE_FINAL = ("The previous assistant turn completed its tool calls but did not "
-                    "produce a user-visible answer. Continue from the current transcript "
-                    "and produce the final user-visible answer now.")
 _RESERVA = ("The tool run finished, but no final summary was produced. "
             "I did not repeat any completed actions.")
 
-# O que a 2026.10.34 faz com o `NO_REPLY` depois de ferramenta: não aceita o
-# silêncio, pede o final mais duas vezes (o agente repete `NO_REPLY`) e cola a
-# reserva em inglês como última mensagem. Forma tirada do transcript do vigia
-# do Radar de 08/12 (`settled-turn-finalization` no dist do OpenClaw).
-_NO_REPLY_COM_RESERVA = _TARDE_SEM_NOVIDADE + [
-    {"role": "user", "content": _PEDIDO_DE_FINAL, "__openclaw": {"seq": 16}},
-    {"role": "assistant", "content": "NO_REPLY", "__openclaw": {"seq": 17}},
-    {"role": "user", "content": _PEDIDO_DE_FINAL, "__openclaw": {"seq": 18}},
-    {"role": "assistant", "content": "NO_REPLY", "__openclaw": {"seq": 19}},
-    {"role": "assistant", "content": _RESERVA, "__openclaw": {"seq": 20}},
-]
+
+def _reserva(seq, run="hsos-varredura-abc"):
+    """A reserva como o `chat.history` a devolve — tirada ao vivo do vigia do
+    Radar de 08/12 11:13. ⚠️ A projeção ESCONDE os `NO_REPLY` e os pedidos de
+    finalização que vieram antes (raw seq 43..47 sumiram): o coletor só vê a
+    reserva, com a marca no `idempotencyKey`."""
+    chave = f"{run}:settled-finalization-fallback"
+    return {"role": "assistant", "content": [{"type": "text", "text": _RESERVA}],
+            "provider": "openclaw", "model": "delivery-mirror", "idempotencyKey": chave,
+            "__openclaw": {"seq": seq, "idempotencyKey": chave}}
 
 
-def test_reserva_depois_de_no_reply_e_silencio(ambiente):
-    """Desde o upgrade (04/12) a frase chegou 24 vezes às conversas dos Guardis,
-    em inglês e com push, toda tarde sem novidade e depois do turno de
-    registro da manhã — e no diário do Radar de 08/12, que a fila deu como
-    `entregue` e guardou como "já avisado". O agente tinha feito o certo
-    (`NO_REPLY`); quem falava era o OpenClaw."""
-    assert c._texto_da_resposta(_NO_REPLY_COM_RESERVA, 10, recuo=False) == ""
-    assert c._terminou_em_no_reply(_NO_REPLY_COM_RESERVA, 10) is True
-    ambiente.gateway = Gateway({"status": "ok"}, _NO_REPLY_COM_RESERVA)
+# Varredura que consultou e não tinha nada a dizer, como chega ao coletor.
+_SILENCIO_DA_10_34 = _TARDE_SEM_NOVIDADE[:-1] + [_reserva(15)]
+
+
+def test_reserva_em_varredura_e_silencio(ambiente):
+    """A 10.34 não aceita `NO_REPLY` depois de ferramenta: pede o final mais
+    duas vezes e, se o agente insiste no silêncio, cola a reserva. Desde o
+    upgrade (04/12) isso chegou 24 vezes aos Guardis, em inglês e com push, e o
+    diário do Radar de 08/12 foi dado como `entregue` com ela.
+
+    A primeira versão do conserto (844f305) esperava ver o `NO_REPLY` antes da
+    reserva — e o `chat.history` o esconde. Passou no teste, falhou no reteste
+    ao vivo. Na varredura, onde silêncio é o esperado, a reserva É o silêncio:
+    falha de provedor e resposta vazia chegam com frases próprias (PK-13)."""
+    assert c._texto_da_resposta(_SILENCIO_DA_10_34, 10, recuo=False) == ""
+    assert c._terminou_em_no_reply(_SILENCIO_DA_10_34, 10) is True
+    ambiente.gateway = Gateway({"status": "ok"}, _SILENCIO_DA_10_34)
     r = _colher_run("hsos-varredura-abc")
     assert r.status == "erro"
     assert ambiente.conn.updates == [] and ambiente.publicados == []
 
 
-def test_reserva_depois_de_no_reply_no_radar_e_nada_novo(ambiente, monkeypatch):
+def test_reserva_no_radar_e_nada_novo(ambiente, monkeypatch):
     from app.varredura import radar_vigia
     chamadas = []
 
@@ -509,43 +513,31 @@ def test_reserva_depois_de_no_reply_no_radar_e_nada_novo(ambiente, monkeypatch):
         return "nada_novo"
 
     monkeypatch.setattr(radar_vigia, "ao_silencio", ao_silencio)
-    ambiente.gateway = Gateway({"status": "ok"}, _NO_REPLY_COM_RESERVA)
+    ambiente.gateway = Gateway({"status": "ok"}, _TARDE_SEM_NOVIDADE[:-1] + [
+        _reserva(15, "hsos-varredura-radar-5")])
     r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-5",
                                       "agent:radar:x", 10, UID))
     assert r.status == "erro" and ambiente.publicados == []
     assert chamadas == [("hsos-varredura-radar-5", True)]
 
 
-def test_reserva_sem_no_reply_e_falha_em_portugues(ambiente, monkeypatch):
-    """Sem `NO_REPLY` antes, o agente de fato não escreveu nada depois das
-    ferramentas: é falha, e no Radar vai para erro + alerta, não ao Nicholson."""
-    sem_texto = _TARDE_SEM_NOVIDADE[:-1] + [
-        {"role": "assistant", "content": _RESERVA, "__openclaw": {"seq": 15}}]
-    texto = c._texto_da_resposta(sem_texto, 10, recuo=False)
+def test_reserva_na_conversa_vira_aviso_em_portugues():
+    """Na conversa alguém perguntou e espera resposta: ali a reserva é falha,
+    e sai em português em vez da frase do OpenClaw."""
+    texto = c._texto_da_resposta(_TARDE_SEM_NOVIDADE[:-1] + [_reserva(15, "hsos-1")], 10)
     assert "The tool run finished" not in texto and texto.startswith("⚠️")
-    assert c._terminou_em_no_reply(sem_texto, 10) is False
 
-    from app.varredura import radar_vigia
-    chamadas = []
 
-    async def ao_silencio(conn, run_id, explicito, avisar=None):
-        chamadas.append((run_id, explicito))
-        return "erro"
-
-    monkeypatch.setattr(radar_vigia, "ao_silencio", ao_silencio)
-    ambiente.gateway = Gateway({"status": "ok"}, sem_texto)
-    r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-6",
-                                      "agent:radar:x", 10, UID))
-    assert r.status == "erro" and ambiente.publicados == []
-    assert chamadas == [("hsos-varredura-radar-6", False)]
+def test_reserva_pela_frase_mesmo_sem_a_marca():
+    """Se um upgrade tirar a marca do `idempotencyKey`, a frase ainda pega."""
+    sem_marca = {"role": "assistant", "content": _RESERVA, "__openclaw": {"seq": 15}}
+    assert c._texto_da_resposta(_TARDE_SEM_NOVIDADE[:-1] + [sem_marca], 10, recuo=False) == ""
 
 
 def test_resposta_de_verdade_antes_da_reserva_continua_entregue(ambiente):
-    """A manhã da Ellen de 08/12: briefing de verdade, depois a reserva. O
-    briefing entra; a reserva não."""
+    """A manhã da Ellen de 08/12: briefing de verdade no turno, depois a
+    reserva do turno de cobrança. O briefing entra; a reserva não."""
     msgs = _TARDE_SEM_NOVIDADE[:-1] + [
         {"role": "assistant", "content": "Bom dia, Ellen.", "__openclaw": {"seq": 15}},
-        {"role": "assistant", "content": "NO_REPLY", "__openclaw": {"seq": 16}},
-        {"role": "assistant", "content": _RESERVA, "__openclaw": {"seq": 17}},
-    ]
+        _reserva(16)]
     assert c._texto_da_resposta(msgs, 10, recuo=False) == "Bom dia, Ellen."

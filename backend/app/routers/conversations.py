@@ -723,7 +723,12 @@ def _so_no_reply(m) -> bool:
 
 
 def _eh_reserva(m) -> bool:
-    return eh_reserva_da_finalizacao(_texto_unido(m))
+    """A reserva da finalização da 10.34 — pela marca estrutural no
+    `idempotencyKey` (`<run>:settled-finalization-fallback`) ou, se um upgrade a
+    tirar, pela frase."""
+    chave = m.get("idempotencyKey") or (m.get("__openclaw") or {}).get("idempotencyKey") or ""
+    return (chave.endswith(":settled-finalization-fallback")
+            or eh_reserva_da_finalizacao(_texto_unido(m)))
 
 
 def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -> str:
@@ -835,10 +840,14 @@ def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -
         return "\n\n".join(p for p in partes if p)
 
     assistentes = [m for m in novas if m.get("role") == "assistant"]
-    # ⚠️ **A reserva da 10.34 depois de `NO_REPLY` é do OpenClaw, não do agente**
-    # — ver `RESERVA_DA_FINALIZACAO`. Com `NO_REPLY` no turno, ela sai e o
-    # silêncio fica; sem ele, fica e vira falha em português adiante.
-    if any(_so_no_reply(m) for m in assistentes):
+    # ⚠️ **A reserva da 10.34 é do OpenClaw, não do agente** — ver
+    # `RESERVA_DA_FINALIZACAO`. Ela só aparece quando o agente terminou as
+    # ferramentas sem nada visível em três tentativas, e o `chat.history`
+    # ESCONDE os `NO_REPLY` que vieram antes: não dá para exigir vê-los (foi o
+    # erro do 844f305, pego no reteste ao vivo). Na varredura (`recuo=False`),
+    # onde silêncio é o esperado, ela sai e fica o silêncio. Na conversa fica,
+    # e `traduzir_falhas` a troca por um aviso em português.
+    if not recuo:
         assistentes = [m for m in assistentes if not _eh_reserva(m)]
     final = _juntar([m for m in assistentes if (_seq(m) or 0) > corte])
     # ⚠️ Falha do provedor chega como texto fixo em inglês ("The AI service
@@ -859,11 +868,10 @@ def _terminou_em_no_reply(mensagens: list, desde_seq: int) -> bool:
     seqs = [(m.get("__openclaw") or {}).get("seq") for m in mensagens]
     ultimas = [m for m, s in zip(mensagens, seqs)
                if s is not None and s > desde_seq and m.get("role") == "assistant"]
-    # A reserva que a 10.34 cola depois do `NO_REPLY` não conta como a última
-    # palavra do agente — ver `RESERVA_DA_FINALIZACAO`.
-    while ultimas and _eh_reserva(ultimas[-1]):
-        ultimas.pop()
-    return bool(ultimas) and _so_no_reply(ultimas[-1])
+    # A reserva da 10.34 É o silêncio insistido: o OpenClaw só a cola depois
+    # de o agente terminar sem nada visível, e esconde os `NO_REPLY` dele.
+    # Falha de provedor e resposta vazia chegam com frases próprias (PK-13).
+    return bool(ultimas) and (_eh_reserva(ultimas[-1]) or _so_no_reply(ultimas[-1]))
 
 
 # ⚠️ **`chat.history` com `limit=1` NÃO devolve a mensagem mais nova.** Medido em
