@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "novidade",
+        text: "Organograma (no menu \"Mais\"): a empresa por setor, cada pessoa com o seu Guardi e os especialistas IA. Monta sozinho a partir do departamento de cada um e dá para baixar como imagem.",
+      },
+      {
+        kind: "novidade",
         text: "Cada agente tem a sua cor, tirada da própria foto: o nome e a borda da resposta dele aparecem nela, na conversa, nos canais e nas threads. Trocou a foto, a cor acompanha.",
       },
       {

@@ -47,6 +47,7 @@ PUBLICAS = {
     ("GET", "/artefatos/publicados/{artefato_id}"): "link público de artefato, por desenho",
     ("GET", "/artefatos/vivos/publico/{slug}"): "artefato vivo público (/p/:slug), por desenho",
     ("GET", "/storage/{bucket}/{caminho:path}"): "buckets públicos respondem a <img src>; privado é recusado por dentro",
+    ("GET", "/storage/foto/{bucket}/{caminho:path}"): "foto de perfil sem o 302 do R2, para o navegador poder ler (PNG do organograma); só agent-files/avatars/ e extensão de imagem — caminho_de_foto",
     ("GET", "/escritorio/meu-status"): "token da sala na query (o WA não manda cabeçalho)",
     ("GET", "/escritorio-wa/api/capabilities"): "WorkAdventure pergunta antes de autenticar; devolve {}",
     ("GET", "/warroom/feed"): "TV da sala: WARROOM_TOKEN ou sessão, conferidos por dentro",
