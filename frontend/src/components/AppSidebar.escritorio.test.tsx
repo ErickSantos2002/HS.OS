@@ -86,3 +86,50 @@ describe.each(["colaborador", "administrador"])("Agenda no menu do %s", (role) =
     expect(screen.queryByRole("link", { name: /Agenda/ })).toBeNull();
   });
 });
+
+/**
+ * Menu do dia a dia + "Mais" (PK-45, 08/12/2026). O que custaria: o trilho
+ * voltar a ter 15 itens e o "Mais" deixar de acender quando a página aberta
+ * está dentro dele — a pessoa perde onde está.
+ */
+import { paginaNoMais } from "@/components/AppSidebar";
+
+describe.each(["colaborador", "administrador"])("trilho do %s", (role) => {
+  it("tem o botão Mais e no máximo 7 links", () => {
+    papel.atual = role;
+    guardi.tem = true;
+    montar();
+    expect(screen.getByRole("button", { name: /Mais/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("link").length).toBeLessThanOrEqual(7);
+    expect(screen.queryByRole("link", { name: /War room|Automações|Arenas/ })).toBeNull();
+  });
+});
+
+describe("paginaNoMais", () => {
+  const mais = [{ items: [{ title: "Skills", url: "/skills", icon: () => null }, { title: "C", url: "/settings?tab=x", icon: () => null }] }];
+  it("acende para página do Mais, inclusive com querystring na URL do item", () => {
+    expect(paginaNoMais(mais, "/skills")).toBe(true);
+    expect(paginaNoMais(mais, "/settings")).toBe(true);
+    expect(paginaNoMais(mais, "/chat")).toBe(false);
+  });
+});
+
+/**
+ * Sistemas HS (PK-45, 4.2). O que custaria: link de outro sistema abrindo
+ * como rota do SPA (404 do HS.OS) ou sem `noopener`.
+ */
+import { SUITE_HS } from "@/lib/suite-hs";
+
+describe("Sistemas HS", () => {
+  it("tem o botão no trilho dos dois papéis", () => {
+    for (const r of ["colaborador", "administrador"]) {
+      papel.atual = r;
+      const { unmount } = montar();
+      expect(screen.getByRole("button", { name: /Sistemas HS/ })).toBeInTheDocument();
+      unmount();
+    }
+  });
+  it("só domínios da HS, em https", () => {
+    for (const s of SUITE_HS) expect(s.url).toMatch(/^https:\/\/[a-z]+\.healthsafetytech\.com$/);
+  });
+});
