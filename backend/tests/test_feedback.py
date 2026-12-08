@@ -1,0 +1,110 @@
+"""Feedback obrigatório (spec 2026-12-08-feedback-obrigatorio).
+
+O que custa caro: travar o Nicholson (ou o Erick) no sistema por causa de
+pesquisa; deixar passar comentário de 20 espaços; travar alguém sem a rodada
+estar ligada. A regra inteira mora em `estado`, e é ela que a tela e o 423 do
+Guardi leem.
+"""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from app import feedback as fb
+
+INICIO = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+CFG = {"rodada": "2026-12", "inicio": INICIO.isoformat(), "aviso_dias": 2, "isentos": ["u-nich", "u-erick"]}
+ANA = "u-ana"
+
+
+def _e(agora, respondidas=(), tem_guardi=True, user=ANA, cfg=CFG):
+    return fb.estado(cfg, agora, user, set(respondidas), tem_guardi)
+
+
+def test_sem_config_ou_antes_do_inicio_nada_muda():
+    assert _e(INICIO, cfg=None) == {"hsos": "ok", "guardi": "ok", "prazo": None}
+    assert _e(INICIO - timedelta(minutes=1))["hsos"] == "ok"
+
+
+def test_dois_dias_de_aviso_e_depois_bloqueio():
+    e = _e(INICIO + timedelta(days=1))
+    assert e["hsos"] == "aviso" and e["guardi"] == "aviso"
+    assert e["prazo"] == (INICIO + timedelta(days=2)).isoformat()
+    e = _e(INICIO + timedelta(days=2))
+    assert e["hsos"] == "bloqueado" and e["guardi"] == "bloqueado"
+
+
+def test_isento_nunca_bloqueia():
+    """O CEO travado no sistema por causa de pesquisa é o pior desfecho possível."""
+    for u in ("u-nich", "u-erick"):
+        assert _e(INICIO + timedelta(days=30), user=u) == {"hsos": "ok", "guardi": "ok", "prazo": None}
+
+
+def test_cada_pesquisa_solta_so_a_sua():
+    e = _e(INICIO + timedelta(days=3), respondidas={"hsos"})
+    assert e["hsos"] == "ok" and e["guardi"] == "bloqueado"
+    e = _e(INICIO + timedelta(days=3), respondidas={"guardi"})
+    assert e["hsos"] == "bloqueado" and e["guardi"] == "ok"
+
+
+def test_sem_guardi_so_a_do_hsos():
+    e = _e(INICIO + timedelta(days=3), tem_guardi=False)
+    assert e["hsos"] == "bloqueado" and e["guardi"] == "ok"
+
+
+def test_config_malformada_e_desligada():
+    assert _e(INICIO + timedelta(days=3), cfg={"rodada": "x"})["hsos"] == "ok"
+    assert _e(INICIO + timedelta(days=3), cfg={"inicio": "lixo", "rodada": "x"})["hsos"] == "ok"
+
+
+def test_validar():
+    assert fb.validar("hsos", 0, "  " + "a" * 20 + "  ") == (0, "a" * 20)
+    assert fb.validar("guardi", 10, "b" * 25) == (10, "b" * 25)
+    for p, n, c in [("hsos", -1, "a" * 20), ("hsos", 11, "a" * 20), ("hsos", 5, "a" * 19),
+                    ("hsos", 5, " " * 30), ("outra", 5, "a" * 20), ("hsos", True, "a" * 20)]:
+        with pytest.raises(ValueError):
+            fb.validar(p, n, c)
+
+
+# ── Rota: segundo envio é 409 e não duplica ──────────────────────────────────
+
+def test_rota_segundo_envio_409(monkeypatch):
+    import asyncio
+    from contextlib import asynccontextmanager
+    from fastapi import HTTPException
+    from app.routers import feedback as rota
+
+    gravadas = set()
+
+    class C:
+        async def fetchval(self, sql, *a):
+            if sql == fb.SQL_CONFIG:
+                return CFG
+            if sql == fb.SQL_INSERIR:
+                chave = (a[0], a[1], a[2])
+                if chave in gravadas:
+                    return None
+                gravadas.add(chave)
+                return "id"
+            if sql == fb.SQL_TEM_GUARDI:
+                return True
+            raise AssertionError(sql)
+
+        async def fetch(self, sql, *a):
+            assert sql == fb.SQL_RESPONDIDAS
+            return [{"pesquisa": p} for (u, p, r) in gravadas if u == a[0]]
+
+    @asynccontextmanager
+    async def sessao(**_):
+        yield C()
+    monkeypatch.setattr(rota, "sessao", sessao)
+    monkeypatch.setattr(rota, "_agora", lambda: INICIO + timedelta(days=3))
+
+    class U:
+        id = ANA
+    corpo = rota.RespostaIn(pesquisa="hsos", nota=8, comentario="Gosto muito, mas é lento às vezes.")
+    e = asyncio.run(rota.responder(corpo, U()))
+    assert e["hsos"] == "ok" and e["guardi"] == "bloqueado"
+    with pytest.raises(HTTPException) as x:
+        asyncio.run(rota.responder(corpo, U()))
+    assert x.value.status_code == 409
+    assert len(gravadas) == 1

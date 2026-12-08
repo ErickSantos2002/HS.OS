@@ -53,6 +53,7 @@ from app.routers.backups import router as backups_router
 from app.routers.encaminhar import router as encaminhar_router
 from app.routers.pedidos import router as pedidos_router
 from app.routers.recados import router as recados_router
+from app.routers.feedback import router as feedback_router
 from app.routers.mcp_anexos import router as mcp_anexos_router
 from app.routers.mcp_wiki import router as mcp_wiki_router
 from app.routers.integracoes import router as integracoes_router
@@ -309,3 +310,4 @@ app.include_router(backups_router)
 app.include_router(encaminhar_router)
 app.include_router(pedidos_router)
 app.include_router(recados_router)
+app.include_router(feedback_router)
