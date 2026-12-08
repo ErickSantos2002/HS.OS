@@ -374,7 +374,7 @@ async function prepareFileAttachmentForAgent(att: MediaAttachment): Promise<Prep
 
 const ARTIFACT_SYSTEM_PROMPT = `Quando o usuário pedir algo que pode ser visualizado ou interagido, SEMPRE gere um artefato HTML sem precisar ser solicitado explicitamente.
 
-Exemplos: calculadora, tabela de dados, gráfico (chart.js), formulário, dashboard, comparativo, cronograma, checklist, análise.
+Exemplos: calculadora, formulário, dashboard, cronograma, checklist interativo. (Um gráfico ou uns números em destaque NÃO precisam de artefato: use o bloco \`\`\`chart, explicado abaixo.)
 
 REGRA: Se a resposta pode ser mais útil como algo visual/interativo, gere o código HTML dentro de um bloco \`\`\`html ALÉM da explicação em texto.
 
@@ -391,6 +391,19 @@ Sempre use nestes artefatos:
 - Fonte: sans-serif
 - Design limpo e profissional
 - HTML completo e funcional (inclua <script> e <style> inline)`;
+
+/**
+ * O contrato dos gráficos na bolha (portado do DN.OS; item 2.1 do cartão 2880).
+ * O agente manda DADO, o HS.OS desenha — cor e fonte nunca vêm dele. O parser
+ * (`lib/graficos.ts`, `lib/blocos.ts`) aceita mais nomes e campos do que isto;
+ * aqui vai só o essencial, porque este texto ocupa contexto em toda conversa.
+ */
+const GRAFICOS_NA_CONVERSA = `GRÁFICOS NA CONVERSA: para mostrar um gráfico ou números em destaque, mande um bloco \`\`\`chart com JSON (só dado; a plataforma desenha com as cores dela). Prefira isto a um artefato HTML quando for um gráfico só.
+- Barras/linha/área/pizza/rosca: {"tipo":"barra","titulo":"Faturamento por mês","prefixo":"R$","dados":[{"nome":"Out","valor":132000}],"meta":{"valor":150000,"rotulo":"Meta"}}
+  (tipos: barra, barra-horizontal, empilhada, linha, area, pizza, rosca, funil, gauge, radar)
+- Números em destaque: {"tipo":"kpis","itens":[{"rotulo":"Faturamento","valor":441712.8,"prefixo":"R$","variacao":12,"nota":"vs trimestre anterior"}]}
+- Também: "progresso" (itens com nome e percentual 0–100), "comparacao", "linha-do-tempo", "callout" ({"nivel":"alerta","texto":"..."}).
+Valores são números puros (441712.8, não "R$ 441 mil"). Explique o gráfico em texto também.`;
 
 /**
  * Strip <live_artifact> and <artifact> HTML from context messages so the model
@@ -434,7 +447,7 @@ async function montarInstrucoesDaSessao(agentId?: string): Promise<string> {
   const agentes = (_queryClient?.getQueriesData<Array<{ id: string }>>({ queryKey: ["gateway-agents"] }) ?? [])
     .flatMap(([, dados]) => dados ?? []);
   const comArtefatos = !agentId || levaInstrucoesDeArtefato(agentes, agentId);
-  const blocos: string[] = comArtefatos ? [ARTIFACT_SYSTEM_PROMPT] : [];
+  const blocos: string[] = comArtefatos ? [ARTIFACT_SYSTEM_PROMPT, GRAFICOS_NA_CONVERSA] : [];
 
   if (agentId) {
     try {
