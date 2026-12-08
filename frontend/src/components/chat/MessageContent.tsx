@@ -7,6 +7,7 @@ import { Check, Copy, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChartBlock } from "@/components/chat/ChartBlock";
 import { BlocoBlock } from "@/components/chat/Blocos";
+import { MermaidBlock } from "@/components/chat/MermaidBlock";
 import { normalizarGrafico, tipoDeGrafico } from "@/lib/graficos";
 import { normalizarBloco, tipoDeBloco } from "@/lib/blocos";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -108,7 +109,10 @@ function CodeBlock({ className, children }: { className?: string; children: Reac
   const visual = useMemo(() => visualDoBloco(language, codeString), [language, codeString]);
   if (visual && "grafico" in visual) return <ChartBlock grafico={visual.grafico} />;
   if (visual && "bloco" in visual) return <BlocoBlock bloco={visual.bloco} />;
-  return <CodigoCru className={className} language={language} codeString={codeString}>{children}</CodigoCru>;
+  const codigoCru = <CodigoCru className={className} language={language} codeString={codeString}>{children}</CodigoCru>;
+  // Diagrama: os agentes já sabem a sintaxe; sem compilar, fica o código cru.
+  if (language === "mermaid") return <MermaidBlock codigo={codeString} fallback={codigoCru} />;
+  return codigoCru;
 }
 
 function CodigoCru({ className, language, codeString, children }: { className?: string; language: string; codeString: string; children: React.ReactNode }) {
