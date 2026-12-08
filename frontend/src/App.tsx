@@ -47,7 +47,6 @@ import AuthCallbackPage from "./pages/AuthCallbackPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ResultsPage from "./pages/ResultsPage";
 import KnowledgeBasePage from "./pages/KnowledgeBasePage";
-import DashboardPage from "./pages/DashboardPage";
 import TasksPage from "./pages/TasksPage";
 import AutomacoesPage from "./pages/AutomacoesPage";
 import AgendaPage from "./pages/AgendaPage";

@@ -642,11 +642,10 @@ grep -oP '<\K[A-Z][A-Za-z]*(?=\s*/>)' frontend/src/App.tsx | sort -u \
   | while read n; do [ -f "frontend/src/pages/$n.tsx" ] && echo "$n"; done
 ```
 
-**Hoje: 28 arquivos em `pages/`, 21 vivos.** Das sete restantes, três são abas da
-`SettingsPage` (`DocumentationPage`, `MissionControlDossierPage`, `UsersPage`) e
-quatro não são renderizadas por ninguém: `ChannelsPage` (fundida na `ChatPage`,
-ver o comentário no `App.tsx`), `DashboardPage`, `Index` e a `ProfilePage` do
-acidente. Arquivo morto por decisão — mas confira antes de reviver qualquer uma.
+**Hoje (08/12/2026): 29 páginas em `pages/`, 26 vivas** — as outras três são abas da
+`SettingsPage` (`DocumentationPage`, `MissionControlDossierPage`, `UsersPage`). As
+quatro mortas (`ChannelsPage`, `DashboardPage`, `Index` e a `ProfilePage` do
+acidente) foram apagadas no item 5.2 do cartão 2880; estão no histórico do git.
 
 ### Arquivos gerados — não editar à mão
 
