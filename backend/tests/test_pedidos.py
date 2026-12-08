@@ -282,5 +282,6 @@ def test_run_da_retomada_e_tratado_como_o_da_varredura_na_coleta():
     """`NO_REPLY` sem recuo: senão "Vou acionar o Midas…" viraria mensagem."""
     import inspect
     from app.routers import conversations
-    assert '"hsos-pedido-"' in inspect.getsource(conversations.colher_resposta)
+    assert "PREFIXOS_SILENCIOSOS" in inspect.getsource(conversations.colher_resposta)
+    assert pd.PREFIXO_RUN in conversations.PREFIXOS_SILENCIOSOS
     assert pd.PREFIXO_RUN == "hsos-pedido-"

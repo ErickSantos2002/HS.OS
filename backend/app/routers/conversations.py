@@ -1924,7 +1924,7 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                         chave, seq_antes, corte)
         # O run da retomada do pedido com volta (30/11/2026) também pode
         # terminar em `NO_REPLY`: mesma regra, vazio é silêncio.
-        varredura = run_id.startswith((PREFIXO_VARREDURA, "hsos-pedido-"))
+        varredura = run_id.startswith(PREFIXOS_SILENCIOSOS)
         texto = _texto_da_resposta(mensagens, corte, recuo=not varredura)
         # O topo do que ACABAMOS de ler. É o piso do próximo envio — ver
         # `_piso_do_seq`. Sem guardá-lo, o corte fica esperando o
@@ -2036,6 +2036,9 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
 
 
 PREFIXO_VARREDURA = "hsos-varredura-"
+# Runs sem ninguém do outro lado: texto sem recuo, vazio/NO_REPLY = silêncio.
+# `hsos-recado-` é o turno mudo do Guardi e a volta ao agente (spec 2026-12-08).
+PREFIXOS_SILENCIOSOS = (PREFIXO_VARREDURA, "hsos-pedido-", "hsos-recado-")
 
 
 async def _quadro_entregue(run_id: str, texto: str = "") -> None:

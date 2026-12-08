@@ -25,6 +25,8 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import timedelta
 
+import asyncpg
+
 from app.email.regras import como_dado_externo
 
 logger = logging.getLogger(__name__)
@@ -333,3 +335,107 @@ async def responder(conn, destino_id: str, quem: str, texto: str) -> bool:
         await conn.fetchval(SQL_CONVERSA, r["agent_id"], r["remetente_id"],
                             texto_volta(nome, r["assunto"], texto), "[]")
     return True
+
+
+# ── Etapa do disparador: turno mudo do Guardi e volta ao agente ──────────────
+
+
+# Uma ação por reserva: turno vencido primeiro; a volta fica para a passada
+# seguinte (o lease é solto ao marcar).
+SQL_RESERVAR = """
+    UPDATE public.recado_destinos d SET disparando_em = now()
+      FROM public.recados r
+     WHERE r.id = d.recado_id
+       AND d.id IN (SELECT x.id FROM public.recado_destinos x
+                     WHERE ((x.turno = 'agendado' AND x.turno_em <= now())
+                            OR (x.volta = 'agendado' AND x.volta_em <= now()))
+                       AND (x.disparando_em IS NULL
+                            OR x.disparando_em < now() - interval '10 minutes')
+                     ORDER BY LEAST(x.turno_em, x.volta_em)
+                     LIMIT 5
+                     FOR UPDATE SKIP LOCKED)
+    RETURNING d.id::text AS id, r.agent_id, r.remetente_id::text AS remetente_id,
+              r.assunto, r.texto, r.pede_resposta,
+              d.destinatario_id::text AS destinatario_id, d.guardi_id,
+              d.turno, (d.turno = 'agendado' AND d.turno_em <= now()) AS turno_due,
+              d.turno_desde, d.volta, (d.volta = 'agendado' AND d.volta_em <= now()) AS volta_due,
+              d.volta_desde, d.resposta, d.disparando_em
+"""
+
+SQL_MARCAR_TURNO = """
+    UPDATE public.recado_destinos
+       SET turno = $3, disparando_em = NULL, turno_em = COALESCE($4, turno_em),
+           turno_desde = CASE WHEN $3 = 'agendado' THEN COALESCE(turno_desde, $5) ELSE NULL END
+     WHERE id = $1::uuid AND disparando_em = $2
+    RETURNING id
+"""
+
+SQL_MARCAR_VOLTA = """
+    UPDATE public.recado_destinos
+       SET volta = $3, disparando_em = NULL, volta_em = COALESCE($4, volta_em),
+           volta_desde = CASE WHEN $3 = 'agendado' THEN COALESCE(volta_desde, $5) ELSE NULL END
+     WHERE id = $1::uuid AND disparando_em = $2
+    RETURNING id
+"""
+
+_avisou_sem_053 = False
+
+
+async def disparar_um(sessao_fn, d: dict, agora, disparar) -> None:
+    from app.dependencies import normalizar_agent_id
+    from app.disparador_lembretes import SQL_TURNO_ABERTO
+    from app.routers.mcp_anexos import JANELA_TURNO_S
+
+    eh_turno = bool(d.get("turno_due"))
+    sql_marcar = SQL_MARCAR_TURNO if eh_turno else SQL_MARCAR_VOLTA
+    desde = d.get("turno_desde" if eh_turno else "volta_desde")
+    # Turno mudo: o Guardi, na sessão do destinatário. Volta: o agente, na de quem mandou.
+    agente, pessoa = ((d["guardi_id"], d["destinatario_id"]) if eh_turno
+                      else (d["agent_id"], d["remetente_id"]))
+
+    async def marcar(estado, proximo=None):
+        async with sessao_fn(role="service_role") as conn:
+            return await conn.fetchval(sql_marcar, d["id"], d["disparando_em"], estado, proximo, agora)
+
+    async with sessao_fn(role="service_role") as conn:
+        aberto = bool(await conn.fetchval(SQL_TURNO_ABERTO, normalizar_agent_id(agente),
+                                          float(JANELA_TURNO_S)))
+        remetente = await conn.fetchval(SQL_NOME, d["remetente_id"])
+        destinatario = await conn.fetchval(SQL_NOME, d["destinatario_id"])
+
+    if aberto:
+        if desde is not None and agora - desde >= ADIAMENTO_MAX:
+            await marcar("pulado")
+        else:
+            await marcar("agendado", agora + ADIAMENTO)
+        return
+    msg = (mensagem_turno_mudo(remetente, destinatario, d["assunto"], d["texto"], d["pede_resposta"])
+           if eh_turno else mensagem_volta(remetente, destinatario, d["assunto"], d["resposta"] or ""))
+    try:
+        await disparar(agente, pessoa, msg, prefixo=PREFIXO_RUN)
+    except Exception as e:  # noqa: BLE001 — o recado (ou a resposta) já chegou
+        logger.warning("Recado %s: %s não abriu: %s", d["id"], "turno" if eh_turno else "volta", e)
+        await marcar("erro")
+        return
+    await marcar("feito")
+
+
+async def etapa_turnos(sessao_fn, agora, disparar=None) -> int:
+    """Uma etapa da `passada` do disparador. Um destino quebrado não para os outros."""
+    global _avisou_sem_053
+    if disparar is None:
+        from app.routers.conversations import disparar_turno as disparar
+    try:
+        async with sessao_fn(role="service_role") as conn:
+            reservados = [dict(r) for r in await conn.fetch(SQL_RESERVAR)]
+    except asyncpg.UndefinedTableError:
+        if not _avisou_sem_053:
+            _avisou_sem_053 = True
+            logger.warning("Turnos de recado parados: aplicar a migração 053.")
+        return 0
+    for d in reservados:
+        try:
+            await disparar_um(sessao_fn, d, agora, disparar)
+        except Exception:  # noqa: BLE001
+            logger.exception("Recado %s quebrou no disparo.", d["id"])
+    return len(reservados)
