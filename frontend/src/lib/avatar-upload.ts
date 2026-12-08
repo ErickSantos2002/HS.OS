@@ -1,10 +1,11 @@
 import { api } from "@/lib/api";
 import { invalidarListaDeAvatares } from "@/hooks/use-agent-avatar";
 import { enviarArquivo, urlPublica } from "@/lib/storage";
+import { reduzirFoto } from "@/lib/reduzir-foto";
 
 async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   const res = await fetch(dataUrl);
-  return await res.blob();
+  return reduzirFoto(await res.blob());
 }
 
 /** Upload a cropped avatar for a HUMAN user → updates profiles.avatar_url */

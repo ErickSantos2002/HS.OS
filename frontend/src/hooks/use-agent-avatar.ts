@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { toCanonicalAgentId } from "@/lib/agent-id";
 import { api, lerToken } from "@/lib/api";
 import { enviarArquivo, removerArquivos, urlPublica } from "@/lib/storage";
+import { reduzirFoto } from "@/lib/reduzir-foto";
 
 /** O que `/agents` devolve e este hook usa. */
 interface AgenteComAvatar {
@@ -10,17 +11,53 @@ interface AgenteComAvatar {
   avatarUrl: string | null;
 }
 
-// In-memory cache for sync access from components that don't use the hook
+// ⚠️ "Foto errada até dar F5" (PK-27, item 3.4; correções do DN.OS de 14 e
+// 15/09). Eram três defeitos juntos:
+// 1. O veto de URL quebrada era PERMANENTE: uma falha de rede banía a foto boa
+//    pela sessão inteira e o agente aparecia com a foto de outro cadastro.
+//    Agora o veto vence em 5 minutos.
+// 2. Cada candidato era sondado com `new Image()` e `?t=agora` — uma rajada que
+//    não aproveitava cache e, ao falhar por concorrência, vetava a URL boa.
+//    Agora não se sonda: a URL vai para o <img>, e quem avisa a falha é o
+//    `onError` (`handleBrokenAvatar`).
+// 3. Cada componente guardava a própria cópia, então o mesmo agente aparecia
+//    com fotos diferentes na lista e nas bolhas. Agora o cache tem inscritos:
+//    mudou para um, muda para todos.
 const avatarCache = new Map<string, string>();
-const brokenAvatarUrls = new Set<string>();
+const VETO_MS = 5 * 60_000;
+const vetadas = new Map<string, number>();
+const inscritos = new Set<() => void>();
+
+function vetada(url: string, agora = Date.now()): boolean {
+  const ate = vetadas.get(url);
+  if (ate === undefined) return false;
+  if (ate > agora) return true;
+  vetadas.delete(url);
+  return false;
+}
+
+function avisarInscritos() {
+  inscritos.forEach((f) => f());
+}
+
+function guardarNoCache(canonical: string, url: string | null) {
+  const antes = avatarCache.get(canonical) ?? null;
+  if (url) avatarCache.set(canonical, url); else avatarCache.delete(canonical);
+  if (antes !== url) avisarInscritos();
+}
+
+function useCacheDeAvatares(): number {
+  const [versao, setVersao] = useState(0);
+  useEffect(() => {
+    const f = () => setVersao((v) => v + 1);
+    inscritos.add(f);
+    return () => { inscritos.delete(f); };
+  }, []);
+  return versao;
+}
 
 function canonicalizeAgentId(agentId: string) {
   return toCanonicalAgentId(agentId).trim().toLowerCase();
-}
-
-function withCacheBust(url: string) {
-  if (url.startsWith("data:") || url.startsWith("blob:")) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`;
 }
 
 function stripCacheBust(url: string) {
@@ -37,34 +74,19 @@ function addCandidate(candidates: string[], url: string | null | undefined) {
   const clean = url?.trim();
   if (!clean) return;
   const stable = stripCacheBust(clean);
-  if (brokenAvatarUrls.has(stable)) return;
+  if (vetada(stable)) return;
   if (!candidates.some((existing) => stripCacheBust(existing) === stable)) {
     candidates.push(stable);
   }
 }
 
 function buildPublicAvatarUrl(path: string) {
-  return withCacheBust(urlPublica("agent-files", path));
+  return urlPublica("agent-files", path);
 }
 
-async function canLoadImage(url: string): Promise<boolean> {
-  if (typeof window === "undefined") return true;
-
-  return new Promise((resolve) => {
-    const img = new window.Image();
-    img.onload = () => resolve(img.naturalWidth > 0 && img.naturalHeight > 0);
-    img.onerror = () => resolve(false);
-    img.src = url;
-  });
-}
-
+/** O primeiro candidato sem veto — sem baixar nada (ver o aviso no topo). */
 async function firstLoadableAvatar(candidates: string[]): Promise<string | null> {
-  for (const candidate of candidates) {
-    const cacheBusted = withCacheBust(candidate);
-    if (await canLoadImage(cacheBusted)) return cacheBusted;
-    brokenAvatarUrls.add(stripCacheBust(candidate));
-  }
-  return null;
+  return candidates.find((c) => !vetada(stripCacheBust(c))) ?? null;
 }
 
 /**
@@ -127,8 +149,8 @@ export function getAgentAvatar(agentId: string): string | null {
 
 export function markAgentAvatarBroken(agentId: string, url: string | null | undefined) {
   const canonical = canonicalizeAgentId(agentId);
-  if (url) brokenAvatarUrls.add(stripCacheBust(url));
-  if (avatarCache.get(canonical) === url) avatarCache.delete(canonical);
+  if (url) vetadas.set(stripCacheBust(url), Date.now() + VETO_MS);
+  if (avatarCache.get(canonical) === url) guardarNoCache(canonical, null);
 }
 
 /** Fetch all avatar URLs from DB into cache (call once on app load) */
@@ -169,10 +191,10 @@ export async function loadAllAvatars(): Promise<Record<string, string>> {
       if (namedFallback) addCandidate(candidates, namedFallback);
       const url = await firstLoadableAvatar(candidates);
       if (url) {
-        avatarCache.set(canonical, url);
+        guardarNoCache(canonical, url);
         map[canonical] = url;
       } else {
-        avatarCache.delete(canonical);
+        guardarNoCache(canonical, null);
       }
     }),
   );
@@ -191,7 +213,7 @@ export async function loadAllAvatars(): Promise<Record<string, string>> {
       if (map[canonical]) return;
       const discovered = await discoverAvatarUrl(canonical);
       if (discovered) {
-        avatarCache.set(canonical, discovered);
+        guardarNoCache(canonical, discovered);
         map[canonical] = discovered;
       }
     }),
@@ -238,17 +260,17 @@ async function loadAvatarForAgent(canonical: string): Promise<string | null> {
 export async function refreshAgentAvatar(agentId: string): Promise<string | null> {
   const canonical = canonicalizeAgentId(agentId);
   const url = await loadAvatarForAgent(canonical);
-  if (url) {
-    avatarCache.set(canonical, url);
-    return url;
-  }
-  avatarCache.delete(canonical);
-  return null;
+  guardarNoCache(canonical, url);
+  return url;
 }
 
 export function useResolvedAgentAvatar(agentId?: string | null) {
   const canonical = agentId ? canonicalizeAgentId(agentId) : "";
   const [avatar, setAvatar] = useState<string | null>(() => (canonical ? avatarCache.get(canonical) ?? null : null));
+  const versao = useCacheDeAvatares();
+  useEffect(() => {
+    if (canonical) setAvatar(avatarCache.get(canonical) ?? null);
+  }, [versao, canonical]);
 
   useEffect(() => {
     if (!canonical) {
@@ -295,7 +317,7 @@ loadAllAvatarsSingleton();
 async function uploadAvatarToStorage(agentId: string, dataUrl: string): Promise<string> {
   // Convert data URL to blob
   const res = await fetch(dataUrl);
-  const blob = await res.blob();
+  const blob = await reduzirFoto(await res.blob());
   const ext = blob.type.includes("png") ? "png" : "jpg";
   const path = `avatars/${agentId}.${ext}`;
 
@@ -315,13 +337,8 @@ export function useAgentAvatar(agentId: string) {
     (async () => {
       const url = await loadAvatarForAgent(canonical);
       if (cancelled) return;
-      if (url) {
-        avatarCache.set(canonical, url);
-        setAvatarState(url);
-      } else {
-        avatarCache.delete(canonical);
-        setAvatarState(null);
-      }
+      guardarNoCache(canonical, url);
+      setAvatarState(url);
     })();
     return () => { cancelled = true; };
   }, [canonical]);
@@ -330,7 +347,7 @@ export function useAgentAvatar(agentId: string) {
     if (dataUrl) {
       // Upload to storage, then save URL in DB
       const publicUrl = await uploadAvatarToStorage(canonical, dataUrl);
-      avatarCache.set(canonical, publicUrl);
+      guardarNoCache(canonical, publicUrl);
       setAvatarState(publicUrl);
       // A URL passa a viver em `agent_profiles.avatar_url`, que é o que o
       // `/agents` devolve. A tabela `agent_avatars` sai do caminho.
@@ -339,7 +356,7 @@ export function useAgentAvatar(agentId: string) {
         body: { avatar_url: publicUrl },
       });
     } else {
-      avatarCache.delete(canonical);
+      guardarNoCache(canonical, null);
       setAvatarState(null);
       await api(`/agents/${encodeURIComponent(canonical)}`, {
         method: "PATCH",
@@ -385,6 +402,12 @@ export function useAllAvatars() {
     });
     return () => { cancelled = true; };
   }, []);
+
+  // Foto trocada em qualquer lugar (upload, onError) chega aqui também.
+  const versao = useCacheDeAvatares();
+  useEffect(() => {
+    if (versao > 0) setAvatars(Object.fromEntries(avatarCache.entries()));
+  }, [versao]);
 
   return avatars;
 }

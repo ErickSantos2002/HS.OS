@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { reduzirFoto } from "@/lib/reduzir-foto";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { enviarArquivo, urlPublica } from "@/lib/storage";
 import { useSearchParams } from "react-router-dom";
@@ -361,7 +362,7 @@ export default function SettingsPage() {
   // Lança em falha de envio: o ajuste continua aberto e mostra o erro.
   const enviarFotoAjustada = async (dataUrl: string) => {
     if (!user) return;
-    const blob = await (await fetch(dataUrl)).blob();
+    const blob = await reduzirFoto(await (await fetch(dataUrl)).blob());
     const filePath = `avatars/${user.id}/${Date.now()}.png`;
     await enviarArquivo("agent-files", filePath, blob, "avatar.png");
     await salvarFoto(urlPublica("agent-files", filePath));

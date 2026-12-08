@@ -504,6 +504,10 @@ const RichComposer = forwardRef<RichComposerHandle, Props>(function RichComposer
     <div
       ref={editorRef}
       contentEditable={!disabled}
+      // iPhone: sem isto o iOS capitaliza no meio da frase depois que o código
+      // reescreve o campo (menção, colar) — PK-27, achado 03-23. "none" é a
+      // correção que o DN.OS validou (17/08); "sentences" mantém o defeito.
+      autoCapitalize="none"
       suppressContentEditableWarning
       role="textbox"
       aria-multiline="true"

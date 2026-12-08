@@ -1,4 +1,5 @@
 import { threadDepoisDeApagar } from "@/lib/eventos-de-canal";
+import { filtrarMencoes } from "@/lib/ordem-da-mencao";
 import { api } from "@/lib/api";
 import { Fragment, memo, useState, useRef, useEffect, useMemo, useCallback, useLayoutEffect } from "react";
 import { useChannelMessages, useChannelMembers, Channel, ChannelMessage, ChannelAttachment } from "@/hooks/use-channels";
@@ -1368,8 +1369,7 @@ export default function ChannelChat({
   }, [channel.type, members, mentionVisible, mentionOptionsLoaded]);
 
   const filteredMentions = useMemo(
-    () => mentionOptions
-      .filter((o) => o.name.toLowerCase().includes(mentionQuery.toLowerCase()))
+    () => filtrarMencoes(mentionOptions, mentionQuery)
       .filter((o) => !(o.type === "agent" && pendingAgentIds.includes(o.id))),
     [mentionOptions, mentionQuery, pendingAgentIds]
   );
