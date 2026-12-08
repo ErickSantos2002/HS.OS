@@ -73,6 +73,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "melhoria",
         text: "Quando o agente manda o link de um documento da Base de conhecimento, a conversa mostra um cartão com o título e o começo do texto; tocar abre o documento.",
       },
+      {
+        kind: "melhoria",
+        text: "Cartões de ação e de e-mail que já foram decididos aparecem como uma linha só na conversa (\"TaskHS · Ligar para a Acme — ✓ Feito\"); tocar abre o cartão inteiro. A conversa com o Guardi fica bem mais limpa.",
+      },
     ],
   },
   {

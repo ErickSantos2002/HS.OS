@@ -9,7 +9,8 @@
  * das duas (ex.: Recusar | Aprovar). Cada botão confirma a SUA ação, que
  * executa só o próprio payload gravado; o servidor cancela a outra.
  */
-import { useCallback, useEffect, useState } from "react";
+import { LinhaDecidida, decididoAoAbrir } from "@/components/chat/LinhaDecidida";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckSquare, ListTodo, Loader2, Square } from "lucide-react";
 import { ErroApi } from "@/lib/api";
 import { cartaoDaAcao, cancelarAcao, confirmarAcao, estadoDoPar, nomeDoSistema, rotuloAcao, verAcao, type Acao } from "@/lib/acoes";
@@ -21,6 +22,8 @@ export default function CartaoAcao({ id, rotulo, par }: { id: string; rotulo?: s
   const [b, setB] = useState<Acao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [aberto, setAberto] = useState(false);
+  const jaDecidido = useRef<boolean | null>(null);
 
   const parId = par?.id;
   const carregar = useCallback(async () => {
@@ -66,6 +69,20 @@ export default function CartaoAcao({ id, rotulo, par }: { id: string; rotulo?: s
     : rotuloAcao(status ?? "");
   const corStatus = status === "feita" ? "bg-success/15 text-success" : status === "pendente"
     ? "bg-primary/15 text-primary" : status === "erro" ? "bg-destructive/15 text-destructive" : "bg-secondary text-muted-foreground";
+
+  // Item 2.8: chegou decidido ao abrir a conversa → linha que abre ao tocar.
+  const final = !a ? null : (status === "feita" || status === "cancelada") && !ep?.pendente;
+  if (decididoAoAbrir(jaDecidido, final) && !aberto) {
+    return (
+      <LinhaDecidida
+        icone={<ListTodo className="h-3.5 w-3.5" />}
+        texto={`${nomeDoSistema(a?.sistema)} · ${c?.titulo || c?.verbo || "ação"}`}
+        selo={selo}
+        corSelo={corStatus}
+        aoAbrir={() => setAberto(true)}
+      />
+    );
+  }
 
   return (
     <div className="mt-2 w-full max-w-xl overflow-hidden rounded-xl border border-primary/30 bg-card/80 text-sm">

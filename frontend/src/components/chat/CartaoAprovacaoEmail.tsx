@@ -10,13 +10,16 @@
  * O status é atualizado no estado LOCAL depois da ação: o reconcile do chat
  * só percebe mensagem nova, não UPDATE de uma existente.
  */
-import { useCallback, useEffect, useState } from "react";
+import { LinhaDecidida, decididoAoAbrir } from "@/components/chat/LinhaDecidida";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Mail } from "lucide-react";
 import { ErroApi } from "@/lib/api";
 import { descartarPendente, enviarPendente, linhasDoCartao, rotuloStatus, verPendente, type Pendente } from "@/lib/email";
 
 export default function CartaoAprovacaoEmail({ id }: { id: string }) {
   const [p, setP] = useState<Pendente | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const jaDecidido = useRef<boolean | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -68,6 +71,20 @@ export default function CartaoAprovacaoEmail({ id }: { id: string }) {
 
   if (!p && !erro) {
     return <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> abrindo e-mail…</div>;
+  }
+
+  // Item 2.8: chegou decidido (enviado/descartado) → uma linha só.
+  const final = !p ? null : p.status !== "pendente" && p.status !== "erro";
+  if (decididoAoAbrir(jaDecidido, final) && !aberto) {
+    return (
+      <LinhaDecidida
+        icone={<Mail className="h-3.5 w-3.5" />}
+        texto={`E-mail · ${p?.assunto || "(sem assunto)"}`}
+        selo={rotuloStatus(p!.status)}
+        corSelo={p!.status === "enviado" ? "bg-success/15 text-success" : "bg-secondary text-muted-foreground"}
+        aoAbrir={() => setAberto(true)}
+      />
+    );
   }
 
   return (
