@@ -1,7 +1,9 @@
 """Feedback obrigatório dos colaboradores — spec `docs/superpowers/specs/2026-12-08-feedback-obrigatorio-design.md`.
 
-Duas pesquisas (HS.OS e Guardi), nota 0–10 e comentário de pelo menos 20
-caracteres. A rodada é ligada por `app_settings.feedback` =
+Duas pesquisas (HS.OS e Guardi), cada uma com cinco afirmações de 1 a 5
+(discordo → concordo totalmente; textos em `frontend/src/lib/feedback.ts`) e um
+comentário de pelo menos 20 caracteres. Era uma nota de 0 a 10 até a 055 —
+trocada na véspera porque nota única não diz o que foi bom ou ruim. A rodada é ligada por `app_settings.feedback` =
 `{rodada, inicio, aviso_dias, isentos}`; ausente = nada muda. Depois do `inicio`
 há `aviso_dias` de aviso e então bloqueio: o HS.OS inteiro (na tela) e a
 conversa com o Guardi (na tela e no servidor, `guardi_bloqueado`).
@@ -15,6 +17,7 @@ import json
 from datetime import datetime, timedelta
 
 PESQUISAS = ("hsos", "guardi")
+N_PERGUNTAS = 5
 MIN_COMENTARIO = 20
 MAX_COMENTARIO = 4000
 CHAVE = "feedback"
@@ -55,17 +58,18 @@ def estado(cfg, agora: datetime, user_id: str, respondidas: set[str], tem_guardi
     }
 
 
-def validar(pesquisa: str, nota, comentario: str) -> tuple[int, str]:
+def validar(pesquisa: str, notas, comentario: str) -> tuple[list[int], str]:
     if pesquisa not in PESQUISAS:
         raise ValueError("Pesquisa desconhecida.")
-    if isinstance(nota, bool) or not isinstance(nota, int) or not 0 <= nota <= 10:
-        raise ValueError("A nota vai de 0 a 10.")
+    if (not isinstance(notas, list) or len(notas) != N_PERGUNTAS
+            or any(isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 5 for n in notas)):
+        raise ValueError(f"Responda as {N_PERGUNTAS} perguntas, cada uma de 1 a 5.")
     c = (comentario or "").strip()
     if len(c) < MIN_COMENTARIO:
         raise ValueError(f"Escreva pelo menos {MIN_COMENTARIO} caracteres no comentário.")
     if len(c) > MAX_COMENTARIO:
         raise ValueError(f"O comentário vai até {MAX_COMENTARIO} caracteres.")
-    return nota, c
+    return list(notas), c
 
 
 # ── Banco ────────────────────────────────────────────────────────────────────
@@ -76,13 +80,13 @@ SQL_TEM_GUARDI = "SELECT EXISTS (SELECT 1 FROM public.agent_profiles WHERE dono_
 SQL_EH_GUARDI_DELE = ("SELECT EXISTS (SELECT 1 FROM public.agent_profiles "
                       "WHERE agent_id = $1 AND dono_id = $2::uuid)")
 SQL_INSERIR = """
-    INSERT INTO public.feedbacks (user_id, pesquisa, rodada, nota, comentario)
-    VALUES ($1::uuid, $2, $3, $4, $5)
+    INSERT INTO public.feedbacks (user_id, pesquisa, rodada, notas, comentario)
+    VALUES ($1::uuid, $2, $3, $4::smallint[], $5)
     ON CONFLICT (user_id, pesquisa, rodada) DO NOTHING
     RETURNING id
 """
 SQL_RESPOSTAS = """
-    SELECT f.pesquisa, f.nota, f.comentario, f.criado_em, f.user_id::text AS user_id,
+    SELECT f.pesquisa, f.notas, f.comentario, f.criado_em, f.user_id::text AS user_id,
            COALESCE(p.full_name, p.email, '') AS nome
       FROM public.feedbacks f LEFT JOIN public.profiles p ON p.id = f.user_id
      WHERE f.rodada = $1
@@ -123,13 +127,13 @@ async def guardi_bloqueado(conn, agent_id: str, user_id: str, agora: datetime) -
     return (await estado_de(conn, user_id, agora))["guardi"] == "bloqueado"
 
 
-async def responder(conn, user_id: str, pesquisa: str, nota: int, comentario: str,
+async def responder(conn, user_id: str, pesquisa: str, notas: list[int], comentario: str,
                     agora: datetime) -> bool | None:
     """True = gravou; False = já tinha respondido; None = sem rodada ligada."""
     r = _rodada(await config(conn))
     if r is None or agora < r[1]:
         return None
-    return bool(await conn.fetchval(SQL_INSERIR, user_id, pesquisa, r[0], nota, comentario))
+    return bool(await conn.fetchval(SQL_INSERIR, user_id, pesquisa, r[0], notas, comentario))
 
 
 async def resultados(conn) -> dict:
@@ -138,7 +142,8 @@ async def resultados(conn) -> dict:
     if r is None:
         return {"rodada": None, "respostas": [], "pendentes": [], "medias": {}}
     rodada, _, _, isentos = r
-    respostas = [dict(x) for x in await conn.fetch(SQL_RESPOSTAS, rodada)]
+    respostas = [{**dict(x), "notas": list(x["notas"])}
+                 for x in await conn.fetch(SQL_RESPOSTAS, rodada)]
     feitas = {(x["user_id"], x["pesquisa"]) for x in respostas}
     pendentes = []
     for p in await conn.fetch(SQL_PUBLICO):
@@ -148,8 +153,23 @@ async def resultados(conn) -> dict:
                   if (p["user_id"], q) not in feitas and (q == "hsos" or p["tem_guardi"])]
         if faltam:
             pendentes.append({"nome": p["nome"], "faltam": faltam})
+    return {"rodada": rodada, "respostas": respostas, "pendentes": pendentes,
+            "medias": medias_de(respostas)}
+
+
+def _media(v: list[int]) -> float | None:
+    return round(sum(v) / len(v), 1) if v else None
+
+
+def medias_de(respostas: list[dict]) -> dict:
+    """Por pesquisa: média de cada pergunta (é ela que aponta o ponto fraco) e a geral."""
     medias = {}
     for q in PESQUISAS:
-        notas = [x["nota"] for x in respostas if x["pesquisa"] == q]
-        medias[q] = {"media": round(sum(notas) / len(notas), 1) if notas else None, "n": len(notas)}
-    return {"rodada": rodada, "respostas": respostas, "pendentes": pendentes, "medias": medias}
+        linhas = [x["notas"] for x in respostas if x["pesquisa"] == q]
+        medias[q] = {
+            "n": len(linhas),
+            "por_pergunta": [_media([l[i] for l in linhas]) for i in range(N_PERGUNTAS)],
+            "media": _media([n for l in linhas for n in l]),
+        }
+    return medias
+

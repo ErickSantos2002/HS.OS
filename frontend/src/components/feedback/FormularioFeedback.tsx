@@ -1,26 +1,27 @@
 import { useState } from "react";
-import { comentarioValido, MIN_COMENTARIO, useResponderFeedback, type Pesquisa } from "@/lib/feedback";
+import { comentarioValido, MIN_COMENTARIO, PERGUNTAS, useResponderFeedback, type Pesquisa } from "@/lib/feedback";
 
-const TITULO: Record<Pesquisa, string> = {
-  hsos: "De 0 a 10, quanto o HS.OS ajuda no seu trabalho?",
-  guardi: "De 0 a 10, quanto o seu Guardi ajuda no seu trabalho?",
-};
+const ESCALA = [1, 2, 3, 4, 5];
 
 export function FormularioFeedback({ pesquisa, aoEnviar }: { pesquisa: Pesquisa; aoEnviar?: () => void }) {
-  const [nota, setNota] = useState<number | null>(null);
+  const perguntas = PERGUNTAS[pesquisa];
+  const [notas, setNotas] = useState<(number | null)[]>(() => perguntas.map(() => null));
   const [comentario, setComentario] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const responder = useResponderFeedback();
   const faltam = Math.max(0, MIN_COMENTARIO - comentario.trim().length);
-  const pronto = nota !== null && comentarioValido(comentario) && !enviando;
+  const todasRespondidas = notas.every((n) => n !== null);
+  const pronto = todasRespondidas && comentarioValido(comentario) && !enviando;
+
+  const marcar = (i: number, n: number) => setNotas((v) => v.map((x, j) => (j === i ? n : x)));
 
   const enviar = async () => {
-    if (!pronto || nota === null) return;
+    if (!pronto) return;
     setEnviando(true);
     setErro("");
     try {
-      await responder(pesquisa, nota, comentario.trim());
+      await responder(pesquisa, notas as number[], comentario.trim());
       aoEnviar?.();
     } catch (e) {
       setErro((e as Error).message);
@@ -31,31 +32,42 @@ export function FormularioFeedback({ pesquisa, aoEnviar }: { pesquisa: Pesquisa;
 
   return (
     <div className="space-y-4">
-      <p className="text-sm font-medium text-foreground">{TITULO[pesquisa]}</p>
-      <div className="grid grid-cols-11 gap-1" role="radiogroup" aria-label="Nota">
-        {Array.from({ length: 11 }, (_, n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={nota === n}
-            onClick={() => setNota(n)}
-            className={`h-9 rounded-md text-sm border transition-colors ${
-              nota === n ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-secondary/50"
-            }`}
-          >
-            {n}
-          </button>
+      <p className="text-xs text-muted-foreground">
+        De 1 a 5: <strong>1</strong> = discordo totalmente, <strong>5</strong> = concordo totalmente.
+      </p>
+      <ol className="space-y-3">
+        {perguntas.map((texto, i) => (
+          <li key={i}>
+            <p className="mb-1.5 text-sm text-foreground">{i + 1}. {texto}</p>
+            <div className="grid grid-cols-5 gap-1" role="radiogroup" aria-label={texto}>
+              {ESCALA.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={notas[i] === n}
+                  aria-label={`${texto}: ${n}`}
+                  onClick={() => marcar(i, n)}
+                  className={`h-8 rounded-md text-sm border transition-colors ${
+                    notas[i] === n ? "bg-primary text-primary-foreground border-primary" : "border-border hover:bg-secondary/50"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </li>
         ))}
-      </div>
+      </ol>
       <div>
+        <p className="mb-1.5 text-sm text-foreground">O que mais melhoraria?</p>
         <textarea
           aria-label="Comentário"
           value={comentario}
           onChange={(e) => setComentario(e.target.value)}
-          rows={4}
+          rows={3}
           maxLength={4000}
-          placeholder="Conte o porquê da nota: o que ajuda, o que atrapalha, o que falta."
+          placeholder="O que ajuda, o que atrapalha, o que falta."
           className="w-full rounded-md border border-border bg-background p-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
         />
         <p className="mt-1 text-xs text-muted-foreground">
@@ -69,7 +81,7 @@ export function FormularioFeedback({ pesquisa, aoEnviar }: { pesquisa: Pesquisa;
         onClick={() => void enviar()}
         className="w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground disabled:opacity-40"
       >
-        {enviando ? "Enviando…" : "Enviar avaliação"}
+        {enviando ? "Enviando…" : todasRespondidas ? "Enviar avaliação" : `Responda as ${perguntas.length} perguntas`}
       </button>
     </div>
   );
@@ -79,7 +91,7 @@ export function FormularioFeedback({ pesquisa, aoEnviar }: { pesquisa: Pesquisa;
 export function JanelaFeedback({ pesquisa, aoFechar, aviso }: { pesquisa: Pesquisa; aoFechar?: () => void; aviso?: string }) {
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl">
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 className="text-base font-semibold">Sua avaliação {pesquisa === "hsos" ? "do HS.OS" : "do Guardi"}</h2>
           {aoFechar && (

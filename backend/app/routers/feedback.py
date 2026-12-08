@@ -15,7 +15,7 @@ router = APIRouter(prefix="/feedback", tags=["feedback"])
 
 class RespostaIn(BaseModel):
     pesquisa: str
-    nota: int
+    notas: list[int]
     comentario: str
 
 
@@ -32,11 +32,11 @@ async def ver_estado(usuario: Usuario = Depends(usuario_atual)):
 @router.post("")
 async def responder(corpo: RespostaIn, usuario: Usuario = Depends(usuario_atual)):
     try:
-        nota, comentario = feedback.validar(corpo.pesquisa, corpo.nota, corpo.comentario)
+        notas, comentario = feedback.validar(corpo.pesquisa, corpo.notas, corpo.comentario)
     except ValueError as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e))
     async with sessao(role="service_role") as conn:
-        ok = await feedback.responder(conn, usuario.id, corpo.pesquisa, nota, comentario, _agora())
+        ok = await feedback.responder(conn, usuario.id, corpo.pesquisa, notas, comentario, _agora())
         if ok is None:
             raise HTTPException(status.HTTP_409_CONFLICT, "Não há pesquisa aberta agora.")
         if not ok:

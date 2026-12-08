@@ -21,7 +21,11 @@ export function PesquisaObrigatoria() {
   return (
     <>
       <div className="fixed top-3 left-1/2 z-[90] max-w-[92vw] flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card px-4 py-2 text-xs shadow-lg">
-        <span>Avalie o HS.OS até {prazoLegivel(estado.prazo)} — depois o sistema trava até responder.</span>
+        {/* No celular a frase longa virava uma pílula de 4 linhas sobre o título da tela. */}
+        <span>
+          Avalie o HS.OS até {prazoLegivel(estado.prazo)}
+          <span className="hidden sm:inline"> — depois o sistema trava até responder</span>.
+        </span>
         <button type="button" onClick={() => setAberta(true)} className="font-medium text-primary">Responder agora</button>
       </div>
       {aberta && <JanelaFeedback pesquisa="hsos" aoFechar={() => setAberta(false)} />}

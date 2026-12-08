@@ -1,12 +1,12 @@
 /** Aba "Feedback" das Configurações (só admin): médias, respostas e pendentes. */
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { Pesquisa } from "@/lib/feedback";
+import { PERGUNTAS, type Pesquisa } from "@/lib/feedback";
 
 interface Resultados {
   rodada: string | null;
-  medias: Record<Pesquisa, { media: number | null; n: number }>;
-  respostas: { pesquisa: Pesquisa; nota: number; comentario: string; criado_em: string; nome: string }[];
+  medias: Record<Pesquisa, { media: number | null; n: number; por_pergunta: (number | null)[] }>;
+  respostas: { pesquisa: Pesquisa; notas: number[]; comentario: string; criado_em: string; nome: string }[];
   pendentes: { nome: string; faltam: Pesquisa[] }[];
 }
 const NOME: Record<Pesquisa, string> = { hsos: "HS.OS", guardi: "Guardi" };
@@ -21,12 +21,20 @@ export function ResultadosFeedback() {
   if (!data?.rodada) return <p className="text-sm text-muted-foreground">Nenhuma pesquisa aberta.</p>;
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {(["hsos", "guardi"] as Pesquisa[]).map((p) => (
           <div key={p} className="rounded-lg border border-border p-4">
             <p className="text-xs text-muted-foreground">{NOME[p]}</p>
             <p className="text-2xl font-semibold">{data.medias[p]?.media ?? "—"}</p>
-            <p className="text-xs text-muted-foreground">{data.medias[p]?.n ?? 0} respostas</p>
+            <p className="text-xs text-muted-foreground">média geral (1 a 5) · {data.medias[p]?.n ?? 0} respostas</p>
+            <ul className="mt-3 space-y-1">
+              {PERGUNTAS[p].map((texto, i) => (
+                <li key={i} className="flex justify-between gap-3 text-xs">
+                  <span className="text-muted-foreground">{texto}</span>
+                  <span className="font-semibold tabular-nums">{data.medias[p]?.por_pergunta?.[i] ?? "—"}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         ))}
       </div>
@@ -49,7 +57,10 @@ export function ResultadosFeedback() {
                 <span>{r.nome} · {NOME[r.pesquisa]}</span>
                 <span>{new Date(r.criado_em).toLocaleString("pt-BR")}</span>
               </div>
-              <p><strong>{r.nota}</strong> — {r.comentario}</p>
+              <p className="mb-1 text-xs text-muted-foreground tabular-nums">
+                Notas: {r.notas.map((n, j) => `${j + 1}) ${n}`).join("  ")}
+              </p>
+              <p>{r.comentario}</p>
             </li>
           ))}
         </ul>

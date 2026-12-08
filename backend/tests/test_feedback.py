@@ -57,12 +57,30 @@ def test_config_malformada_e_desligada():
 
 
 def test_validar():
-    assert fb.validar("hsos", 0, "  " + "a" * 20 + "  ") == (0, "a" * 20)
-    assert fb.validar("guardi", 10, "b" * 25) == (10, "b" * 25)
-    for p, n, c in [("hsos", -1, "a" * 20), ("hsos", 11, "a" * 20), ("hsos", 5, "a" * 19),
-                    ("hsos", 5, " " * 30), ("outra", 5, "a" * 20), ("hsos", True, "a" * 20)]:
+    """Cinco notas de 1 a 5 (055). Zero e seis são fora da escala; quatro ou
+    seis respostas significam pergunta trocada de lugar na tela."""
+    assert fb.validar("hsos", [1, 2, 3, 4, 5], "  " + "a" * 20 + "  ") == ([1, 2, 3, 4, 5], "a" * 20)
+    assert fb.validar("guardi", [5] * 5, "b" * 25) == ([5] * 5, "b" * 25)
+    for p, n, c in [("hsos", [0, 3, 3, 3, 3], "a" * 20), ("hsos", [6, 3, 3, 3, 3], "a" * 20),
+                    ("hsos", [3] * 4, "a" * 20), ("hsos", [3] * 6, "a" * 20), ("hsos", 8, "a" * 20),
+                    ("hsos", [True, 3, 3, 3, 3], "a" * 20), ("hsos", [3] * 5, "a" * 19),
+                    ("hsos", [3] * 5, " " * 30), ("outra", [3] * 5, "a" * 20)]:
         with pytest.raises(ValueError):
             fb.validar(p, n, c)
+
+
+def test_medias_por_pergunta_apontam_o_ponto_fraco():
+    """A troca de 0–10 para cinco perguntas existe por isto: ver QUAL ponto puxa
+    a nota para baixo. Média só da geral esconderia de novo."""
+    r = [{"pesquisa": "guardi", "notas": [5, 1, 4, 4, 5]},
+         {"pesquisa": "guardi", "notas": [4, 2, 4, 5, 5]},
+         {"pesquisa": "hsos", "notas": [3, 3, 3, 3, 3]}]
+    m = fb.medias_de(r)
+    assert m["guardi"]["por_pergunta"] == [4.5, 1.5, 4.0, 4.5, 5.0]
+    assert m["guardi"]["n"] == 2 and m["guardi"]["media"] == 3.9
+    assert m["hsos"]["media"] == 3.0
+    vazio = fb.medias_de([])
+    assert vazio["hsos"] == {"n": 0, "por_pergunta": [None] * 5, "media": None}
 
 
 # ── Rota: segundo envio é 409 e não duplica ──────────────────────────────────
@@ -101,7 +119,7 @@ def test_rota_segundo_envio_409(monkeypatch):
 
     class U:
         id = ANA
-    corpo = rota.RespostaIn(pesquisa="hsos", nota=8, comentario="Gosto muito, mas é lento às vezes.")
+    corpo = rota.RespostaIn(pesquisa="hsos", notas=[4, 4, 2, 5, 4], comentario="Gosto muito, mas é lento às vezes.")
     e = asyncio.run(rota.responder(corpo, U()))
     assert e["hsos"] == "ok" and e["guardi"] == "bloqueado"
     with pytest.raises(HTTPException) as x:
