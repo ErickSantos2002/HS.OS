@@ -13,7 +13,13 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 
 /** Baixa uma imagem com o nome dado; se o navegador recusar, abre numa aba. */
+/** Só esquemas de imagem: o link pode ter vindo do agente (`javascript:` não abre). */
+export function fonteSegura(src: string): boolean {
+  return /^(https?:|blob:|data:image\/)/i.test(src.trim());
+}
+
 async function baixar(src: string, nome: string) {
+  if (!fonteSegura(src)) return;
   try {
     const r = await fetch(src);
     if (!r.ok) throw new Error(String(r.status));
@@ -24,7 +30,7 @@ async function baixar(src: string, nome: string) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch {
-    window.open(src, "_blank");
+    window.open(src, "_blank", "noopener,noreferrer");
   }
 }
 

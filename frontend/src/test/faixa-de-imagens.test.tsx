@@ -9,6 +9,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 vi.mock("@/lib/anexos", () => ({ urlDoAnexo: vi.fn(async (id: string) => `https://r2.exemplo/${id}?assinado`) }));
 
 import { FaixaDeImagens, usaFaixa } from "@/components/chat/FaixaDeImagens";
+import { fonteSegura } from "@/components/chat/CarrosselDeImagens";
 
 const img = (id: string) => ({ type: "image" as const, id, name: `${id}.png`, url: "", mimeType: "image/png" });
 
@@ -22,5 +23,11 @@ describe("FaixaDeImagens", () => {
     render(<FaixaDeImagens media={[img("a"), img("b")] as never} />);
     await waitFor(() => expect(screen.getAllByRole("img").length).toBeGreaterThanOrEqual(2));
     expect((screen.getAllByRole("img")[0] as HTMLImageElement).src).toContain("assinado");
+  });
+  it("link que não é de imagem não entra nem abre", () => {
+    expect(fonteSegura("javascript:alert(1)")).toBe(false);
+    expect(fonteSegura("data:text/html,<script>")).toBe(false);
+    expect(fonteSegura("https://r2.exemplo/a.png")).toBe(true);
+    expect(fonteSegura("data:image/png;base64,AAA")).toBe(true);
   });
 });

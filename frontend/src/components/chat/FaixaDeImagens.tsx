@@ -8,7 +8,7 @@
  */
 import { useEffect, useState } from "react";
 
-import { CarrosselDeImagens, GaleriaDeImagens } from "@/components/chat/CarrosselDeImagens";
+import { CarrosselDeImagens, GaleriaDeImagens, fonteSegura } from "@/components/chat/CarrosselDeImagens";
 import { urlDoAnexo } from "@/lib/anexos";
 import type { MediaAttachment } from "@/lib/mock-data";
 
@@ -37,7 +37,7 @@ export function FaixaDeImagens({ media }: { media: MediaAttachment[] }) {
         const src = a.id && !direta.startsWith("data:") ? await urlDoAnexo(a.id).catch(() => direta) : direta;
         return { src, nome: a.name };
       }),
-    ).then((r) => { if (vivo) setLista(r.filter((x) => x.src)); });
+    ).then((r) => { if (vivo) setLista(r.filter((x) => x.src && fonteSegura(x.src))); });
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
