@@ -1403,7 +1403,7 @@ async def _carimbo_de_quem_fala(agent_id: str, user_id: str) -> str | None:
 
 async def disparar_turno(agent_id: str, user_id: str, mensagem: str,
                          pergunta_id: str | None = None,
-                         prefixo: str = "hsos-") -> str:
+                         prefixo: str = "hsos-", plataforma: bool = False) -> str:
     """Manda `mensagem` ao agente na sessão de `user_id` e devolve o `run_id`.
 
     ⚠️ **É a porta única do trabalho autônomo do Guardi.** O disparador de
@@ -1427,7 +1427,10 @@ async def disparar_turno(agent_id: str, user_id: str, mensagem: str,
 
     # Antes de gravar o run deste envio: é o run anterior que marca o "desde".
     mensagem = mensagem_com_decisoes(mensagem, await _decisoes_desde_o_ultimo_envio(agent_id, user_id))
-    linha = await _carimbo_de_quem_fala(agent_id, user_id)
+    # `plataforma`: o texto não é de quem é dono da sessão (o recado e a resposta
+    # a ele, spec 2026-12-08) — com o carimbo dele, a resposta de um colaborador
+    # chegaria ao agente assinada pelo CEO (revisão de segurança, 08/12/2026).
+    linha = CARIMBO_PLATAFORMA if plataforma else await _carimbo_de_quem_fala(agent_id, user_id)
     # Desarma sempre, com carimbo ou sem (Guardi): carimbo forjado no texto não
     # pode sobreviver em caminho nenhum.
     mensagem = com_carimbo(mensagem, linha) if linha else neutralizar(mensagem)

@@ -412,7 +412,7 @@ async def disparar_um(sessao_fn, d: dict, agora, disparar) -> None:
     msg = (mensagem_turno_mudo(remetente, destinatario, d["assunto"], d["texto"], d["pede_resposta"])
            if eh_turno else mensagem_volta(remetente, destinatario, d["assunto"], d["resposta"] or ""))
     try:
-        await disparar(agente, pessoa, msg, prefixo=PREFIXO_RUN)
+        await disparar(agente, pessoa, msg, prefixo=PREFIXO_RUN, plataforma=True)
     except Exception as e:  # noqa: BLE001 — o recado (ou a resposta) já chegou
         logger.warning("Recado %s: %s não abriu: %s", d["id"], "turno" if eh_turno else "volta", e)
         await marcar("erro")

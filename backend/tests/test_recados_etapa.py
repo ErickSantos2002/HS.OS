@@ -50,7 +50,11 @@ class Conn:
 def _rodar(conn):
     disparos = []
 
-    async def disparar(agent, user, msg, prefixo):
+    async def disparar(agent, user, msg, prefixo, plataforma=False):
+        # ⚠️ Revisão de segurança (08/12): sem `plataforma`, o turno sai com o
+        # carimbo do dono da sessão — a resposta da Ellen chegaria ao Midas
+        # assinada "Nicholson, CEO".
+        assert plataforma is True
         disparos.append((agent, user, msg, prefixo))
         return prefixo + "x"
 
@@ -93,7 +97,7 @@ def test_falha_no_disparo_marca_erro_sem_derrubar_os_outros():
     conn = Conn([_linha(id="d-1"), _linha(id="d-2")])
     chamadas = []
 
-    async def disparar(agent, user, msg, prefixo):
+    async def disparar(agent, user, msg, prefixo, plataforma=False):
         chamadas.append(1)
         if len(chamadas) == 1:
             raise RuntimeError("gateway fora")
