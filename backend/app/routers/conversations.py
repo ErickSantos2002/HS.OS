@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app import voz_entrega
+from app import feedback as feedback_mod
 from app.agentes.regras_base import (CARIMBO_PLATAFORMA, CARIMBO_SEM_IDENTIDADE, carimbo,
                                       com_carimbo, neutralizar)
 from app.anexos import Anexo, linha_de_anexo
@@ -435,6 +436,20 @@ def _recibos_do_agente(linhas, runs: dict, agora, resposta_apos_a_pagina: bool) 
     return saida
 
 
+async def _exige_feedback_do_guardi(agent_id: str, usuario: Usuario) -> None:
+    """423 quando a pessoa fala com o PRÓPRIO Guardi com a avaliação vencida
+    (spec 2026-12-08-feedback-obrigatorio). Só os caminhos da pessoa chamam
+    isto — lembrete, varredura e recado seguem por `disparar_turno` direto."""
+    async with sessao(role="service_role") as conn:
+        travado = await feedback_mod.guardi_bloqueado(
+            conn, agent_id, usuario.id, datetime.now(timezone.utc))
+    if travado:
+        raise HTTPException(
+            status.HTTP_423_LOCKED,
+            "Responda a avaliação do Guardi para voltar a conversar com ele.",
+        )
+
+
 @router.post("/{agent_id}", response_model=MensagemOut, status_code=status.HTTP_201_CREATED)
 async def anexar(
     agent_id: str,
@@ -447,6 +462,8 @@ async def anexar(
     persistida usando o `id` que sai daqui, e sem isso ficariam duas bolhas
     iguais na conversa.
     """
+    if dados.role == "user":
+        await _exige_feedback_do_guardi(agent_id, usuario)
     if dados.role not in _PAPEIS:
         # O CHECK da tabela só admite user|agent. Barrar aqui dá mensagem
         # legível em vez de erro de constraint.
@@ -1482,6 +1499,7 @@ async def enviar(
     O disparo em si é `disparar_turno`; aqui fica só o que é da tela — os
     anexos do `media` e a tradução do erro para HTTP.
     """
+    await _exige_feedback_do_guardi(agent_id, usuario)
     ids = _ids_validos(dados.media)
     anexos: list[Anexo] = []
     if ids:
@@ -1720,6 +1738,8 @@ async def comando(
     """
     await _so_o_dono_aciona_bot(agent_id, usuario)
     texto = dados.comando.strip()
+    if texto.split()[:1] != ["/stop"]:  # parar um turno não é conversar
+        await _exige_feedback_do_guardi(agent_id, usuario)
     if not texto.startswith("/"):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,

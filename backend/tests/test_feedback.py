@@ -108,3 +108,42 @@ def test_rota_segundo_envio_409(monkeypatch):
         asyncio.run(rota.responder(corpo, U()))
     assert x.value.status_code == 409
     assert len(gravadas) == 1
+
+
+# ── Trava do Guardi no servidor ──────────────────────────────────────────────
+
+def test_trava_do_guardi_423_so_quando_bloqueado(monkeypatch):
+    """Só a conversa da pessoa com o PRÓPRIO Guardi trava. Lembrete e varredura
+    não passam por aqui (vão por `disparar_turno` direto), então continuam."""
+    import asyncio
+    from contextlib import asynccontextmanager
+    from fastapi import HTTPException
+    from app.routers import conversations as cv
+
+    bloqueado = {"v": True}
+
+    async def guardi_bloqueado(conn, agent_id, user_id, agora):
+        assert (agent_id, user_id) == ("ana-bot", ANA)
+        return bloqueado["v"]
+
+    @asynccontextmanager
+    async def sessao(**_):
+        yield object()
+    monkeypatch.setattr(fb, "guardi_bloqueado", guardi_bloqueado)
+    monkeypatch.setattr(cv, "sessao", sessao)
+
+    class U:
+        id = ANA
+    with pytest.raises(HTTPException) as x:
+        asyncio.run(cv._exige_feedback_do_guardi("ana-bot", U()))
+    assert x.value.status_code == 423 and "avaliação do Guardi" in x.value.detail
+    bloqueado["v"] = False
+    asyncio.run(cv._exige_feedback_do_guardi("ana-bot", U()))  # passa
+
+
+def test_os_tres_caminhos_da_pessoa_chamam_a_trava():
+    import inspect
+    from app.routers import conversations as cv
+    for f in (cv.anexar, cv.enviar, cv.comando):
+        assert "_exige_feedback_do_guardi" in inspect.getsource(f), f.__name__
+    assert "_exige_feedback_do_guardi" not in inspect.getsource(cv.disparar_turno)

@@ -35,6 +35,10 @@ class ClienteFalso:
 def amb(monkeypatch):
     estado = SimpleNamespace(cliente=ClienteFalso(), runs=[], configurado=True)
 
+    async def sem_trava(agent_id, usuario):  # feedback: testado em test_feedback
+        return None
+    monkeypatch.setattr(c, "_exige_feedback_do_guardi", sem_trava)
+
     async def carregar():
         return SimpleNamespace(configurado=estado.configurado, url="ws://x", token="t")
 
