@@ -82,9 +82,8 @@ _FALHAS: tuple[tuple[str, str, str], ...] = (
     ("incompleta", "The task couldn't finish.",
      "A tarefa não terminou. Algumas ações podem ter sido feitas — confira antes de continuar."),
     # A reserva da finalização (`SETTLED_TOOL_FINALIZATION_FALLBACK_TEXT`): o
-    # agente usou ferramenta e não escreveu nada visível. Quando ele tinha dito
-    # `NO_REPLY`, o coletor descarta a reserva antes de chegar aqui (silêncio);
-    # se chegou, é porque o turno de fato terminou mudo.
+    # agente usou ferramenta e não escreveu nada visível. Na varredura o
+    # coletor a descarta antes (silêncio); na conversa ela chega aqui.
     ("incompleta", RESERVA_DA_FINALIZACAO,
      "Terminei as consultas, mas não consegui escrever a resposta. Nada foi repetido — "
      "pergunte de novo."),
