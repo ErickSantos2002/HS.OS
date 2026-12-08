@@ -200,9 +200,17 @@ def previa(conteudo: str | None, anexos: list | None = None, audio: bool = False
 # `conversa` é a chave que o SW compara com a conversa aberta na tela para não
 # notificar quem está olhando; `tag` agrupa uma notificação por conversa.
 
+def _foto(url: str | None) -> dict:
+    """A foto de quem mandou como ícone da notificação (PK-28, item 3.2 do
+    cartão 2880). Só `https`: o sistema operacional baixa o ícone sem o nosso
+    login, e a rota `/storage/...` redireciona para um link assinado do R2.
+    Sem foto, o service worker usa o ícone do app."""
+    return {"icon": url} if url and url.startswith("https://") else {}
+
+
 def payload_canal(*, canal_id: str, canal_nome: str, tipo: str, autor: str,
                   conteudo: str, anexos: list | None, audio: bool,
-                  thread_id: str | None) -> dict:
+                  thread_id: str | None, foto: str | None = None) -> dict:
     titulo = autor if tipo == "dm" or not canal_nome else f"{autor} em #{canal_nome}"
     url = f"/chat?channel={canal_id}" + (f"&thread={thread_id}" if thread_id else "")
     payload = {
@@ -212,6 +220,7 @@ def payload_canal(*, canal_id: str, canal_nome: str, tipo: str, autor: str,
         "tag": f"thread:{thread_id}" if thread_id else f"canal:{canal_id}",
         "conversa": f"canal:{canal_id}",
         "channel_id": canal_id,
+        **_foto(foto),
     }
     # A resposta rápida da notificação usa isto: sem ele, responder a uma
     # thread pela notificação postava na raiz do canal.
@@ -221,8 +230,9 @@ def payload_canal(*, canal_id: str, canal_nome: str, tipo: str, autor: str,
 
 
 def payload_agente(*, agent_id: str, agente_nome: str, conteudo: str,
-                   anexos: list | None = None) -> dict:
+                   anexos: list | None = None, foto: str | None = None) -> dict:
     return {
+        **_foto(foto),
         "title": agente_nome or agent_id,
         "body": previa(conteudo, anexos),
         "url": f"/chat?agent={agent_id}",

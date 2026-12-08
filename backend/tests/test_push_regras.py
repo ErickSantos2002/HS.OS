@@ -267,3 +267,16 @@ def test_previa_nao_mostra_o_id_da_mensagem_citada():
     c = "> **Erick Santos:** 📎 image.png {#4f2a9c1e}\n\nolha esse"
     assert "{#" not in previa(c) and "olha esse" in previa(c)
     assert "{#" not in texto_da_previa(c, None, None, False)
+
+
+def test_push_leva_a_foto_de_quem_mandou_so_se_for_https():
+    """PK-28 (item 3.2): o ícone é baixado pelo sistema operacional sem o nosso
+    login — `http`/caminho relativo viraria ícone quebrado; sem foto, o service
+    worker cai no ícone do app."""
+    from app.push_regras import payload_agente, payload_canal
+    a = payload_agente(agent_id="midas", agente_nome="Midas", conteudo="oi", foto="https://x/a.png")
+    assert a["icon"] == "https://x/a.png"
+    assert "icon" not in payload_agente(agent_id="midas", agente_nome="Midas", conteudo="oi", foto="/storage/a.png")
+    c = payload_canal(canal_id="c", canal_nome="", tipo="dm", autor="Ana", conteudo="oi",
+                      anexos=None, audio=False, thread_id=None, foto=None)
+    assert "icon" not in c
