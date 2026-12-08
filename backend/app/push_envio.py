@@ -55,7 +55,8 @@ SQL_RESERVAR = """
 _SQL_RESPOSTA = """
     SELECT c.id::text AS id, c.agent_id, c.user_id::text AS user_id, c.content, c.media,
            c.created_at > now() - interval '30 minutes' AS recente,
-           COALESCE(NULLIF(ap.name, ''), c.agent_id) AS agente_nome
+           COALESCE(NULLIF(ap.name, ''), c.agent_id) AS agente_nome,
+           ap.avatar_url AS foto
       FROM public.conversations c
       LEFT JOIN public.agent_profiles ap ON ap.agent_id = c.agent_id
      WHERE c.id = $1::uuid AND c.role = 'agent'
@@ -66,9 +67,12 @@ _SQL_MENSAGEM = """
            m.author_name, m.content, m.attachments, m.audio_url, m.encaminhada,
            m.thread_id::text AS thread_id,
            m.created_at > now() - interval '30 minutes' AND m.deleted_at IS NULL AS recente,
-           ch.name AS nome_canal, ch.type::text AS tipo
+           ch.name AS nome_canal, ch.type::text AS tipo,
+           COALESCE(p.avatar_url, ap.avatar_url) AS foto
       FROM public.channel_messages m
       JOIN public.channels ch ON ch.id = m.channel_id
+      LEFT JOIN public.profiles p ON p.id::text = m.author_id
+      LEFT JOIN public.agent_profiles ap ON ap.agent_id = m.author_id
      WHERE m.id = $1::uuid
 """
 
@@ -246,7 +250,8 @@ async def _alvos_da_resposta(conn, ident: str):
         if payload:
             return payload, [linha["user_id"]]
     payload = payload_agente(agent_id=linha["agent_id"], agente_nome=linha["agente_nome"],
-                             conteudo=linha["content"], anexos=linha["media"])
+                             conteudo=linha["content"], anexos=linha["media"],
+                             foto=linha.get("foto"))
     return payload, [linha["user_id"]]
 
 
@@ -269,7 +274,7 @@ async def _alvos_da_mensagem(conn, ident: str):
     payload = payload_canal(
         canal_id=linha["channel_id"], canal_nome=linha["nome_canal"] or "", tipo=linha["tipo"],
         autor=linha["author_name"] or "", conteudo=linha["content"] or "", anexos=anexos,
-        audio=bool(linha["audio_url"]), thread_id=linha["thread_id"])
+        audio=bool(linha["audio_url"]), thread_id=linha["thread_id"], foto=linha.get("foto"))
     return payload, sorted(quem)
 
 

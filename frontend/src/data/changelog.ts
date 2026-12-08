@@ -77,6 +77,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "melhoria",
         text: "Cartões de ação e de e-mail que já foram decididos aparecem como uma linha só na conversa (\"TaskHS · Ligar para a Acme — ✓ Feito\"); tocar abre o cartão inteiro. A conversa com o Guardi fica bem mais limpa.",
       },
+      {
+        kind: "melhoria",
+        text: "As notificações no celular mostram a foto de quem mandou — da pessoa ou do agente — em vez do ícone do sistema.",
+      },
     ],
   },
   {
