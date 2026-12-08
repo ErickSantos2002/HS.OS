@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.37.0",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Recado pelo Guardi: peça a um agente especialista (Midas, Nina, Radar e os outros) para mandar algo a colegas, e ele prepara o recado. Aparece um cartão com os destinatários e o texto exato; só sai quando você clica em Enviar. Cada pessoa recebe pelo próprio Guardi, com notificação, e, se você marcar \"Pedir resposta\", ela responde por um botão e a resposta volta para a sua conversa com o agente.",
+      },
+    ],
+  },
+  {
     version: "2.36.1",
     date: "2026-12-08",
     changes: [

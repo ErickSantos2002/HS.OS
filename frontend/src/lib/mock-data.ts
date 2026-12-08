@@ -18,7 +18,7 @@ export interface MediaAttachment {
   /** `varredura_pedida`: linha "a Nina pediu um resumo" (16/11/2026). */
   /** `pedido_agente`: cartão do pedido com volta (`id` = pedido, spec 2026-11-30). */
   type: "image" | "audio" | "file" | "email_aprovacao" | "acao_aprovacao" | "lembrete"
-    | "varredura_pedida" | "pedido_agente";
+    | "varredura_pedida" | "pedido_agente" | "recado_aprovacao" | "recado";
   mimeType: string;
   base64: string; // data URI or public URL for files
   name?: string;

@@ -6,6 +6,8 @@ import AnexoResolvido from "@/components/chat/AnexoResolvido";
 import CartaoAprovacaoEmail from "@/components/chat/CartaoAprovacaoEmail";
 import CartaoAcao from "@/components/chat/CartaoAcao";
 import CartaoPedido from "@/components/chat/CartaoPedido";
+import CartaoRecado from "@/components/chat/CartaoRecado";
+import CartaoRecadoAprovacao from "@/components/chat/CartaoRecadoAprovacao";
 import RecadoLembrete from "@/components/chat/RecadoLembrete";
 import LinhaVarredura from "@/components/chat/LinhaVarredura";
 import type { ChannelAttachment } from "@/hooks/use-channels";
@@ -19,6 +21,8 @@ export function MidiaDoAgente({ att, semente, aoAmpliar }: { att: MediaAttachmen
   if (att.type === "lembrete") return <RecadoLembrete titulo={att.name} />;
   if (att.type === "varredura_pedida") return <LinhaVarredura />;
   if (att.type === "pedido_agente" && att.id) return <CartaoPedido id={att.id} />;
+  if (att.type === "recado_aprovacao" && att.id) return <CartaoRecadoAprovacao id={att.id} />;
+  if (att.type === "recado" && att.id) return <CartaoRecado id={att.id} />;
   const tipo = att.type ?? (att.mimeType?.startsWith("image/") ? "image" : att.mimeType?.startsWith("audio/") ? "audio" : "file");
   const dataUri = att.base64?.startsWith("data:");
   return (
