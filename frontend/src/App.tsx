@@ -20,6 +20,7 @@ import ChatPage from "./pages/ChatPage";
 import AgentsPage from "./pages/AgentsPage";
 import AgentDetailPage from "./pages/AgentDetailPage";
 import TeamsPage from "./pages/TeamsPage";
+import OrganogramaPage from "./pages/OrganogramaPage";
 
 import SessionsPage from "./pages/SessionsPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -141,6 +142,14 @@ const App = () => {
                             element={
                               <ProtectedRoute allowedRoles={["administrador"]}>
                                 <AgentDetailPage />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/organograma"
+                            element={
+                              <ProtectedRoute allowedRoles={["administrador", "colaborador"]}>
+                                <OrganogramaPage />
                               </ProtectedRoute>
                             }
                           />

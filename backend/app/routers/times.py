@@ -46,6 +46,25 @@ async def listar_times(usuario: Usuario = Depends(usuario_atual)):
     return [json.loads(json.dumps(dict(l), default=str)) for l in linhas]
 
 
+@router.get("/times/organograma")
+async def organograma(usuario: Usuario = Depends(usuario_atual)):
+    """Organograma montado dos departamentos e dos donos dos Guardis
+    (ver `app/organograma.py`). Aberto a quem está logado: é a visão do time.
+    Só sai nome, foto, cargo e departamento — nada de modelo, workspace ou
+    prompt, que `GET /agents` só entrega a quem pode ver o agente."""
+    from app import organograma as org
+    async with sessao(role="service_role") as conn:
+        pessoas = await conn.fetch(
+            "SELECT id::text AS id, COALESCE(NULLIF(full_name, ''), email) AS nome, cargo, "
+            "       avatar_url AS foto, departamento "
+            "  FROM public.profiles WHERE COALESCE(status, 'active') = 'active'")
+        agentes = await conn.fetch(
+            "SELECT agent_id AS id, name AS nome, avatar_url AS foto, dono_id::text AS dono_id, "
+            "       specialty AS especialidade "
+            "  FROM public.agent_profiles WHERE status IS DISTINCT FROM 'inactive'")
+    return org.montar([dict(p) for p in pessoas], [dict(a) for a in agentes])
+
+
 class TimeIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     description: str | None = None

@@ -54,6 +54,7 @@ import {
   Inbox,
   MoreHorizontal,
   LayoutGrid,
+  Network,
 } from "lucide-react";
 import { SUITE_HS } from "@/lib/suite-hs";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -106,6 +107,7 @@ const menuColaborador: Menu = {
   mais: [
     {
       items: [
+        { title: "Organograma", url: "/organograma", icon: Network },
         { title: "Tasks", url: "/tasks", icon: ListChecks },
         { title: "Arenas", url: "/arenas", icon: Swords },
       ],
@@ -130,6 +132,7 @@ const menuAdmin: Menu = {
         { title: "Skills", url: "/skills", icon: Puzzle },
         { title: "Conectores", url: "/settings?tab=integrations", icon: Plug },
         { title: "Analytics", url: "/analytics", icon: BarChart2 },
+        { title: "Organograma", url: "/organograma", icon: Network },
       ],
     },
     {

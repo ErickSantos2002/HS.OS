@@ -34,7 +34,7 @@ from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from typing import TYPE_CHECKING
@@ -619,6 +619,32 @@ def _pode_ler_privado(bucket: str, caminho: str, usuario_id: str) -> bool:
     # Falha fechada: caminho sem diretório de pessoa não tem dono declarado, e
     # tratar isso como "de todos" faria um caminho malformado virar chave mestra.
     return bool(dono) and "/" in caminho.lstrip("/") and dono == usuario_id
+
+
+# Foto servida pelo próprio backend, sem redirecionamento (08/12/2026, item
+# 4.5 do cartão 2880). O `GET /storage/{bucket}/…` responde 302 para a URL
+# assinada do R2; um `fetch` em modo CORS que segue esse 302 chega ao R2 com
+# `Origin: null`, que o R2 não aceita — então nada no navegador consegue LER a
+# foto (canvas, "baixar como imagem"), só mostrá-la. Aqui os bytes saem da
+# nossa origem, com o CORS da API. Só fotos: um bucket, uma pasta, extensões de
+# imagem e teto de tamanho — não é atalho para baixar qualquer arquivo.
+_FOTO = re.compile(r"avatars/[\w./-]+\.(png|jpe?g|webp|gif)", re.IGNORECASE)
+_FOTO_MAX = 5 * 1024 * 1024
+
+
+def caminho_de_foto(bucket: str, caminho: str) -> bool:
+    return bucket == "agent-files" and ".." not in caminho and bool(_FOTO.fullmatch(caminho))
+
+
+@router.get("/foto/{bucket}/{caminho:path}")
+async def baixar_foto(bucket: str, caminho: str):
+    if not caminho_de_foto(bucket, caminho):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Foto não encontrada.")
+    dados = await arm.ler(arm.chave(bucket, caminho))
+    if dados is None or len(dados) > _FOTO_MAX:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Foto não encontrada.")
+    mime = mimetypes.guess_type(caminho)[0] or "application/octet-stream"
+    return Response(dados, media_type=mime, headers={"Cache-Control": "public, max-age=300"})
 
 
 @router.get("/privado/{bucket}/{caminho:path}")
