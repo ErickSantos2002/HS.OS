@@ -91,6 +91,9 @@ import { SeloDoModelo } from "@/components/chat/SeloDoModelo";
 import { GravacaoNoCampo } from "@/components/chat/GravacaoNoCampo";
 import { MAX_GRAVACAO_SEG } from "@/lib/gravacao";
 import { MenuMais } from "@/components/chat/MenuMais";
+import { MenuDeSkills, TarjaDaSkill, type MenuDeSkillsHandle } from "@/components/chat/MenuDeSkills";
+import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
+import { comandoEmAndamento, pedidoComSkill, textoSemOComando, type ComandoEmAndamento, type SkillDoMenu } from "@/lib/comando-do-chat";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { type ArtifactType, extractAllArtifacts, type ConversationArtifact } from "@/lib/artifact-extractor";
 
@@ -883,6 +886,10 @@ export default function ChatPage() {
   const celular = useIsMobile();
   // O ↑ da gravação foi apertado: o campo mostra "Transcrevendo e enviando…".
   const [enviandoVoz, setEnviandoVoz] = useState(false);
+  // Menu "/" de skills (spec 2026-12-08-menu-de-skills).
+  const [comando, setComando] = useState<ComandoEmAndamento | null>(null);
+  const [skillEscolhida, setSkillEscolhida] = useState<SkillDoMenu | null>(null);
+  const menuSkillsRef = useRef<MenuDeSkillsHandle>(null);
   const audioRecorder = useAudioRecorder();
   useAllAvatars();
 
@@ -1566,9 +1573,25 @@ export default function ChatPage() {
   /* ── Send (agent DM) ── */
   const [uploading, setUploading] = useState(false);
 
+  const skillsDoAgente = useSkillsDoAgente(effectiveAgentId);
+  // Trocou de agente: a skill escolhida era do outro.
+  useEffect(() => { setSkillEscolhida(null); setComando(null); }, [effectiveAgentId]);
+
+  const escolherSkill = useCallback((skill: SkillDoMenu) => {
+    if (comando) {
+      const resto = textoSemOComando(inputLocalRef.current, comando);
+      inputLocalRef.current = resto;
+      syncToDraft(resto);
+    }
+    setSkillEscolhida(skill);
+    setComando(null);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  }, [comando, syncToDraft]);
+
   const handleSend = useCallback(async () => {
     let input = inputLocalRef.current;
-    if ((!input.trim() && media.staged.length === 0) || !effectiveAgentId || uploading) return;
+    if ((!input.trim() && media.staged.length === 0 && !skillEscolhida) || !effectiveAgentId || uploading) return;
+    if (skillEscolhida) input = pedidoComSkill(skillEscolhida.slug, input);
     // Long messages (> 10k chars) are automatically converted to a .txt attachment.
     if (input.trim().length > LIMITE_TEXTO_COMO_ANEXO) {
       const converted = media.stagePastedText(input);
@@ -1593,8 +1616,10 @@ export default function ChatPage() {
       clearInputDraft();
       resetComposerTextarea(inputRef.current);
       media.clearStaged();
+      setSkillEscolhida(null);
+      setComando(null);
     } finally { setUploading(false); }
-  }, [media, effectiveAgentId, uploading, clearInputDraft, enviarPergunta]);
+  }, [media, effectiveAgentId, uploading, clearInputDraft, enviarPergunta, skillEscolhida]);
 
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     if (e.clipboardData.files.length > 0) {
@@ -1614,7 +1639,9 @@ export default function ChatPage() {
     inputLocalRef.current = e.target.value;
     syncToDraft(e.target.value);
     resizeComposerTextarea(e.currentTarget);
-  }, [markUserTyping, syncToDraft]);
+    // Sem skill nenhuma para o agente, o "/" é só uma barra.
+    setComando(skillsDoAgente.length ? comandoEmAndamento(e.target.value, e.target.selectionStart ?? e.target.value.length) : null);
+  }, [markUserTyping, syncToDraft, skillsDoAgente.length]);
 
   const handleTextareaFocus = useCallback(() => {
     markUserTyping();
@@ -1632,6 +1659,10 @@ export default function ChatPage() {
 
   const handleTextareaKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     markUserTyping();
+    if (comando && menuSkillsRef.current?.tecla(e.key)) {
+      e.preventDefault();
+      return;
+    }
     const ta = e.currentTarget;
     const val = ta.value;
     const pos = ta.selectionStart ?? 0;
@@ -1687,7 +1718,7 @@ export default function ChatPage() {
       e.preventDefault();
       handleSend();
     }
-  }, [markUserTyping, syncToDraft, handleSend]);
+  }, [markUserTyping, syncToDraft, handleSend, comando]);
 
 
   const [dragOver, setDragOver] = useState(false);
@@ -2188,6 +2219,17 @@ export default function ChatPage() {
           className={`mobile-chat-composer relative border-t border-border/30 bg-card/70 backdrop-blur-xl p-3 md:p-4`}
         >
           <AvaliacaoGuardi ehGuardi={!!effectiveAgentId && ehMeuGuardi(selectedAgent, user?.id)} />
+          {comando && (
+            <MenuDeSkills
+              ref={menuSkillsRef}
+              skills={skillsDoAgente}
+              consulta={comando.consulta}
+              agentName={selectedAgent?.name}
+              onEscolher={escolherSkill}
+              onFechar={() => setComando(null)}
+            />
+          )}
+          {skillEscolhida && <TarjaDaSkill skill={skillEscolhida} onTirar={() => setSkillEscolhida(null)} />}
           <StagedPreview items={media.staged} onRemove={media.removeStaged} />
           {audioRecorder.isRecording || audioRecorder.isProcessing ? (
             <div className="glass-input px-3 py-1.5">

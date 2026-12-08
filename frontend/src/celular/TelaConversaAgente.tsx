@@ -36,6 +36,9 @@ import type { ChatMessage } from "@/lib/mock-data";
 import { Cabecalho, Sobreposta } from "./Cabecalho";
 import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaCitacao, idDaCitada } from "@/lib/citacao";
 import { Composer } from "./Composer";
+import { MenuDeSkills, TarjaDaSkill } from "@/components/chat/MenuDeSkills";
+import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
+import { comandoEmAndamento, pedidoComSkill, textoSemOComando, type SkillDoMenu } from "@/lib/comando-do-chat";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji } from "./Folhas";
 import { BolhaPensandoDoAgente, ListaDoAgente, type AcoesDoAgente } from "./ListaDoAgente";
 import { Ampliada, MidiaDoAgente } from "./Midia";
@@ -116,10 +119,25 @@ export function TelaConversaAgente({
     requestAnimationFrame(() => campoRef.current?.focus());
   }, [nome, meuNome]);
 
+  // Menu "/" de skills (spec 2026-12-08-menu-de-skills). No celular o cursor
+  // está quase sempre no fim; o menu olha o fim do rascunho.
+  const skillsDoAgente = useSkillsDoAgente(agentId);
+  const [skillEscolhida, setSkillEscolhida] = useState<SkillDoMenu | null>(null);
+  const [menuFechado, setMenuFechado] = useState(false);
+  const comando = skillsDoAgente.length && !menuFechado ? comandoEmAndamento(rascunho, rascunho.length) : null;
+  useEffect(() => { setSkillEscolhida(null); }, [agentId]);
+  useEffect(() => { if (!rascunho.includes("/")) setMenuFechado(false); }, [rascunho]);
+  const escolherSkill = (skill: SkillDoMenu) => {
+    if (comando) setRascunho(textoSemOComando(rascunho, comando));
+    setSkillEscolhida(skill);
+    requestAnimationFrame(() => campoRef.current?.focus());
+  };
+
   const enviar = async () => {
     if (enviando) return;
     let texto = montarResposta(resposta, rascunho);
-    if (!texto.trim() && media.staged.length === 0) return;
+    if (!texto.trim() && media.staged.length === 0 && !skillEscolhida) return;
+    if (skillEscolhida) texto = pedidoComSkill(skillEscolhida.slug, texto);
     // Texto enorme vira anexo .txt, como no desktop.
     if (texto.trim().length > LIMITE_TEXTO_COMO_ANEXO && media.stagePastedText(texto)) texto = "";
     setEnviando(true);
@@ -130,6 +148,7 @@ export function TelaConversaAgente({
       limparRascunho();
       setResposta(null);
       media.clearStaged();
+      setSkillEscolhida(null);
     } finally {
       setEnviando(false);
     }
@@ -180,6 +199,15 @@ export function TelaConversaAgente({
       </div>
       <div style={{ paddingBottom: bottomOffset, position: "relative" }}>
         <AvaliacaoGuardi ehGuardi={ehMeuGuardi(agente, user?.id)} />
+        {(comando || skillEscolhida) && (
+          <div className="px-3">
+            {comando && (
+              <MenuDeSkills skills={skillsDoAgente} consulta={comando.consulta} agentName={nome}
+                onEscolher={escolherSkill} onFechar={() => setMenuFechado(true)} />
+            )}
+            {skillEscolhida && <TarjaDaSkill skill={skillEscolhida} onTirar={() => setSkillEscolhida(null)} />}
+          </div>
+        )}
         <Composer
           campoRef={campoRef}
           placeholder={`Mensagem para ${nome}`}
