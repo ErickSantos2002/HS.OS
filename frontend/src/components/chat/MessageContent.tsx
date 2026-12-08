@@ -9,6 +9,7 @@ import { ChartBlock } from "@/components/chat/ChartBlock";
 import { BlocoBlock } from "@/components/chat/Blocos";
 import { MermaidBlock } from "@/components/chat/MermaidBlock";
 import { OpcoesDoAgente } from "@/components/chat/OpcoesDoAgente";
+import { CartaoDeDocumento, idDoDocumento } from "@/components/chat/CartaoDeDocumento";
 import { LINGUAGENS_DE_OPCOES, lerOpcoes } from "@/lib/opcoes-do-agente";
 import { normalizarGrafico, tipoDeGrafico } from "@/lib/graficos";
 import { normalizarBloco, tipoDeBloco } from "@/lib/blocos";
@@ -25,6 +26,12 @@ const MENTION_REGEX = /(@\w+)/g;
 const PREVIEWABLE_LANGS = new Set(["html", "jsx", "tsx"]);
 
 function LinkAnchor({ href, children }: { href?: string; children: React.ReactNode }) {
+  const doc = idDoDocumento(href);
+  const link = <LinkSimples href={href}>{children}</LinkSimples>;
+  return doc ? <CartaoDeDocumento id={doc} fallback={link} /> : link;
+}
+
+function LinkSimples({ href, children }: { href?: string; children: React.ReactNode }) {
   return (
     <a
       href={href}
