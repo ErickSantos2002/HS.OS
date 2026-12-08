@@ -1,4 +1,6 @@
 import { api } from "@/lib/api";
+import { estiloDoAcento, useCorDoAgente } from "@/lib/cor-do-agente";
+import { normalizeAgentId } from "@/lib/active-agents";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import VistoDaMensagem from "./VistoDaMensagem";
@@ -203,6 +205,7 @@ function ThreadMessageCard({
   visto?: EstadoDoVisto;
 }) {
   const isAgent = message.author_type === "agent";
+  const acento = useCorDoAgente(isAgent ? normalizeAgentId(message.author_id || "") : null);
   const hasAudio = !!message.audio_url;
   const isDeleted = !!message.deleted_at;
   const isEdited = !!message.edited_at;
@@ -228,6 +231,7 @@ function ThreadMessageCard({
 
   return (
     <article
+      style={isAgent ? estiloDoAcento(acento) : undefined}
       className={`group relative rounded-2xl border p-3 ${compact ? "shadow-none" : "shadow-sm"} ${
         isOwn
           ? "border-primary/30 bg-primary text-primary-foreground shadow-[0_8px_32px_rgba(61,97,255,0.18)]"

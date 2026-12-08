@@ -58,3 +58,15 @@ def test_nome_que_colide_com_pessoa_ou_agente_e_recusado():
     assert m.nome_que_colide("Nicholson", dono, pessoas, agentes) == "Nicholson Ferreira"
     assert m.nome_que_colide("Lidia Sena", dono, pessoas, agentes) == "Lídia Sena"
     assert m.nome_que_colide("Santos", dono, pessoas, agentes) is None      # sobrenome do dono
+
+
+def test_cor_do_guardi_so_no_formato_que_a_tela_gera():
+    """PK-45 (08/12/2026): a cor do Guardi vem da tela, calculada da foto, e
+    vai para um `style` em todas as bolhas dele. O que custaria aceitar texto
+    livre: qualquer pessoa gravando no próprio Guardi um valor que a tela não
+    sabe ler — ou que outro lugar, amanhã, interpole sem escapar."""
+    from app.routers.meu_bot import cor_valida
+    assert cor_valida("hsl(200 80% 55%)")
+    assert not cor_valida("red")
+    assert not cor_valida("hsl(200 80% 55%); background:url(x)")
+    assert not cor_valida("hsl(200, 80%, 55%)")

@@ -4,6 +4,7 @@
  * A foto vai para `agent-files/avatars/<id>.<ext>`, onde o resto do sistema já
  * procura o avatar dos agentes.
  */
+import { corDaFoto } from "@/lib/cor-do-agente";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 import { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
@@ -27,7 +28,7 @@ export default function MeuBot() {
   }, []);
   if (!b) return null;
 
-  const salvar = async (corpo: { prefixo?: string; avatar_url?: string }) => {
+  const salvar = async (corpo: { prefixo?: string; avatar_url?: string; cor?: string }) => {
     setOcupado(true);
     try {
       const d = await api<MeuBotDados>("/bots/meu", { method: "PATCH", body: corpo });
@@ -56,7 +57,8 @@ export default function MeuBot() {
     try {
       const blob = await reduzirFoto(await (await fetch(dataUrl)).blob());
       await enviarArquivo("agent-files", `avatars/${b.agent_id}.png`, new File([blob], `${b.agent_id}.png`, { type: "image/png" }));
-      await salvar({ avatar_url: urlPublica("agent-files", `avatars/${b.agent_id}.png`) });
+      const cor = await corDaFoto(blob);
+      await salvar({ avatar_url: urlPublica("agent-files", `avatars/${b.agent_id}.png`), ...(cor ? { cor } : {}) });
       setVersao(Date.now());
       setFotoEmAjuste(null);
     } catch (e) {

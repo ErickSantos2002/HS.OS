@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-08",
     changes: [
       {
+        kind: "novidade",
+        text: "Cada agente tem a sua cor, tirada da própria foto: o nome e a borda da resposta dele aparecem nela, na conversa, nos canais e nas threads. Trocou a foto, a cor acompanha.",
+      },
+      {
         kind: "melhoria",
         text: "As abas das Configurações estão agrupadas em Você, Empresa e Sistema, e cada uma tem uma linha dizendo o que guarda. \"Gateway\" virou \"Servidor\".",
       },

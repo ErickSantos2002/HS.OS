@@ -104,6 +104,16 @@ async def ver_meu_bot(usuario: Usuario = Depends(usuario_atual)):
 class MeuBotIn(BaseModel):
     prefixo: str | None = None
     avatar_url: str | None = None
+    # Cor oficial do agente (PK-45, 08/12/2026): a tela a calcula da foto no
+    # envio e manda junto. Só o formato que ela gera — o resto é recusado.
+    cor: str | None = None
+
+
+_COR = re.compile(r"hsl\(\d{1,3} \d{1,3}% \d{1,3}%\)")
+
+
+def cor_valida(cor: str) -> bool:
+    return bool(_COR.fullmatch(cor))
 
 
 async def _reescrever_identidade(b: dict, nome: str) -> None:
@@ -153,8 +163,11 @@ async def alterar_meu_bot(dados: MeuBotIn, usuario: Usuario = Depends(usuario_at
             if dados.avatar_url and not validar_avatar(dados.avatar_url, b["agent_id"]):
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, "Foto inválida.")
             avatar = dados.avatar_url or None
-        await conn.execute("UPDATE public.agent_profiles SET name = $2, avatar_url = $3, updated_at = now() "
-                           " WHERE agent_id = $1", b["agent_id"], nome, avatar)
+        if dados.cor is not None and not cor_valida(dados.cor):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cor inválida.")
+        await conn.execute("UPDATE public.agent_profiles SET name = $2, avatar_url = $3, "
+                           "       color = COALESCE($4, color), updated_at = now() "
+                           " WHERE agent_id = $1", b["agent_id"], nome, avatar, dados.cor)
     if nome != b["name"]:
         try:
             await _reescrever_identidade(b, nome)

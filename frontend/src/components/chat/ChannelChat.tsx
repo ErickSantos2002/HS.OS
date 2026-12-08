@@ -1,4 +1,5 @@
 import { threadDepoisDeApagar } from "@/lib/eventos-de-canal";
+import { estiloDoAcento, useCorDoAgente } from "@/lib/cor-do-agente";
 import { filtrarMencoes } from "@/lib/ordem-da-mencao";
 import { api } from "@/lib/api";
 import { Fragment, memo, useState, useRef, useEffect, useMemo, useCallback, useLayoutEffect } from "react";
@@ -261,6 +262,8 @@ export const MessageBubble = memo(function MessageBubble({
   const isAgent = msg.author_type === "agent";
   const agentIdForAvatar = isAgent ? normalizeAgentId(msg.author_id || "") : "";
   const { avatar: agentAvatar } = useAgentAvatar(agentIdForAvatar);
+  // Cor oficial do agente (PK-45): troca o --agent-accent só nesta mensagem.
+  const acento = useCorDoAgente(agentIdForAvatar || null);
   const hasAudio = !!msg.audio_url;
   // Voz de pessoa: player em cima, texto é a transcrição. Agente: o texto é a
   // resposta e vem inteiro; o áudio é o resumo falado e vai embaixo.
@@ -498,7 +501,7 @@ export const MessageBubble = memo(function MessageBubble({
         {!isOwn && !continuacao && (
           <>
             <div className="flex items-center gap-2">
-              <span className={`font-semibold text-sm ${isAgent ? "text-foreground" : "text-foreground"}`}>{msg.author_name}</span>
+              <span className="font-semibold text-sm text-foreground" style={isAgent && acento ? { color: `hsl(${acento})` } : undefined}>{msg.author_name}</span>
               {!isAgent && authorStatus && (
                 <span title={authorStatus.label} className="text-xs leading-none" aria-label={`Status: ${authorStatus.label}`}>
                   {authorStatus.emoji}
@@ -550,7 +553,7 @@ export const MessageBubble = memo(function MessageBubble({
               </div>
             )}
             {temTexto && (
-            <div ref={bubbleRef} className={`relative mt-1 inline-block w-fit max-w-full pr-7 text-left ${bubbleClass}`}>
+            <div ref={bubbleRef} style={isAgent ? estiloDoAcento(acento) : undefined} className={`relative mt-1 inline-block w-fit max-w-full pr-7 text-left ${bubbleClass}`}>
               {(() => {
                 // Resposta citando (`lib/citacao.ts`): o bloco `> **Autor:** trecho`
                 // vira cartão clicável, e o texto segue embaixo.
