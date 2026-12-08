@@ -98,7 +98,7 @@ export interface DestinosEncaminhar {
   guardi: { id: string; nome: string } | null;
   pessoal: string | null;
   grupos: { id: string; nome: string }[];
-  pessoas: { id: string; nome: string; avatar_url: string | null }[];
+  pessoas: { id: string; nome: string; avatar_url: string | null; departamento?: string | null }[];
 }
 
 export interface RespostaEncaminhar {

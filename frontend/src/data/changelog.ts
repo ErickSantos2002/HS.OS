@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.40.1",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "correcao",
+        text: "\"O que há de novo?\" e \"Encaminhar\" voltaram a rolar — a lista crescia além da janela e ficava cortada.",
+      },
+      {
+        kind: "melhoria",
+        text: "A busca do Encaminhar acha com partes do nome em qualquer ordem (\"luna edu\"), sem acento e pelo setor (\"comercial\"); quem começa com o que você digitou vem primeiro, os marcados ficam à vista no topo e há um botão para limpar a busca.",
+      },
+    ],
+  },
+  {
     version: "2.40.0",
     date: "2026-12-08",
     changes: [

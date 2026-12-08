@@ -41,8 +41,13 @@ const DialogContent = React.forwardRef<
       )}
       {...props}
     >
-      
-      <div className="relative z-10">{children}</div>
+      {/* ⚠️ Em diálogo com `flex flex-col` (lista que rola entre cabeçalho e
+          rodapé) este invólucro some do layout (`display: contents`): sem isso
+          o `flex-1 min-h-0` dos filhos valia para ele, a lista crescia até o
+          tamanho do conteúdo e era cortada — o "O que há de novo?" e o
+          "Encaminhar" não rolavam (08/12/2026). Os diálogos em grade (o padrão)
+          não mudam. */}
+      <div className="relative z-10 [.flex-col>&]:contents">{children}</div>
       <DialogPrimitive.Close className="absolute right-4 top-4 z-10 rounded-full border border-border/40 bg-background/40 p-1.5 text-muted-foreground opacity-80 backdrop-blur-md ring-offset-background transition-all hover:border-primary/30 hover:text-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
