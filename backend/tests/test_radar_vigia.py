@@ -208,3 +208,31 @@ def test_desde_do_semanal_e_uma_semana():
     cobriria três dias."""
     assert rv.desde_do_turno("radar_semanal", date(2026, 12, 7)) == date(2026, 11, 30)
     assert rv.desde_do_turno("radar_diario", date(2026, 12, 7)) == date(2026, 12, 4)
+
+
+def test_primeira_entrega_se_apresenta():
+    """Sem isto, o Nicholson só ouviria o vigia na segunda seguinte: o diário
+    fica calado em dia sem novidade, que é o normal deste mercado. A primeira
+    mensagem diz o que vem — e que dia sem mensagem quer dizer nada mudou,
+    senão o silêncio parece defeito."""
+    m = rv.mensagem("radar_semanal", "", DESDE, "Nicholson", primeira=True)
+    assert "primeira mensagem do vigia" in m and "07:30" in m and "segunda" in m.lower()
+    assert "primeira mensagem do vigia" not in rv.mensagem("radar_semanal", "", DESDE, "Nicholson")
+
+
+def test_primeira_vez_olha_entrega_de_qualquer_tempo():
+    """Não usa a janela de 14 dias do "já avisado": se usasse, o vigia se
+    reapresentaria depois de duas semanas sem entrega."""
+    sql = " ".join(rv.SQL_JA_RECEBEU.split())
+    assert "status = 'entregue'" in sql and "interval" not in sql
+
+    class Conn:
+        def __init__(self, valor):
+            self.valor = valor
+
+        async def fetchval(self, sql, *a):
+            assert sql == rv.SQL_JA_RECEBEU and a == (NICHOLSON,)
+            return self.valor
+
+    assert asyncio.run(rv.primeira_vez(Conn(False), NICHOLSON)) is True
+    assert asyncio.run(rv.primeira_vez(Conn(True), NICHOLSON)) is False

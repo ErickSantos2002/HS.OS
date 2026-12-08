@@ -215,6 +215,7 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
     agente = normalizar_agent_id(v["agent_id"])
     radar = v["tipo"] in radar_vigia.TIPOS
     avisados_txt = ""
+    primeira = False
     async with sessao_fn(role="service_role") as conn:
         if radar:
             # Semeado de manhã não é autorização na hora: a chave segue ligada,
@@ -226,6 +227,7 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
             if valido:
                 avisados_txt = radar_vigia.formatar_avisados(
                     await radar_vigia.avisados(conn, v["user_id"]))
+                primeira = await radar_vigia.primeira_vez(conn, v["user_id"])
         elif v["tipo"] == "financeiro_setor":
             # O turno é na sessão do Erick, mas o texto vai ao setor: vale só
             # com a chave ligada hoje, o Erick ativo e ainda atendido pelo Midas.
@@ -291,7 +293,8 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
         if radar:
             dia_v = v.get("dia") or agora.astimezone(FUSO).date()
             texto = radar_vigia.mensagem(v["tipo"], avisados_txt,
-                                         radar_vigia.desde_do_turno(v["tipo"], dia_v), _primeiro_nome(nome))
+                                         radar_vigia.desde_do_turno(v["tipo"], dia_v), _primeiro_nome(nome),
+                                         primeira=primeira)
             prefixo = radar_vigia.PREFIXO_RUN
         else:
             texto = mensagem(v["tipo"], nome, v.get("pedida_por"), v.get("dia"))

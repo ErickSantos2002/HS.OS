@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.35.0",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "novidade",
+        text: "O Radar passou a acompanhar o mercado de bafômetros sozinho para o Nicholson: todo dia útil às 07:30 ele olha normas, concorrentes e grandes clientes, mas só escreve quando algo pede ação. Toda segunda chega o resumo da semana.",
+      },
+    ],
+  },
+  {
     version: "2.34.1",
     date: "2026-12-08",
     changes: [
