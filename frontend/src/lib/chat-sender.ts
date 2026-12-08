@@ -393,6 +393,12 @@ Sempre use nestes artefatos:
 - HTML completo e funcional (inclua <script> e <style> inline)`;
 
 /**
+ * Pergunta com botões (item 2.6, `lib/opcoes-do-agente.ts`). Vai para todo
+ * agente, Guardi incluído — é no celular que digitar a resposta mais custa.
+ */
+const OPCOES_NA_CONVERSA = `PERGUNTA COM BOTÕES: quando precisar que a pessoa escolha entre poucas alternativas (ex.: "qual dos três clientes?"), mande a pergunta num bloco \`\`\`opcoes com JSON: {"pergunta":"Qual cliente?","opcoes":["Acme","Beta","Gama"]} (até 6 opções, textos curtos). A plataforma mostra botões; o toque chega a você como a resposta da pessoa, igual se ela tivesse digitado.`;
+
+/**
  * O contrato dos gráficos na bolha (portado do DN.OS; item 2.1 do cartão 2880).
  * O agente manda DADO, o HS.OS desenha — cor e fonte nunca vêm dele. O parser
  * (`lib/graficos.ts`, `lib/blocos.ts`) aceita mais nomes e campos do que isto;
@@ -447,7 +453,7 @@ async function montarInstrucoesDaSessao(agentId?: string): Promise<string> {
   const agentes = (_queryClient?.getQueriesData<Array<{ id: string }>>({ queryKey: ["gateway-agents"] }) ?? [])
     .flatMap(([, dados]) => dados ?? []);
   const comArtefatos = !agentId || levaInstrucoesDeArtefato(agentes, agentId);
-  const blocos: string[] = comArtefatos ? [ARTIFACT_SYSTEM_PROMPT, GRAFICOS_NA_CONVERSA] : [];
+  const blocos: string[] = comArtefatos ? [ARTIFACT_SYSTEM_PROMPT, GRAFICOS_NA_CONVERSA, OPCOES_NA_CONVERSA] : [OPCOES_NA_CONVERSA];
 
   if (agentId) {
     try {

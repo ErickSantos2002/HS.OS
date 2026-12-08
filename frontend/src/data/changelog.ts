@@ -65,6 +65,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "melhoria",
         text: "Ao lado da hora de cada resposta aparece quanto o agente levou para responder (\"10:42 · em 36 s\").",
       },
+      {
+        kind: "novidade",
+        text: "Quando o agente pergunta algo com poucas alternativas (\"qual dos três clientes?\"), as opções aparecem como botões: é só tocar para responder.",
+      },
     ],
   },
   {

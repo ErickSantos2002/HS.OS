@@ -92,6 +92,7 @@ import { GravacaoNoCampo } from "@/components/chat/GravacaoNoCampo";
 import { MAX_GRAVACAO_SEG } from "@/lib/gravacao";
 import { MenuMais } from "@/components/chat/MenuMais";
 import { tempoDeResposta } from "@/lib/tempo-de-resposta";
+import { useRespostaPorOpcao } from "@/lib/opcoes-do-agente";
 import { FaixaDeImagens, ehImagemDaFaixa, usaFaixa } from "@/components/chat/FaixaDeImagens";
 import { MenuDeSkills, TarjaDaSkill, type MenuDeSkillsHandle } from "@/components/chat/MenuDeSkills";
 import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
@@ -1579,6 +1580,11 @@ export default function ChatPage() {
   const [uploading, setUploading] = useState(false);
 
   const skillsDoAgente = useSkillsDoAgente(effectiveAgentId);
+  // Toque num botão de pergunta do agente (item 2.6) vira a próxima mensagem.
+  useRespostaPorOpcao(
+    (texto) => { agentShouldAutoScrollRef.current = true; void enviarPergunta(texto, async () => []); },
+    !!effectiveAgentId && !isAgentWorking,
+  );
   // Trocou de agente: a skill escolhida era do outro.
   useEffect(() => { setSkillEscolhida(null); setComando(null); }, [effectiveAgentId]);
 
