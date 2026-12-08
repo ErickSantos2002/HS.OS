@@ -61,6 +61,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "melhoria",
         text: "Enquanto o agente trabalha, a faixa mostra o que ele está fazendo de verdade — \"Consultando o DataCore ×3\", \"Abrindo a skill caixa-projetado\", há quanto tempo — em vez das etapas genéricas que apareciam sempre iguais. No celular, a bolha de \"pensando\" diz a mesma coisa.",
       },
+      {
+        kind: "melhoria",
+        text: "Ao lado da hora de cada resposta aparece quanto o agente levou para responder (\"10:42 · em 36 s\").",
+      },
     ],
   },
   {
