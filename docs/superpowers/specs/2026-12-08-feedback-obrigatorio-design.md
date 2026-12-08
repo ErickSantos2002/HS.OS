@@ -2,6 +2,14 @@
 
 08/12/2026. Cartão TaskHS 2873. Pedido do Erick.
 
+> ⚠️ **Mudou na véspera da abertura (08/12, à tarde):** a nota única de 0 a 10
+> virou **cinco afirmações por pesquisa, de 1 a 5**, mais o comentário
+> obrigatório como "O que mais melhoraria?". Motivo, do Erick: uma nota só não
+> diz *o que* foi bom ou ruim. Migração `055` (`nota` → `notas smallint[5]`),
+> textos e ordem em `PERGUNTAS` (`frontend/src/lib/feedback.ts`), médias por
+> pergunta em Configurações → Feedback. Onde este documento fala em "nota 0–10",
+> leia as cinco notas.
+
 ## Por quê
 
 Não há registro do que os colaboradores acham do HS.OS e do Guardi. Uma rodada

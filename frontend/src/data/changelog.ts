@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.39.0",
+    date: "2026-12-08",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "A avaliação do HS.OS e do Guardi agora tem cinco perguntas curtas, cada uma de 1 a 5, e um campo \"O que mais melhoraria?\". Assim dá para saber o que está bom e o que precisa melhorar em cada ponto, não só uma nota geral.",
+      },
+      {
+        kind: "melhoria",
+        text: "O aviso do prazo da avaliação agora diz a hora em que o bloqueio começa.",
+      },
+    ],
+  },
+  {
     version: "2.38.0",
     date: "2026-12-08",
     changes: [
