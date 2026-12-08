@@ -365,6 +365,8 @@ class PessoaOut(BaseModel):
     id: str
     nome: str
     avatar_url: str | None = None
+    # Para a busca do seletor achar por setor ("comercial") — 08/12/2026.
+    departamento: str | None = None
 
 
 class GrupoOut(BaseModel):
@@ -406,7 +408,8 @@ async def destinos(usuario: Usuario = Depends(usuario_atual)):
             """, usuario.id)
         pessoas = await conn.fetch(
             """
-            SELECT id::text AS id, COALESCE(NULLIF(full_name, ''), email) AS nome, avatar_url
+            SELECT id::text AS id, COALESCE(NULLIF(full_name, ''), email) AS nome, avatar_url,
+                   NULLIF(trim(departamento), '') AS departamento
               FROM public.profiles
              WHERE status = 'active' AND id <> $1::uuid
              ORDER BY lower(COALESCE(NULLIF(full_name, ''), email))
