@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from app import voz_entrega
 from app import feedback as feedback_mod
+from app.andamento import acoes_do_turno
 from app.agentes.regras_base import (CARIMBO_PLATAFORMA, CARIMBO_SEM_IDENTIDADE, carimbo,
                                       com_carimbo, neutralizar)
 from app.anexos import Anexo, linha_de_anexo
@@ -1864,6 +1865,38 @@ async def resposta(
 
     await _marcar_tela(run_id, usuario.id)
     return await colher_resposta(c, agent_id, run_id, chave, seq_antes, usuario.id)
+
+
+@router.get("/{agent_id}/andamento")
+async def andamento(
+    agent_id: str,
+    run_id: str = Query(),
+    usuario: Usuario = Depends(agente_visivel),
+) -> dict:
+    """O que o agente está fazendo neste turno — a faixa acima do campo (PK-21).
+
+    Leitura só: um `chat.history` com textos curtos (as ferramentas não
+    precisam do corpo). Não grava nada nem disputa a trava do `/reply`. Falha
+    do gateway devolve lista vazia — a faixa é acessório, não pode virar erro.
+    """
+    registro = await _seguir_run(run_id, usuario.id)
+    if registro is None or registro["agent_id"] != agent_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Envio não encontrado.")
+    c = await cfg.carregar()
+    if not c.configurado:
+        return {"acoes": []}
+    try:
+        hist = await obter_cliente(c.url, c.token).chamar(
+            "chat.history", {"sessionKey": registro["session_key"], "limit": 40, "maxChars": 200})
+    except ErroGateway as e:
+        logger.info("Andamento de %s indisponível: %s", run_id, e)
+        return {"acoes": []}
+    mensagens = hist.get("messages") or []
+    corte = _corte_da_resposta(mensagens, registro["seq_antes"])
+    async with sessao(role="service_role") as conn:
+        nomes = {x["agent_id"]: x["name"] for x in await conn.fetch(
+            "SELECT agent_id, name FROM public.agent_profiles WHERE name IS NOT NULL")}
+    return {"acoes": acoes_do_turno(mensagens, corte, nomes)}
 
 
 _avisou_sem_coluna_da_tela = False

@@ -38,6 +38,7 @@ import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaC
 import { Composer } from "./Composer";
 import { MenuDeSkills, TarjaDaSkill } from "@/components/chat/MenuDeSkills";
 import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
+import { useUltimaAcao } from "@/lib/andamento";
 import { comandoEmAndamento, pedidoComSkill, textoSemOComando, type SkillDoMenu } from "@/lib/comando-do-chat";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji } from "./Folhas";
 import { BolhaPensandoDoAgente, ListaDoAgente, type AcoesDoAgente } from "./ListaDoAgente";
@@ -122,6 +123,7 @@ export function TelaConversaAgente({
   // Menu "/" de skills (spec 2026-12-08-menu-de-skills). No celular o cursor
   // está quase sempre no fim; o menu olha o fim do rascunho.
   const skillsDoAgente = useSkillsDoAgente(agentId);
+  const ultimaAcao = useUltimaAcao(agentId, isAgentWorking);
   const [skillEscolhida, setSkillEscolhida] = useState<SkillDoMenu | null>(null);
   const [menuFechado, setMenuFechado] = useState(false);
   const comando = skillsDoAgente.length && !menuFechado ? comandoEmAndamento(rascunho, rascunho.length) : null;
@@ -195,7 +197,7 @@ export function TelaConversaAgente({
           <div className="cel-vazio">Mande uma mensagem para {nome}.</div>
         )}
         <ListaDoAgente mensagens={mensagens} isAgentWorking={isAgentWorking} destaqueId={acoesDe?.id ?? null} hoje={hoje} acoes={acoesDaLista} />
-        {isAgentWorking && <BolhaPensandoDoAgente nome={nome} parcial={parcial} inicio={mensagens.at(-1)?.role !== "agent"} />}
+        {isAgentWorking && <BolhaPensandoDoAgente nome={nome} parcial={parcial} inicio={mensagens.at(-1)?.role !== "agent"} acao={ultimaAcao} />}
       </div>
       <div style={{ paddingBottom: bottomOffset, position: "relative" }}>
         <AvaliacaoGuardi ehGuardi={ehMeuGuardi(agente, user?.id)} />

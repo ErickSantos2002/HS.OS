@@ -137,15 +137,17 @@ const ItemDoAgente = memo(function ItemDoAgente({
 
 /** A bolha de "pensando"/texto parcial: memo para a tecla não redesenhá-la. */
 export const BolhaPensandoDoAgente = memo(function BolhaPensandoDoAgente({
-  nome, parcial, inicio,
+  nome, parcial, inicio, acao,
 }: {
   nome: string;
   parcial: string;
   inicio: boolean;
+  /** A ação real em curso (PK-21), no lugar de "está pensando". */
+  acao?: string | null;
 }) {
   return (
     <Bolha id="pensando" eu={false} inicio={inicio} hora="">
-      {parcial ? <div className="cel-texto"><StreamingMarkdownContent text={parcial} className="text-[16px] leading-[1.38]" /></div> : <Pensando nome={nome} />}
+      {parcial ? <div className="cel-texto"><StreamingMarkdownContent text={parcial} className="text-[16px] leading-[1.38]" /></div> : <Pensando nome={nome} acao={acao} />}
     </Bolha>
   );
 });
