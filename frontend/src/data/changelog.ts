@@ -69,6 +69,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "novidade",
         text: "Quando o agente pergunta algo com poucas alternativas (\"qual dos três clientes?\"), as opções aparecem como botões: é só tocar para responder.",
       },
+      {
+        kind: "melhoria",
+        text: "Quando o agente manda o link de um documento da Base de conhecimento, a conversa mostra um cartão com o título e o começo do texto; tocar abre o documento.",
+      },
     ],
   },
   {

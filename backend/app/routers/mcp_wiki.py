@@ -42,6 +42,7 @@ from html.parser import HTMLParser
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
 
+from app.config import settings
 from app.database import sessao
 from app.integracoes import exige_segredo
 
@@ -385,6 +386,12 @@ _FERRAMENTAS = [
 ]
 
 
+def link_do_documento(doc_id) -> str:
+    """O endereço do documento na tela da base — a bolha o troca por um cartão
+    com prévia (item 2.7 do cartão 2880, `CartaoDeDocumento` no front)."""
+    return f"{settings.url_do_front}/base-de-conhecimento?doc={doc_id}"
+
+
 def _resposta(ident, resultado=None, erro=None):
     corpo = {"jsonrpc": "2.0", "id": ident}
     corpo["error" if erro else "result"] = erro or resultado
@@ -572,6 +579,8 @@ async def mcp_wiki(
                      " Como não veio `solicitante`, ficou no nome do administrador.")
             return _resposta(ident, _texto(
                 f'Documento "{titulo}" salvo na base de conhecimento (id `{novo}`). '
+                f"Link para a pessoa abrir: {link_do_documento(novo)} — mande este link "
+                "na resposta; a conversa mostra um cartão com a prévia. "
                 "Ele fica disponível depois desta conversa — para retomá-lo, use "
                 f"`documento_listar`.{aviso}"
             ))
@@ -609,6 +618,7 @@ async def mcp_wiki(
                 str(args.get("id")), conteudo, titulo, agente or None,
             )
             return _resposta(ident, _texto(
-                f'Documento "{titulo or atual["title"]}" atualizado.'))
+                f'Documento "{titulo or atual["title"]}" atualizado. '
+                f"Link: {link_do_documento(str(args.get('id')))}"))
 
     return _resposta(ident, erro={"code": -32601, "message": f"Ferramenta desconhecida: {nome}"})
