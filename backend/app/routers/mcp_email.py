@@ -30,7 +30,7 @@ from app.email import assinatura, contas, graph
 from app.email.regras import (FERRAMENTAS_EMAIL, anexos_extras, como_dado_externo, escolher_caixa, hash_rascunho, html_para_texto,
                               validar_enderecos)
 from app.integracoes import exige_segredo, ler_segredo
-from app.routers.mcp_anexos import JANELA_TURNO_S, assinatura_do_agente, turno_em_curso
+from app.routers.mcp_anexos import JANELA_TURNO_S, assinatura_do_agente, recado_em_curso, turno_em_curso
 from app.cracha import CrachaInvalido, em_turno_de_recado
 
 logger = logging.getLogger(__name__)
@@ -291,6 +291,8 @@ async def executar(agent_id: str, nome: str, args: dict) -> tuple[str, bool]:
         if em_turno_de_recado(cr):
             raise _Recusa("Num turno de recado eu não uso ferramentas.")
         async with sessao(role="service_role") as conn:
+            if cr and cr.pessoa and await recado_em_curso(conn, agent_id, cr.pessoa):
+                raise _Recusa("Num turno de recado eu não uso ferramentas.")
             ctx = await _contexto(conn, agent_id, cr)
             return em_brasilia(await _rodar(conn, agent_id, nome, args or {}, ctx)), False
     except _Recusa as e:

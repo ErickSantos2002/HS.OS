@@ -197,7 +197,8 @@ def _texto(ident, texto: str, erro: bool = False):
 JANELA_TURNO_S = 30 * 60
 
 SQL_RUNS_RECENTES = """
-    SELECT message_id, run_id, extract(epoch FROM now() - criado_em)::float AS idade_s
+    SELECT message_id, run_id, coleta_encerrada_em,
+           extract(epoch FROM now() - criado_em)::float AS idade_s
       FROM public.agent_runs
      WHERE regexp_replace(lower(btrim(agent_id)), '^openclaw:', '') = $1
        AND user_id = $2::uuid
@@ -217,7 +218,10 @@ def algum_turno_aberto(linhas) -> bool:
     # ⚠️ Turno mudo do recado aberto = ninguém do outro lado pela dedução: o texto
     # dele foi escrito por um especialista (spec 2026-12-08, revisão de segurança).
     # Falha fechada — sem isto, com o crachá fora, o Guardi mandaria e-mail nele.
-    if any(str(l.get("run_id") or "").startswith("hsos-recado-") for l in abertos):
+    # Só o turno de recado que ainda roda: encerrado (NO_REPLY em segundos, sem
+    # `message_id`) travaria a pessoa pela janela inteira (revisão final, I-1).
+    if any(str(l.get("run_id") or "").startswith("hsos-recado-")
+           and l.get("coleta_encerrada_em") is None for l in abertos):
         return False
     return bool(abertos)
 
@@ -235,6 +239,27 @@ async def turno_em_curso(conn, agent_id: str, user_id) -> bool:
     linhas = await conn.fetch(SQL_RUNS_RECENTES, normalizar_agent_id(agent_id),
                               pessoa, float(JANELA_TURNO_S))
     return algum_turno_aberto(linhas)
+
+
+# Turno de recado ainda rodando com este agente nesta sessão? Consulta direta,
+# sem depender do run que o crachá trouxe (revisão final, I-2): se o plugin
+# carimbar o run vazio, o crachá do turno mudo pareceria do dono.
+SQL_RECADO_EM_CURSO = """
+    SELECT EXISTS (SELECT 1 FROM public.agent_runs
+                    WHERE regexp_replace(lower(btrim(agent_id)), '^openclaw:', '') = $1
+                      AND user_id = $2::uuid AND run_id LIKE 'hsos-recado-%'
+                      AND message_id IS NULL AND coleta_encerrada_em IS NULL
+                      AND criado_em > now() - make_interval(secs => $3))
+"""
+
+
+async def recado_em_curso(conn, agent_id: str, pessoa) -> bool:
+    try:
+        p = str(uuid.UUID(str(pessoa)))
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return bool(await conn.fetchval(SQL_RECADO_EM_CURSO, normalizar_agent_id(agent_id), p,
+                                    float(JANELA_TURNO_S)))
 
 
 _FORA_DO_TURNO_LER = ("Este anexo só pode ser lido enquanto a pessoa que o enviou está "

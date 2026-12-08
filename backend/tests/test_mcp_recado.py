@@ -179,3 +179,42 @@ def test_sem_cracha_turno_de_recado_aberto_nao_conta_como_conversa():
     assert not algum_turno_aberto([recado])
     assert not algum_turno_aberto([humano, recado])
     assert algum_turno_aberto([humano, {**recado, "message_id": "m-1"}])
+
+
+def test_turno_de_recado_ja_encerrado_nao_trava_por_30_minutos():
+    """Revisão final (I-1): o turno mudo responde NO_REPLY em segundos, nunca
+    ganha `message_id` e só tem a coleta encerrada. Contá-lo como aberto
+    travava os anexos da pessoa pela janela inteira (30 min)."""
+    from app.routers.mcp_anexos import algum_turno_aberto
+    humano = {"message_id": None, "idade_s": 10.0, "run_id": RUN, "coleta_encerrada_em": None}
+    recado_fechado = {"message_id": None, "idade_s": 60.0, "coleta_encerrada_em": "2026-12-08T10:00:05Z",
+                      "run_id": "hsos-recado-0b7c3f7e-1d2a-4c3b-9e8f-1234567890ab"}
+    assert algum_turno_aberto([humano, recado_fechado])
+
+
+def test_com_cracha_sem_run_turno_de_recado_aberto_ainda_recusa(monkeypatch):
+    """Revisão final (I-2): se o plugin carimbar o run vazio (ou outro id), o
+    crachá do turno mudo pareceria do dono — e-mail e sistemas liberados num
+    texto escrito pelo especialista. A trava olha também o banco: run de recado
+    aberto daquela pessoa com aquele Guardi = recusa. Falha fechada."""
+    from app.routers import mcp_bot, mcp_email, mcp_anexos
+    ellen = "22222222-2222-2222-2222-222222222222"
+    cr = Cracha("ellen-bot", f"agent:ellen-bot:hsos-{ellen}", "", ellen)
+
+    async def ler(a, agent_id):
+        return a, cr
+
+    class C:
+        async def fetchval(self, sql, *a):
+            assert sql == mcp_anexos.SQL_RECADO_EM_CURSO
+            return True
+
+    @asynccontextmanager
+    async def sessao(**_):
+        yield C()
+    for mod in (mcp_email, mcp_bot):
+        monkeypatch.setattr(mod, "ler_cracha", ler)
+        monkeypatch.setattr(mod, "sessao", sessao)
+        nome = "email_caixas" if mod is mcp_email else "memoria_ler"
+        texto, erro = asyncio.run(mod.executar("ellen-bot", nome, {}))
+        assert erro and "recado" in texto.lower(), mod.__name__
