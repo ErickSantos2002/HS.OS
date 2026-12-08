@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { corDaFoto } from "@/lib/cor-do-agente";
 import { toCanonicalAgentId } from "@/lib/agent-id";
 import { api, lerToken } from "@/lib/api";
 import { enviarArquivo, removerArquivos, urlPublica } from "@/lib/storage";
@@ -347,13 +348,14 @@ export function useAgentAvatar(agentId: string) {
     if (dataUrl) {
       // Upload to storage, then save URL in DB
       const publicUrl = await uploadAvatarToStorage(canonical, dataUrl);
+      const cor = await corDaFoto(await (await fetch(dataUrl)).blob());
       guardarNoCache(canonical, publicUrl);
       setAvatarState(publicUrl);
       // A URL passa a viver em `agent_profiles.avatar_url`, que é o que o
       // `/agents` devolve. A tabela `agent_avatars` sai do caminho.
       await api(`/agents/${encodeURIComponent(canonical)}`, {
         method: "PATCH",
-        body: { avatar_url: publicUrl },
+        body: cor ? { avatar_url: publicUrl, color: cor } : { avatar_url: publicUrl },
       });
     } else {
       guardarNoCache(canonical, null);

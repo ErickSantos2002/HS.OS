@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { corDaFoto } from "@/lib/cor-do-agente";
 import { invalidarListaDeAvatares } from "@/hooks/use-agent-avatar";
 import { enviarArquivo, urlPublica } from "@/lib/storage";
 import { reduzirFoto } from "@/lib/reduzir-foto";
@@ -32,6 +33,7 @@ export async function uploadUserAvatar(userId: string, dataUrl: string): Promise
  *  não acharia nada e concluiria que o upload está quebrado. */
 export async function uploadAgentAvatar(agentId: string, dataUrl: string): Promise<string> {
   const blob = await dataUrlToBlob(dataUrl);
+  const cor = await corDaFoto(blob);
   const path = `avatars/${agentId}.png`;
   await enviarArquivo("agent-files", path, blob, "avatar.png");
   // A lista de arquivos em `avatars/` é lida uma vez e guardada. Sem esta
@@ -40,7 +42,8 @@ export async function uploadAgentAvatar(agentId: string, dataUrl: string): Promi
   const url = `${urlPublica("agent-files", path)}?t=${Date.now()}`;
   await api(`/agents/${encodeURIComponent(agentId)}`, {
     method: "PATCH",
-    body: { avatar_url: url },
+    // A cor oficial do agente sai da foto (PK-45); foto cinza não muda a cor.
+    body: cor ? { avatar_url: url, color: cor } : { avatar_url: url },
   });
   return url;
 }

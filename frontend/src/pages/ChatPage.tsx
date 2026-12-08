@@ -1,4 +1,5 @@
 import { assinar } from "@/lib/realtime";
+import { estiloDoAcento, useCorDoAgente } from "@/lib/cor-do-agente";
 import { useHoje } from "@/hooks/use-hoje";
 import React, { Fragment, useState, useRef, useEffect, useCallback, useMemo, useLayoutEffect } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
@@ -475,6 +476,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
   trailingActivities,
   hoje,
 }: AgentMessageListProps) {
+  const acento = useCorDoAgente(effectiveAgentId);
   const lastAgentIndex = (() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role === "agent") return i;
@@ -495,6 +497,9 @@ export const AgentMessageList = React.memo(function AgentMessageList({
           ? "rounded-2xl border border-destructive/30 bg-destructive/10 px-3.5 py-2 text-foreground backdrop-blur-md"
           : isOwn
           ? "rounded-2xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-foreground backdrop-blur-sm shadow-[0_0_0_1px_hsl(var(--primary)/0.08)]"
+          : acento
+          // Cor oficial do agente (PK-45, 4.4); sem cor gravada, o azul de sempre.
+          ? "rounded-2xl border border-[hsl(var(--agent-accent)/0.45)] bg-card/60 px-3.5 py-2 text-foreground/90 backdrop-blur-sm shadow-[0_0_24px_-12px_hsl(var(--agent-accent)/0.5),inset_0_0_0_1px_hsl(var(--agent-accent)/0.1)]"
           : "rounded-2xl border border-primary/30 bg-card/60 px-3.5 py-2 text-foreground/90 backdrop-blur-sm shadow-[0_0_24px_-12px_hsl(var(--primary)/0.45),inset_0_0_0_1px_hsl(var(--primary)/0.08)]";
 
         const acoes = acoesDaMensagemDoAgente(msg, effectiveAgentId);
@@ -527,7 +532,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                 {/* Author + time row (agent only) */}
                 {!isOwn && (
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-foreground">{agentName || "Agente"}</span>
+                    <span className="font-semibold text-sm text-foreground" style={acento ? { color: `hsl(${acento})` } : undefined}>{agentName || "Agente"}</span>
                     <span className="text-[10px] text-muted-foreground">{time}{duracao && <span title="Tempo que o agente levou para responder"> · {duracao}</span>}</span>
                   </div>
                 )}
@@ -546,6 +551,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
 
                 <div className={`relative w-full flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
                   <div
+                    style={isAgent ? estiloDoAcento(acento) : undefined}
                     className={`relative mt-1 inline-block max-w-[70%] pr-7 text-left ${isOwn ? "w-max" : "w-fit"} ${bubbleClass}`}
                   >
                     <div className="chat-message-content-selectable break-words" data-message-select-scope={msg.id}>
