@@ -74,6 +74,8 @@ class Conn:
             return getattr(self, "config_radar", None)
         if sql == rv.SQL_ATENDIDO_PELO_RADAR:
             return getattr(self, "no_radar", True)
+        if sql == rv.SQL_JA_RECEBEU:
+            return getattr(self, "ja_recebeu", True)
         if sql == dl.SQL_DONO_ATIVO:
             return self.ativo
         if "agent_profiles" in sql and "dono_id" in sql:  # guardi_de
@@ -773,6 +775,23 @@ def test_radar_dispara_com_prefixo_e_zera_sessao():
     assert envio[3].startswith(rv.CABECALHO_DIARIO) and envio[4] == rv.PREFIXO_RUN
     assert zerados == [("radar", NICHOLSON)]
     assert [e[0] for e in log].index("zerar") < [e[0] for e in log].index("chat.send")
+
+
+def test_radar_se_apresenta_so_a_quem_nunca_recebeu():
+    """Ligar o vigia para o Nicholson sem isto: o diário calado (dia normal) e
+    o semanal só na segunda — ele não saberia que o vigia existe."""
+    for ja_recebeu, espera in ((False, True), (True, False)):
+        log = []
+        conn = Conn(log)
+        conn.config_radar = RADAR_LIGADO
+        conn.ja_recebeu = ja_recebeu
+
+        async def zerar(*_):
+            pass
+        asyncio.run(dv.disparar_varredura(_sessao(conn), _vr(), AGORA,
+                                          disparar=_disparar(log), zerar=zerar))
+        [envio] = [e for e in log if e[0] == "chat.send"]
+        assert ("primeira mensagem do vigia" in envio[3]) is espera
 
 
 def test_radar_pulado_se_destino_nao_e_mais_atendido():

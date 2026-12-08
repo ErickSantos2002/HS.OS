@@ -155,7 +155,21 @@ _SEMANAL = (
 )
 
 
-def mensagem(tipo: str, avisados_txt: str, desde: date, nome: str) -> str:
+# Só na primeira entrega a cada destino (`primeira_vez`). Exceção deliberada ao
+# "sem saudação" do `_COMUM`: quem nunca recebeu o vigia precisa saber que ele
+# existe e o que o silêncio dele quer dizer — senão dia sem mensagem parece
+# defeito, e o primeiro semanal só viria na segunda seguinte.
+_APRESENTACAO = (
+    "Esta é a primeira mensagem do vigia para {nome}. Abra com um parágrafo "
+    "curto, de até três linhas, dizendo que a partir de agora você acompanha o "
+    "mercado sozinho: todo dia útil às 07:30 você olha, mas só escreve quando "
+    "algo pede ação — dia sem mensagem quer dizer que nada mudou; e toda segunda "
+    "chega o resumo da semana, como este. Depois, siga com o pedido abaixo."
+)
+
+
+def mensagem(tipo: str, avisados_txt: str, desde: date, nome: str,
+             primeira: bool = False) -> str:
     """O texto do turno. Instrução nossa, fixa; o "já avisado" é texto do
     próprio Radar, de dias anteriores. `desde` vai escrito: "desde o último dia
     útil" sem data virou opinião no ensaio de 07/12 (artigos de 27/10 como novidade)."""
@@ -164,6 +178,8 @@ def mensagem(tipo: str, avisados_txt: str, desde: date, nome: str) -> str:
         partes = [CABECALHO_SEMANAL, _SEMANAL.format(desde=d, nome=nome), _COMUM]
     else:
         partes = [CABECALHO_DIARIO, _DIARIO.format(desde=d), _COMUM]
+    if primeira:
+        partes.insert(1, _APRESENTACAO.format(nome=nome))
     if avisados_txt.strip():
         partes.append(
             f"Já avisado a {nome} nos últimos 14 dias (mais recente primeiro). "
@@ -194,6 +210,14 @@ SQL_AVISADOS = f"""
        AND status = 'entregue' AND resumo_cifrado IS NOT NULL
        AND entregue_em > now() - interval '{DIAS_AVISADOS} days'
      ORDER BY entregue_em DESC
+"""
+
+# "Já recebeu alguma vez" — sem janela, ao contrário do `SQL_AVISADOS`: com a
+# janela de 14 dias o vigia se reapresentaria depois de duas semanas caladas.
+SQL_JA_RECEBEU = """
+    SELECT EXISTS (SELECT 1 FROM public.varreduras
+                    WHERE user_id = $1::uuid AND tipo IN ('radar_diario', 'radar_semanal')
+                      AND status = 'entregue')
 """
 
 SQL_GUARDAR_TEXTO = "UPDATE public.varreduras SET resumo_cifrado = $2 WHERE id = $1::uuid"
@@ -254,6 +278,10 @@ async def semear(conn, cfg: Config, dia: date, quando: datetime) -> int:
         return int(str(st).split()[-1])
     except (ValueError, IndexError):
         return 0
+
+
+async def primeira_vez(conn, destino: str) -> bool:
+    return not await conn.fetchval(SQL_JA_RECEBEU, destino)
 
 
 async def avisados(conn, destino: str) -> list[str]:
