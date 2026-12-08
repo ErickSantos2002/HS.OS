@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { campoModelo } from "@/lib/modelo-agente";
 import {
   Sheet,
   SheetContent,
@@ -92,6 +93,8 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
   const [savingTab, setSavingTab] = useState<string | null>(null);
 
   // Geral
+  // O modelo como está gravado, para saber se a pessoa mudou (PK-14).
+  const [modeloSalvo, setModeloSalvo] = useState("");
   const [form, setForm] = useState({
     name: "",
     emoji: "",
@@ -161,6 +164,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
         leader_id: p.leader_id ?? "",
         status: p.status ?? "active",
       });
+      setModeloSalvo(p.model ?? "");
       setAccessType((p.access_type as AccessType) ?? "all");
       setAllowedUsers(Array.isArray(p.allowed_user_ids) ? p.allowed_user_ids : []);
       setHasLeader(!!p.leader_id);
@@ -227,11 +231,12 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
         name: form.name,
         emoji: form.emoji,
         specialty: form.specialty,
-        // Só manda `model` quando há escolha explícita. Mandar sempre gravaria
-        // um modelo concreto em agente que hoje herda o padrão do Gateway.
-        ...(form.model ? { model: form.model } : {}),
+        // Só manda `model` quando mudou; "Padrão do Gateway" manda `null` e o
+        // backend desfixa de verdade (PK-14).
+        ...campoModelo(modeloSalvo, form.model),
       });
       toast({ title: "Agente atualizado", description: "Alterações salvas com sucesso." });
+      setModeloSalvo(form.model);
       onSaved?.();
     } catch (e) {
       toast({ title: "Erro ao salvar", description: (e as Error).message, variant: "destructive" });
