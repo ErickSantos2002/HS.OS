@@ -34,6 +34,26 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-08",
     changes: [
       {
+        kind: "correcao",
+        text: "A mensagem que você acabou de enviar não volta mais para o campo de texto.",
+      },
+      {
+        kind: "correcao",
+        text: "A foto de um agente não aparece mais trocada pela de outro até recarregar a página, e fica igual na lista e nas conversas.",
+      },
+      {
+        kind: "correcao",
+        text: "Ao digitar @, quem começa com o que você digitou aparece primeiro — \"@Ma\" e Enter menciona a Malu, não outra pessoa.",
+      },
+      {
+        kind: "correcao",
+        text: "Ao trocar de conversa direta, o topo não mostra mais por um instante a pessoa da conversa anterior.",
+      },
+      {
+        kind: "melhoria",
+        text: "Fotos de perfil novas sobem em tamanho menor e carregam mais rápido nas listas.",
+      },
+      {
         kind: "melhoria",
         text: "Gravar áudio agora acontece dentro do campo de mensagem, com a conversa à vista: ✕ descarta, ■ para e deixa o texto no campo para você revisar, ↑ envia direto. Nos canais o áudio continua indo como áudio.",
       },

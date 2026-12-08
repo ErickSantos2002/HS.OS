@@ -34,7 +34,39 @@ function writeLocalDraft(userId: string, draftKey: string, content: string) {
   }
 }
 
-async function persistDraft(userId: string, draftKey: string, content: string, cacheKey: string) {
+/* Rascunho que volta ao campo depois de enviar — PK-27, portado do DN.OS
+ * (correções de 11/09 e 04/11). Duas corridas:
+ * (a) Enter logo depois da gravação automática soltava "gravar" e "apagar"
+ *     juntos; se "gravar" chegasse por último, o texto enviado ficava no
+ *     servidor e voltava. Fila: uma gravação por vez, por rascunho.
+ * (b) A tela remontava (ou o eco do tempo real chegava) antes de o servidor
+ *     apagar. Janela de 15 s em que texto vindo do servidor é o já enviado.
+ * E uma terceira, só nossa: de 07/08 a 08/12/2026 a carga e a escuta do tempo
+ * real estavam DUPLICADAS neste hook (a edição do Realtime colou o bloco duas
+ * vezes) — duas cargas e dois ecos por evento, correndo entre si. */
+const limpoRecentemente = new Map<string, number>();
+const JANELA_DE_LIMPEZA_MS = 15_000;
+const filaDeGravacao = new Map<string, Promise<unknown>>();
+
+/** Limpo há pouco nesta sessão: um texto que chega do servidor agora é o que acabou de ser enviado. */
+export function textoJaEnviado(cacheKey: string, recebido: string, agora = Date.now()): boolean {
+  const limpoEm = limpoRecentemente.get(cacheKey);
+  return !!recebido && limpoEm !== undefined && agora - limpoEm < JANELA_DE_LIMPEZA_MS;
+}
+
+export function marcarRascunhoLimpo(cacheKey: string, agora = Date.now()) {
+  limpoRecentemente.set(cacheKey, agora);
+}
+
+function persistDraft(userId: string, draftKey: string, content: string, cacheKey: string): Promise<string> {
+  const anterior = filaDeGravacao.get(cacheKey) ?? Promise.resolve();
+  const esta = anterior.catch(() => undefined).then(() => gravarNoServidor(userId, draftKey, content, cacheKey));
+  filaDeGravacao.set(cacheKey, esta);
+  void esta.catch(() => undefined).finally(() => { if (filaDeGravacao.get(cacheKey) === esta) filaDeGravacao.delete(cacheKey); });
+  return esta;
+}
+
+async function gravarNoServidor(userId: string, draftKey: string, content: string, cacheKey: string) {
   const normalizedContent = content;
 
   // Um PUT só para os dois casos: o servidor apaga a linha quando o conteúdo
@@ -115,7 +147,12 @@ export function usePersistentDraft(draftKey: string | null) {
 
   const clear = useCallback(() => {
     setValue("");
-  }, [setValue]);
+    if (cacheKey) marcarRascunhoLimpo(cacheKey);
+    // Apaga no servidor na hora, sem esperar o flush: a próxima montagem não pode achar o texto lá.
+    if (userId && draftKey && cacheKey) {
+      void persistDraft(userId, draftKey, "", cacheKey).then(() => { lastSyncedRef.current = ""; }).catch(() => { /* o flush tenta de novo */ });
+    }
+  }, [setValue, cacheKey, draftKey, userId]);
 
   useEffect(() => {
     persistRef.current = async () => {
@@ -168,6 +205,14 @@ export function usePersistentDraft(draftKey: string | null) {
         }
 
         const remoteValue = data?.content ?? "";
+        // Limpo há pouco nesta sessão: o que está no servidor é o texto já enviado.
+        if (textoJaEnviado(cacheKey, remoteValue)) {
+          draftCache.delete(cacheKey);
+          lastSyncedRef.current = "";
+          loadingRef.current = false;
+          setLoading(false);
+          return;
+        }
 
         // Choose the more recent value: if the user already typed locally (dirty), keep local.
         // Otherwise, server wins (covers cross-device case where another session typed something).
@@ -217,99 +262,8 @@ export function usePersistentDraft(draftKey: string | null) {
       // a pessoa digita.
       if (incoming === valueRef.current) return;
       if (incoming === lastSyncedRef.current) return;
-
-      setValueState(incoming);
-      valueRef.current = incoming;
-      lastSyncedRef.current = incoming;
-      if (incoming) draftCache.set(cacheKey, incoming);
-      else draftCache.delete(cacheKey);
-      writeLocalDraft(userId, draftKey, incoming);
-    });
-
-    return () => {
-      cancelar();
-    };
-  }, [cacheKey, draftKey, userId]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!userId || !draftKey || !cacheKey) {
-      setValueState("");
-      valueRef.current = "";
-      lastSyncedRef.current = "";
-      dirtyDuringLoadRef.current = false;
-      loadingRef.current = false;
-      setLoading(false);
-      return;
-    }
-
-    // Prefer localStorage first for instant restoration after refresh, then fall back to in-memory cache.
-    const localValue = readLocalDraft(userId, draftKey);
-    const cachedValue = localValue || draftCache.get(cacheKey) || "";
-    setValueState(cachedValue);
-    valueRef.current = cachedValue;
-    lastSyncedRef.current = cachedValue;
-    dirtyDuringLoadRef.current = false;
-    loadingRef.current = true;
-    setLoading(true);
-
-    void api<{ content: string }>(`/drafts/${encodeURIComponent(draftKey)}`)
-      .then((d) => ({ data: d, error: null as Error | null }),
-            (e: Error) => ({ data: null, error: e }))
-      .then(({ data, error }) => {
-        if (cancelled) return;
-
-        if (error) {
-          console.error("Failed to load draft", error);
-          loadingRef.current = false;
-          setLoading(false);
-          return;
-        }
-
-        const remoteValue = data?.content ?? "";
-
-        // Choose the more recent value: if the user already typed locally (dirty), keep local.
-        // Otherwise, server wins (covers cross-device case where another session typed something).
-        if (dirtyDuringLoadRef.current) {
-          if (remoteValue) draftCache.set(cacheKey, remoteValue);
-          else draftCache.delete(cacheKey);
-          lastSyncedRef.current = remoteValue;
-          loadingRef.current = false;
-          setLoading(false);
-          return;
-        }
-
-        if (remoteValue !== valueRef.current) {
-          setValueState(remoteValue);
-          valueRef.current = remoteValue;
-          writeLocalDraft(userId, draftKey, remoteValue);
-        }
-        if (remoteValue) draftCache.set(cacheKey, remoteValue);
-        else draftCache.delete(cacheKey);
-        lastSyncedRef.current = remoteValue;
-        loadingRef.current = false;
-        setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [cacheKey, draftKey, userId]);
-
-  // Cross-device realtime sync: listen for updates from other sessions of the same user.
-  useEffect(() => {
-    if (!userId || !draftKey || !cacheKey) return;
-
-    const cancelar = assinar(`usuario:${userId}`, async (_tipo, dados) => {
-      if ((dados as { tabela?: string })?.tabela !== "drafts") return;
-
-      const { content } = await api<{ content: string }>(
-        `/drafts/${encodeURIComponent(draftKey)}`,
-      ).catch(() => ({ content: "" }));
-      const incoming = content ?? "";
-      if (incoming === valueRef.current) return;
-      if (incoming === lastSyncedRef.current) return;
+      // O eco da gravação automática chegava depois do envio e punha a mensagem de volta no campo.
+      if (textoJaEnviado(cacheKey, incoming)) return;
 
       setValueState(incoming);
       valueRef.current = incoming;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ouvirConversaLimpa } from "@/lib/limpar-conversa";
 import { api } from "@/lib/api";
 import { assinar } from "@/lib/realtime";
@@ -426,11 +426,15 @@ export function useChannelMessages(channelId: string | null) {
 }
 
 export function useChannelMembers(channelId: string | null, refreshKey?: number) {
-  const [members, setMembers] = useState<ChannelMember[]>([]);
+  // ⚠️ A lista guarda DE QUAL canal ela é. Antes, ao trocar de DM, os membros
+  // da conversa anterior ficavam na tela até a nova resposta chegar — o
+  // cabeçalho mostrava a pessoa errada (PK-27, achado 01-49, mesmo defeito do
+  // DN.OS). Zerar no início do efeito piscaria a cada recarga do mesmo canal.
+  const [estado, setEstado] = useState<{ canal: string | null; membros: ChannelMember[] }>({ canal: null, membros: [] });
 
   useEffect(() => {
     if (!channelId) {
-      setMembers([]);
+      setEstado({ canal: null, membros: [] });
       return;
     }
 
@@ -441,7 +445,7 @@ export function useChannelMembers(channelId: string | null, refreshKey?: number)
         const data = await api<ChannelMember[]>(
           `/channels/${encodeURIComponent(channelId)}/members`,
         );
-        if (isActive) setMembers(data);
+        if (isActive) setEstado({ canal: channelId, membros: data });
       } catch (e) {
         console.error("Erro ao carregar membros do canal:", e);
       }
@@ -459,5 +463,5 @@ export function useChannelMembers(channelId: string | null, refreshKey?: number)
     };
   }, [channelId, refreshKey]);
 
-  return members;
+  return useMemo(() => (estado.canal === channelId ? estado.membros : []), [estado, channelId]);
 }

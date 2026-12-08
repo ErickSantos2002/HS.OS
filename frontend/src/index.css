@@ -785,6 +785,15 @@
     border-color: hsl(var(--primary) / 0.3);
     box-shadow: 0 0 20px -6px hsl(var(--primary) / 0.15);
   }
+  /* Campo de vidro DENTRO de cartão de vidro não desfoca (portado do DN.OS,
+     PK-27): no WebKit (Safari, iPhone), um backdrop-filter dentro de outro
+     pinta o campo com a cor primária cheia — campo bege/azul com texto
+     apagado. O Chrome compõe certo, por isso só aparece no iPhone. Ali o blur
+     não mostra nada: o fundo do campo já é o próprio cartão. */
+  :is(.glass-card, .glass-card-glow) .glass-input {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 
   /* Search result highlight (scroll-to-message) */
   .msg-highlight {
@@ -917,3 +926,18 @@ a:hover svg[class*="lucide-trash"] {
 @keyframes gravacao-pulsa { 0%, 100% { scale: 1; } 50% { scale: 1.15; } }
 .gravacao-bola { animation: gravacao-gira 2.4s linear infinite, gravacao-pulsa 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .gravacao-bola { animation: none; } }
+
+/* Preenchimento automático do navegador (nome, e-mail, senha do chaveiro)
+   pinta o campo de amarelo/bege por cima do tema; a única forma de vencer é a
+   sombra interna e a cor de preenchimento do texto (portado do DN.OS, PK-27). */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
+  box-shadow: 0 0 0 1000px hsl(var(--background)) inset;
+  -webkit-text-fill-color: hsl(var(--foreground));
+  caret-color: hsl(var(--foreground));
+  transition: background-color 9999s ease-out 0s;
+}
