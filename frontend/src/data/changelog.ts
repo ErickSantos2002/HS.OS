@@ -49,6 +49,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "novidade",
         text: "Gráficos e números em destaque direto na conversa: o agente pode responder com gráfico de barras, linha, pizza, funil ou cartões de indicadores, desenhados nas cores do sistema — sem precisar abrir um artefato. Dá para ampliar, copiar e baixar a imagem.",
       },
+      {
+        kind: "novidade",
+        text: "Diagramas (fluxogramas, sequências, cronogramas) aparecem desenhados na conversa quando o agente os escreve, e avisos importantes vêm em destaque colorido.",
+      },
     ],
   },
   {
