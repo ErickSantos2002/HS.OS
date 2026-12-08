@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.database import sessao
 from app.gateway import config as cfg
-from app.gateway.client import ErroGateway, obter_cliente
+from app.gateway.client import ErroGateway, agents_list_em_cache, obter_cliente
 from app.dependencies import Usuario, exige_papel, usuario_atual
 
 logger = logging.getLogger(__name__)
@@ -138,7 +138,7 @@ async def listar_modelos(_: Usuario = Depends(usuario_atual)):
     # não pode derrubar a lista, que é a parte essencial.
     padroes: dict[str, str] = {}
     try:
-        ags = await cliente.chamar("agents.list")
+        ags = await agents_list_em_cache(cliente)
         for a in ags.get("agents", []):
             modelo = a.get("model")
             # `agents.list` devolve {"primary": "anthropic/claude-sonnet-4-6"};
@@ -163,7 +163,7 @@ async def listar_agentes(_: Usuario = Depends(exige_papel("administrador"))):
     """
     cliente = await _cliente()
     try:
-        return await cliente.chamar("agents.list")
+        return await agents_list_em_cache(cliente)
     except ErroGateway as e:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(e))
 

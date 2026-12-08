@@ -15,6 +15,8 @@ disso pode vazar para a resposta de um endpoint.
 """
 
 import asyncio
+import copy
+import time
 import json
 import logging
 import uuid
@@ -149,6 +151,18 @@ class ClienteGateway:
         """Executa um método RPC e devolve o payload. Reconecta uma vez se a
         conexão tiver morrido em silêncio — o gateway fecha com código 4000
         quando o cliente fica calado além de 2× o `tickIntervalMs`."""
+        if metodo in ESCRITAS_QUE_MUDAM_A_LISTA:
+            # Antes E depois: antes, para quem ler durante a escrita não pegar
+            # o cache; depois (no `finally`), porque erro logo após um
+            # `config.patch` não quer dizer que não gravou.
+            invalidar_agents_list()
+            try:
+                return await self._chamar(metodo, params)
+            finally:
+                invalidar_agents_list()
+        return await self._chamar(metodo, params)
+
+    async def _chamar(self, metodo: str, params: dict | None) -> dict:
         async with self._lock:
             for tentativa in (1, 2):
                 try:
@@ -182,6 +196,63 @@ class ClienteGateway:
             except Exception:  # noqa: BLE001 — fechar não pode derrubar nada
                 pass
             self._ws = None
+
+
+# ── Cache do `agents.list` ───────────────────────────────────────────────
+#
+# ⚠️ **Na 2026.10.34 cada `agents.list` custa 1,0–1,8 s de CPU no gateway.** O
+# `GET /agents` chamava a cada requisição, e o front consulta por aba a cada
+# 60 s. No pico de 07/12/2026 foram 34 por minuto, o event loop do gateway
+# chegou a 97% e um turno ficou 3 minutos sem começar. Do nosso lado, o
+# `chamar` segura o lock do cliente durante o RPC: cada lista lenta também
+# enfileirava o `chat.send` do mesmo worker.
+#
+# Só para LEITURA de tela e de job periódico. Quem decide a partir da lista
+# (sincronizar, conferir agente antes de `cron.add`, montar o roster) segue
+# chamando direto. Por worker; erro não fica guardado.
+TTL_AGENTS_LIST = 20.0
+ESCRITAS_QUE_MUDAM_A_LISTA = frozenset({
+    "agents.create", "agents.update", "agents.delete", "config.patch", "config.apply",
+})
+_lista_cache: dict | None = None
+_lista_em: float = 0.0
+_lista_geracao = 0
+_lista_voo: asyncio.Task | None = None
+
+
+def invalidar_agents_list() -> None:
+    """A geração impede que uma leitura em voo durante a escrita grave a
+    lista de antes da escrita depois de a escrita ter apagado o cache."""
+    global _lista_cache, _lista_geracao, _lista_voo
+    _lista_cache = None
+    _lista_geracao += 1
+    _lista_voo = None
+
+
+async def _buscar_lista(cliente, geracao: int) -> dict:
+    global _lista_cache, _lista_em
+    payload = await cliente.chamar("agents.list", {})
+    if geracao == _lista_geracao:
+        _lista_cache, _lista_em = payload, time.monotonic()
+    return payload
+
+
+async def agents_list_em_cache(cliente) -> dict:
+    """O payload do `agents.list`, de no máximo `TTL_AGENTS_LIST` segundos
+    atrás. Chamadas simultâneas esperam a mesma ida ao gateway. Devolve uma
+    cópia: quem recebe pode mexer sem estragar o cache."""
+    global _lista_voo
+    if _lista_cache is not None and time.monotonic() - _lista_em < TTL_AGENTS_LIST:
+        return copy.deepcopy(_lista_cache)
+    voo = _lista_voo
+    if voo is None or voo.done() or voo.get_loop() is not asyncio.get_running_loop():
+        voo = asyncio.get_running_loop().create_task(_buscar_lista(cliente, _lista_geracao))
+        _lista_voo = voo
+    try:
+        return copy.deepcopy(await asyncio.shield(voo))
+    finally:
+        if _lista_voo is voo and voo.done():
+            _lista_voo = None
 
 
 # ── Instância única ──────────────────────────────────────────────────────
