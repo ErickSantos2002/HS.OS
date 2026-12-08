@@ -660,3 +660,22 @@ quando é saldo, acesso ou modelo sumido.
 ⚠️ **Em todo upgrade do gateway, confira essas frases no `dist/` novo.** Se o
 OpenClaw mudar uma vírgula, a falha volta a chegar em inglês — sem erro, sem
 teste quebrando. `tests/test_falhas_do_provedor.py` tranca as frases da 10.34.
+
+## `agents.list` é caro na 10.34 — leitura de tela passa pelo cache
+
+⚠️ **Na 2026.10.34 cada `agents.list` custa 1,0–1,8 s de CPU no gateway** (na 7.1 era
+barato). Em 07/12/2026 o `GET /agents`, que chamava a cada requisição, somou 34 chamadas
+por minuto no pico, o event loop do gateway chegou a 97% e um turno ficou 3 minutos sem
+começar. E o nosso `chamar` segura o lock do cliente durante o RPC: cada lista lenta
+também enfileira o `chat.send` do mesmo worker.
+
+Desde 08/12/2026 as leituras de tela e de job periódico usam `agents_list_em_cache`
+(`app/gateway/client.py`): 20 s, por worker, chamadas simultâneas esperam a mesma ida,
+erro não fica guardado. Qualquer `agents.create/update/delete` ou `config.patch/apply`
+feito pelo `chamar` apaga o cache antes e depois — a invalidação mora no cliente, não em
+cada rota, porque as escritas estão espalhadas por seis routers.
+
+**Quem decide a partir da lista chama direto**: sincronizar agentes, conferir o agente
+antes de `cron.add`, montar o roster. Código novo que só MOSTRA a lista usa o cache. O
+`coletor_metricas` também chama direto, de propósito: ele mede a latência do gateway
+nessa chamada, e com cache mediria zero.

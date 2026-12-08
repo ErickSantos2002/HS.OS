@@ -38,7 +38,7 @@ import os
 
 from app.database import sessao
 from app.gateway import config as cfg
-from app.gateway.client import ErroGateway, obter_cliente
+from app.gateway.client import ErroGateway, agents_list_em_cache, obter_cliente
 from app.guardiao_briefings import conferir as conferir_briefings
 from app.guardiao_crons import conferir as conferir_crons
 
@@ -154,7 +154,7 @@ async def _janelas(cliente) -> dict[str, int]:
             modelos[str(m.get("id"))] = int(j)
 
     janela: dict[str, int] = {}
-    r = await cliente.chamar("agents.list", {})
+    r = await agents_list_em_cache(cliente)
     for a in (r.get("payload") or r).get("agents") or []:
         modelo = a.get("model")
         if isinstance(modelo, dict):

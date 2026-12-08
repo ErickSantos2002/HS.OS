@@ -33,7 +33,7 @@ from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
 from app.gateway import config as cfg
-from app.gateway.client import (APOSENTADOS, ErroGateway, TETO_ARQUIVO_AGENTE, excede_o_teto,
+from app.gateway.client import (APOSENTADOS, agents_list_em_cache, ErroGateway, TETO_ARQUIVO_AGENTE, excede_o_teto,
                                 teto_do_agente, teto_do_arquivo, tools_aposentado,
                                 obter_cliente)
 
@@ -165,7 +165,9 @@ async def listar(
         c = await cfg.carregar()
         if not c.configurado:
             raise ErroGateway("Gateway não configurado.")
-        payload = await obter_cliente(c.url, c.token).chamar("agents.list")
+        # Em cache (~20 s): é a rota mais chamada do sistema — ver
+        # `agents_list_em_cache`.
+        payload = await agents_list_em_cache(obter_cliente(c.url, c.token))
         default_id = payload.get("defaultId")
         for a in payload.get("agents") or []:
             aid = (a.get("id") or "").strip()
