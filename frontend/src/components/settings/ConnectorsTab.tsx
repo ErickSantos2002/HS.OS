@@ -163,19 +163,20 @@ function credentialsAsArray(map: Record<string, string>): { key_name: string; va
   return Object.entries(map).map(([key_name, value]) => ({ key_name, value }));
 }
 
-const DNIA_FALLBACK_LOGO = "https://www.google.com/s2/favicons?domain=dnia.ai&sz=128";
-
 function ConnectorLogo({ template, name, size = 44 }: { template?: ConnectorTemplate | null; name?: string; size?: number }) {
   const url =
     (template ? connectorLogoUrl(template) : null) ??
-    logoForName(name ?? template?.name) ??
-    DNIA_FALLBACK_LOGO;
+    logoForName(name ?? template?.name);
+  // Sem logo conhecido, um ícone neutro — até 09/12/2026 caía no favicon da
+  // dn.ia, e todo conector de banco aparecia com a marca de outra empresa.
   return (
     <div
       className="flex items-center justify-center overflow-hidden rounded-xl bg-secondary/40 shrink-0"
       style={{ width: size, height: size }}
     >
-      <img src={url} alt={template?.name ?? name ?? ""} className="w-full h-full object-cover" loading="lazy" />
+      {url
+        ? <img src={url} alt={template?.name ?? name ?? ""} className="w-full h-full object-cover" loading="lazy" />
+        : <Plug className="h-1/2 w-1/2 text-muted-foreground" aria-hidden />}
     </div>
   );
 }

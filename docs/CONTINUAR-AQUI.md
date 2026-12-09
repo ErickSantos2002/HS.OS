@@ -23,7 +23,7 @@ abas), 4.9 (rolagem do "O que há de novo?"), 5.2 (páginas mortas apagadas).
    conferir; depois fechar o cartão 2830. Validar os pedidos com os coordenadores.
 4. ~~5.1 aposentar Arenas/Automações/Tasks/ClawHub~~ — **na main 09/12 (front 2.43.0), falta
    deploy**. Tabelas ficam até a migração de limpeza (ver spec 2026-12-09-aposentar-telas-mortas).
-5. **5.3** rebrand (~374 menções dn.ia/dnos). ~~5.4 Playwright próprio~~ — **na main 09/12**: `npm run test:e2e`, 10 testes com API falsa, Chrome da máquina.
+5. ~~**5.3** rebrand~~ — **na main 09/12 (2.44.0)**: o que sobrou de `dnos` é compatibilidade deliberada (tabela no CLAUDE.md, seção Rebrand). ~~5.4 Playwright próprio~~ — **na main 09/12**: `npm run test:e2e`, 10 testes com API falsa, Chrome da máquina.
 
 **Sobras anotadas:** ficha do agente sem histórico/propostas e sem ir ao
 `hsos:roster` (medir teto antes); 2823 sem o "não precisa" cancelar cartão de ação;

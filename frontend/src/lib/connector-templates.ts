@@ -102,15 +102,6 @@ export const CONNECTOR_CATALOG: ConnectorTemplate[] = [
     ],
   },
   {
-    id: "nexus",
-    name: "Nexus CRM",
-    brandDomain: "dnia.ai",
-    fields: [
-      { key: "api_key", label: "API Key", secret: true },
-      { key: "base_url", label: "URL do CRM", secret: false },
-    ],
-  },
-  {
     id: "openai",
     name: "OpenAI",
     localLogo: logoChatgpt,
@@ -213,12 +204,6 @@ const NAME_DOMAIN_MAP: Record<string, string> = {
   asana: "asana.com",
   elevenlabs: "elevenlabs.io",
   perplexity: "perplexity.ai",
-  "dn.marketing": "dnia.ai",
-  "dn.nexus": "dnia.ai",
-  "dn.mentor-ia": "dnia.ai",
-  "dn.task": "dnia.ai",
-  dnmarketing: "dnia.ai",
-  dntask: "dnia.ai",
 };
 
 /**
