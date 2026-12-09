@@ -17,9 +17,11 @@ class ErroConta(Exception):
 
 
 async def bot_com_email_do(conn, user_id: str) -> str | None:
+    """O agente que usa a caixa desta pessoa. ⚠️ `email_dono_id`, não `dono_id`:
+    a Nina usa a caixa do Nicholson sem ser Guardi dele (059)."""
     return await conn.fetchval(
         "SELECT agent_id FROM public.agent_profiles "
-        " WHERE dono_id = $1::uuid AND email_ligado", user_id)
+        " WHERE email_dono_id = $1::uuid AND email_ligado ORDER BY agent_id LIMIT 1", user_id)
 
 
 async def guardar_conta(conn, user_id: str, conta: str, refresh: str,

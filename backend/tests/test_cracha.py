@@ -108,7 +108,7 @@ def test_contexto_com_cracha_decide_pela_pessoa_e_nao_pela_deducao(modulo, monke
     e a dedução (`turno_em_curso`/`outro_turno_aberto`) nem é consultada."""
     import importlib
     m = importlib.import_module(f"app.routers.{modulo}")
-    linha = {"dono_id": DONO, "full_name": "Erick Santos", "email_ligado": True, "email": "e@x",
+    linha = {"dono_id": DONO, "full_name": "Erick Santos", "email_ligado": True, "e_guardi": True, "email": "e@x",
              "sistemas_ligados": [], "email_conectado": True}
 
     async def nao_consulte(*_):

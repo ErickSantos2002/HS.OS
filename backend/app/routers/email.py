@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from app.config import settings
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
-from app.email import contas, graph
+from app.email import contas, graph, rascunho
 from app.email.regras import anexos_extras, conteudo_do_rascunho, hash_rascunho
 
 logger = logging.getLogger(__name__)
@@ -220,27 +220,9 @@ async def enviar_pendente(pend_id: str, dados: EnviarIn, usuario: Usuario = Depe
         if hash_rascunho(p["caixa_de"], msg, anexos) != dados.hash:
             raise HTTPException(status.HTTP_409_CONFLICT,
                                 "O rascunho mudou desde que você abriu. Revise antes de enviar.")
-        c = conteudo_do_rascunho(msg, anexos)
         # ⚠️ O 502 sai FORA da transação: dentro dela o rollback desfazia o
         # 'erro' e o e-mail voltava a 'pendente' (revisão de segurança).
-        falha: str | None = None
-        try:
-            await graph.enviar_rascunho(access, conta, p["caixa_de"], p["graph_id"])
-        except graph.ErroGraph as e:
-            falha = f"A Microsoft recusou o envio: {e}"
-        except Exception as e:  # noqa: BLE001
-            logger.exception("Envio %s falhou", pend_id)
-            falha = f"Falha ao enviar ({type(e).__name__})"
-        if falha:
-            await conn.execute("UPDATE public.email_pendentes SET status = 'erro', erro = $2, "
-                               "decidido_em = now() WHERE id = $1::uuid AND status = 'pendente'",
-                               pend_id, falha[:300])
-            await contas.evento(conn, p["user_id"], None, "enviar_erro", p["caixa_de"], p["graph_id"])
-        else:
-            await conn.execute("UPDATE public.email_pendentes SET status = 'enviado', decidido_em = now() "
-                               " WHERE id = $1::uuid AND status = 'pendente'", pend_id)
-            await contas.evento(conn, p["user_id"], None, "enviar", p["caixa_de"], p["graph_id"],
-                                [*c["para"], *c["cc"]])
+        falha = await rascunho.enviar_relido(conn, p, access, conta, msg, anexos)
     if falha:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, falha)
     return {"status": "enviado"}
@@ -252,14 +234,7 @@ async def descartar_pendente(pend_id: str, usuario: Usuario = Depends(usuario_at
         p = await _pendente_do_dono(conn, pend_id, usuario)
         if p["status"] != "pendente":
             raise HTTPException(status.HTTP_409_CONFLICT, f"Este e-mail já está {p['status']}.")
-        try:
-            access, conta = await contas.access_token(conn, p["user_id"])
-            await graph.apagar(access, conta, p["caixa_de"], p["graph_id"])
-        except (contas.ErroConta, graph.ErroGraph) as e:
-            logger.warning("Descartar %s: rascunho não apagado no Outlook: %s", pend_id, e)
-        await conn.execute("UPDATE public.email_pendentes SET status = 'descartado', "
-                           "decidido_em = now() WHERE id = $1::uuid", pend_id)
-        await contas.evento(conn, p["user_id"], None, "descartar", p["caixa_de"], p["graph_id"])
+        await rascunho.descartar_pendente_por_id(conn, pend_id, p["user_id"])
     return {"status": "descartado"}
 
 

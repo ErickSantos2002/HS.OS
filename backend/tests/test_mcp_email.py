@@ -28,7 +28,7 @@ class Conn:
 
     async def fetchrow(self, sql, *a):
         if "FROM public.agent_profiles" in sql:
-            return {"dono_id": self.dono, "email_ligado": self.ligado, "full_name": "Erick Santos"}
+            return {"dono_id": self.dono, "email_ligado": self.ligado, "full_name": "Erick Santos", "e_guardi": True}
         return None
 
     async def fetchval(self, sql, *a):

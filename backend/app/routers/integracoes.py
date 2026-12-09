@@ -1897,6 +1897,7 @@ def _deny_de_mcp(also_allow: list[str], deny_atual: list[str],
 FERRAMENTAS_ANEXOS = ("ler_anexo", "enviar_arquivo")
 _PREFIXO_ANEXOS = "hsos-anexos-"
 _PREFIXO_RECADO = "hsos-recado-"
+_PREFIXO_PLANO = "hsos-plano-"
 
 
 def ferramentas_anexos(agent_id: str) -> tuple[str, ...]:
@@ -1945,6 +1946,16 @@ def escopo_mcp_do_agente(agent_id: str, tools: dict, servidores: dict) -> dict:
               if not _sem_prefixo(x).startswith(_PREFIXO_RECADO) or x == recado]
     if f"{_PREFIXO_RECADO}{agent_id}" in servidores and recado not in atuais:
         atuais.append(recado)
+    # O Plano de envio (spec 2026-12-09) também é identidade, e quem tem plano
+    # PERDE o recado avulso: duas ferramentas de recado confundem o modelo, e a
+    # avulsa tem um Enviar próprio, fora do cartão do plano.
+    plano = f"mcp__{_PREFIXO_PLANO}{agent_id}__preparar_plano_de_envio"
+    atuais = [x for x in atuais
+              if not _sem_prefixo(x).startswith(_PREFIXO_PLANO) or x == plano]
+    if f"{_PREFIXO_PLANO}{agent_id}" in servidores:
+        if plano not in atuais:
+            atuais.append(plano)
+        atuais = [x for x in atuais if x != recado]
     t["alsoAllow"] = atuais
     deny = _deny_de_mcp(atuais, list(t.get("deny") or []), servidores)
     # Especialista (todo perfil que não é o `minimal` do Guardi) não tem

@@ -190,6 +190,10 @@ def _rotas(monkeypatch, b, ver):
     async def falsa(**_):
         yield b
     monkeypatch.setattr(rota, "sessao", falsa)
+    # ⚠️ A rota lê o relógio de verdade e o recado nasce em AGORA (08/12 15:00
+    # UTC): sem fixar, o teste passou a falhar em 09/12 às 15:00 — o recado
+    # "vencia" (24 h) e o envio dava 409. Teste não pode depender do dia.
+    monkeypatch.setattr(rota, "_agora", lambda: AGORA)
 
     async def _ver(conn, rid, quem, agora):
         r = b.recados.get(rid)
@@ -215,3 +219,15 @@ def test_rota_enviar_404_para_outro_e_409_no_segundo_clique(monkeypatch):
     with pytest.raises(HTTPException) as e:
         asyncio.run(rota.enviar_recado(rid, rota.EnviarIn(pede_resposta=False), _U(NICH)))
     assert e.value.status_code == 409
+
+
+def test_preparar_sem_cartao_nao_escreve_na_conversa():
+    """No Plano de envio (spec 2026-12-09) o recado é UM item de um cartão
+    maior. Se ele ainda gravasse o próprio cartão, o Nicholson veria dois
+    botões de Enviar para o mesmo recado — e clicar no avulso o mandaria sem
+    passar pelo plano."""
+    b = Banco()
+    rid = asyncio.run(rc.preparar(b, "nina", NICH, [ELLEN_P], "TIC", "texto", False, AGORA,
+                                  cartao=False))
+    assert rid in b.recados and b.recados[rid]["status"] == "pendente"
+    assert b.conversas == []

@@ -58,7 +58,9 @@ def test_canal_reconhece_bot_pessoal():
 def test_criar_e_adicionar_a_canal_chamam_a_guarda():
     """As duas portas de entrada em canal passam pela guarda."""
     import inspect
-    assert "_bots_pessoais_entre" in inspect.getsource(ch.criar)
+    # Desde 09/12 a rota delega a `criar_canal` (o Plano de envio usa a mesma).
+    assert "criar_canal(" in inspect.getsource(ch.criar)
+    assert "_bots_pessoais_entre" in inspect.getsource(ch.criar_canal)
     assert "_bots_pessoais_entre" in inspect.getsource(ch.adicionar_membros)
 
 

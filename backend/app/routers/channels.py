@@ -434,80 +434,95 @@ async def criar(dados: CanalIn, usuario: Usuario = Depends(exige_papel("administ
             f"type inválido. Use um de: {', '.join(sorted(_TIPOS))}.",
         )
 
-    humanos = [usuario.id] + [m for m in dados.member_ids if m != usuario.id]
-    _conferir_escritores(dados.so_alguns_escrevem, dados.escritores, humanos,
-                         dados.type, usuario.papel)
-    escritores = set(dados.escritores) if dados.so_alguns_escrevem else set()
-
     async with sessao(role="authenticated", user_id=usuario.id) as conn:
-        async with conn.transaction():
-            linha = await conn.fetchrow(
-                """
-                INSERT INTO public.channels (name, description, type, created_by, so_alguns_escrevem)
-                VALUES ($1, $2, $3::public.channel_type, $4::uuid, $5)
-                RETURNING id::text AS id, name, description, type::text AS type,
-                          so_alguns_escrevem, created_by::text AS created_by,
-                          to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS') || 'Z' AS created_at
-                """,
-                dados.name, dados.description or None, dados.type, usuario.id,
-                dados.so_alguns_escrevem,
+        linha = await criar_canal(conn, usuario.id, usuario.papel, dados.name, dados.description,
+                                  dados.type, dados.member_ids, dados.agent_ids,
+                                  dados.so_alguns_escrevem, dados.escritores)
+    return CanalOut(**linha)
+
+
+async def criar_canal(conn, criador_id: str, papel: str, nome: str, descricao: str | None,
+                      tipo: str, member_ids: list[str], agent_ids: list[str],
+                      so_alguns: bool, escritores: list[str]) -> dict:
+    """Cria o canal e as associações numa transação só, na conexão de quem chama.
+
+    A rota abre como `authenticated` (a policy da 015 é a segunda metade do
+    "só admin cria"); o Plano de envio da Nina abre como `service_role`, porque
+    o Nicholson é `colaborador` — o clique dele no cartão é a autorização.
+    """
+    humanos = [criador_id] + [m for m in member_ids if m != criador_id]
+    _conferir_escritores(so_alguns, escritores, humanos,
+                         tipo, papel)
+    escritores = set(escritores) if so_alguns else set()
+
+    async with conn.transaction():
+        linha = await conn.fetchrow(
+            """
+            INSERT INTO public.channels (name, description, type, created_by, so_alguns_escrevem)
+            VALUES ($1, $2, $3::public.channel_type, $4::uuid, $5)
+            RETURNING id::text AS id, name, description, type::text AS type,
+                      so_alguns_escrevem, created_by::text AS created_by,
+                      to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS') || 'Z' AS created_at
+            """,
+            nome, descricao or None, tipo, criador_id,
+            so_alguns,
+        )
+        canal_id = linha["id"]
+
+        # ⚠️ Normalizado ANTES de checar e ANTES de gravar — é a mesma
+        # forma que vai para o `INSERT` logo abaixo. Normalizar só na
+        # checagem e gravar o valor cru divergiria checagem de dado.
+        agentes_norm = [normalizar_agent_id(a) for a in agent_ids]
+
+        desconhecidos = await _agentes_desconhecidos(conn, agentes_norm)
+        if desconhecidos:
+            raise HTTPException(
+                status.HTTP_404_NOT_FOUND, f"Agente {desconhecidos[0]} não existe."
             )
-            canal_id = linha["id"]
+        bots = await _bots_pessoais_entre(conn, agentes_norm)
+        if bots:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"{bots[0]} é um Guardi (assistente pessoal) e não entra em canal.",
+            )
 
-            # ⚠️ Normalizado ANTES de checar e ANTES de gravar — é a mesma
-            # forma que vai para o `INSERT` logo abaixo. Normalizar só na
-            # checagem e gravar o valor cru divergiria checagem de dado.
-            agentes_norm = [normalizar_agent_id(a) for a in dados.agent_ids]
+        # O criador entra sempre e primeiro (`humanos`, acima): sem ele o
+        # RLS esconde o canal do próprio autor.
+        membros = [(u, "human") for u in humanos]
+        membros += [(a, "agent") for a in agentes_norm]
 
-            desconhecidos = await _agentes_desconhecidos(conn, agentes_norm)
-            if desconhecidos:
-                raise HTTPException(
-                    status.HTTP_404_NOT_FOUND, f"Agente {desconhecidos[0]} não existe."
-                )
-            bots = await _bots_pessoais_entre(conn, agentes_norm)
-            if bots:
-                raise HTTPException(
-                    status.HTTP_400_BAD_REQUEST,
-                    f"{bots[0]} é um Guardi (assistente pessoal) e não entra em canal.",
-                )
+        # ⚠️ Checagem prévia, com nome — a mesma que `adicionar_membros` usa
+        # (Tarefa 4). O canal acabou de nascer e ainda não tem UM membro
+        # sequer, então o par sai inteiro das listas que vieram no request:
+        # sem isto, quem esbarra na recusa lê "Alguém neste canal não tem
+        # acesso ao agente X" (o trigger da 014, que só enxerga quem já
+        # está inserido) em vez de saber quem é "alguém".
+        await _recusar_desativados(conn, humanos)
+        par = await _primeiro_par_sem_acesso(conn, canal_id, humanos, agentes_norm)
+        if par is not None:
+            pessoa, agente = par
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                f"{pessoa} não tem acesso ao agente {agente}. "
+                "Libere o acesso na tela do agente antes de juntar os dois no mesmo canal.",
+            )
 
-            # O criador entra sempre e primeiro (`humanos`, acima): sem ele o
-            # RLS esconde o canal do próprio autor.
-            membros = [(u, "human") for u in humanos]
-            membros += [(a, "agent") for a in agentes_norm]
-
-            # ⚠️ Checagem prévia, com nome — a mesma que `adicionar_membros` usa
-            # (Tarefa 4). O canal acabou de nascer e ainda não tem UM membro
-            # sequer, então o par sai inteiro das listas que vieram no request:
-            # sem isto, quem esbarra na recusa lê "Alguém neste canal não tem
-            # acesso ao agente X" (o trigger da 014, que só enxerga quem já
-            # está inserido) em vez de saber quem é "alguém".
-            await _recusar_desativados(conn, humanos)
-            par = await _primeiro_par_sem_acesso(conn, canal_id, humanos, agentes_norm)
-            if par is not None:
-                pessoa, agente = par
-                raise HTTPException(
-                    status.HTTP_403_FORBIDDEN,
-                    f"{pessoa} não tem acesso ao agente {agente}. "
-                    "Libere o acesso na tela do agente antes de juntar os dois no mesmo canal.",
-                )
-
-            # ⚠️ O trigger da 014 continua aqui, e continua importando: a
-            # checagem acima é cortesia (nomeia o par para quem lê a tela); o
-            # trigger é a defesa. Ver `_primeiro_par_sem_acesso` também nesse
-            # caso: um caminho que insira em `channel_members` por fora desta
-            # rota (`find_or_create_dm`, por exemplo) não passa pelo Python.
-            try:
-                for membro_id, tipo in membros:
-                    await conn.execute(SQL_INSERIR_MEMBRO_ESCRITOR, canal_id, membro_id, tipo,
-                                       membro_id in escritores)
-            except asyncpg.PostgresError as erro:
-                traduzido = traduzir_hs001(erro)
-                if traduzido is not None:
-                    raise traduzido from erro
-                raise
-    logger.info("Canal %s criado por %s com %d membros", canal_id, usuario.id, len(membros))
-    return CanalOut(**dict(linha))
+        # ⚠️ O trigger da 014 continua aqui, e continua importando: a
+        # checagem acima é cortesia (nomeia o par para quem lê a tela); o
+        # trigger é a defesa. Ver `_primeiro_par_sem_acesso` também nesse
+        # caso: um caminho que insira em `channel_members` por fora desta
+        # rota (`find_or_create_dm`, por exemplo) não passa pelo Python.
+        try:
+            for membro_id, tipo in membros:
+                await conn.execute(SQL_INSERIR_MEMBRO_ESCRITOR, canal_id, membro_id, tipo,
+                                   membro_id in escritores)
+        except asyncpg.PostgresError as erro:
+            traduzido = traduzir_hs001(erro)
+            if traduzido is not None:
+                raise traduzido from erro
+            raise
+    logger.info("Canal %s criado por %s com %d membros", canal_id, criador_id, len(membros))
+    return dict(linha)
 
 
 class CanalEdicaoIn(BaseModel):
@@ -1267,6 +1282,34 @@ def _merece_audio(texto: str) -> bool:
     return texto != _AVISO_FALHA and not classe_da_falha(texto)
 
 
+async def publicar_como_agente(conn, channel_id: str, agent_id: str, nome: str,
+                               texto: str) -> MensagemCanalOut:
+    """Grava a mensagem do agente e notifica os humanos do canal. Devolve a
+    saída para quem chama publicar no tempo real DEPOIS do commit (`hub`).
+    Usada pela resposta de agente e pelo Plano de envio da Nina (spec 2026-12-09)."""
+    linha = await conn.fetchrow(
+        f"""
+        INSERT INTO public.channel_messages
+            (channel_id, author_id, author_type, author_name, content)
+        VALUES ($1::uuid, $2, 'agent', $3, $4)
+        RETURNING {_COLUNAS_MSG.replace('m.', '')}
+        """,
+        channel_id, agent_id, nome, texto,
+    )
+    # Notifica quem é gente. Agente não recebe notificação — ele não tem
+    # tela para olhar, e as linhas só encheriam a tabela.
+    await conn.execute(
+        """
+        INSERT INTO public.notifications (user_id, channel_id, author_name, content_preview)
+        SELECT user_id::uuid, $1::uuid, $2, $3
+          FROM public.channel_members
+         WHERE channel_id = $1::uuid AND member_type = 'human'
+        """,
+        channel_id, nome, texto[:100],
+    )
+    return _msg_saida(linha)
+
+
 async def _publicar_do_agente(
     channel_id: str, agent_id: str, nome: str, texto: str, marco: str
 ) -> None:
@@ -1291,28 +1334,8 @@ async def _publicar_do_agente(
             logger.info("Duplicata evitada: %s já respondeu em %s.", agent_id, channel_id)
             return
 
-        linha = await conn.fetchrow(
-            f"""
-            INSERT INTO public.channel_messages
-                (channel_id, author_id, author_type, author_name, content)
-            VALUES ($1::uuid, $2, 'agent', $3, $4)
-            RETURNING {_COLUNAS_MSG.replace('m.', '')}
-            """,
-            channel_id, agent_id, nome, texto,
-        )
-        # Notifica quem é gente. Agente não recebe notificação — ele não tem
-        # tela para olhar, e as linhas só encheriam a tabela.
-        await conn.execute(
-            """
-            INSERT INTO public.notifications (user_id, channel_id, author_name, content_preview)
-            SELECT user_id::uuid, $1::uuid, $2, $3
-              FROM public.channel_members
-             WHERE channel_id = $1::uuid AND member_type = 'human'
-            """,
-            channel_id, nome, texto[:100],
-        )
+        saida = await publicar_como_agente(conn, channel_id, agent_id, nome, texto)
 
-    saida = _msg_saida(linha)
     hub.publicar(topico_canal(channel_id), "mensagem", saida.model_dump())
     logger.info("Agente %s respondeu em %s.", agent_id, channel_id)
     # Resumo em áudio: um por resposta, para todos do canal — quem desligou a
