@@ -190,6 +190,10 @@ def _rotas(monkeypatch, b, ver):
     async def falsa(**_):
         yield b
     monkeypatch.setattr(rota, "sessao", falsa)
+    # ⚠️ A rota lê o relógio de verdade e o recado nasce em AGORA (08/12 15:00
+    # UTC): sem fixar, o teste passou a falhar em 09/12 às 15:00 — o recado
+    # "vencia" (24 h) e o envio dava 409. Teste não pode depender do dia.
+    monkeypatch.setattr(rota, "_agora", lambda: AGORA)
 
     async def _ver(conn, rid, quem, agora):
         r = b.recados.get(rid)
