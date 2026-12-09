@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.42.0",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Manual do HS.OS em Configurações → Manual: uma primeira semana para pegar o jeito do Guardi e pedidos prontos por setor (Vendas, Serviços, SDR, Expedição, Laboratório, Qualidade, Suporte, Financeiro, RH, Marketing, TI, Diretoria), com o seu setor primeiro. \"Levar ao Guardi\" põe o pedido no campo da conversa para você ajustar e mandar.",
+      },
+      {
+        kind: "melhoria",
+        text: "A Documentação técnica herdada saiu da vista dos colaboradores — ela descrevia peças que não existem mais. Fica para o administrador, em Sistema.",
+      },
+    ],
+  },
+  {
     version: "2.41.0",
     date: "2026-12-09",
     changes: [

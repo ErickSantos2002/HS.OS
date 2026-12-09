@@ -83,7 +83,7 @@ export function TelaConversaAgente({
   useEffect(() => {
     const veio = consumirParaOGuardi(agentId);
     if (!veio) return;
-    setRascunho(textoParaOGuardi(rascunho, veio.autor, veio.texto));
+    setRascunho(textoParaOGuardi(rascunho, veio.autor, veio.texto, veio.puro));
     veio.anexos.forEach((a) => media.addStaged(a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId, versaoParaOGuardi]);
