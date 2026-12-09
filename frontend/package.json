@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "ponte:ds": "node scripts/ponte-ds.mjs"
+    "ponte:ds": "node scripts/ponte-ds.mjs",
+    "guarda:visual": "node scripts/guarda-visual.mjs"
   },
   "dependencies": {
     "@11labs/client": "^0.2.0",
