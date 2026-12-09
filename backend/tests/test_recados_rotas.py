@@ -219,3 +219,15 @@ def test_rota_enviar_404_para_outro_e_409_no_segundo_clique(monkeypatch):
     with pytest.raises(HTTPException) as e:
         asyncio.run(rota.enviar_recado(rid, rota.EnviarIn(pede_resposta=False), _U(NICH)))
     assert e.value.status_code == 409
+
+
+def test_preparar_sem_cartao_nao_escreve_na_conversa():
+    """No Plano de envio (spec 2026-12-09) o recado é UM item de um cartão
+    maior. Se ele ainda gravasse o próprio cartão, o Nicholson veria dois
+    botões de Enviar para o mesmo recado — e clicar no avulso o mandaria sem
+    passar pelo plano."""
+    b = Banco()
+    rid = asyncio.run(rc.preparar(b, "nina", NICH, [ELLEN_P], "TIC", "texto", False, AGORA,
+                                  cartao=False))
+    assert rid in b.recados and b.recados[rid]["status"] == "pendente"
+    assert b.conversas == []

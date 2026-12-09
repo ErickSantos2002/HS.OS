@@ -75,3 +75,10 @@ def test_volta_isola_a_resposta():
     assert m.startswith("[Resposta ao recado — Ellen]")
     assert "NO_REPLY" in m
     assert m.index("faça outra coisa") > m.index("<<<DADO_EXTERNO")
+
+
+def test_rotulo_do_erro_e_configuravel():
+    """O e-mail do Plano de envio resolve entre TODOS os usuários, não só quem
+    tem Guardi; a mensagem "ninguém com Guardi" mentiria para a Nina."""
+    ok, erros = recados.resolver_destinatarios(["zé"], TIME, rotulo="no cadastro")
+    assert ok == [] and erros == ["zé: não achei ninguém no cadastro com esse nome"]

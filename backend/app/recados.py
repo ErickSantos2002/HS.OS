@@ -63,7 +63,8 @@ def _chave(s: str | None) -> str:
     return re.sub(r"\s+", " ", "".join(c for c in s if not unicodedata.combining(c)))
 
 
-def resolver_destinatarios(pedidos: list[str], pessoas: list[Pessoa]) -> tuple[list[Pessoa], list[str]]:
+def resolver_destinatarios(pedidos: list[str], pessoas: list[Pessoa],
+                           rotulo: str = "com Guardi") -> tuple[list[Pessoa], list[str]]:
     """Casa cada nome pedido com UMA pessoa: e-mail exato, nome completo ou
     primeiro nome, sem acento e sem caixa. Nenhuma ou mais de uma = erro legível
     (com os candidatos), e aquele nome não resolve — mandar à Ana errada é pior
@@ -81,7 +82,7 @@ def resolver_destinatarios(pedidos: list[str], pessoas: list[Pessoa]) -> tuple[l
             if achadas[0] not in ok:
                 ok.append(achadas[0])
         elif not achadas:
-            erros.append(f"{pedido.strip()}: não achei ninguém com Guardi com esse nome")
+            erros.append(f"{pedido.strip()}: não achei ninguém {rotulo} com esse nome")
         else:
             erros.append(f"{pedido.strip()}: " + " ou ".join(p.nome for p in achadas) + "?")
     return ok, erros
@@ -153,6 +154,17 @@ SQL_PESSOAS = """
       FROM public.agent_profiles ap
       JOIN auth.users u ON u.id = ap.dono_id AND u.is_active
       JOIN public.profiles p ON p.id = ap.dono_id
+"""
+
+# Todos os usuários ativos, com o Guardi quando têm (`guardi` vazio se não):
+# o e-mail e o canal do Plano de envio resolvem entre todo mundo.
+SQL_PESSOAS_ATIVAS = """
+    SELECT p.id::text AS id, COALESCE(p.full_name, '') AS nome,
+           COALESCE(u.email, p.email, '') AS email,
+           COALESCE((SELECT ap.agent_id FROM public.agent_profiles ap
+                      WHERE ap.dono_id = p.id ORDER BY ap.agent_id LIMIT 1), '') AS agent_id
+      FROM public.profiles p
+      JOIN auth.users u ON u.id = p.id AND u.is_active
 """
 
 SQL_GUARDI_ATUAL = """
@@ -260,13 +272,23 @@ async def pessoas_com_guardi(conn) -> list[Pessoa]:
     return [Pessoa(r["id"], r["nome"], r["email"], r["agent_id"]) for r in await conn.fetch(SQL_PESSOAS)]
 
 
+async def pessoas_ativas(conn) -> list[Pessoa]:
+    return [Pessoa(r["id"], r["nome"], r["email"], r["agent_id"])
+            for r in await conn.fetch(SQL_PESSOAS_ATIVAS)]
+
+
 async def preparar(conn, agent_id: str, remetente_id: str, destinatarios: list[Pessoa],
-                   assunto: str, texto: str, pede_resposta: bool, agora) -> str:
-    """Grava o recado pendente e o cartão na conversa remetente × agente. Não envia."""
+                   assunto: str, texto: str, pede_resposta: bool, agora, cartao: bool = True) -> str:
+    """Grava o recado pendente e o cartão na conversa remetente × agente. Não envia.
+
+    `cartao=False` é o recado como item do Plano de envio (spec 2026-12-09):
+    o cartão é o do plano, e um segundo cartão daria um Enviar avulso."""
     dest = json.dumps([{"id": p.id, "nome": p.nome} for p in destinatarios])
     async with conn.transaction():
         rid = await conn.fetchval(SQL_PREPARAR, agent_id, remetente_id, dest, assunto, texto,
                                   pede_resposta, agora)
+        if not cartao:
+            return rid
         nomes = ", ".join(primeiro(p.nome) for p in destinatarios)
         conv = await conn.fetchval(
             SQL_CONVERSA, agent_id, remetente_id,
