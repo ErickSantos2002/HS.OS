@@ -67,19 +67,13 @@ describe("ponte shadcn → tokens", () => {
     }
   });
 
-  it("texto apagado sobre o fundo da página passa 4,5:1 no claro", () => {
-    const b = bloco(gerado, ":root");
-    expect(contraste(b["muted-foreground"], b.card)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  // Texto apagado sobre fundo apagado (--text-muted sobre --surface-elevated)
-  // dá 4,30:1 no claro: defeito do DS OFICIAL, que não se corrige na cópia.
+  // Texto apagado sobre fundo apagado (chips, abas, cabeçalho de tabela) dava
+  // 4,30:1 com o slate-500; o oficial passou a slate-600 em 09/12/2026.
   for (const tema of [":root", ".dark"] as const) {
-    it(`${tema}: apagado sobre apagado passa 4,5:1, ou o defeito está no ORIGEM.md`, () => {
+    it(`${tema}: texto apagado passa 4,5:1 sobre o fundo e sobre o fundo apagado`, () => {
       const b = bloco(gerado, tema);
-      if (contraste(b["muted-foreground"], b.muted) >= 4.5) return;
-      const origem = readFileSync(resolve(RAIZ, "src/design-system/ORIGEM.md"), "utf8");
-      expect(origem).toMatch(/--text-muted.*--surface-elevated/);
+      expect(contraste(b["muted-foreground"], b.card)).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(b["muted-foreground"], b.muted)).toBeGreaterThanOrEqual(4.5);
     });
   }
 

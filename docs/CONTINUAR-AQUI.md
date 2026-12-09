@@ -14,10 +14,10 @@ da Fase 0 por estar escrito dentro dos componentes —
   a sombra pesada do painel de DMs;
 - o seletor "cor primária" em Configurações → Marca agora só muda o
   `theme-color`: esconder ou rotular;
-- o app do celular mantém a paleta própria do protótipo de 03/11 (decidir se
-  entra no DS);
-- pergunta pendente ao Erick: subir ao DS oficial o contraste de
-  `--text-muted` sobre `--surface-elevated` (4,30:1, ver `ORIGEM.md`).
+- **o app do celular entra no DS** (decisão do Erick, 09/12): trocar a paleta
+  própria do `celular.css` pelos tokens, mantendo os nomes `cel-*`;
+- ✅ contraste de `--text-muted` corrigido no DS oficial em 09/12 (slate-600) e
+  recopiado — MarketingHS e DataCoreHS ainda têm o valor antigo.
 
 ## ▶ 08/12/2026 — Mega atualização do front (TaskHS 2880): checklists 1–4 quase inteiros, no ar
 

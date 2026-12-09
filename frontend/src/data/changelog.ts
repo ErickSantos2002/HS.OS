@@ -35,7 +35,7 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "melhoria",
-        text: "O HS.OS ficou com a cara dos outros sistemas da Health & Safety: o azul, a letra e as cores da casa, sem o efeito de vidro e os brilhos que vinham do sistema de origem.",
+        text: "O HS.OS ficou com a cara dos outros sistemas da Health & Safety: o azul, a letra e as cores da casa, sem o efeito de vidro e os brilhos que vinham do sistema de origem. Textos secundários (abas, etiquetas, legendas) ficaram um pouco mais escuros, para ler melhor.",
       },
       {
         kind: "melhoria",

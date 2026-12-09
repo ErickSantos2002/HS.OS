@@ -99,7 +99,7 @@
 
   --text-heading: var(--color-slate-900);
   --text-body: var(--color-slate-800);
-  --text-muted: var(--color-slate-500);
+  --text-muted: var(--color-slate-600);
   --text-faint: var(--color-slate-400);
   --text-on-primary: var(--color-white);
   --text-link: var(--color-primary-600);
