@@ -60,6 +60,15 @@ class ErroInternoMiddleware(BaseHTTPMiddleware):
                 "500 em %s %s — ref %s",
                 request.method, request.url.path, referencia,
             )
+            # Rastro para a aba Erros (09/12/2026). Só método e rota: o corpo
+            # e a mensagem da exceção podem carregar dado da conversa.
+            from app import erros_de_pedido
+            erros_de_pedido.disparar(
+                "servidor", "erro_interno",
+                agent_id=_agente_da_rota(request.url.path),
+                user_id=_usuario_do_pedido(request),
+                detalhe=f"{request.method} {request.url.path}", referencia=referencia,
+            )
             return JSONResponse(
                 status_code=500,
                 content={
@@ -69,6 +78,29 @@ class ErroInternoMiddleware(BaseHTTPMiddleware):
                     )
                 },
             )
+
+
+def _usuario_do_pedido(request: Request) -> str | None:
+    """O `sub` do token, se houver e for válido — para o rastro do 500, só."""
+    cab = request.headers.get("authorization") or ""
+    if not cab.lower().startswith("bearer "):
+        return None
+    try:
+        from app.auth.security import ler_token
+        sub = ler_token(cab[7:].strip()).get("sub")
+    except Exception:  # noqa: BLE001 — token ruim não impede o rastro
+        return None
+    return sub if isinstance(sub, str) else None
+
+
+def _agente_da_rota(caminho: str) -> str | None:
+    """`[/api]/conversations/<agente>/…` → o agente; outras rotas → `None`."""
+    partes = [p for p in caminho.split("/") if p]
+    if partes[:1] == ["api"]:
+        partes = partes[1:]
+    if len(partes) >= 2 and partes[0] == "conversations":
+        return partes[1][:80]
+    return None
 
 
 def instalar_tratamento_de_erros(app: FastAPI, origens: list[str]) -> None:

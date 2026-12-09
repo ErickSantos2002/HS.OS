@@ -39,6 +39,7 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 
+from app import erros_de_pedido
 from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
 from app.database import sessao
 from app.gateway.client import ErroGateway
@@ -259,6 +260,9 @@ async def conferir(cliente, agora: datetime | None = None) -> dict:
             # de novo. Nos dois casos a resposta é a mesma: não insistir.
             logger.warning('Guardião: "%s" não saiu e a tentativa de hoje já foi '
                            "usada; fica para uma pessoa olhar.", titulo)
+            await erros_de_pedido.registrar(
+                "briefing", "briefing_nao_saiu", agent_id=job.get("agentId"),
+                detalhe=titulo, run_id=chave)
             # ⚠️ **Este era o caso que ninguém via.** O log dizia "fica para uma
             # pessoa olhar" e pessoa nenhuma era avisada de que devia olhar.
             await _avisar(titulo, refeito=False)
@@ -278,6 +282,9 @@ async def conferir(cliente, agora: datetime | None = None) -> dict:
             logger.warning("Guardião: não consegui refazer %s: %s", nome, e)
             continue
         refeitos.append(titulo)
+        await erros_de_pedido.registrar(
+            "briefing", "briefing_atrasado", agent_id=job.get("agentId"),
+            detalhe=titulo, run_id=chave)
         logger.warning('Guardião: "%s" não estava na base; refiz o briefing.', titulo)
         await _avisar(titulo, refeito=True)
 

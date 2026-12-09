@@ -36,6 +36,7 @@ import asyncio
 import logging
 import os
 
+from app import erros_de_pedido
 from app.database import sessao
 from app.gateway import config as cfg
 from app.gateway.client import ErroGateway, agents_list_em_cache, obter_cliente
@@ -344,6 +345,12 @@ async def rodar(parar: asyncio.Event) -> None:
     logger.info("Vigia de sessões a cada %ds (limiar %.0f%% da janela).",
                 seg, _LIMIAR * 100)
     while not parar.is_set():
+        # Resumo semanal da aba Erros (09/12/2026): não depende do gateway,
+        # por isso vem antes da ronda, que desiste cedo quando ele cai.
+        try:
+            await erros_de_pedido.resumo_semanal()
+        except Exception:  # noqa: BLE001
+            logger.exception("Vigia: o resumo semanal de erros falhou; segue.")
         try:
             await rondar_uma_vez()
         except Exception:  # noqa: BLE001

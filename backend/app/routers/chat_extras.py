@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 
 from app.conversas_anteriores import SQL_RESETS, trecho_da_mensagem
 from app.database import sessao
-from app.dependencies import Usuario, usuario_atual
+from app.dependencies import Usuario, exige_papel, usuario_atual
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +267,41 @@ async def atividade(
             desde or "", dias,
         )
     return json.loads(json.dumps([dict(l) for l in linhas], default=str))
+
+
+def _janela_brasilia(desde: str, ate: str):
+    """`AAAA-MM-DD` de/até (inclusive), no fuso de Brasília → [início, fim) com fuso."""
+    from datetime import date, datetime, time, timedelta
+    from app.fuso import BRASILIA
+    try:
+        d, a = date.fromisoformat(desde), date.fromisoformat(ate)
+    except ValueError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Datas no formato AAAA-MM-DD.")
+    if a < d:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "O fim vem antes do começo.")
+    if (a - d).days > 366:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Período de no máximo um ano.")
+    inicio = datetime.combine(d, time.min, BRASILIA)
+    fim = datetime.combine(a + timedelta(days=1), time.min, BRASILIA)
+    return inicio, fim
+
+
+@router.get("/analytics/erros")
+async def erros_do_periodo(
+    desde: str = Query(description="AAAA-MM-DD, horário de Brasília"),
+    ate: str = Query(description="AAAA-MM-DD, inclusive"),
+    _: Usuario = Depends(exige_papel("administrador")),
+):
+    """A aba Erros (item 4.7): o que terminou em erro para alguém no período.
+
+    Só administrador: a lista diz quem viu o erro e com qual agente. A fonte é
+    `erros_de_pedido` (+ `acoes_pendentes` com erro) — ver `app/erros_de_pedido.py`.
+    """
+    from app import erros_de_pedido
+    inicio, fim = _janela_brasilia(desde, ate)
+    async with sessao(role="service_role") as conn:
+        r = await erros_de_pedido.relatorio(conn, inicio, fim)
+    return json.loads(json.dumps(r, default=str))
 
 
 # ─────────────────────────────────────────────────────────────────────────────

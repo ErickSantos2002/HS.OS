@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { format, subDays, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -17,6 +18,7 @@ import {
 import { BarChart3, Coins, Trophy, Layers, ArrowDown, ArrowUp, Users, Cpu, ListTree, TrendingUp } from "lucide-react";
 import { useUsage, agregar, explicarDia, KIND_LABEL } from "@/hooks/use-usage";
 import PeriodoToolbar, { type Preset } from "@/components/analytics/PeriodoToolbar";
+import Erros from "@/components/analytics/Erros";
 
 type Range = Preset;
 
@@ -66,6 +68,15 @@ type UserActivityRow = {
 type ProfileLite = { id: string; full_name: string | null; email: string };
 
 export default function AnalyticsPage() {
+  // Aba no endereço (?aba=erros): o link do resumo semanal cai direto nela.
+  const [params, setParams] = useSearchParams();
+  const aba = params.get("aba") === "erros" ? "erros" : "uso";
+  const trocarAba = (nova: "uso" | "erros") => {
+    const p = new URLSearchParams(params);
+    if (nova === "uso") p.delete("aba");
+    else p.set("aba", nova);
+    setParams(p, { replace: true });
+  };
   const [range, setRange] = useState<Range>(7);
   const [desdeCustom, setDesdeCustom] = useState(hojeISO(-6));
   const [ateCustom, setAteCustom] = useState(hojeISO());
@@ -181,11 +192,24 @@ export default function AnalyticsPage() {
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground flex items-center gap-2">
             <BarChart3 className="h-6 w-6 text-primary" />
-            Analytics de Uso
+            Analytics
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Consumo de tokens, custo estimado e atividade por agente.
-          </p>
+          <div role="tablist" aria-label="Seção do Analytics" className="mt-2 inline-flex rounded-lg border border-white/10 bg-background/60 p-0.5">
+            {([["uso", "Uso"], ["erros", "Erros"]] as const).map(([chave, nome]) => (
+              <button
+                key={chave}
+                type="button"
+                role="tab"
+                aria-selected={aba === chave}
+                onClick={() => trocarAba(chave)}
+                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                  aba === chave ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {nome}
+              </button>
+            ))}
+          </div>
         </div>
         <PeriodoToolbar
           preset={range}
@@ -193,11 +217,16 @@ export default function AnalyticsPage() {
           desde={desde}
           ate={ate}
           onRange={(d, a) => { setDesdeCustom(d); setAteCustom(a); }}
-          dia={dia}
+          dia={aba === "uso" ? dia : null}
           onDia={setDia}
-          diasDisponiveis={diasDisponiveis}
+          diasDisponiveis={aba === "uso" ? diasDisponiveis : []}
         />
       </div>
+
+      {aba === "erros" ? (
+        <Erros desde={desde} ate={ate} />
+      ) : (
+      <>
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -571,6 +600,8 @@ export default function AnalyticsPage() {
             )}
           </ChartCard>
         </>
+      )}
+      </>
       )}
     </div>
   );

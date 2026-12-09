@@ -1,4 +1,4 @@
-# Aba Erros no Analytics + resumo semanal de saúde (item 4.7 do cartão 2880) — A FAZER
+# Aba Erros no Analytics + resumo semanal de saúde (item 4.7 do cartão 2880) — FEITO 09/12/2026
 
 **Por que não saiu em 08/12/2026:** o DN.OS monta a aba a partir de `agent_turns`
 (status `failed` + `detail`), `automation_runs`, `exportacoes_pdf` e reuniões. Aqui
@@ -26,3 +26,23 @@
 
 **Cuidado:** gravar erro no caminho do chat não pode atrasar nem derrubar a entrega.
 Conferir com a suíte (`test_reply*`, `test_recuperar*`) e com uma conversa real.
+
+## Como saiu (09/12/2026)
+
+- **`057_erros_de_pedido` aplicada em produção** (`~/aplicar-hsos-057.py`, com
+  conferência do INSERT deduplicado e das consultas da aba).
+- **Pedidos = mensagens das pessoas (`conversations.role='user'`), não `agent_runs`**:
+  a `agent_runs` é podada aos 7 dias pelo vigia, e num período de 30 dias a taxa
+  sairia com o denominador de uma semana.
+- **O classificador já existia**: `app/gateway/falhas.py` (PK-13). O item 3 do plano
+  virou só a tabela de rótulos `MOTIVOS` em `app/erros_de_pedido.py`.
+- Pontos de gravação: `colher_resposta` (gateway, sem texto, compactação, falha do
+  provedor gravada, vigia do Radar), `/recuperar` (falha recuperada), `/send`
+  (`chat.send` recusado), resposta no canal (aviso de falha ou falha do provedor),
+  500 com referência (só método e rota), guardião de briefings (refeito / não saiu).
+  O **coletor** não grava a falha transitória do gateway — ele tenta de novo.
+- **Crons não entraram**: o guardião de crons vigia agendamento desgovernado, não
+  falha de execução; o que falha de verdade no dia a dia são os briefings, que entraram.
+- Resumo semanal pelo laço do vigia de sessões, antes da ronda (não depende do
+  gateway), com reserva `resumo_erros:<segunda>` em `app_settings`.
+- Testes: `backend/tests/test_erros_de_pedido.py` (16) e `frontend/src/test/erros.test.ts`.
