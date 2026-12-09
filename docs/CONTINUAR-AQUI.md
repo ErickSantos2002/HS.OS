@@ -15,7 +15,7 @@ compacto), 3.2 (push com foto), 3.4 (defeitos herdados PK-27), 4.1–4.6 (menu d
 abas), 4.9 (rolagem do "O que há de novo?"), 5.2 (páginas mortas apagadas).
 
 **Abertos, em ordem sugerida:**
-1. **3.3** — ajuste de notificações (PK-50): perguntar ao Erick o caso concreto ANTES.
+1. ~~3.3 ajuste de notificações (PK-50)~~ — **retirado do cartão em 09/12** (o Erick: ninguém reclama de notificação hoje).
 2. ~~4.7 aba Erros~~ — **na main 09/12 (front 2.41.0), 057 aplicada, falta deploy**
    (hsos-api + hsos-sistema) e conferir: um erro real aparece na aba; 1º resumo
    semanal na segunda 14/12 08:00.
