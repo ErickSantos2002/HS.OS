@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.43.1",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Na tela de login, os campos de e-mail e senha agora são reconhecidos pelo gerenciador de senhas do navegador e por leitores de tela.",
+      },
+    ],
+  },
+  {
     version: "2.43.0",
     date: "2026-12-09",
     changes: [

@@ -155,9 +155,17 @@ Testes ficam em `frontend/src/**/*.{test,spec}.{ts,tsx}`, setup em `frontend/src
 (Testing Library + jest-dom). Hoje existe **apenas um teste** (`frontend/src/test/example.test.ts`) —
 a cobertura real é ~zero.
 
-**Playwright está quebrado:** `frontend/playwright.config.ts` importa `lovable-agent-playwright-config`,
-pacote que **não está no `frontend/package.json`**. Era infra do Lovable. Ou adicione a dependência ou
-substitua por um config próprio antes de tentar rodar E2E.
+**E2E com Playwright (desde 09/12/2026, item 5.4):** `npm run test:e2e` a partir de `frontend/`.
+Os testes ficam em `frontend/e2e/`, o Vite sobe sozinho na porta **8091** e a API é **falsa**
+(`e2e/apoio.ts`, por `page.route`): roda sem backend, sem banco e sem gateway — e não toca
+produção, para onde o `.env` local aponta. Rota que a tela precisa com forma certa entra no
+`respostas` do teste; o resto devolve `[]`/`{}` — e as rotas que **toda** tela pede
+(branding, `/agents`, lembretes, feedback) já têm forma certa em `GLOBAIS`, porque o
+`[]` nelas derruba a aplicação inteira. Roda no **Google Chrome da máquina**
+(`channel: "chrome"`): o download do Chromium do Playwright travou ~2h na extração no
+Fedora, que não é SO suportado. ⚠️ O "O que há de novo?" abre sozinho a cada versão e
+esconde a tela atrás dele — o `logado()` marca a versão como vista; teste novo que não
+use o `logado()` precisa fazer o mesmo.
 
 ## Restrições do ambiente
 
