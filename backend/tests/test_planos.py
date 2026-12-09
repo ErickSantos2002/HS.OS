@@ -35,13 +35,28 @@ class Banco:
         self.seq += 1
         return f"{p}-{self.seq}"
 
+    abortada = False
+
     def transaction(self):
+        """Como o Postgres: erro dentro de um savepoint volta a ele e a sessão
+        segue; erro FORA de savepoint deixa a sessão abortada."""
+        banco = self
+
         class _T:
             async def __aenter__(s): return None
-            async def __aexit__(s, *e): return False
+
+            async def __aexit__(s, tipo, *e):
+                if tipo is not None:
+                    banco.abortada = False
+                return False
         return _T()
 
+    def _vivo(self):
+        if self.abortada:
+            raise RuntimeError("InFailedSQLTransactionError: current transaction is aborted")
+
     async def fetchval(self, sql, *a):
+        self._vivo()
         if sql == pl.SQL_PLANO:
             pid = self._id("plano")
             self.planos[pid] = {"id": pid, "agent_id": a[0], "remetente_id": a[1], "titulo": a[2],
@@ -87,6 +102,7 @@ class Banco:
         raise AssertionError(sql)
 
     async def execute(self, sql, *a):
+        self._vivo()
         if sql == pl.SQL_LIGAR_CARTAO:
             self.planos[a[0]]["mensagem_id"] = a[1]
         elif sql == pl.SQL_ITEM_STATUS:
@@ -146,7 +162,7 @@ def amb(monkeypatch):
         assert cartao is False and dono == NICH
         pid = f"pend-{len(f['rascunhos']) + 1}"
         f["rascunhos"][pid] = {"para": para, "status": "pendente"}
-        return pid, True
+        return pid, True, f"g-{pid}"
 
     async def rasc_enviar(conn, pid, uid, h):
         if f["falha_email"]:
@@ -166,6 +182,9 @@ def amb(monkeypatch):
         return {"id": f"canal-{len(f['canais'])}", "name": nome}
 
     async def publicar(conn, cid, agent_id, nome, texto):
+        if f.get("publicar_quebra"):
+            conn.abortada = True   # erro de Postgres: a sessão fica abortada
+            raise RuntimeError("violates check constraint")
         f["msgs"].append({"canal": cid, "agent": agent_id, "nome": nome, "texto": texto})
         return None
 
@@ -192,6 +211,10 @@ def amb(monkeypatch):
     monkeypatch.setattr(pl.canais, "canal_do_remetente", canal_do_remetente)
     monkeypatch.setattr(pl.canais, "canal_existe", canal_existe)
     monkeypatch.setattr(pl, "_publicar_no_tempo_real", lambda *a: None)
+
+    async def apagar(access, conta, de, gid):
+        f.setdefault("apagados", []).append(gid)
+    monkeypatch.setattr(pl.graph, "apagar", apagar)
     return b, f
 
 
@@ -375,3 +398,65 @@ def test_canal_criado_e_privado_sem_agentes_com_o_remetente_primeiro(amb):
     assert c["tipo"] == "private" and c["criador"] == NICH and c["agentes"] == []
     assert c["membros"] == ["u-ellen", "u-leti"]
     assert f["msgs"][0]["texto"].startswith("Canal para acompanharmos.")
+
+
+def test_erro_de_banco_num_item_nao_trava_o_plano(amb):
+    """Erro de Postgres no meio de um item deixava a sessão abortada: o status
+    do item não gravava, o `enviar` estourava 500 e os itens seguintes nunca
+    rodavam — com o plano já `enviado` (409 a novo clique) e os rascunhos na
+    pasta do CEO (revisão final, 09/12). Cada item roda num savepoint."""
+    b, f = amb
+    f["publicar_quebra"] = True
+    pid = _preparar(b, [ESCREVER, RECADO])
+    out = _enviar(pid, _ids(b, pid))
+    assert [i["status"] for i in out["itens"]] == ["erro", "enviado"]
+    assert [i["status"] for i in sorted(b.itens.values(), key=lambda i: i["ordem"])] == ["erro", "enviado"]
+
+
+def test_canal_criado_por_outro_entre_cartao_e_clique_nao_duplica(amb):
+    """Não há UNIQUE em `channels.name`: um admin criando "x" pela tela, ou
+    outro plano, entre o cartão e o clique, daria dois "x" (revisão, 09/12)."""
+    b, f = amb
+    pid = _preparar(b, [CANAL])
+    f["existentes"].add("rastreamento-servicos")
+    [item] = _enviar(pid, _ids(b, pid))["itens"]
+    assert item["status"] == "erro" and "já existe" in item["erro"].lower()
+    assert f["canais"] == []
+
+
+def test_mesmo_canal_duas_vezes_no_plano_recusa(amb):
+    _, problemas = _resolver([CANAL, dict(CANAL)])
+    assert "o plano cria o canal rastreamento-servicos duas vezes" in problemas
+
+
+def test_limites_do_recado_e_do_email_valem_no_plano(amb):
+    """"Mesmas regras do `preparar_recado`" (spec): 10 destinatários no recado;
+    no e-mail o teto do `validar_enderecos` (soma de para + cc) e sem repetir
+    — "Ellen" e o e-mail dela são a mesma pessoa (revisão, 09/12)."""
+    from app.email import regras
+    muitos = [f"p{i}" for i in range(11)]
+    assert pl.validar_itens([{**RECADO, "destinatarios": muitos}]) != []
+    assert pl.validar_itens([{**CANAL, "membros": [f"p{i}" for i in range(pl.MAX_MEMBROS + 1)]}]) != []
+    [r], probs = _resolver([{**EMAIL, "para": ["Ellen", "ellen@hs.com"], "cc": ["Ellen"]}])
+    assert probs == [] and r["dados"]["para"] == [{"nome": "Ellen Domingos", "email": "ellen@hs.com",
+                                                    "fora_do_cadastro": False}]
+    assert r["dados"]["cc"] == []
+    fora = [f"x{i}@cliente.com" for i in range(regras.MAX_DESTINATARIOS + 1)]
+    _, probs = _resolver([{**EMAIL, "para": fora}])
+    assert any("no máximo" in p for p in probs)
+
+
+def test_falha_ao_gravar_o_plano_apaga_os_rascunhos_pelo_graph(amb):
+    """Se a gravação do plano falha depois dos rascunhos criados, a sessão
+    está abortada: descartar pelo banco também falharia e o rascunho ficaria
+    na pasta do CEO. Apaga direto pelo Graph, com o id guardado em memória."""
+    b, f = amb
+    resolvidos, _ = _resolver([EMAIL, {**EMAIL, "assunto": "Outro"}])
+
+    async def quebra(sql, *a):
+        b.abortada = True
+        raise RuntimeError("deadlock detected")
+    b.fetchval = quebra
+    with pytest.raises(RuntimeError):
+        asyncio.run(pl.preparar(b, "nina", NICH, "T", resolvidos, AGORA))
+    assert f["apagados"] == ["g-pend-1", "g-pend-2"]

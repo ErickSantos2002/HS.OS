@@ -61,3 +61,16 @@ def test_servidor_de_email_e_so_de_guardi():
     linha = {"dono_id": NICH, "full_name": "Nicholson Pimentel", "email_ligado": True, "e_guardi": False}
     with pytest.raises(m._Recusa):
         asyncio.run(m._contexto(_Conn(linha=linha), "nina", None))
+
+
+def test_guardi_novo_herda_o_dono_da_caixa():
+    """A 059 copia `dono_id` → `email_dono_id` UMA vez. Sem algo que mantenha
+    isso, o próximo Guardi criado nasceria sem dono de caixa: `--ligar-email`
+    diria "ok", o "Conectar e-mail" sumiria e o `hsos-email-*` recusaria — sem
+    erro nenhum, só o usuário final descobriria (revisão final, 09/12). O
+    trigger na própria 059 cobre todo caminho que grava `dono_id`."""
+    import pathlib
+    sql = (pathlib.Path(__file__).resolve().parents[1] / "migrations" / "059_plano_de_envio.sql").read_text()
+    assert "CREATE OR REPLACE FUNCTION public.email_dono_segue_dono()" in sql
+    assert "BEFORE INSERT OR UPDATE OF dono_id ON public.agent_profiles" in sql
+    assert "NEW.email_dono_id := NEW.dono_id" in sql

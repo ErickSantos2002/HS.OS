@@ -24,6 +24,23 @@ ALTER TABLE public.agent_profiles
 UPDATE public.agent_profiles SET email_dono_id = dono_id
  WHERE dono_id IS NOT NULL AND email_dono_id IS NULL;
 
+-- ⚠️ O UPDATE acima é UMA vez. Guardi criado depois (POST /bots-pessoais,
+-- `publicar-bots-mcp.py`) só grava `dono_id`: sem este trigger ele nasceria
+-- sem dono de caixa e o e-mail dele falharia sem erro (revisão, 09/12).
+CREATE OR REPLACE FUNCTION public.email_dono_segue_dono() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.dono_id IS NOT NULL THEN
+    NEW.email_dono_id := NEW.dono_id;
+  END IF;
+  RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_email_dono_segue_dono ON public.agent_profiles;
+CREATE TRIGGER trg_email_dono_segue_dono
+  BEFORE INSERT OR UPDATE OF dono_id ON public.agent_profiles
+  FOR EACH ROW EXECUTE FUNCTION public.email_dono_segue_dono();
+
 UPDATE public.agent_profiles
    SET email_dono_id = '83bc4b9d-c002-49a3-b0e4-3e7c95f5f37c', email_ligado = true
  WHERE agent_id = 'nina';

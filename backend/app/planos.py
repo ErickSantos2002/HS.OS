@@ -28,10 +28,11 @@ from fastapi import HTTPException
 
 from app import canais, recados
 from app.database import sessao
-from app.email import contas, rascunho
+from app.email import contas, graph, rascunho
+from app.email import regras
 from app.email.regras import validar_enderecos
 from app.realtime import hub, topico_canal
-from app.recados import Pessoa, primeiro
+from app.recados import Pessoa, _chave, primeiro
 from app.routers import channels
 
 logger = logging.getLogger(__name__)
@@ -40,6 +41,7 @@ AGENTES_COM_PLANO = ("nina",)
 MAX_ITENS = 20
 TETO_TITULO = 200
 TETO_CORPO = 20000
+MAX_MEMBROS = 50
 VALIDADE = timedelta(hours=24)
 MEDIA_PLANO = "plano_envio"
 TIPOS = ("recado", "email", "canal_criar", "canal_escrever")
@@ -86,8 +88,9 @@ def validar_itens(itens) -> list[str]:
             erros.append(f"item {n}: tipo tem de ser um de {', '.join(TIPOS)}")
             continue
         if tipo == "recado":
-            if not isinstance(it.get("destinatarios"), list) or not it["destinatarios"]:
-                erros.append(f"item {n}: recado sem destinatários")
+            dest = it.get("destinatarios")
+            if not isinstance(dest, list) or not 1 <= len(dest) <= recados.MAX_DESTINATARIOS:
+                erros.append(f"item {n}: recado com 1 a {recados.MAX_DESTINATARIOS} destinatários")
             if not _texto(it.get("assunto")) or len(_texto(it.get("assunto"))) > recados.TETO_ASSUNTO:
                 erros.append(f"item {n}: assunto obrigatório, até {recados.TETO_ASSUNTO} caracteres")
             if not _texto(it.get("texto")) or len(_texto(it.get("texto"))) > recados.TETO_TEXTO:
@@ -102,8 +105,9 @@ def validar_itens(itens) -> list[str]:
         elif tipo == "canal_criar":
             if not _texto(it.get("nome")) or len(_texto(it.get("nome"))) > 80:
                 erros.append(f"item {n}: nome do canal obrigatório, até 80 caracteres")
-            if not isinstance(it.get("membros"), list) or not it["membros"]:
-                erros.append(f"item {n}: canal sem membros")
+            mem = it.get("membros")
+            if not isinstance(mem, list) or not 1 <= len(mem) <= MAX_MEMBROS:
+                erros.append(f"item {n}: canal com 1 a {MAX_MEMBROS} membros")
         elif tipo == "canal_escrever":
             if not _texto(it.get("canal")):
                 erros.append(f"item {n}: qual canal?")
@@ -151,6 +155,7 @@ async def resolver(conn, remetente_id: str, itens: list[dict]) -> tuple[list[dic
     com_guardi = await recados.pessoas_com_guardi(conn)
     ativos = await recados.pessoas_ativas(conn)
     resolvidos, problemas = [], []
+    canais_novos: set[str] = set()
     conta = None
     if any(it.get("tipo") == "email" for it in itens):
         try:
@@ -172,12 +177,23 @@ async def resolver(conn, remetente_id: str, itens: list[dict]) -> tuple[list[dic
             para, e1 = _enderecos(it["para"], ativos)
             cc, e2 = _enderecos(it.get("cc") or [], ativos)
             problemas += e1 + e2
+            # Sem repetir: "Ellen" e o e-mail dela são a mesma pessoa; quem
+            # está no Para não vai de novo no Cc.
+            vistos: set[str] = set()
+            para = [x for x in para if not (x["email"] in vistos or vistos.add(x["email"]))]
+            cc = [x for x in cc if not (x["email"] in vistos or vistos.add(x["email"]))]
+            if len(para) + len(cc) > regras.MAX_DESTINATARIOS:
+                problemas.append(f"e-mail \"{_texto(it['assunto'])}\": no máximo "
+                                 f"{regras.MAX_DESTINATARIOS} destinatários somando Para e Cc")
             dados = {"de": conta, "para": para, "cc": cc, "assunto": _texto(it["assunto"]),
                      "corpo": _texto(it["corpo"])}
         elif tipo == "canal_criar":
             nome = _texto(it["nome"])
             if await canais.canal_existe(conn, nome):
                 problemas.append(f"já existe um canal {nome}")
+            elif _chave(nome) in canais_novos:
+                problemas.append(f"o plano cria o canal {nome} duas vezes")
+            canais_novos.add(_chave(nome))
             ok, errs = recados.resolver_destinatarios(it["membros"], ativos, rotulo="no cadastro")
             problemas += errs
             dados = {"nome": nome, "descricao": _texto(it.get("descricao")) or None,
@@ -203,7 +219,9 @@ async def preparar(conn, agent_id: str, remetente_id: str, titulo: str, resolvid
     falhar depois, os rascunhos criados são descartados — senão ficariam
     órfãos na pasta Rascunhos do CEO."""
     refs: list[str | None] = []
-    rascunhos: list[str] = []
+    # (caixa, graph_id) em memória: se a gravação falhar, a sessão está
+    # abortada e descartar pelo banco falharia — apaga direto pelo Graph.
+    rascunhos: list[tuple[str, str]] = []
     try:
         if any(r["tipo"] == "email" for r in resolvidos):
             access, conta = await contas.access_token(conn, remetente_id)
@@ -212,12 +230,13 @@ async def preparar(conn, agent_id: str, remetente_id: str, titulo: str, resolvid
                 refs.append(None)
                 continue
             d = r["dados"]
-            pid, _ = await rascunho.preparar_rascunho(
-                conn, remetente_id, agent_id, access, conta, d["de"] or conta,
+            de = d["de"] or conta
+            pid, _, gid = await rascunho.preparar_rascunho(
+                conn, remetente_id, agent_id, access, conta, de,
                 [x["email"] for x in d["para"]], [x["email"] for x in d["cc"]],
                 d["assunto"], d["corpo"], cartao=False)
             refs.append(pid)
-            rascunhos.append(pid)
+            rascunhos.append((de, gid))
         async with conn.transaction():
             for n, r in enumerate(resolvidos):
                 if r["tipo"] == "recado":
@@ -236,11 +255,11 @@ async def preparar(conn, agent_id: str, remetente_id: str, titulo: str, resolvid
             await conn.execute(SQL_LIGAR_CARTAO, plano, conv)
         return plano
     except Exception:
-        for pid in rascunhos:
+        for de, gid in rascunhos:
             try:
-                await rascunho.descartar_pendente_por_id(conn, pid, remetente_id)
+                await graph.apagar(access, conta, de, gid)
             except Exception:  # noqa: BLE001
-                logger.warning("Rascunho %s do plano ficou órfão", pid)
+                logger.warning("Rascunho %s do plano ficou órfão em %s", gid, de)
         raise
 
 
@@ -260,48 +279,61 @@ async def _desistir(conn, item: dict, quem: str) -> None:
 
 
 async def _executar(conn, plano: dict, item: dict, quem: str, agora) -> tuple[str, str | None]:
-    """Um item. Devolve `(status, erro)`; nunca levanta para o plano."""
-    d = _dados(item["dados"])
+    """Um item, num SAVEPOINT. Devolve `(status, erro)`; nunca levanta.
+
+    ⚠️ Sem o savepoint, um erro de Postgres no meio do item deixava a sessão
+    abortada: o status não gravava, os itens seguintes não rodavam e o plano
+    ficava `enviado` pela metade, sem aceitar novo clique (revisão, 09/12)."""
     try:
-        if item["tipo"] == "recado":
-            r = await recados.enviar(conn, item["ref_id"], quem, d["pede_resposta"], agora)
-            if r is None:
-                return "erro", "O recado não estava mais aguardando envio."
-            if not r["enviados"]:
-                return "erro", "Ninguém recebeu: " + ", ".join(r["pulados"]) + " sem Guardi agora."
-            if r["pulados"]:
-                return "enviado", "Não chegou a: " + ", ".join(r["pulados"]) + " (sem Guardi agora)."
-            return "enviado", None
-        if item["tipo"] == "email":
-            falha = await rascunho.enviar_pendente_por_id(conn, item["ref_id"], quem, None)
-            return ("erro", falha) if falha else ("enviado", None)
-        nome_rem = await conn.fetchval(SQL_NOME, quem)
-        autor = channels._nome_de_exibicao(plano["agent_id"])
-        if item["tipo"] == "canal_criar":
-            async with conn.transaction():
-                canal = await channels.criar_canal(
-                    conn, quem, "colaborador", d["nome"], d.get("descricao"), "private",
-                    [m["id"] for m in d["membros"]], [], False, [])
-                saida = None
-                if d.get("primeira_mensagem"):
-                    saida = await channels.publicar_como_agente(
-                        conn, canal["id"], plano["agent_id"], autor,
-                        assinar(d["primeira_mensagem"], nome_rem))
-            _publicar_no_tempo_real(canal["id"], saida)
-            return "enviado", None
-        # canal_escrever: relido agora — ele pode ter saído do canal depois do cartão.
-        canal, erro = await canais.canal_do_remetente(conn, quem, d["canal"]["id"])
-        if erro:
-            return "erro", erro
-        saida = await channels.publicar_como_agente(conn, canal["id"], plano["agent_id"], autor,
-                                                    assinar(d["texto"], nome_rem))
-        _publicar_no_tempo_real(canal["id"], saida)
-        return "enviado", None
+        async with conn.transaction():
+            return await _executar_cru(conn, plano, item, quem, agora)
     except HTTPException as e:
         return "erro", str(e.detail)
     except Exception as e:  # noqa: BLE001
         logger.exception("Item %s do plano %s falhou", item["id"], plano["id"])
         return "erro", f"Falha interna ({type(e).__name__})."
+
+
+async def _executar_cru(conn, plano: dict, item: dict, quem: str, agora) -> tuple[str, str | None]:
+    d = _dados(item["dados"])
+    if item["tipo"] == "recado":
+        r = await recados.enviar(conn, item["ref_id"], quem, d["pede_resposta"], agora)
+        if r is None:
+            return "erro", "O recado não estava mais aguardando envio."
+        if not r["enviados"]:
+            return "erro", "Ninguém recebeu: " + ", ".join(r["pulados"]) + " sem Guardi agora."
+        if r["pulados"]:
+            return "enviado", "Não chegou a: " + ", ".join(r["pulados"]) + " (sem Guardi agora)."
+        return "enviado", None
+    if item["tipo"] == "email":
+        falha = await rascunho.enviar_pendente_por_id(conn, item["ref_id"], quem, None)
+        return ("erro", falha) if falha else ("enviado", None)
+    nome_rem = await conn.fetchval(SQL_NOME, quem)
+    autor = channels._nome_de_exibicao(plano["agent_id"])
+    if item["tipo"] == "canal_criar":
+        # Conferido de novo: não há UNIQUE em `channels.name`, e entre o cartão
+        # e o clique outro plano ou o admin pode ter criado o mesmo nome.
+        if await canais.canal_existe(conn, d["nome"]):
+            return "erro", f"Já existe um canal {d['nome']}; não criei outro."
+        async with conn.transaction():
+            canal = await channels.criar_canal(
+                conn, quem, "colaborador", d["nome"], d.get("descricao"), "private",
+                [m["id"] for m in d["membros"]], [], False, [])
+            saida = None
+            if d.get("primeira_mensagem"):
+                saida = await channels.publicar_como_agente(
+                    conn, canal["id"], plano["agent_id"], autor,
+                    assinar(d["primeira_mensagem"], nome_rem))
+        _publicar_no_tempo_real(canal["id"], saida)
+        return "enviado", None
+    # canal_escrever: relido agora — ele pode ter saído do canal depois do cartão.
+    canal, erro = await canais.canal_do_remetente(conn, quem, d["canal"]["id"])
+    if erro:
+        return "erro", erro
+    saida = await channels.publicar_como_agente(conn, canal["id"], plano["agent_id"], autor,
+                                                assinar(d["texto"], nome_rem))
+    _publicar_no_tempo_real(canal["id"], saida)
+    return "enviado", None
 
 
 async def enviar(plano_id: str, quem: str, marcados: list[str], agora) -> dict | None:

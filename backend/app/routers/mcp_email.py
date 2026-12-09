@@ -240,7 +240,7 @@ async def _rodar(conn, agent_id: str, nome: str, args: dict, ctx: dict) -> str:
         cc = validar_enderecos(args.get("cc"), vazio_ok=True)
         assunto, corpo = str(args.get("assunto") or ""), str(args.get("corpo") or "")
         # Mesmo caminho do Plano de envio da Nina (`app/email/rascunho.py`).
-        _, imagens = await rascunho.preparar_rascunho(conn, dono, agent_id, access, conta, de,
+        _, imagens, _ = await rascunho.preparar_rascunho(conn, dono, agent_id, access, conta, de,
                                                       para, cc, assunto, corpo, cartao=True)
         return (f"Preparado (rascunho em {de}, para {', '.join(para)}"
                 f", com a assinatura de {ctx['primeiro']}"

@@ -81,9 +81,9 @@ def test_preparar_sem_cartao_nao_cria_conversa(graph):
     """No plano o cartão é um só; um `email_aprovacao` a mais daria ao
     Nicholson um Enviar avulso para o mesmo e-mail."""
     conn = Conn()
-    pend, _ = asyncio.run(r.preparar_rascunho(conn, DONO, "nina", "tok", "nich@hs.com", "nich@hs.com",
+    pend, _, gid = asyncio.run(r.preparar_rascunho(conn, DONO, "nina", "tok", "nich@hs.com", "nich@hs.com",
                                               ["ellen@hs.com"], [], "Rastreamento", "Oi", cartao=False))
-    assert pend == "p1"
+    assert pend == "p1" and gid == "g1"
     assert not any("conversations" in s or "conversa_id" in s for s, _ in conn.execs)
 
 
@@ -112,3 +112,18 @@ def test_descartar_rascunho_ja_apagado_nao_falha(graph):
     conn = Conn()
     asyncio.run(r.descartar_pendente_por_id(conn, "p1", DONO))
     assert any("descartado" in s for s, _ in conn.execs)
+
+
+def test_gravacao_que_falha_apaga_o_rascunho_do_outlook(graph):
+    """O rascunho já está no Outlook quando o INSERT roda. Se o INSERT falha,
+    nada no banco aponta para ele: ou é apagado aqui, pelo Graph, ou fica
+    órfão na pasta Rascunhos de quem pediu — no plano, a do CEO (revisão, 09/12)."""
+    class Quebra(Conn):
+        async def fetchval(self, sql, *a):
+            if "INSERT INTO public.email_pendentes" in sql:
+                raise RuntimeError("violates not-null constraint")
+            return await super().fetchval(sql, *a)
+    with pytest.raises(RuntimeError):
+        asyncio.run(r.preparar_rascunho(Quebra(), DONO, "nina", "tok", "nich@hs.com", "nich@hs.com",
+                                        ["ellen@hs.com"], [], "A", "B", cartao=False))
+    assert graph["apagar"] == 1

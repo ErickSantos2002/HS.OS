@@ -23,9 +23,9 @@ SQL_PENDENTE = (
 
 async def preparar_rascunho(conn, dono: str, agent_id: str, access: str, conta: str, de: str,
                             para: list[str], cc: list[str], assunto: str, corpo: str,
-                            *, cartao: bool) -> tuple[str, bool]:
+                            *, cartao: bool) -> tuple[str, bool, str]:
     """Cria o rascunho com a assinatura do dono e grava o pendente. Devolve
-    `(pendente_id, assinatura_tem_imagens)`. NÃO envia. Com `cartao` grava
+    `(pendente_id, assinatura_tem_imagens, graph_id)`. NÃO envia. Com `cartao` grava
     também o `email_aprovacao` na conversa (o caminho do Guardi)."""
     ass = await assinatura.carregar(conn, dono)
     gid = await graph.criar_rascunho(access, conta, de, para, cc, assunto,
@@ -44,10 +44,19 @@ async def preparar_rascunho(conn, dono: str, agent_id: str, access: str, conta: 
         except Exception:  # noqa: BLE001
             logger.warning("Rascunho %s ficou órfão em %s", gid, de)
         raise
-    pend = await conn.fetchval(
-        "INSERT INTO public.email_pendentes (user_id, agent_id, caixa_de, para, cc, graph_id, hash, "
-        "assinatura) VALUES ($1::uuid, $2, $3, $4::text[], $5::text[], $6, $7, $8) RETURNING id::text",
-        dono, agent_id, de, para, cc, gid, hash_rascunho(de, relido, anexos), True)
+    try:
+        pend = await conn.fetchval(
+            "INSERT INTO public.email_pendentes (user_id, agent_id, caixa_de, para, cc, graph_id, hash, "
+            "assinatura) VALUES ($1::uuid, $2, $3, $4::text[], $5::text[], $6, $7, $8) RETURNING id::text",
+            dono, agent_id, de, para, cc, gid, hash_rascunho(de, relido, anexos), True)
+    except Exception:
+        # Nada no banco aponta para o rascunho: ou sai agora, pelo Graph, ou
+        # fica órfão na pasta Rascunhos de quem pediu (revisão, 09/12).
+        try:
+            await graph.apagar(access, conta, de, gid)
+        except Exception:  # noqa: BLE001
+            logger.warning("Rascunho %s ficou órfão em %s", gid, de)
+        raise
     if cartao:
         # O cartão é uma mensagem do agente na conversa: push e tempo real vêm
         # dos triggers que já existem (`trg_push_pendente`, `trg_notificar_*`).
@@ -60,7 +69,7 @@ async def preparar_rascunho(conn, dono: str, agent_id: str, access: str, conta: 
         await conn.execute("UPDATE public.email_pendentes SET conversa_id = $2::uuid WHERE id = $1::uuid",
                            pend, conv)
     await contas.evento(conn, dono, agent_id, "preparar", de, gid, [*para, *cc])
-    return pend, bool(ass["imagens"])
+    return pend, bool(ass["imagens"]), gid
 
 
 async def enviar_relido(conn, p: dict, access: str, conta: str, msg: dict, anexos: list) -> str | None:
