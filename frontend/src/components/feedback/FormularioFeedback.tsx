@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import { comentarioValido, MIN_COMENTARIO, PERGUNTAS, useResponderFeedback, type Pesquisa } from "@/lib/feedback";
 
@@ -88,8 +89,13 @@ export function FormularioFeedback({ pesquisa, aoEnviar }: { pesquisa: Pesquisa;
 }
 
 /** Janela por cima de tudo. Sem `aoFechar` não há como fechar: é o bloqueio. */
+/**
+ * Vai por portal ao <body>: o "Responder agora" do Guardi a abre de dentro da
+ * caixa de mensagem, que tem backdrop-blur — e ancestral com backdrop-filter
+ * ou transform prende um position:fixed, cortando a janela no rodapé.
+ */
 export function JanelaFeedback({ pesquisa, aoFechar, aviso }: { pesquisa: Pesquisa; aoFechar?: () => void; aviso?: string }) {
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true">
       <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl">
         <div className="mb-3 flex items-start justify-between gap-3">
@@ -101,6 +107,7 @@ export function JanelaFeedback({ pesquisa, aoFechar, aviso }: { pesquisa: Pesqui
         {aviso && <p className="mb-3 text-xs text-muted-foreground">{aviso}</p>}
         <FormularioFeedback pesquisa={pesquisa} aoEnviar={aoFechar} />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

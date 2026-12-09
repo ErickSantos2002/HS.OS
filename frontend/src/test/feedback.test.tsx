@@ -79,6 +79,23 @@ describe("FormularioFeedback", () => {
   });
 });
 
+describe("JanelaFeedback", () => {
+  // 09/12/2026: aberta pelo "Responder agora" do Guardi, a janela nascia
+  // dentro da caixa de mensagem, que tem backdrop-blur. Ancestral com
+  // backdrop-filter/transform vira o "chão" de um position:fixed, e a janela
+  // saía cortada no rodapé da tela. Ela tem de morar no <body>.
+  it("é desenhada no body, fora de quem a abriu", () => {
+    com(
+      <div data-testid="caixa" style={{ backdropFilter: "blur(8px)" }}>
+        <JanelaFeedback pesquisa="guardi" aoFechar={() => {}} />
+      </div>,
+    );
+    const janela = screen.getByRole("dialog");
+    expect(screen.getByTestId("caixa").contains(janela)).toBe(false);
+    expect(janela.parentElement).toBe(document.body);
+  });
+});
+
 describe("prazoLegivel", () => {
   it("diz a hora: o bloqueio entra de manhã, não no fim do dia", () => {
     // A hora esperada sai da própria data, para não depender do fuso da máquina.
