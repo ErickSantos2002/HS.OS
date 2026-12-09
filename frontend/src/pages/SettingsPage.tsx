@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import ManualDoHSOS from "@/components/settings/ManualDoHSOS";
 import { reduzirFoto } from "@/lib/reduzir-foto";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { enviarArquivo, urlPublica } from "@/lib/storage";
@@ -45,7 +46,7 @@ import {
   requestPermission as requestBrowserNotifPermission,
 } from "@/lib/browser-notifications";
 
-type TabId = "profile" | "identity" | "gateway" | "artifacts" | "hsos" | "users" | "documentation" | "integrations" | "empresa" | "feedback";
+type TabId = "profile" | "identity" | "gateway" | "artifacts" | "hsos" | "users" | "documentation" | "manual" | "integrations" | "empresa" | "feedback";
 
 interface AbaDeConfig {
   id: TabId;
@@ -201,8 +202,13 @@ export default function SettingsPage() {
   // A aba "dnos" virou "hsos" no rebrand. Link antigo — bookmark, mensagem
   // no chat, aquele redirect de `/dnos` que ficou de herança — continua
   // abrindo a aba certa em vez de cair no perfil sem explicação.
-  const aba = (bruta: string | null): TabId =>
-    ((bruta === "dnos" ? "hsos" : bruta) as TabId) || "profile";
+  // E a "documentation" do colaborador virou o Manual (item 4.8): a técnica
+  // ficou só para o administrador, e o link antigo não pode abrir tela vazia.
+  const aba = (bruta: string | null): TabId => {
+    if (bruta === "dnos") return "hsos";
+    if (bruta === "documentation" && !isAdmin) return "manual";
+    return (bruta as TabId) || "profile";
+  };
 
   const initialTab = aba(searchParams.get("tab"));
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
@@ -483,7 +489,10 @@ export default function SettingsPage() {
   const tabs: AbaDeConfig[] = [
     { id: "profile", label: "Meu Perfil", icon: User, grupo: "Você", legenda: "Foto, nome, status e o seu Guardi." },
     { id: "artifacts", label: "Artefatos", icon: Link2, grupo: "Você", legenda: "Páginas que você publicou ou criou com os agentes." },
-    ...(isMemberOrAdmin ? [{ id: "documentation" as TabId, label: "Documentação", icon: BookOpen, grupo: "Você" as const, legenda: "Como usar o HS.OS e os agentes." }] : []),
+    // Manual por setor (item 4.8): é o "como usar" de todo mundo. A
+    // Documentação herdada é técnica (edge functions, Supabase) e enganava o
+    // colaborador — ficou só para o administrador, em Sistema.
+    ...(isMemberOrAdmin ? [{ id: "manual" as TabId, label: "Manual", icon: BookOpen, grupo: "Você" as const, legenda: "Como usar o Guardi: primeira semana e pedidos prontos por setor." }] : []),
     { id: "hsos", label: "HS.OS", icon: FileText, grupo: "Você", legenda: "Sobre o sistema: versão e o que há de novo." },
     ...(isAdmin ? [
       { id: "empresa" as TabId, label: "Empresa", icon: Building2, grupo: "Empresa" as const, legenda: "O perfil da empresa que os agentes conhecem." },
@@ -492,6 +501,7 @@ export default function SettingsPage() {
       { id: "feedback" as TabId, label: "Feedback", icon: MessageSquareHeart, grupo: "Empresa" as const, legenda: "O que o time respondeu nas rodadas de feedback." },
       { id: "integrations" as TabId, label: "Conectores", icon: KeyRound, grupo: "Sistema" as const, legenda: "Os sistemas e serviços que os agentes acessam." },
       { id: "gateway" as TabId, label: "Servidor", icon: Wifi, grupo: "Sistema" as const, legenda: "A conexão com o servidor onde os agentes rodam." },
+      { id: "documentation" as TabId, label: "Documentação técnica", icon: FileText, grupo: "Sistema" as const, legenda: "A documentação herdada do dn.os, para quem mantém o sistema." },
     ] : []),
   ];
   const gruposDeAbas = (["Você", "Empresa", "Sistema"] as const)
@@ -1475,7 +1485,9 @@ export default function SettingsPage() {
       )}
 
       {/* Documentation Tab */}
-      {activeTab === "documentation" && isMemberOrAdmin && (
+      {activeTab === "manual" && isMemberOrAdmin && <ManualDoHSOS />}
+
+      {activeTab === "documentation" && isAdmin && (
         <div className="-mx-6 -mb-6 h-[calc(100dvh-15rem)] overflow-hidden">
           <DocumentationPage embedded />
         </div>

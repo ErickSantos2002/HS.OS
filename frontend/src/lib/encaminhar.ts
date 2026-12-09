@@ -52,7 +52,12 @@ export function useOrigemEncaminhar(): OrigemEncaminhar | null {
 
 // ── handoff para o Guardi ────────────────────────────────────────────────────
 
-interface ParaOGuardi { agentId: string; autor: string; texto: string; anexos: MediaAttachment[] }
+interface ParaOGuardi {
+  agentId: string; autor: string; texto: string; anexos: MediaAttachment[];
+  /** Texto pronto para o campo, sem a citação "Encaminhada de" — o pedido
+   * pronto do Manual (item 4.8). */
+  puro?: boolean;
+}
 
 let pendente: ParaOGuardi | null = null;
 let versaoDoPendente = 0;
@@ -82,13 +87,14 @@ export function guardarParaOGuardi(p: ParaOGuardi) {
 /** Uso único, e só na conversa do agente para quem foi guardado. */
 export function consumirParaOGuardi(agentId: string): Omit<ParaOGuardi, "agentId"> | null {
   if (!pendente || pendente.agentId !== agentId) return null;
-  const { autor, texto, anexos } = pendente;
+  const { autor, texto, anexos, puro } = pendente;
   pendente = null;
-  return { autor, texto, anexos };
+  return { autor, texto, anexos, puro };
 }
 
 /** O que entra no campo: a mensagem inteira citada, com quem a escreveu. */
-export function textoParaOGuardi(rascunho: string, autor: string, texto: string): string {
+export function textoParaOGuardi(rascunho: string, autor: string, texto: string, puro = false): string {
+  if (puro) return rascunho.trim() ? `${rascunho.trimEnd()}\n\n${texto}` : texto;
   return acrescentarCitacao(rascunho, `*Encaminhada de ${autor}:*\n${texto}`);
 }
 

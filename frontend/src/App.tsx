@@ -292,6 +292,7 @@ const App = () => {
                             }
                           />
                           <Route path="/documentation" element={<Navigate to="/settings?tab=documentation" replace />} />
+                          <Route path="/manual" element={<Navigate to="/settings?tab=manual" replace />} />
                           <Route path="/mission-control" element={<Navigate to="/settings?tab=hsos" replace />} />
                           <Route path="/users" element={<Navigate to="/settings?tab=users" replace />} />
                           <Route path="/profile" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />

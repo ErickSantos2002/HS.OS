@@ -1053,7 +1053,7 @@ export default function ChatPage() {
     if (!effectiveAgentId) return;
     const veio = consumirParaOGuardi(effectiveAgentId);
     if (!veio) return;
-    syncToDraft(textoParaOGuardi(inputLocalRef.current, veio.autor, veio.texto));
+    syncToDraft(textoParaOGuardi(inputLocalRef.current, veio.autor, veio.texto, veio.puro));
     veio.anexos.forEach((a) => media.addStaged(a));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveAgentId, versaoParaOGuardi]);
