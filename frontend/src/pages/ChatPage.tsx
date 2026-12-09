@@ -133,6 +133,7 @@ import CartaoAcao from "@/components/chat/CartaoAcao";
 import CartaoPedido from "@/components/chat/CartaoPedido";
 import CartaoRecado from "@/components/chat/CartaoRecado";
 import CartaoRecadoAprovacao from "@/components/chat/CartaoRecadoAprovacao";
+import CartaoPlanoEnvio from "@/components/chat/CartaoPlanoEnvio";
 import RecadoLembrete from "@/components/chat/RecadoLembrete";
 import LinhaVarredura, { ehVarreduraPedida } from "@/components/chat/LinhaVarredura";
 import { useConversaPessoal } from "@/hooks/use-conversa-pessoal";
@@ -584,6 +585,8 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                         <CartaoRecadoAprovacao key={i} id={att.id} />
                       ) : att.type === "recado" && att.id ? (
                         <CartaoRecado key={i} id={att.id} />
+                      ) : att.type === "plano_envio" && att.id ? (
+                        <CartaoPlanoEnvio key={i} id={att.id} />
                       ) : (
                         <AnexoResolvido key={i} id={att.base64?.startsWith("data:") ? undefined : att.id} url={att.base64?.startsWith("data:") ? att.base64 : (att.url || att.base64)}>
                           {(url, renovar, urlAgora) => <MediaBubble attachment={{ ...att, url, base64: att.base64 || url }} onImageClick={onSetLightboxSrc} onErroImagem={renovar} urlAgora={urlAgora} />}

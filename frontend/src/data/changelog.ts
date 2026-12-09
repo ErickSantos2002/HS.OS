@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.46.0",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "novidade",
+        text: "A Nina agora prepara um Plano de envio a pedido do Nicholson: recados pelo Guardi, e-mails da caixa dele e canais, tudo num cartão só — nada sai antes do clique em Enviar tudo.",
+      },
+    ],
+  },
+  {
     version: "2.45.2",
     date: "2026-12-09",
     changes: [

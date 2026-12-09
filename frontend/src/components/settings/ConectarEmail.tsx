@@ -65,7 +65,10 @@ export default function ConectarEmail() {
           </p>
         ) : (
           <p className="mt-1 text-xs text-muted-foreground">
-            Conecte sua conta Microsoft para o seu Guardi ler seus e-mails e preparar respostas — nada sai para outras pessoas sem você aprovar.
+            {estado.bot && !estado.bot.endsWith("-bot")
+              // A Nina usa a caixa do Nicholson só para o Plano de envio (spec 2026-12-09): não lê.
+              ? <>Conecte sua conta Microsoft para a {estado.bot_nome ?? estado.bot} preparar e-mails com a sua assinatura no Plano de envio — nada sai sem você clicar em Enviar tudo.</>
+              : <>Conecte sua conta Microsoft para o seu Guardi ler seus e-mails e preparar respostas — nada sai para outras pessoas sem você aprovar.</>}
           </p>
         )}
       </div>
