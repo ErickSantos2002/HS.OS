@@ -17,22 +17,20 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Rajdhani", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        /* Design System da H&S: Plus Jakarta Sans para tudo; título é peso, não outra fonte. */
+        sans: ["var(--font-sans)"],
+        display: ["var(--font-sans)"],
+        mono: ["var(--font-mono)"],
       },
       colors: {
-        /* dn.ia Primitive Scales */
-        blue: {
-          50: "#EEF1FF", 100: "#D9E0FF", 200: "#B3C1FF", 300: "#8DA2FF",
-          400: "#6681FF", 500: "#3D61FF", 600: "#2D4EE0", 700: "#1F3BC2",
-          800: "#142A94", 900: "#0D1D66",
-        },
-        red: {
-          50: "#FEF2F2", 100: "#FEE2E2", 200: "#FECACA", 300: "#FCA5A5",
-          400: "#F87171", 500: "#E41A11", 600: "#C81610", 700: "#A3120D",
-          800: "#7F0E0A", 900: "#5C0A07",
-        },
+        /* Rampa azul = a primária do Design System da H&S (tokens/colors.css).
+           `blue-*` escrito nas telas passa a ser o azul da marca, não o da dn.ia. */
+        blue: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => [
+            n,
+            `color-mix(in srgb, var(--color-primary-${n}) calc(<alpha-value> * 100%), transparent)`,
+          ]),
+        ),
         /* Semantic tokens */
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

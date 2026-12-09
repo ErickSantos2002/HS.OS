@@ -102,7 +102,7 @@ export default function ResultsPage() {
       {/* Header Aurora */}
       <div className="aurora-glow rounded-2xl px-5 py-4 backdrop-blur-xl bg-card/88">
         <div className="relative z-10 flex items-center gap-3">
-          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/80 to-accent/60 flex items-center justify-center shadow-lg shadow-primary/20">
+          <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
             <Trophy className="h-5 w-5 text-foreground" />
           </div>
           <div>
@@ -135,7 +135,7 @@ export default function ResultsPage() {
           sub="Mês atual"
           icon={BarChart3}
           glowClass="glow-accent"
-          iconGradient="bg-gradient-to-br from-primary/80 to-accent/60"
+          iconGradient="bg-primary"
         />
       </div>
 
@@ -155,7 +155,7 @@ export default function ResultsPage() {
                 variant={period === option.value ? "default" : "glass"}
                 className={cn(
                   "rounded-full",
-                  period === option.value && "bg-gradient-to-r from-primary to-accent shadow-md shadow-primary/20"
+                  period === option.value && "bg-primary text-primary-foreground shadow-md shadow-primary/20"
                 )}
                 onClick={() => setPeriod(option.value)}
               >

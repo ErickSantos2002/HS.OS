@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.45.0",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "O HS.OS ficou com a cara dos outros sistemas da Health & Safety: o azul, a letra e as cores da casa, sem o efeito de vidro e os brilhos que vinham do sistema de origem.",
+      },
+      {
+        kind: "melhoria",
+        text: "O sistema agora abre no tema claro. Quem já tinha escolhido o escuro continua nele; para trocar, use o botão de sol/lua no alto da tela ou Configurações → Tema da interface.",
+      },
+    ],
+  },
+  {
     version: "2.44.0",
     date: "2026-12-09",
     changes: [

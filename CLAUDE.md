@@ -937,6 +937,17 @@ antiga levaria alguém a procurar a resolução no lugar errado.
 - Lógica de domínio sem React vai em `frontend/src/lib/`; lógica com React vai em `frontend/src/hooks/`. A nomenclatura dos
   hooks é inconsistente por herança (`use-agents.ts` kebab-case convive com `useFileSystem.ts` camelCase) —
   prefira **kebab-case**, que é a maioria
+- **Cor sai de token (desde 09/12/2026, cartão 2889).** O visual segue o Design
+  System da H&S, copiado verbatim em `frontend/src/design-system/` (ver
+  `ORIGEM.md`; o teste reprova qualquer byte editado). As variáveis do shadcn
+  (`--primary`, `--card`…) são **geradas** por `npm run ponte:ds` em
+  `src/styles/ponte-ds.css`, em tripla HSL para os `hsl(var(--x) / alfa)`
+  seguirem valendo — nunca edite à mão. ⚠️ A cor da tabela `branding` **não**
+  vira mais `--primary` (atropelava a ponte nos dois temas); vale só para o
+  `theme-color`. Exceções à regra: cor do agente, conteúdo gerado por agente e
+  gráficos. `npm run guarda:visual` mede cor fora de token — partida: **503**;
+  área migrada tem de baixar o número. Spec e fases em
+  `docs/superpowers/specs/2026-12-09-visual-design-system-design.md`.
 - Toasts: `sonner` (`toast` de `sonner`) é o padrão nos arquivos novos; ainda existe o `use-toast`
   do shadcn em uso legado
 

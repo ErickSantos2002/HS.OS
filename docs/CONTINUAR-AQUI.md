@@ -1,5 +1,24 @@
 # Continuar aqui
 
+## ▶ 09/12/2026 — Novo visual (TaskHS 2889): Fase 0 feita
+
+Fundação do Design System da H&S na `main` (falta deploy): tokens oficiais em
+`frontend/src/design-system/`, ponte gerada do shadcn, Plus Jakarta Sans, tema
+claro por padrão, vidro/aurora/gradiente da dn.ia redesenhados no CSS global,
+`npm run guarda:visual` (partida 503). Retratos antes/depois em
+`~/projetos/hsos-visual/trabalho/`.
+
+**A seguir — Fase 1** (casca, login, primitivos, gráficos): o que ficou de fora
+da Fase 0 por estar escrito dentro dos componentes —
+- `backdrop-blur` em 56 `.tsx`, o botão azul→violeta do aviso de notificações,
+  a sombra pesada do painel de DMs;
+- o seletor "cor primária" em Configurações → Marca agora só muda o
+  `theme-color`: esconder ou rotular;
+- o app do celular mantém a paleta própria do protótipo de 03/11 (decidir se
+  entra no DS);
+- pergunta pendente ao Erick: subir ao DS oficial o contraste de
+  `--text-muted` sobre `--surface-elevated` (4,30:1, ver `ORIGEM.md`).
+
 ## ▶ 08/12/2026 — Mega atualização do front (TaskHS 2880): checklists 1–4 quase inteiros, no ar
 
 **Retomar em 09/12 pelo cartão 2880** (lista 368), item por item. Em produção:
