@@ -31,3 +31,11 @@ As variáveis do shadcn **não** moram aqui: são geradas a partir de
 
 Achados no caminho viram pergunta ao Erick e ficam listados aqui — não se
 corrige nesta cópia.
+
+- **Contraste de `--text-muted` sobre `--surface-elevated` no claro: 4,30:1**
+  (`#64748b` sobre `#f1f5f9`), abaixo dos 4,5:1 do próprio checklist. Sobre
+  `--surface` (branco) passa (4,76:1). No HS.OS isso aparece onde o shadcn usa
+  `text-muted-foreground` sobre `bg-muted` (chips, abas, células de cabeçalho).
+  Achado em 09/12/2026 pelo `src/test/ponte-ds.test.ts`; o MarketingHS já
+  registrava o mesmo defeito. **Pergunta ao Erick:** subir a correção para o
+  oficial (escurecer `--text-muted` para `slate-600`)?
