@@ -132,8 +132,10 @@ async def ler_cracha(args: dict, agent_id: str):
 
 async def _contexto(conn, agent_id: str, cracha=None) -> dict:
     p = await conn.fetchrow(
-        "SELECT a.dono_id::text AS dono_id, a.email_ligado, pr.full_name "
-        "  FROM public.agent_profiles a LEFT JOIN public.profiles pr ON pr.id = a.dono_id "
+        # ⚠️ O dono da CAIXA (`email_dono_id`, 059), não o do bot: a Nina usa
+        # a do Nicholson sem ser Guardi dele.
+        "SELECT a.email_dono_id::text AS dono_id, a.email_ligado, pr.full_name "
+        "  FROM public.agent_profiles a LEFT JOIN public.profiles pr ON pr.id = a.email_dono_id "
         " WHERE a.agent_id = $1", agent_id)
     if not p or not p["dono_id"] or not p["email_ligado"]:
         raise _Recusa("O e-mail não está liberado para mim.")
