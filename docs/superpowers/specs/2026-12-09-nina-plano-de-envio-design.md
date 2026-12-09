@@ -294,3 +294,20 @@ resolvedor:
   canal pela rota da tela continua só admin; a Nina com `email_dono_id` não é
   tratada como Guardi; deny nega `hsos-plano-*` a todo agente que não é a Nina.
 - Entrada no changelog (novidade, minor).
+
+## Adendo (09/12/2026, noite) — a Nina também LÊ a caixa do Nicholson
+
+Pedido do Erick depois da entrega: a mensagem ao Nicholson ia prometer que a
+Nina analisa os últimos e-mails, e ela não lia. Decisão:
+
+- `email_caixas`, `email_listar` e `email_ler` entram no **mesmo**
+  `hsos-plano-nina` (`FERRAMENTAS_PLANO` em `integracoes.py`), com a **mesma**
+  `_autorizar` do plano: crachá, run `hsos-<uuid>` da pessoa em `agent_runs`,
+  pessoa = `email_dono_id`. Na conversa do Erick, ou em turno automático, recusa.
+- O código de leitura é o dos Guardis (`mcp_email._rodar`, via `caixa_do_dono`).
+- **Só leitura**: `email_marcar_lido`, `email_preparar` e `email_enviar_para_mim`
+  não existem neste servidor — responder passa pelo Plano de envio.
+- Não precisou de servidor, segredo nem crachá novos: o plugin já carimba `hsos-plano-*`.
+- Isto reverte, conscientemente, o ruling da revisão de segurança ("a Nina não
+  ganha leitura de e-mail"): o risco era ler a caixa na conversa errada, e a trava
+  do crachá cobre exatamente isso — melhor que a dedução por turno dos Guardis.

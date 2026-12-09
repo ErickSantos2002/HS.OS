@@ -156,13 +156,18 @@ async def _contexto(conn, agent_id: str, cracha=None) -> dict:
         if await outro_turno_aberto(conn, agent_id, p["dono_id"]):
             raise _Recusa("Outra pessoa está conversando comigo agora; por segurança o e-mail fica "
                           "bloqueado até essa conversa terminar.")
+    return await caixa_do_dono(conn, p["dono_id"], primeiro)
+
+
+async def caixa_do_dono(conn, dono: str, primeiro: str) -> dict:
+    """Token e caixas de quem JÁ foi autorizado — a autorização é de quem chama
+    (`_contexto` aqui, `mcp_plano._autorizar` na Nina)."""
     try:
-        access, conta = await contas.access_token(conn, p["dono_id"])
+        access, conta = await contas.access_token(conn, dono)
     except contas.ErroConta as e:
         raise _Recusa(str(e)) from e
-    _, extras = await contas.caixas(conn, p["dono_id"])
-    return {"dono": p["dono_id"], "primeiro": primeiro, "access": access, "conta": conta,
-            "extras": extras}
+    _, extras = await contas.caixas(conn, dono)
+    return {"dono": dono, "primeiro": primeiro, "access": access, "conta": conta, "extras": extras}
 
 
 def _remetente(m: dict) -> str:

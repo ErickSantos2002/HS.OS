@@ -123,3 +123,82 @@ def test_agente_fora_da_lista_404():
     with pytest.raises(HTTPException) as e:
         m.conferir_agente("midas")
     assert e.value.status_code == 404
+
+
+# ── Leitura do e-mail do Nicholson (09/12) ─────────────────────────────────
+# A caixa é a do CEO e a Nina também conversa com o Erick: ler tem a MESMA
+# trava do plano — crachá, turno vindo da tela, pessoa = dono da caixa.
+
+def _ler(monkeypatch, cracha, nome="email_listar", args=None, conn=None):
+    from app.routers import mcp_email
+    conn = conn or Conn()
+    chamadas = []
+
+    async def ler(a, agent_id):
+        return {k: v for k, v in a.items() if k != "_cracha"}, cracha
+
+    @asynccontextmanager
+    async def sessao(**_):
+        yield conn
+
+    async def caixa(c, dono, primeiro):
+        chamadas.append(("caixa", dono))
+        return {"dono": dono, "primeiro": primeiro, "access": "tok", "conta": "nich@hs.com", "extras": []}
+
+    async def rodar(c, agent_id, n, a, ctx):
+        chamadas.append((n, agent_id, ctx["dono"], a))
+        return "lista"
+    monkeypatch.setattr(m, "ler_cracha", ler)
+    monkeypatch.setattr(m, "sessao", sessao)
+    monkeypatch.setattr(mcp_email, "caixa_do_dono", caixa)
+    monkeypatch.setattr(mcp_email, "_rodar", rodar)
+    texto, erro = asyncio.run(m.executar("nina", nome, dict(args or {"limite": 5})))
+    return texto, erro, chamadas
+
+
+def test_servidor_lista_as_quatro_ferramentas():
+    from app.routers.integracoes import FERRAMENTAS_PLANO
+    assert tuple(f["name"] for f in m.FERRAMENTAS) == FERRAMENTAS_PLANO
+
+
+@pytest.mark.parametrize("nome", ["email_caixas", "email_listar", "email_ler"])
+def test_nicholson_le_o_proprio_email(monkeypatch, nome):
+    texto, erro, chamadas = _ler(monkeypatch, _cr(), nome)
+    assert not erro and texto == "lista"
+    assert chamadas[0] == ("caixa", NICH) and chamadas[1][:3] == (nome, "nina", NICH)
+
+
+def test_leitura_sem_cracha_recusa(monkeypatch):
+    _, erro, chamadas = _ler(monkeypatch, None)
+    assert erro and chamadas == []
+
+
+def test_leitura_na_conversa_do_erick_recusa(monkeypatch):
+    texto, erro, chamadas = _ler(monkeypatch, _cr(pessoa=ERICK))
+    assert erro and chamadas == [] and "Nicholson" in texto
+
+
+def test_leitura_em_turno_automatico_recusa(monkeypatch):
+    _, erro, chamadas = _ler(monkeypatch, _cr(run="hsos-varredura-abc"))
+    assert erro and chamadas == []
+
+
+def test_marcar_lido_e_preparar_avulso_nao_existem_aqui(monkeypatch):
+    """Só leitura: marcar lido mexe na caixa dele, e preparar avulso furaria o
+    cartão do plano."""
+    for nome in ("email_marcar_lido", "email_preparar", "email_enviar_para_mim"):
+        _, erro, chamadas = _ler(monkeypatch, _cr(), nome)
+        assert erro and chamadas == []
+
+
+def test_cracha_invalido_recusa_sem_convidar_a_repetir(monkeypatch):
+    """O `ler_cracha` levanta o `_Recusa` do `mcp_email`: caía no "Falha
+    interna… tente de novo", que convida a Nina a repetir (revisão, 09/12)."""
+    from app.routers import mcp_email
+
+    async def ler(a, agent_id):
+        raise mcp_email._Recusa("Não consegui confirmar de quem é esta conversa; não uso a ferramenta.")
+    monkeypatch.setattr(m, "ler_cracha", ler)
+    for nome in (m.FERRAMENTA, "email_listar"):
+        texto, erro = asyncio.run(m.executar("nina", nome, dict(ARGS)))
+        assert erro and "confirmar" in texto and "Tente de novo" not in texto

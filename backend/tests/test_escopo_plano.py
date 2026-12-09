@@ -72,7 +72,9 @@ def test_script_publica_o_plano_e_tira_o_recado_da_nina():
     patch, novos = pub.montar_patch(CONF, "segredo", "token", bots={"erick-bot"}, com_email=set())
     assert sorted(novos) == ["hsos-plano-nina"]
     e = novos["hsos-plano-nina"]
-    assert e["url"].startswith("https://api.hs/mcp/plano/nina/") and e["toolFilter"] == {"include": [P]}
+    from app.routers.integracoes import FERRAMENTAS_PLANO
+    assert e["url"].startswith("https://api.hs/mcp/plano/nina/")
+    assert e["toolFilter"] == {"include": list(FERRAMENTAS_PLANO)}
     assert patch["mcp"]["servers"]["hsos-recado-nina"] is None
     depois = {k: v for k, v in {**CONF["mcp"]["servers"], **patch["mcp"]["servers"]}.items() if v is not None}
     novo_conf = {"mcp": {"servers": depois}, "agents": {"list": patch["agents"]["list"]}}
@@ -82,3 +84,26 @@ def test_script_publica_o_plano_e_tira_o_recado_da_nina():
     assert f"mcp__hsos-recado-nina__{R}" not in agentes["nina"]["alsoAllow"]
     assert f"hsos-plano-nina__{P}" in agentes["midas"]["deny"]
     assert f"hsos-plano-nina__{P}" in agentes["erick-bot"]["deny"]
+    for f in FERRAMENTAS_PLANO:  # a leitura da caixa do CEO: só a Nina
+        assert f"mcp__hsos-plano-nina__{f}" in agentes["nina"]["alsoAllow"]
+        assert f"hsos-plano-nina__{f}" in agentes["midas"]["deny"]
+        assert f"hsos-plano-nina__{f}" in agentes["erick-bot"]["deny"]
+    # conferir reprova se a Nina ficar só com o plano, sem a leitura
+    agentes["nina"]["alsoAllow"].remove("mcp__hsos-plano-nina__email_ler")
+    assert not pub.conferir(novo_conf, novos, {"erick-bot"}, set())
+
+
+def test_nina_le_o_email_do_nicholson_pelo_mesmo_servidor_e_ninguem_mais():
+    """Leitura do e-mail do Nicholson (09/12, pedido do Erick): as três
+    ferramentas moram no `hsos-plano-nina`, com a mesma trava do plano. Ver a
+    entrada é ler a caixa do CEO — só a Nina, e ela com as quatro."""
+    from app.routers.integracoes import FERRAMENTAS_PLANO
+    assert FERRAMENTAS_PLANO == (P, "email_caixas", "email_listar", "email_ler")
+    srv = {**SERVIDORES, "hsos-plano-nina": {"toolFilter": {"include": list(FERRAMENTAS_PLANO)}}}
+    nina = escopo_mcp_do_agente("nina", {"profile": "coding"}, srv)
+    midas = escopo_mcp_do_agente("midas", {"profile": "coding"}, srv)
+    for f in FERRAMENTAS_PLANO:
+        assert f"mcp__hsos-plano-nina__{f}" in nina["alsoAllow"]
+        assert f"hsos-plano-nina__{f}" not in nina["deny"]
+        assert f"hsos-plano-nina__{f}" in midas["deny"]
+        assert f"mcp__hsos-plano-nina__{f}" not in midas["alsoAllow"]

@@ -5,8 +5,8 @@
     PYTHONPATH=. .venv/bin/python scripts/publicar-plano-mcp.py --aplicar  # gateway
 
 Uma entrada por agente de `AGENTES_COM_PLANO` (só a Nina) que exista no
-gateway, com o HMAC de `"plano:" + id` na URL e só `preparar_plano_de_envio` no
-filtro. O MESMO patch **tira o `hsos-recado-nina`** (valor `null`: a Nina manda
+gateway, com o HMAC de `"plano:" + id` na URL e `preparar_plano_de_envio` no
+filtro, mais a leitura da caixa (`email_caixas/listar/ler`, 09/12). O MESMO patch **tira o `hsos-recado-nina`** (valor `null`: a Nina manda
 recado pelo plano) e recalcula o `tools` de TODOS os agentes — Guardi por
 `tools_do_bot`, o resto por `escopo_mcp_do_agente`, que nega o plano a quem
 não é a Nina.
@@ -29,8 +29,8 @@ from app.bots_pessoais import SKILLS_DO_BOT, bot_esta_fechado, tools_do_bot  # n
 from app.gateway import agentes_config  # noqa: E402
 from app.planos import AGENTES_COM_PLANO  # noqa: E402
 from app.recados import AGENTES_COM_RECADO  # noqa: E402
-from app.routers.integracoes import escopo_mcp_do_agente  # noqa: E402
-from app.routers.mcp_plano import FERRAMENTA, assinatura_plano  # noqa: E402
+from app.routers.integracoes import FERRAMENTAS_PLANO, escopo_mcp_do_agente  # noqa: E402
+from app.routers.mcp_plano import assinatura_plano  # noqa: E402
 
 PREFIXO = "hsos-plano-"
 PREFIXO_RECADO = "hsos-recado-"
@@ -63,7 +63,7 @@ def montar_patch(conf: dict, segredo: str, token: str, bots: set[str], com_email
         e = {k: v for k, v in modelo.items() if k not in ("url", "toolFilter", "headers")}
         e["headers"] = _cabecalhos(modelo, token)
         e["url"] = f"{base}/mcp/plano/{aid}/{assinatura_plano(segredo, aid)}"
-        e["toolFilter"] = {"include": [FERRAMENTA]}
+        e["toolFilter"] = {"include": list(FERRAMENTAS_PLANO)}
         novos[f"{PREFIXO}{aid}"] = e
     # Recado avulso de quem saiu da lista (a Nina): a entrada sai do gateway.
     fora = {n: None for n in servidores
@@ -97,11 +97,12 @@ def conferir(parsed: dict, novos: dict, bots: set[str], com_email: set[str],
         for n in s:
             if not n.startswith(PREFIXO):
                 continue
-            if n == f"{PREFIXO}{aid}":
-                if f"mcp__{n}__{FERRAMENTA}" not in allow or f"{n}__{FERRAMENTA}" in deny:
+            for f in FERRAMENTAS_PLANO:
+                if n == f"{PREFIXO}{aid}":
+                    if f"mcp__{n}__{f}" not in allow or f"{n}__{f}" in deny:
+                        return False
+                elif f"{n}__{f}" not in deny:
                     return False
-            elif f"{n}__{FERRAMENTA}" not in deny:
-                return False
     return True
 
 
