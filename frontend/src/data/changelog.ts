@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.45.2",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "correcao",
+        text: "A avaliação do Guardi, aberta pelo \"Responder agora\" da conversa, aparecia cortada no rodapé da tela. Agora abre inteira, no meio.",
+      },
+    ],
+  },
+  {
     version: "2.45.1",
     date: "2026-12-09",
     changes: [
