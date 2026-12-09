@@ -21,7 +21,8 @@ export const ARQUIVO_SEGREDO = process.env.HSOS_CRACHA_SEGREDO_ARQ || "/root/.co
 // Só as ferramentas que decidem pela pessoa — e cujo backend sabe tirar o campo.
 // `recado` (08/12/2026): quem pede o recado tem de vir daqui, nunca do modelo.
 // Carimbar as outras `hsos-*` poria um argumento a mais em rota que não o espera.
-const ALVO = /^(?:mcp__)?hsos-(?:email|bot|recado)-/;
+// `plano` (09/12/2026): o Plano de envio da Nina só vale no turno do dono da caixa.
+const ALVO = /^(?:mcp__)?hsos-(?:email|bot|recado|plano)-/;
 
 export function assinar(segredo, agente, sessao, run, ts) {
   return crypto.createHmac("sha256", segredo).update([agente, sessao, run, String(ts)].join("\n")).digest("hex");
@@ -54,7 +55,7 @@ function lerSegredo() {
 export default {
   id: "hsos-cracha",
   name: "HS.OS — crachá do turno",
-  description: "Carimba as chamadas hsos-email/hsos-bot com a sessão de origem, assinada.",
+  description: "Carimba as chamadas hsos-email/bot/recado/plano com a sessão de origem, assinada.",
   register(api) {
     const segredo = lerSegredo();
     if (!segredo) api?.logger?.warn?.(`hsos-cracha: sem ${ARQUIVO_SEGREDO}; chamadas seguem sem crachá`);

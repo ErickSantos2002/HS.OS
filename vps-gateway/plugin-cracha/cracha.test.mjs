@@ -30,6 +30,14 @@ test("carimba o recado dos especialistas (spec 2026-12-08)", () => {
   assert.ok(carimbar(SEG, { toolName: "mcp__hsos-recado-midas__preparar_recado", params: {} }, ctx2));
 });
 
+test("carimba o plano de envio da Nina (spec 2026-12-09)", () => {
+  // Sem crachá o `preparar_plano_de_envio` recusa SEMPRE: é ele que diz que o
+  // turno é do Nicholson, dono da caixa de onde o e-mail sai.
+  const ctx3 = { agentId: "nina", sessionKey: "agent:nina:hsos-x", runId: "hsos-y" };
+  assert.ok(carimbar(SEG, { toolName: "hsos-plano-nina__preparar_plano_de_envio", params: {} }, ctx3));
+  assert.ok(carimbar(SEG, { toolName: "mcp__hsos-plano-nina__preparar_plano_de_envio", params: {} }, ctx3));
+});
+
 test("não toca no que não é alvo, nem sem segredo, nem com params estranho", () => {
   assert.equal(carimbar(SEG, { toolName: "hsos-documentos__documento_ler", params: {} }, ctx), undefined);
   assert.equal(carimbar(SEG, { toolName: "exec", params: {} }, ctx), undefined);
