@@ -34,7 +34,10 @@ logger = logging.getLogger(__name__)
 PREFIXO_RUN = "hsos-recado-"
 CABECALHO_TURNO = "[Recado de "
 CABECALHO_VOLTA = "[Resposta ao recado — "
-AGENTES_COM_RECADO = ("midas", "nina", "atlas", "flow", "bruce", "radar")
+# ⚠️ Sem a `nina` desde 09/12: ela manda recado pelo Plano de envio
+# (`app/planos.py`), que tem um cartão só. Pô-la de volta aqui daria a ela um
+# segundo Enviar, fora do plano, na próxima publicação.
+AGENTES_COM_RECADO = ("midas", "atlas", "flow", "bruce", "radar")
 CHAVE_CONFIG = "recados"
 MAX_DESTINATARIOS = 10
 TETO_ASSUNTO = 200
