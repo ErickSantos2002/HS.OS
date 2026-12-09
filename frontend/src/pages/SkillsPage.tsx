@@ -132,7 +132,7 @@ function InstallSkillDialog({
   const lider = useNomeDoLider();
   const { agents } = useAgents();
   const { create } = useManagedSkills();
-  const [tab, setTab] = useState<"git" | "manual" | "clawhub">("manual");
+  const [tab, setTab] = useState<"git" | "manual">("manual");
   const [busy, setBusy] = useState(false);
 
   // shared
@@ -357,10 +357,6 @@ function InstallSkillDialog({
             <TabsTrigger value="git" className="flex-1 gap-1.5">
               <Github className="h-3.5 w-3.5" /> Git
             </TabsTrigger>
-            <TabsTrigger value="clawhub" disabled className="flex-1 gap-1.5">
-              <Puzzle className="h-3.5 w-3.5" /> ClawHub
-              <Badge variant="outline" className="ml-1 text-[9px] rounded-full">Em breve</Badge>
-            </TabsTrigger>
           </TabsList>
 
           {/* Manual */}
@@ -409,19 +405,9 @@ function InstallSkillDialog({
           </TabsContent>
 
 
-          {/* ClawHub disabled */}
-          <TabsContent value="clawhub" className="pt-4">
-            <div className="glass-card rounded-2xl p-6 text-center space-y-2">
-              <Puzzle className="h-6 w-6 text-muted-foreground mx-auto" />
-              <p className="text-sm text-foreground font-display">API pública do ClawHub em breve</p>
-              <p className="text-xs text-muted-foreground">
-                Enquanto isso, baixe o SKILL.md manualmente e cole na aba <span className="text-foreground">Manual</span>.
-              </p>
-            </div>
-          </TabsContent>
         </Tabs>
 
-        {tab !== "clawhub" && (
+        {(
           <div className="space-y-3 border-t border-border/30 pt-4">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
@@ -471,7 +457,7 @@ function InstallSkillDialog({
           </Button>
           <Button
             onClick={tab === "git" ? handleSubmitGit : handleSubmitManual}
-            disabled={busy || tab === "clawhub"}
+            disabled={busy}
             className="gap-1.5"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}

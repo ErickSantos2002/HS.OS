@@ -56,7 +56,6 @@ import {
   X, ZoomIn, Info, Volume2, Square,
   RefreshCw, Hash, Lock, MessageCircle, Plus, RotateCcw, History, Search, Sparkles,
 } from "lucide-react";
-import { usePendingAgentTask } from "@/hooks/use-pending-agent-task";
 import { playNotificationSound } from "@/lib/notification-sound";
 import { IconeSilenciado } from "@/components/chat/SilenciarCanal";
 import {
@@ -1062,7 +1061,6 @@ export default function ChatPage() {
   const getInputValue = useCallback(() => inputLocalRef.current, []);
   const selectedAgent = agents.find((a) => a.id === effectiveAgentId);
   const agentMessages = messagesByAgent[effectiveAgentId] ?? EMPTY_MESSAGES;
-  const { task: pendingAgentTask, dismiss: dismissPendingTask } = usePendingAgentTask(effectiveAgentId);
 
   // Realtime feed of tool-call activities for this agent, split into buckets
   // that match each agent reply so the AAC history sits right below the
@@ -2158,27 +2156,6 @@ export default function ChatPage() {
             agentId={effectiveAgentId}
             actions={<SeloDoModelo />}
           />
-        )}
-
-        {pendingAgentTask && (
-          <div className="mx-3 mt-2 md:mx-4 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-foreground backdrop-blur-sm">
-            <RotateCcw className="h-4 w-4 shrink-0 text-primary mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">
-                Task em andamento: <span className="text-foreground/90">"{pendingAgentTask.title}"</span>
-              </div>
-              <div className="text-muted-foreground">
-                O agente vai retomar antes de responder.
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={dismissPendingTask}
-              className="shrink-0 rounded-md px-2 py-1 text-[11px] text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors"
-            >
-              Dispensar
-            </button>
-          </div>
         )}
 
         {/* Messages */}

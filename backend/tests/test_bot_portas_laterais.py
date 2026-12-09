@@ -54,10 +54,11 @@ def test_especialista_continua_livre(monkeypatch):
     asyncio.run(conv._so_o_dono_aciona_bot("iris", ADMIN))
 
 
-def test_as_duas_rotas_chamam_a_guarda():
+def test_a_porta_lateral_chama_a_guarda():
+    """Eram duas; a `pergunta-avulsa` saiu com a Arena (09/12/2026)."""
     import inspect
-    assert "_so_o_dono_aciona_bot" in inspect.getsource(conv.pergunta_avulsa)
     assert "_so_o_dono_aciona_bot" in inspect.getsource(conv.comando)
+    assert not hasattr(conv, "pergunta_avulsa")
 
 
 def test_bot_pessoal_nao_tem_cron(com_dono):

@@ -34,11 +34,8 @@ from app.routers.mcp_email import router as mcp_email_router
 from app.routers.mcp_recado import router as mcp_recado_router
 from app.routers.mcp_bot import router as mcp_bot_router
 from app.routers.anexos import router as anexos_router
-from app.routers.automacoes import router as automacoes_router
 from app.routers.artefatos import router as artefatos_router
-from app.routers.arenas import router as arenas_router
 from app.routers.branding import router as branding_router
-from app.routers.broadcast import router as broadcast_router
 from app.routers.channels import router as channels_router
 from app.routers.chat_extras import router as chat_extras_router
 from app.routers.recibos import router as recibos_router
@@ -63,7 +60,6 @@ from app.routers.gifs import router as gifs_router
 from app.routers.conversas_marcadas import router as conversas_marcadas_router
 from app.routers.relatorios import router as relatorios_router
 from app.routers.profiles import router as profiles_router
-from app.routers.tarefas import router as tarefas_router
 from app.routers.uso import router as uso_router
 from app.routers.warroom import router as warroom_router
 from app.routers.times import router as times_router
@@ -272,9 +268,7 @@ app.include_router(mcp_email_router)
 app.include_router(mcp_recado_router)
 app.include_router(mcp_bot_router)
 app.include_router(anexos_router)
-app.include_router(arenas_router)
 app.include_router(artefatos_router)
-app.include_router(automacoes_router)
 app.include_router(agent_export_router)
 app.include_router(auth_router)
 app.include_router(branding_router)
@@ -283,7 +277,6 @@ app.include_router(escritorio_router)
 app.include_router(escritorio_wa_router)
 app.include_router(conversations_router)
 app.include_router(channels_router)
-app.include_router(broadcast_router)
 app.include_router(chat_extras_router)
 app.include_router(recibos_router)
 app.include_router(gateway_router)
@@ -302,7 +295,6 @@ app.include_router(uso_router)
 app.include_router(warroom_router)
 app.include_router(times_router)
 app.include_router(wiki_router)
-app.include_router(tarefas_router)
 app.include_router(ws_router)
 app.include_router(gifs_router)
 app.include_router(conversas_marcadas_router)

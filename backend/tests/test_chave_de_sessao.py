@@ -15,7 +15,8 @@ montam chave. Os outros dois montavam `channel:…` e `arena:…`:
   nascer no gateway (medido em produção, 02/09/2026);
 - a Arena devolvia 502.
 
-A regra agora mora em `app.gateway.client.chave_de_sessao` e os três a chamam.
+A regra agora mora em `app.gateway.client.chave_de_sessao` e todos a chamam (a
+Arena, o terceiro, foi aposentada em 09/12/2026).
 O que este arquivo protege é a **forma**: se alguém montar chave à mão de novo,
 o teste reprova aqui em vez de o defeito aparecer como agente mudo em produção.
 """
@@ -23,7 +24,7 @@ from uuid import UUID
 
 from app.gateway.client import chave_de_sessao
 from app.routers.channels import _chave_do_canal
-from app.routers.conversations import _chave_arena, _chave_sessao
+from app.routers.conversations import _chave_sessao
 
 AGENTE = "flow"
 PESSOA = "11111111-1111-1111-1111-111111111111"
@@ -41,7 +42,6 @@ def test_todos_os_montadores_respeitam_o_prefixo():
     for rotulo, chave in [
         ("DM com agente", _chave_sessao(AGENTE, PESSOA)),
         ("menção em canal", _chave_do_canal(AGENTE, CANAL)),
-        ("Arena", _chave_arena(AGENTE, PESSOA)),
     ]:
         assert chave.startswith(PREFIXO), f"{rotulo}: {chave!r} não começa com {PREFIXO!r}"
 
@@ -51,13 +51,12 @@ def test_a_dm_e_a_mesma_sessao_a_cada_chamada():
     assert _chave_sessao(AGENTE, PESSOA) == _chave_sessao(AGENTE, PESSOA)
 
 
-def test_canal_e_arena_nascem_de_sessao_nova_a_cada_vez():
+def test_canal_nasce_de_sessao_nova_a_cada_vez():
     """O contexto vai inteiro na mensagem; sessão persistente repetiria a conversa.
 
     É o oposto da DM de propósito — por isso as duas formas convivem.
     """
     assert _chave_do_canal(AGENTE, CANAL) != _chave_do_canal(AGENTE, CANAL)
-    assert _chave_arena(AGENTE, PESSOA) != _chave_arena(AGENTE, PESSOA)
 
 
 def test_a_pessoa_separa_as_conversas_de_dm():
