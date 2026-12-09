@@ -20,6 +20,13 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+  /* O base.css do DS (cópia fiel, não se edita) sublinha e pinta todo
+     a:hover, e vence utilitária simples: a sidebar inteira sublinhava. Link
+     de texto que quer sublinhado declara o seu. */
+  a:hover {
+    color: inherit;
+    text-decoration: inherit;
+  }
 }
 
 @layer components {
@@ -370,9 +377,18 @@
     box-shadow: none;
   }
 
+  /* Única diferença entre agente trabalhando e parado na lista: pulso de
+     opacidade, sem brilho. */
   .agent-list-indicator-working {
-  animation: none;
-}
+    animation: agent-indicator-working 2s ease-in-out infinite;
+  }
+  @keyframes agent-indicator-working {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .agent-list-indicator-working { animation: none; }
+  }
 
   /* Mono text */
   .text-mono {

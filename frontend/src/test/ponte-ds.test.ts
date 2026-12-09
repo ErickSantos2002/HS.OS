@@ -82,4 +82,15 @@ describe("ponte shadcn → tokens", () => {
       expect(origem).toMatch(/--text-muted.*--surface-elevated/);
     });
   }
+
+  // Revisão final de 09/12: no escuro o --action é azul claro (#47A6E1), feito
+  // para texto sobre navy. Branco por cima dava 2,69:1 no botão primário e na
+  // bolha da própria mensagem.
+  for (const tema of [":root", ".dark"] as const) {
+    it(`${tema}: texto sobre o botão primário passa 4,5:1`, () => {
+      const b = bloco(gerado, tema);
+      expect(contraste(b["primary-foreground"], b.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(b["sidebar-primary-foreground"], b["sidebar-primary"])).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 });

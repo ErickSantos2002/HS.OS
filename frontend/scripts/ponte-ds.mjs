@@ -65,6 +65,15 @@ export const MAPA = {
   "agent-indicator-glow": "color-primary-300",
 };
 
+/**
+ * Só no escuro: o --action escuro (#47A6E1) é azul claro, feito para texto
+ * sobre navy. Branco por cima dava 2,69:1 no botão primário; slate-900, 6,6:1.
+ */
+export const MAPA_ESCURO = {
+  "primary-foreground": "color-slate-900",
+  "sidebar-primary-foreground": "color-slate-900",
+};
+
 function lerBloco(css, seletor) {
   const ini = css.indexOf(`${seletor} {`);
   if (ini < 0) return {};
@@ -110,8 +119,8 @@ function hexParaHsl(valor, nome) {
 export function gerarPonte(colorsCss) {
   const raiz = lerBloco(colorsCss, ":root");
   const escuro = { ...raiz, ...lerBloco(colorsCss, ".dark") };
-  const emitir = (vars) =>
-    Object.entries(MAPA)
+  const emitir = (vars, extra = {}) =>
+    Object.entries({ ...MAPA, ...extra })
       .map(([v, token]) => `  --${v}: ${hexParaHsl(resolver(token, vars), token)};`)
       .join("\n");
   return [
@@ -122,7 +131,7 @@ export function gerarPonte(colorsCss) {
     emitir(raiz),
     "}",
     ".dark {",
-    emitir(escuro),
+    emitir(escuro, MAPA_ESCURO),
     "}",
     "",
   ].join("\n");
