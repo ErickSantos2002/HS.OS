@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.41.0",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Analytics ganhou a aba Erros (só administrador): o que terminou em erro para alguém — com qual agente, em qual recurso (conversa, canal, varredura, briefing, ação aprovada) e quando, o que mais se repete e quem foi afetado. O texto das conversas não aparece.",
+      },
+      {
+        kind: "novidade",
+        text: "Toda segunda às 8h os administradores recebem o resumo de erros da semana anterior.",
+      },
+    ],
+  },
+  {
     version: "2.40.1",
     date: "2026-12-08",
     changes: [

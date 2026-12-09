@@ -33,6 +33,7 @@ from app.database import sessao
 from app.dependencies import (Usuario, agente_visivel, exige_papel,
                               normalizar_agent_id, usuario_atual)
 from app import alerta_provedor
+from app import erros_de_pedido
 from app.gateway.falhas import (classe_da_falha, eh_reserva_da_finalizacao,
                                  traduzir_falhas)
 from app.gateway import config as cfg
@@ -1374,6 +1375,8 @@ async def recuperar(
             existentes.append(texto)
             if not nova:
                 continue
+            if classe := classe_da_falha(texto):
+                erros_de_pedido.disparar("chat", classe, agent_id=agent_id, user_id=usuario.id)
             recuperadas.append(_para_saida(linha))
 
     for m in recuperadas:
@@ -1523,6 +1526,8 @@ async def enviar(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Gateway não configurado."
         )
     except ErroGateway as e:
+        erros_de_pedido.disparar("chat", "gateway", agent_id=agent_id,
+                                 user_id=usuario.id, detalhe=f"chat.send: {e}")
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY, f"O agente não pôde ser acionado: {e}"
         )
@@ -1948,12 +1953,20 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                 pronta := await _mensagem_gravada(de_novo["message_id"], user_id)):
             return RespostaOut(status="pronta", message=pronta)
 
+        # Recurso para a aba Erros: varredura/pedido/recado não têm tela.
+        recurso = "varredura" if run_id.startswith(PREFIXOS_SILENCIOSOS) else "chat"
+
+        def _rastro(motivo: str, detalhe: str | None = None) -> None:
+            erros_de_pedido.disparar(recurso, motivo, agent_id=agent_id, user_id=user_id,
+                                     detalhe=detalhe, run_id=run_id)
+
         espera = obter_cliente_de_espera(c.url, c.token)
         try:
             r = await espera.chamar("agent.wait", {"runId": run_id, "timeoutMs": espera_ms})
         except ErroGateway as e:
             if levantar_erro_gateway:
                 raise
+            _rastro("gateway", str(e))
             return RespostaOut(status="erro", detalhe=str(e))
 
         if r.get("status") == "timeout":
@@ -1971,6 +1984,7 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
         except ErroGateway as e:
             if levantar_erro_gateway:
                 raise
+            _rastro("gateway", str(e))
             return RespostaOut(status="erro", detalhe=str(e))
 
         mensagens = hist.get("messages") or []
@@ -2007,6 +2021,7 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                 return RespostaOut(status="executando")
             # Não conseguiu compactar: melhor dizer que não deu do que colar na
             # conversa um texto que manda a pessoa digitar /compact.
+            _rastro("compactacao")
             return RespostaOut(
                 status="erro",
                 detalhe="A conversa ficou grande demais e eu não consegui reduzi-la "
@@ -2022,6 +2037,7 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                     await radar_vigia.ao_silencio(conn, run_id, explicito=False)
             except Exception:  # noqa: BLE001 — o fechamento de 30 min cobre
                 logger.exception("Vigia do Radar: não gravei a falha do run %s.", run_id)
+            _rastro(classe_da_falha(texto) or "desconhecida")
             return RespostaOut(status="erro", detalhe="Vigia do Radar: falha do provedor.")
         if not texto and varredura:
             # `NO_REPLY` da tarde sem novidade: o coletor encerra o run e nada
@@ -2038,6 +2054,7 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                     logger.exception("Vigia do Radar: não gravei o silêncio do run %s.", run_id)
             return RespostaOut(status="erro", detalhe="Varredura sem texto a entregar.")
         if not texto:
+            _rastro("sem_texto")
             return RespostaOut(
                 status="erro",
                 detalhe="O agente terminou sem produzir texto. Pode ter respondido só com "
@@ -2077,6 +2094,10 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
             return RespostaOut(status="executando")
 
         saida = _para_saida(linha)
+        # A falha do provedor chega como resposta gravada ("⚠️ Não consegui…"):
+        # para a pessoa é erro, e é o caso mais comum (PK-13).
+        if nova and (classe := classe_da_falha(texto)):
+            _rastro(classe)
         # Resumo em áudio, depois do commit e em segundo plano — o texto não
         # espera. Só se a resposta for nova: se o `/recuperar` gravou antes, ele
         # já disparou o áudio, e disparar de novo daria dois.

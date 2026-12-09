@@ -16,8 +16,9 @@ abas), 4.9 (rolagem do "O que há de novo?"), 5.2 (páginas mortas apagadas).
 
 **Abertos, em ordem sugerida:**
 1. **3.3** — ajuste de notificações (PK-50): perguntar ao Erick o caso concreto ANTES.
-2. **4.7 aba Erros** — spec pronta (`2026-12-08-aba-erros-design.md`). Primeiro gravar
-   o erro de pedido (hoje não fica rastro no banco), fora do caminho de resposta.
+2. ~~4.7 aba Erros~~ — **na main 09/12 (front 2.41.0), 057 aplicada, falta deploy**
+   (hsos-api + hsos-sistema) e conferir: um erro real aparece na aba; 1º resumo
+   semanal na segunda 14/12 08:00.
 3. **4.8** manual por departamento (PK-40, cartão 2830).
 4. **5.1** aposentar Arenas/Automações/Tasks/ClawHub (PK-46) — tabelas com 0 linhas,
    mas Tasks está preso ao loop de tarefas (`use-pending-agent-task`, `TaskLoopPanel`),

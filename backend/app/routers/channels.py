@@ -32,6 +32,7 @@ from app.gateway.client import (ErroGateway, chave_de_sessao, obter_cliente,
                                 obter_cliente_de_espera)
 from app.realtime import hub, topico_canal
 from app import alerta_provedor
+from app import erros_de_pedido
 from app.gateway.falhas import classe_da_falha
 from app.routers.conversations import _MAX_CHARS_HISTORICO, _texto_da_resposta
 
@@ -1216,6 +1217,7 @@ async def _responder_no_canal(channel_id: str, agent_id: str) -> None:
         espera = obter_cliente_de_espera(c.url, c.token)
 
         texto = ""
+        falha_gateway = None
         try:
             await cliente.chamar("chat.send", {
                 "agentId": agent_id, "sessionKey": chave,
@@ -1232,12 +1234,20 @@ async def _responder_no_canal(channel_id: str, agent_id: str) -> None:
                 texto = _texto_da_resposta(hist.get("messages") or [], 0)
         except ErroGateway as e:
             logger.warning("Agente %s falhou em %s: %s", agent_id, channel_id, e)
+            falha_gateway = str(e)
 
         if texto.strip().lower() in _RESPOSTAS_VAZIAS:
             logger.info("Resposta vazia de %s em %s descartada.", agent_id, channel_id)
             texto = ""
 
         await _publicar_do_agente(channel_id, agent_id, nome, texto or _AVISO_FALHA, marco)
+        # Rastro para a aba Erros: o aviso de falha no canal e a falha do
+        # provedor chegaram a todo mundo do canal.
+        motivo = ("gateway" if falha_gateway else "sem_resposta") if not texto \
+            else classe_da_falha(texto)
+        if motivo:
+            erros_de_pedido.disparar("canal", motivo, agent_id=agent_id,
+                                     detalhe=falha_gateway, run_id=run_id)
         # Saldo acabado ou acesso recusado também calam o agente no canal (PK-13).
         if classe_da_falha(texto):
             await alerta_provedor.avisar_se_preciso(texto, agent_id)
