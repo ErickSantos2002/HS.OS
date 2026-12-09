@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.44.0",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "Conectores sem logo próprio (como os de banco de dados) ganharam um ícone neutro — antes apareciam com a marca da empresa de onde o sistema veio. E saiu da lista o \"Nexus CRM\", que era um produto dela, não um sistema nosso.",
+      },
+    ],
+  },
+  {
     version: "2.43.1",
     date: "2026-12-09",
     changes: [
