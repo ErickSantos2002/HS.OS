@@ -25,30 +25,12 @@ import OrganogramaPage from "./pages/OrganogramaPage";
 import SessionsPage from "./pages/SessionsPage";
 import SettingsPage from "./pages/SettingsPage";
 import SkillsPage from "./pages/SkillsPage";
-import ClawHubPage from "./pages/ClawHubPage";
 import WarRoomPage from "./pages/WarRoomPage";
-// ⚠️ Arena pausada em 10/08/2026. As três telas estão em `src/_legado/arena/`,
-// fora da compilação, e as rotas caem no aviso de "em construção". Para voltar:
-// mover os arquivos de volta e trocar os `<ArenaPausada />` pelas páginas
-// originais. Ver `docs/EM-CONSTRUCAO.md`.
-import EmConstrucao from "./components/EmConstrucao";
-import { Swords } from "lucide-react";
-
-const ArenaPausada = () => (
-  <EmConstrucao
-    icone={Swords}
-    titulo="Arena"
-    resumo="A sala de debate entre agentes está pausada enquanto o resto da plataforma vai ao ar. A ideia continua de pé e o trabalho já feito está guardado."
-    oQueEra="Vários agentes com papéis atribuídos respondendo à mesma pergunta em rodadas, cada um lendo e reagindo ao que os anteriores disseram."
-  />
-);
 import LoginPage from "./pages/LoginPage";
 import AuthCallbackPage from "./pages/AuthCallbackPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ResultsPage from "./pages/ResultsPage";
 import KnowledgeBasePage from "./pages/KnowledgeBasePage";
-import TasksPage from "./pages/TasksPage";
-import AutomacoesPage from "./pages/AutomacoesPage";
 import AgendaPage from "./pages/AgendaPage";
 import PendenciasPage from "./pages/PendenciasPage";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -121,7 +103,12 @@ const App = () => {
                         <Routes>
                           <Route path="/" element={<HomePage />} />
                           <Route path="/chat" element={<ChatPage />} />
-                          <Route path="/tasks" element={<TasksPage />} />
+                          {/* Tasks, Arenas e Automações aposentadas em 09/12/2026 (item 5.1
+                              do cartão 2880, PK-46): telas sem uso (0 linhas desde sempre).
+                              O endereço antigo cai no chat em vez do "não encontrado". */}
+                          <Route path="/tasks" element={<Navigate to="/chat" replace />} />
+                          <Route path="/arenas/*" element={<Navigate to="/chat" replace />} />
+                          <Route path="/automacoes" element={<Navigate to="/chat" replace />} />
                           <Route
                             path="/agents"
                             element={
@@ -178,38 +165,6 @@ const App = () => {
                             }
                           />
                           <Route
-                            path="/skills/clawhub"
-                            element={
-                              <ProtectedRoute allowedRoles={["administrador", "colaborador"]}>
-                                <ClawHubPage />
-                              </ProtectedRoute>
-                            }
-                          />
-                          <Route
-                            path="/arenas"
-                            element={
-                              <ProtectedRoute allowedRoles={["administrador", "colaborador"]}>
-                                <ArenaPausada />
-                              </ProtectedRoute>
-                            }
-                          />
-                          <Route
-                            path="/arenas/new"
-                            element={
-                              <ProtectedRoute allowedRoles={["administrador", "colaborador"]}>
-                                <ArenaPausada />
-                              </ProtectedRoute>
-                            }
-                          />
-                          <Route
-                            path="/arenas/:arenaId"
-                            element={
-                              <ProtectedRoute allowedRoles={["administrador", "colaborador"]}>
-                                <ArenaPausada />
-                              </ProtectedRoute>
-                            }
-                          />
-                          <Route
                             path="/settings"
                             element={
                               <ProtectedRoute>
@@ -230,14 +185,6 @@ const App = () => {
                             element={
                               <ProtectedRoute>
                                 <KnowledgeBasePage />
-                              </ProtectedRoute>
-                            }
-                          />
-                          <Route
-                            path="/automacoes"
-                            element={
-                              <ProtectedRoute>
-                                <AutomacoesPage />
                               </ProtectedRoute>
                             }
                           />

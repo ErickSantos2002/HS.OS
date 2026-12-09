@@ -214,13 +214,10 @@ export async function buildLiveArtifactsSystemBlocks(): Promise<string[]> {
     [
       "Tabelas internas disponíveis para window.hsos.query('<tabela>', {...}) — use APENAS estas:",
       "- agent_results (title, value, agent_id, created_at) — resultados/entregas de agentes",
-      "- agent_tasks (title, status, agent_id, created_at) — tarefas dos agentes",
       "- agent_activity_log (agent_id, action, timestamp) — log de atividades",
       "- conversations (agent_id, user_id, role, content, created_at) — histórico de chat",
       "- channel_messages (channel_id, author_id, content, created_at) — mensagens de canais",
       "- channels (id, name, type, created_at)",
-      "- automations (name, agent_id, is_active, last_run_at, last_run_status)",
-      "- automation_runs (automation_id, status, created_at)",
       "- profiles (id, email, full_name, status) — usuários do time",
       "- live_artifacts (title, agent_id, updated_at)",
       "- artifacts_published (title, slug, created_at)",

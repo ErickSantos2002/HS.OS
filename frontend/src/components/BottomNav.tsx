@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Bot, CalendarClock, MessageSquare, Settings, Zap } from "lucide-react";
+import { BookOpen, Bot, CalendarClock, Inbox, MessageSquare, Settings } from "lucide-react";
 import { useAuthContext } from "@/contexts/auth-context";
 import { useNotificationsContext } from "@/components/NotificationsProvider";
 import { useTemGuardi } from "@/hooks/use-tem-guardi";
@@ -14,7 +14,9 @@ interface BottomTab {
 const adminTabs: BottomTab[] = [
   { label: "Chat", icon: MessageSquare, path: "/chat", matchPaths: ["/chat"] },
   { label: "Super agentes", icon: Bot, path: "/agents", matchPaths: ["/agents"] },
-  { label: "Automações", icon: Zap, path: "/automacoes", matchPaths: ["/automacoes"] },
+  // Era "Automações", tela aposentada em 09/12/2026 (0 automações): no lugar,
+  // a fila do administrador, que é o que ele confere no celular.
+  { label: "Pendências", icon: Inbox, path: "/pendencias", matchPaths: ["/pendencias"] },
   { label: "Config", icon: Settings, path: "/settings", matchPaths: ["/settings", "/users"] },
 ];
 

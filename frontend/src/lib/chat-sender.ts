@@ -441,7 +441,7 @@ function capMessage(text: string, maxBytes = 2048): string {
  * As instruções que o agente precisa saber uma vez por conversa.
  *
  * Junta o formato de artefato, os artefatos que a pessoa já tem, as integrações
- * disponíveis, a tarefa longa pendente (se houver), o status dela e a pasta
+ * disponíveis, o status da pessoa e a pasta
  * local autorizada. Tudo isto ia como blocos `role: "system"` no caminho antigo.
  *
  * ⚠️ **Vai como texto, não como system prompt.** O `chat.send` não tem canal de
@@ -454,14 +454,6 @@ async function montarInstrucoesDaSessao(agentId?: string): Promise<string> {
     .flatMap(([, dados]) => dados ?? []);
   const comArtefatos = !agentId || levaInstrucoesDeArtefato(agentes, agentId);
   const blocos: string[] = comArtefatos ? [ARTIFACT_SYSTEM_PROMPT, GRAFICOS_NA_CONVERSA, OPCOES_NA_CONVERSA] : [OPCOES_NA_CONVERSA];
-
-  if (agentId) {
-    try {
-      const { getPendingAgentTask, buildPendingTaskSystemPrompt } = await import("@/lib/pending-agent-task");
-      const pending = getPendingAgentTask(agentId);
-      if (pending) blocos.push(buildPendingTaskSystemPrompt(pending));
-    } catch { /* tarefa pendente é extra */ }
-  }
 
   try {
     const { getSelfStatusCache, formatStatusForAgentContext } = await import("@/lib/user-status");

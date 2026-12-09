@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.43.0",
+    date: "2026-12-09",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "Menu mais limpo: saíram Tasks, Arenas, Automações e a aba ClawHub das Skills — telas que nunca foram usadas aqui. As rotinas dos agentes continuam nos agendamentos de cada agente. Quem abrir um endereço antigo cai no chat.",
+      },
+      {
+        kind: "melhoria",
+        text: "No celular do administrador, a aba Automações virou Pendências.",
+      },
+    ],
+  },
+  {
     version: "2.42.0",
     date: "2026-12-09",
     changes: [

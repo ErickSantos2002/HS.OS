@@ -21,10 +21,8 @@ abas), 4.9 (rolagem do "O que há de novo?"), 5.2 (páginas mortas apagadas).
    semanal na segunda 14/12 08:00.
 3. ~~4.8 manual por departamento~~ — **na main 09/12 (front 2.42.0), falta deploy** e
    conferir; depois fechar o cartão 2830. Validar os pedidos com os coordenadores.
-4. **5.1** aposentar Arenas/Automações/Tasks/ClawHub (PK-46) — tabelas com 0 linhas,
-   mas Tasks está preso ao loop de tarefas (`use-pending-agent-task`, `TaskLoopPanel`),
-   Automações tem gatilho no chat (`lib/trigger-automation.ts`) e atalho na
-   `BottomNav`, Arenas aparecem no `AgentDetailPanel`. Precisa de plano próprio.
+4. ~~5.1 aposentar Arenas/Automações/Tasks/ClawHub~~ — **na main 09/12 (front 2.43.0), falta
+   deploy**. Tabelas ficam até a migração de limpeza (ver spec 2026-12-09-aposentar-telas-mortas).
 5. **5.3** rebrand (~374 menções dn.ia/dnos) e **5.4** Playwright próprio.
 
 **Sobras anotadas:** ficha do agente sem histórico/propostas e sem ir ao

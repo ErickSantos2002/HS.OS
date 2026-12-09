@@ -40,7 +40,6 @@ import {
   Radio,
   BarChart2,
   MonitorPlay,
-  Swords,
   Plug,
   Puzzle,
   User,
@@ -48,7 +47,6 @@ import {
   ChevronUp,
   Check,
   X as XIcon,
-  ListChecks,
   Building2,
   CalendarClock,
   Inbox,
@@ -108,8 +106,6 @@ const menuColaborador: Menu = {
     {
       items: [
         { title: "Organograma", url: "/organograma", icon: Network },
-        { title: "Tasks", url: "/tasks", icon: ListChecks },
-        { title: "Arenas", url: "/arenas", icon: Swords },
       ],
     },
   ],
@@ -138,9 +134,6 @@ const menuAdmin: Menu = {
     {
       label: "Ferramentas",
       items: [
-        { title: "Tasks", url: "/tasks", icon: ListChecks },
-        { title: "Automações", url: "/automacoes", icon: Zap },
-        { title: "Arenas", url: "/arenas", icon: Swords },
         // Abre em aba separada: a war room é uma tela cheia que fica espelhada
         // na TV, não uma seção que se navega dentro do app.
         { title: "War room", url: "/warroom", icon: MonitorPlay },

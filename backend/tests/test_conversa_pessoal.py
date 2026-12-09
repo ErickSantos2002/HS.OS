@@ -8,7 +8,7 @@ de alguém para outra pessoa ou para um agente.
 import pytest
 from fastapi import HTTPException
 
-from app.routers import broadcast, channels, conversations
+from app.routers import channels, conversations
 
 
 def test_pessoal_nao_se_cria_por_post():
@@ -34,8 +34,5 @@ def test_dm_consigo_mesmo_recusada():
     conversations.conferir_alvo_da_dm("u2", "u1")
 
 
-def test_broadcast_nao_alcanca_conversa_pessoal():
-    """A API de broadcast roda como `service_role` e acha canal por
-    `name ILIKE`. Toda conversa pessoal se chama "Anotações": sem o filtro, um
-    agente com o segredo lia (e escrevia) na de qualquer pessoa pelo nome."""
-    assert "type <> 'pessoal'" in broadcast.SQL_CANAL_POR_NOME
+# O teste da ponte de broadcast saiu com ela (09/12/2026, item 5.1): era a
+# ponte que achava canal por `name ILIKE` e alcançava as "Anotações" de todos.

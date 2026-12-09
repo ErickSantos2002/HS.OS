@@ -609,16 +609,6 @@ def _chave_sessao(agent_id: str, user_id: str) -> str:
     return chave_de_sessao(agent_id, f"hsos-{user_id}")
 
 
-def _chave_arena(agent_id: str, user_id: str) -> str:
-    """Sessão nova a cada rodada da Arena.
-
-    O oposto da DM: aqui a pergunta vai inteira na mensagem (persona junto), e
-    uma sessão com memória faria a rodada seguinte herdar a anterior. O `uuid4`
-    é o que garante sessão limpa; a forma continua sendo a do gateway.
-    """
-    return chave_de_sessao(agent_id, f"arena-{user_id}-{uuid4()}")
-
-
 # O agente recebe uma linha por anexo e lê o conteúdo pelo `ler_anexo` do
 # `hsos-anexos`. Colar o conteúdo aqui estouraria o contexto com uma planilha
 # de um mês — e cairia nos cortes silenciosos já catalogados no CLAUDE.md.
@@ -1707,8 +1697,8 @@ class ComandoIn(BaseModel):
 async def _so_o_dono_aciona_bot(agent_id: str, usuario: Usuario) -> None:
     """Bot pessoal só é acionado pelo DONO nas portas que não gravam `agent_runs`.
 
-    ⚠️ A guarda do MCP de e-mail enxerga turno pela `agent_runs`. A
-    `pergunta-avulsa` e o `/comando` mandam ao gateway sem gravar run: o admin
+    ⚠️ A guarda do MCP de e-mail enxerga turno pela `agent_runs`. O `/comando`
+    (e a `pergunta-avulsa` da Arena, aposentada em 09/12/2026) manda ao gateway sem gravar run: o admin
     perguntaria ao `erick-bot` pelos e-mails do Erick enquanto ele tivesse um
     turno aberto, e a resposta voltaria a quem perguntou (revisão final,
     05/11/2026). Especialista não tem dono: segue como antes.
@@ -2285,86 +2275,6 @@ async def resposta_do_agente(
                      {"agent_id": dados.agent_id, "message": m.model_dump()})
     logger.info("Webhook gravou %d mensagem(ns) de %s", len(gravadas), dados.agent_id)
     return {"gravadas": len(gravadas)}
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Pergunta avulsa — a Arena
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-class PerguntaAvulsaIn(BaseModel):
-    pergunta: str = Field(min_length=1)
-    persona: str | None = Field(default=None, description="Instrução de papel para esta pergunta.")
-
-
-class PerguntaAvulsaOut(BaseModel):
-    resposta: str
-
-
-@router.post("/{agent_id}/pergunta-avulsa", response_model=PerguntaAvulsaOut)
-async def pergunta_avulsa(
-    agent_id: str,
-    dados: PerguntaAvulsaIn,
-    usuario: Usuario = Depends(agente_visivel),
-):
-    """Pergunta única, fora de qualquer conversa. É o que a Arena usa.
-
-    **Sessão descartável a cada chamada**, não a do chat da pessoa. Na Arena o
-    mesmo agente responde várias vezes com personas diferentes, e memória entre
-    elas contaminaria a comparação — que é justamente o ponto da tela. O preço é
-    não haver histórico: cada pergunta parte do zero.
-
-    A persona vai **junto da mensagem**, não como system prompt: o `chat.send`
-    do gateway manda texto para um agente já configurado, não monta um prompt.
-    É mais fraco que o `messages[{role:"system"}]` que a edge usava contra o
-    `/v1/chat/completions` — que nesta versão do gateway não existe mais.
-
-    Espera a resposta em vez de devolver um `run_id`: a Arena roda uma rodada de
-    debate inteira e a tela precisa dos textos juntos para comparar.
-    """
-    await _so_o_dono_aciona_bot(agent_id, usuario)
-    c = await cfg.carregar()
-    if not c.configurado:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Gateway não configurado.")
-
-    chave = _chave_arena(agent_id, usuario.id)
-    run_id = f"hsos-{uuid4()}"
-    texto = f"{dados.persona.strip()}\n\n---\n\n{dados.pergunta}" if dados.persona else dados.pergunta
-
-    cliente = obter_cliente(c.url, c.token)
-    try:
-        await cliente.chamar(
-            "chat.send",
-            {
-                "agentId": agent_id,
-                "sessionKey": chave,
-                # Arena: desarma o forjado e carimba quem pergunta, como no chat.
-                "message": com_carimbo(texto, await _carimbo_de_quem_fala(agent_id, usuario.id)
-                                       or CARIMBO_SEM_IDENTIDADE),
-                "idempotencyKey": run_id,
-            },
-        )
-    except ErroGateway as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"O agente não pôde ser acionado: {e}")
-
-    espera = obter_cliente_de_espera(c.url, c.token)
-    try:
-        r = await espera.chamar("agent.wait", {"runId": run_id, "timeoutMs": _ESPERA_MS})
-        if r.get("status") == "timeout":
-            raise HTTPException(
-                status.HTTP_504_GATEWAY_TIMEOUT,
-                "O agente demorou demais para responder. Tente de novo.",
-            )
-        hist = await cliente.chamar(
-            "chat.history",
-            {"sessionKey": chave, "limit": 20, "maxChars": _MAX_CHARS_HISTORICO})
-    except ErroGateway as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Falha ao obter a resposta: {e}")
-
-    resposta = _texto_da_resposta(hist.get("messages") or [], 0)
-    if not resposta:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "O agente respondeu vazio.")
-    return PerguntaAvulsaOut(resposta=resposta)
 
 
 def conferir_alvo_da_dm(alvo: str, eu: str) -> None:

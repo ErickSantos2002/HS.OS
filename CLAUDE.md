@@ -235,9 +235,10 @@ React SPA (Vite) ───┤        └─► OpenClaw Gateway (WebSocket, via 
 
 O que **já é nosso**: autenticação (com troca de senha), marca, perfis, gateway, agentes (ciclo
 completo — criar, editar, sincronizar, verificar modelo, liderança, acesso, excluir, exportar,
-arquivos do workspace), **conversa com agente**, **canais** (com resposta de agente), **automações**,
-**tarefas**, **arquivos** (incluindo gerar PDF e DOCX), **arenas**, **integrações** e a infra de
-**tempo real**. O resto ainda chama o Supabase.
+arquivos do workspace), **conversa com agente**, **canais** (com resposta de agente),
+**arquivos** (incluindo gerar PDF e DOCX), **integrações** e a infra de **tempo real**.
+Automações, tarefas e arenas foram portadas e depois **aposentadas** (09/12/2026, sem uso:
+0 linhas desde sempre); as tabelas seguem no banco até a migração de limpeza. O resto ainda chama o Supabase.
 
 **Regra ao portar escrita que toca as duas pontas: gateway primeiro, banco depois.** `PATCH
 /agents/{id}` escreve nome e modelo no gateway **antes** de tocar no banco e aborta com 502 se ele
@@ -642,10 +643,12 @@ grep -oP '<\K[A-Z][A-Za-z]*(?=\s*/>)' frontend/src/App.tsx | sort -u \
   | while read n; do [ -f "frontend/src/pages/$n.tsx" ] && echo "$n"; done
 ```
 
-**Hoje (08/12/2026): 29 páginas em `pages/`, 26 vivas** — as outras três são abas da
+**Hoje (09/12/2026): 26 páginas em `pages/`, 23 vivas** — as outras três são abas da
 `SettingsPage` (`DocumentationPage`, `MissionControlDossierPage`, `UsersPage`). As
 quatro mortas (`ChannelsPage`, `DashboardPage`, `Index` e a `ProfilePage` do
-acidente) foram apagadas no item 5.2 do cartão 2880; estão no histórico do git.
+acidente) foram apagadas no item 5.2 do cartão 2880; `TasksPage`, `AutomacoesPage`
+e `ClawHubPage` saíram no 5.1 (Tasks, Automações, Arenas e ClawHub aposentadas,
+com os routers `tarefas`, `automacoes`, `arenas` e `broadcast`). Tudo no histórico do git.
 
 ### Arquivos gerados — não editar à mão
 
