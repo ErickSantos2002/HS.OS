@@ -9,7 +9,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-// @ts-expect-error — módulo .mjs sem tipos, usado pelo script e pelo teste
 import { gerarPonte, MAPA } from "../../scripts/ponte-ds.mjs";
 
 const RAIZ = resolve(__dirname, "../..");

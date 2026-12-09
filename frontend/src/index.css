@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Rajdhani:wght@400;500;600;700&display=swap');
 
 @import "./design-system/styles.css";
 @import "./styles/ponte-ds.css";
@@ -102,7 +101,7 @@
   .wiki-editor-content h1,
   .wiki-editor-content h2,
   .wiki-editor-content h3 {
-    font-family: Rajdhani, sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     line-height: 1.12;
     color: hsl(var(--foreground));
@@ -514,7 +513,7 @@
 
   /* Mono text */
   .text-mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-mono);
   }
 
   /* Gradient border */

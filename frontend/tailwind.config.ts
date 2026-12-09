@@ -17,9 +17,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Rajdhani", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        /* Design System da H&S: Plus Jakarta Sans para tudo; título é peso, não outra fonte. */
+        sans: ["var(--font-sans)"],
+        display: ["var(--font-sans)"],
+        mono: ["var(--font-mono)"],
       },
       colors: {
         /* Rampa azul = a primária do Design System da H&S (tokens/colors.css).

@@ -168,12 +168,11 @@ function applyManifest(config: BrandingConfig) {
 }
 
 function applyBranding(config: BrandingConfig) {
-  document.documentElement.style.setProperty("--primary", config.primaryColor);
-  document.documentElement.style.setProperty("--ring", config.primaryColor);
-  document.documentElement.style.setProperty("--sidebar-primary", config.primaryColor);
-  document.documentElement.style.setProperty("--sidebar-ring", config.primaryColor);
-  document.documentElement.style.setProperty("--chart-1", config.primaryColor);
-  document.documentElement.style.setProperty("--info", config.primaryColor);
+  // A cor da marca NÃO vira mais `--primary`/`--ring`/… (09/12/2026). Gravada
+  // inline no <html>, passava por cima da ponte do Design System da H&S nos
+  // dois temas — no escuro ficava o azul do claro. As variáveis de tema saem
+  // de src/styles/ponte-ds.css; a cor do banco segue valendo para o
+  // theme-color e o manifest. Teste: e2e/tema-e-fonte.spec.ts.
 
   if (config.faviconUrl) {
     let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
