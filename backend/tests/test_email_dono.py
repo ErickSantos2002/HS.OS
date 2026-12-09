@@ -44,7 +44,20 @@ def test_contexto_do_email_usa_email_dono_id(monkeypatch):
         return None, []
     monkeypatch.setattr(m.contas, "access_token", token)
     monkeypatch.setattr(m.contas, "caixas", caixas)
-    linha = {"dono_id": NICH, "full_name": "Nicholson Pimentel", "email_ligado": True}
+    linha = {"dono_id": NICH, "full_name": "Nicholson Pimentel", "email_ligado": True, "e_guardi": True}
     cr = Cracha(agente="nina", sessao=f"agent:nina:hsos-{NICH}", run="r", pessoa=NICH)
     ctx = asyncio.run(m._contexto(_Conn(linha=linha), "nina", cr))
     assert ctx["dono"] == NICH and ctx["conta"] == "nicholson@hs.com"
+
+
+def test_servidor_de_email_e_so_de_guardi():
+    """O `hsos-email-*` cai na DEDUÇÃO por `agent_runs` quando o turno vem sem
+    crachá de pessoa. Num Guardi isso serve (ele tem um dono); na Nina, que
+    atende o Nicholson e o Erick, a dedução poderia dar a caixa do CEO à
+    conversa errada. A Nina usa o e-mail SÓ pelo Plano de envio, que exige
+    crachá — o servidor de e-mail recusa agente que não é Guardi, mesmo que
+    alguém publique a entrada por engano (revisão de segurança, 09/12)."""
+    import pytest
+    linha = {"dono_id": NICH, "full_name": "Nicholson Pimentel", "email_ligado": True, "e_guardi": False}
+    with pytest.raises(m._Recusa):
+        asyncio.run(m._contexto(_Conn(linha=linha), "nina", None))

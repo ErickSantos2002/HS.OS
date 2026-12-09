@@ -145,7 +145,11 @@ def test_clique_duplo_trava_a_linha_e_nao_rebaixa_enviado():
     import inspect
     fonte = inspect.getsource(rota._pendente_do_dono)
     assert "FOR UPDATE" in fonte
-    fonte_env = inspect.getsource(rota.enviar_pendente)
+    # A guarda mudou para `rascunho.enviar_relido` (Plano de envio, 09/12): a
+    # rota delega, e o plano usa a mesma função.
+    from app.email import rascunho
+    assert "rascunho.enviar_relido" in inspect.getsource(rota.enviar_pendente)
+    fonte_env = inspect.getsource(rascunho.enviar_relido)
     assert fonte_env.count("AND status = 'pendente'") >= 2
 
 

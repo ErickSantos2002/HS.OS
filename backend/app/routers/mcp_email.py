@@ -26,7 +26,7 @@ from fastapi.responses import JSONResponse
 from app.fuso import em_brasilia
 from app.database import sessao
 from app.dependencies import normalizar_agent_id
-from app.email import assinatura, contas, graph
+from app.email import assinatura, contas, graph, rascunho
 from app.email.regras import (FERRAMENTAS_EMAIL, anexos_extras, como_dado_externo, escolher_caixa, hash_rascunho, html_para_texto,
                               validar_enderecos)
 from app.integracoes import exige_segredo, ler_segredo
@@ -134,10 +134,14 @@ async def _contexto(conn, agent_id: str, cracha=None) -> dict:
     p = await conn.fetchrow(
         # ⚠️ O dono da CAIXA (`email_dono_id`, 059), não o do bot: a Nina usa
         # a do Nicholson sem ser Guardi dele.
-        "SELECT a.email_dono_id::text AS dono_id, a.email_ligado, pr.full_name "
+        "SELECT a.email_dono_id::text AS dono_id, a.email_ligado, pr.full_name, "
+        "       a.dono_id IS NOT NULL AS e_guardi "
         "  FROM public.agent_profiles a LEFT JOIN public.profiles pr ON pr.id = a.email_dono_id "
         " WHERE a.agent_id = $1", agent_id)
-    if not p or not p["dono_id"] or not p["email_ligado"]:
+    # ⚠️ Só Guardi: sem crachá este caminho cai na dedução por turno, que só
+    # vale para agente de UM dono. A Nina (dois donos de conversa) usa a caixa
+    # do Nicholson só pelo Plano de envio, que exige crachá (revisão, 09/12).
+    if not p or not p["dono_id"] or not p["email_ligado"] or not p.get("e_guardi"):
         raise _Recusa("O e-mail não está liberado para mim.")
     primeiro = ((p["full_name"] or "").split() or ["seu dono"])[0]
     if cracha is not None and cracha.pessoa:
@@ -235,42 +239,12 @@ async def _rodar(conn, agent_id: str, nome: str, args: dict, ctx: dict) -> str:
         para = validar_enderecos(args.get("para"))
         cc = validar_enderecos(args.get("cc"), vazio_ok=True)
         assunto, corpo = str(args.get("assunto") or ""), str(args.get("corpo") or "")
-        # Assinatura da pessoa (Perfil): HTML com imagens embutidas.
-        ass = await assinatura.carregar(conn, dono)
-        gid = await graph.criar_rascunho(access, conta, de, para, cc, assunto,
-                                         assinatura.montar_html(corpo, ass), html=True,
-                                         anexos=assinatura.anexos_inline(ass))
-        # O hash é o do rascunho RELIDO (o Graph normaliza o corpo) — o mesmo
-        # cálculo que o cartão e o "Enviar" fazem.
-        try:
-            relido = await graph.ler(access, conta, de, gid, texto=True)
-            anexos = await graph.listar_anexos(access, conta, de, gid)
-        except Exception:
-            # O rascunho já existe no Outlook: sem isto ficava órfão na pasta
-            # Rascunhos de quem tentou (05/11, Welton e Gustavo).
-            try:
-                await graph.apagar(access, conta, de, gid)
-            except Exception:  # noqa: BLE001
-                logger.warning("Rascunho %s ficou órfão em %s", gid, de)
-            raise
-        pend = await conn.fetchval(
-            "INSERT INTO public.email_pendentes (user_id, agent_id, caixa_de, para, cc, graph_id, hash, "
-            "assinatura) VALUES ($1::uuid, $2, $3, $4::text[], $5::text[], $6, $7, $8) RETURNING id::text",
-            dono, agent_id, de, para, cc, gid, hash_rascunho(de, relido, anexos), True)
-        # O cartão é uma mensagem do agente na conversa: push e tempo real vêm
-        # dos triggers que já existem (`trg_push_pendente`, `trg_notificar_*`).
-        conv = await conn.fetchval(
-            "INSERT INTO public.conversations (agent_id, user_id, role, content, media) "
-            "VALUES ($1, $2::uuid, 'agent', $3, $4::text::jsonb) RETURNING id::text",
-            agent_id, dono, f"✉️ E-mail aguardando sua aprovação: {assunto}",
-            json.dumps([{"type": "email_aprovacao", "id": pend, "name": assunto,
-                         "mimeType": "", "base64": ""}]))
-        await conn.execute("UPDATE public.email_pendentes SET conversa_id = $2::uuid WHERE id = $1::uuid",
-                           pend, conv)
-        await contas.evento(conn, dono, agent_id, "preparar", de, gid, [*para, *cc])
+        # Mesmo caminho do Plano de envio da Nina (`app/email/rascunho.py`).
+        _, imagens = await rascunho.preparar_rascunho(conn, dono, agent_id, access, conta, de,
+                                                      para, cc, assunto, corpo, cartao=True)
         return (f"Preparado (rascunho em {de}, para {', '.join(para)}"
                 f", com a assinatura de {ctx['primeiro']}"
-                f"{'' if ass['imagens'] else ' (só os textos: as imagens não foram cadastradas no Perfil)'}). Só sai quando "
+                f"{'' if imagens else ' (só os textos: as imagens não foram cadastradas no Perfil)'}). Só sai quando "
                 f"{ctx['primeiro']} aprovar no HS.OS — não diga que foi enviado.")
 
     if nome == "email_pendentes":
