@@ -23,7 +23,14 @@ function dataBr(iso: string): string {
 export function ChangelogModal({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && aoFechar()}>
-      <DialogContent className="max-w-2xl w-[calc(100vw-2rem)] max-h-[85dvh] p-0 gap-0 flex flex-col">
+      {/* ⚠️ Camada 300, acima de tudo: o lembrete (z-100) e a pesquisa de
+          feedback (z-110) abriam POR CIMA, mas o diálogo do Radix trava os
+          cliques fora dele — a pessoa via o lembrete e não conseguia clicar
+          em nada até achar o "O que há de novo?" escondido atrás (12/12/2026). */}
+      <DialogContent
+        overlayClassName="z-[300]"
+        className="z-[300] max-w-2xl w-[calc(100vw-2rem)] max-h-[85dvh] p-0 gap-0 flex flex-col"
+      >
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/60 text-left">
           <DialogTitle className="text-xl">O que há de novo?</DialogTitle>
           <DialogDescription>Atualizações recentes do HS.OS</DialogDescription>

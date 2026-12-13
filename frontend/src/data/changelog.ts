@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.47.1",
+    date: "2026-12-12",
+    changes: [
+      {
+        kind: "correcao",
+        text: "O \"O que há de novo?\" agora abre na frente de tudo. Antes, um lembrete ou a pesquisa de feedback aparecia por cima dele e a tela parecia travada até fechar a janela escondida atrás.",
+      },
+    ],
+  },
+  {
     version: "2.47.0",
     date: "2026-12-09",
     changes: [
