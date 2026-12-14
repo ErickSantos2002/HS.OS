@@ -67,6 +67,7 @@ const legivel = (k: string, x: unknown) =>
 /** Nome do sistema no cabeçalho do cartão. */
 const SISTEMA: Record<string, string> = {
   taskhs: "TaskHS", gestorhs: "GestorHS", hsgrowth: "HSGrowth", hsgrowth_servicos: "HSGrowth", talenths: "TalentHS",
+  chamadoshs: "ChamadosHS",
 };
 export const nomeDoSistema = (s?: string) => (s ? SISTEMA[s] ?? s : "");
 
@@ -657,6 +658,32 @@ function lembretesDoCartao(ex: Record<string, unknown>): CartaoDaAcao["texto"] {
 /** O cartão em partes separadas — tudo num bloco só confundia (06/11/2026).
  *  Os VALORES vêm do payload (o que o servidor executa); `_exibir` só dá nome
  *  ao que no payload é id (a lista, a tarefa, o item). */
+/** ChamadosHS (14/12/2026, spec 2026-12-14-guardi-chamadoshs). Todo VALOR sai do
+ *  payload (o que o servidor manda); `_exibir` só nomeia a categoria e o chamado. */
+function cartaoDoChamadosHS(acao: string, p: Record<string, unknown>, ex: Record<string, unknown>): CartaoDaAcao | null {
+  if (!acao.startsWith("chamadoshs_")) return null;
+  const chamado = ex.chamado ? String(ex.chamado) : `chamado ${v(p.chamado_id)}`;
+  if (acao === "chamadoshs_abrir") {
+    const linhas: [string, string][] = [["Para", v(p.setor_destino)],
+      ["Prioridade", p.prioridade ? v(p.prioridade) : "Média (padrão)"]];
+    if (p.categoria_id != null) linhas.push(["Categoria", ex.categoria ? String(ex.categoria) : `categoria ${v(p.categoria_id)}`]);
+    return { verbo: "Abrir chamado", titulo: p.titulo ? v(p.titulo) : "(título gerado pelo ChamadosHS)", linhas,
+             checklists: [], texto: { rotulo: "Descrição", valor: v(p.descricao) } };
+  }
+  if (acao === "chamadoshs_comentar")
+    return { verbo: "Comentar no chamado", titulo: chamado, linhas: [], checklists: [],
+             texto: { rotulo: "Comentário", valor: v(p.comentario) } };
+  if (acao === "chamadoshs_cancelar")
+    return { verbo: "Cancelar chamado", titulo: chamado, checklists: [],
+             linhas: ex.status ? [["Status agora", String(ex.status)]] : [] };
+  if (acao === "chamadoshs_avaliar") {
+    const linhas: [string, string][] = [["Nota", `${v(p.avaliacao)} de 5`]];
+    if (ex.nota_anterior != null) linhas.push(["Substitui", `${v(ex.nota_anterior)} de 5`]);
+    return { verbo: "Avaliar atendimento", titulo: chamado, linhas, checklists: [] };
+  }
+  return null;
+}
+
 export interface CartaoDaAcao {
   verbo: string;
   titulo: string;
@@ -731,6 +758,8 @@ export function cartaoDaAcao(acao: string, p: Record<string, unknown>): CartaoDa
   if (servicos) return servicos;
   const talent = cartaoDoTalentHS(acao, p, ex);
   if (talent) return talent;
+  const chamados = cartaoDoChamadosHS(acao, p, ex);
+  if (chamados) return chamados;
   return { verbo: acao, titulo: "", checklists: [],
            linhas: Object.entries(p).filter(([k]) => k !== "_exibir").map(([k, x]) => [k, JSON.stringify(x)]) };
 }

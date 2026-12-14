@@ -53,6 +53,7 @@ SISTEMAS: dict[str, str] = {
     "hsgrowth": "HSGrowth — Vendas",
     "hsgrowth_servicos": "HSGrowth — Serviços",
     "datacore": "DataCore",
+    "chamadoshs": "ChamadosHS",
 }
 # Sistema em `sistemas_ligados` → o cliente que responde por ele.
 CLIENTE_DO_SISTEMA = {s: s for s in SISTEMAS} | {"hsgrowth_servicos": "hsgrowth"}
@@ -131,6 +132,16 @@ TASKHS_CONSULTAS: dict[str, Item] = {
     "taskhs_membros_quadro": Item("Quem é membro de um quadro", (("GET", "/boards/{board_id}/members"),)),
 }
 
+# ChamadosHS: ferramentas de nome fixo, como o TaskHS (spec 2026-12-14-guardi-chamadoshs).
+_CHAMADO = "/chamados/{chamado_id}"
+CHAMADOSHS_CONSULTAS: dict[str, Item] = {
+    "chamadoshs_meus": Item("Os chamados que você abriu", (("GET", "/chamados"),),
+                            "como está o meu chamado da impressora?"),
+    "chamadoshs_chamado": Item("Um chamado, com os comentários", (
+        ("GET", _CHAMADO), ("GET", "/comentarios/chamado/{chamado_id}"))),
+    "chamadoshs_categorias": Item("As categorias da TI", (("GET", "/categorias"),)),
+}
+
 _CARD_TASKHS = "/lists/{list_id}/cards/{card_id}"
 _SV_CARD = "/service-boards/{board_id}/cards/{card_id}"
 _SV_LER = (("GET", _SV_CARD), ("GET", "/service-boards/{board_id}/lists"))
@@ -138,6 +149,15 @@ _SV_LER = (("GET", _SV_CARD), ("GET", "/service-boards/{board_id}/lists"))
 # As ações de escrita, por sistema. Chave = (sistema, ação) de `acoes.EXECUTORES`
 # (o teste confere que nenhuma fica de fora). O TalentHS sai de `talenths_escrita`.
 ACOES: dict[tuple[str, str], Item] = {
+    ("chamadoshs", "chamadoshs_abrir"): Item("Abrir um chamado para a TI ou a Qualidade",
+                                             (("POST", "/chamados"),),
+                                             "abre um chamado para a TI: a impressora não imprime"),
+    ("chamadoshs", "chamadoshs_comentar"): Item("Comentar num chamado seu", (
+        ("GET", _CHAMADO), ("POST", "/comentarios"))),
+    ("chamadoshs", "chamadoshs_cancelar"): Item("Cancelar um chamado seu", (
+        ("GET", _CHAMADO), ("PATCH", _CHAMADO + "/cancelar"))),
+    ("chamadoshs", "chamadoshs_avaliar"): Item("Avaliar o atendimento de um chamado resolvido", (
+        ("GET", _CHAMADO), ("PATCH", _CHAMADO + "/avaliar"))),
     ("taskhs", "comentar"): Item("Comentar numa tarefa", (("POST", _CARD_TASKHS + "/comments"),),
                                  "comenta na tarefa da auditoria que já enviei o relatório"),
     ("taskhs", "mover"): Item("Mover uma tarefa de lista", (("PATCH", _CARD_TASKHS),),
@@ -234,6 +254,8 @@ def catalogo(sistema: str) -> tuple[dict[str, Item], dict[str, Item]]:
         return _de_consultas(hs.CONSULTAS, hs.EXEMPLOS, extras), _acoes_de("hsgrowth_servicos")
     if sistema == "talenths":
         return _de_consultas(tc.CONSULTAS, tc.EXEMPLOS), _acoes_talenths()
+    if sistema == "chamadoshs":
+        return dict(CHAMADOSHS_CONSULTAS), _acoes_de("chamadoshs")
     raise ValueError(f"sistema desconhecido: {sistema}")
 
 

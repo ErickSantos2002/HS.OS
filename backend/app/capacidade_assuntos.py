@@ -390,20 +390,40 @@ _HSGROWTH_SERVICOS_FAZ = {
     "hsgrowth_servicos_anexar_proposta": o("cards", "anexar a proposta do GestorHS"),
 }
 
+# ── ChamadosHS ────────────────────────────────────────────────────────────────
+# O Guardi é sempre o solicitante (spec 2026-12-14-guardi-chamadoshs).
+_CHAMADOSHS = (
+    A("chamados", "Meus chamados", "clipboard-list", "orange"),
+)
+_CHAMADOSHS_VE = {
+    "chamadoshs_meus": o("chamados", "os chamados que você abriu, na TI e na Qualidade"),
+    "chamadoshs_chamado": o("chamados", "o andamento e os comentários de cada um"),
+    "chamadoshs_categorias": INTERNO,
+}
+_CHAMADOSHS_FAZ = {
+    "chamadoshs_abrir": o("chamados", "abrir chamado para a TI ou a Qualidade"),
+    "chamadoshs_comentar": o("chamados", "comentar num chamado seu"),
+    "chamadoshs_cancelar": o("chamados", "cancelar um chamado seu"),
+    "chamadoshs_avaliar": o("chamados", "avaliar o atendimento", "dá nota 5 para o chamado da VPN"),
+}
+
 # ── juntando ──────────────────────────────────────────────────────────────────
 
 ASSUNTOS: dict[str, tuple[Assunto, ...]] = {
     "taskhs": _TASKHS, "talenths": _TALENTHS, "docshs": _DOCSHS, "gestorhs": _GESTORHS,
     "hsgrowth": _HSGROWTH, "hsgrowth_servicos": _HSGROWTH_SERVICOS, "datacore": _DATACORE,
+    "chamadoshs": _CHAMADOSHS,
 }
 # sistema → chave do item no catálogo → Onde | INTERNO
 VE: dict[str, dict[str, Onde | str]] = {
     "taskhs": _TASKHS_VE, "talenths": _TALENTHS_VE, "docshs": _DOCSHS_VE, "gestorhs": _GESTORHS_VE,
     "hsgrowth": _HSGROWTH_VE, "hsgrowth_servicos": _HSGROWTH_SERVICOS_VE, "datacore": _DATACORE_VE,
+    "chamadoshs": _CHAMADOSHS_VE,
 }
 FAZ: dict[str, dict[str, Onde | str]] = {
     "taskhs": _TASKHS_FAZ, "talenths": _TALENTHS_FAZ, "docshs": {}, "gestorhs": _GESTORHS_FAZ,
     "hsgrowth": _HSGROWTH_FAZ, "hsgrowth_servicos": _HSGROWTH_SERVICOS_FAZ, "datacore": {},
+    "chamadoshs": _CHAMADOSHS_FAZ,
 }
 
 # ── o que é do próprio HS.OS ──────────────────────────────────────────────────

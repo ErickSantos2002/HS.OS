@@ -21,7 +21,7 @@ from app.bots_pessoais import SUFIXO_EXIBICAO, SUFIXOS_CONHECIDOS, arquivos_do_b
 from app.database import sessao
 from app.dependencies import Usuario, usuario_atual
 from app.email.contas import tem_calendario
-from app.sistemas import datacore, docshs, gestorhs, hsgrowth, talenths, taskhs
+from app.sistemas import chamadoshs, datacore, docshs, gestorhs, hsgrowth, talenths, taskhs
 from app.sistemas.taskhs import ErroSistema
 
 logger = logging.getLogger(__name__)
@@ -209,7 +209,8 @@ async def _pedir_capacidades(cliente: str, email: str, bot: str, dono: str):
         return await taskhs.chamar(email, bot, "GET", r, dono=dono)
     if cliente == "datacore":
         return await datacore.chamar(email, bot, "GET", r, dono=dono)
-    modulo = {"docshs": docshs, "gestorhs": gestorhs, "hsgrowth": hsgrowth, "talenths": talenths}[cliente]
+    modulo = {"docshs": docshs, "gestorhs": gestorhs, "hsgrowth": hsgrowth, "talenths": talenths,
+              "chamadoshs": chamadoshs}[cliente]
     return await modulo.chamar(email, bot, r, dono=dono)
 
 

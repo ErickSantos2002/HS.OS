@@ -342,6 +342,33 @@ Spec e plano: `docs/superpowers/specs/2026-11-05-bot-sistemas-internos-design.md
   a partir da seção "Para os outros repositórios" da spec. O TaskHS já está
   pronto (`48832b0`, v2.13.0, sem deploy).
 
+### Guardi no ChamadosHS — 14/12/2026
+
+Spec `docs/superpowers/specs/2026-12-14-guardi-chamadoshs-design.md` (card #2795),
+contrato combinado com a sessão do ChamadosHS. Sete ferramentas de nome fixo no
+`hsos-bot-<bot>` (`chamadoshs_meus|chamado|categorias` lêem; `_abrir|_comentar|
+_cancelar|_avaliar` viram cartão), com `chamadoshs` em `sistemas_ligados`.
+Regras puras em `app/chamadoshs.py`, cliente em `app/sistemas/chamadoshs.py`.
+
+- ⚠️ **Lá o token de agente é SEMPRE solicitante**, mesmo de admin ou técnico:
+  só os chamados que o dono abriu existem. Chamado alheio = 404, igual a
+  inexistente — a mensagem nunca diz "não existe".
+- ⚠️ **Dois corpos no `POST /chamados`:** TI (título obrigatório, categoria
+  opcional) e QUALIDADE (título opcional, gerado lá; categoria proibida, nem
+  `null` — seria 422 no clique). `corpo_abrir` recusa antes do cartão.
+- ⚠️ **Cancelar manda SEMPRE a `versao_esperada`** lida antes do cartão (a
+  Qualidade exige: 428 sem, 409 velha). 409/428 viram "mudou desde o cartão;
+  não cancelei nada".
+- ⚠️ **Barra final** em `/chamados/`, `/categorias/` e `/comentarios/` (sem
+  ela, 307 que o httpx não segue); rotas com id, sem barra.
+- Campo do comentário é `comentario`, não `texto`. Comentário de lá só traz
+  `usuario_id`: o texto diz "você" ou "atendimento", sem nome.
+- Duas URLs: `CHAMADOSHS_API_URL` (com `/api/v1`) e `CHAMADOSHS_URL` (link
+  `/chamados/<id>`). Ligar: `--ligar-sistema <bot> chamadoshs` (piloto) ou
+  `--ligar-chamadoshs-todos` (por `/auth/me`, ensaio sem `--aplicar`), sempre
+  depois de `publicar-bots-mcp.py --aplicar` e do `--reescrever-agents-md`.
+  **Nada é ligado antes do deploy do ChamadosHS com `HSOS_AGENTE_CHAVE_PUBLICA`.**
+
 ### Guardi na internet — 18/11/2026
 
 Spec `docs/superpowers/specs/2026-11-18-guardi-internet-design.md`. **Só

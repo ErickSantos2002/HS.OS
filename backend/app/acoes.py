@@ -18,7 +18,7 @@ from app import hsgrowth_servicos_escrita as hgse
 from app import talenths_escrita as te
 from app import talenths_preparo as tp
 from app.config import settings
-from app.sistemas import gestorhs, hsgrowth, talenths, taskhs
+from app.sistemas import chamadoshs, gestorhs, hsgrowth, talenths, taskhs
 
 Executor = Callable[..., Awaitable[str]]
 
@@ -840,7 +840,55 @@ def _executor_talenths(acao: str) -> Executor:
     return executar
 
 
+# ── ChamadosHS (spec 2026-12-14-guardi-chamadoshs) ───────────────────────────
+# Corpo por lista fixa: `_exibir` e qualquer chave a mais (um `solicitante_id`
+# plantado) nunca saem daqui. Quem abre é sempre o dono, pelo token.
+_CORPO_ABRIR = ("setor_destino", "titulo", "descricao", "categoria_id", "prioridade")
+
+
+async def _chamadoshs_abrir(email, bot, p, dono=None) -> str:
+    corpo = {k: p[k] for k in _CORPO_ABRIR if p.get(k) is not None}
+    r = await chamadoshs.chamar(email, bot, "/chamados/", dono=dono, metodo="POST", json=corpo) or {}
+    cid, prot = r.get("id"), r.get("protocolo")
+    if not cid:
+        return "Chamado aberto — confira no ChamadosHS."
+    return (f"Chamado aberto: protocolo {prot or '?'} (id {cid}). "
+            f"Link: {settings.CHAMADOSHS_URL.rstrip('/')}/chamados/{int(cid)}")
+
+
+async def _chamadoshs_comentar(email, bot, p, dono=None) -> str:
+    await chamadoshs.chamar(email, bot, "/comentarios/", dono=dono, metodo="POST",
+                            json={"chamado_id": int(p["chamado_id"]), "comentario": p["comentario"]})
+    return "Comentário publicado no chamado."
+
+
+async def _chamadoshs_cancelar(email, bot, p, dono=None) -> str:
+    """⚠️ A `versao_esperada` é a lida antes do cartão. A Qualidade a exige (428
+    sem ela) e recusa a velha (409): o chamado mudou depois do cartão — nada foi
+    cancelado, e a pessoa precisa saber disso e do que fazer."""
+    try:
+        await chamadoshs.chamar(email, bot, f"/chamados/{int(p['chamado_id'])}/cancelar", dono=dono,
+                                metodo="PATCH", json={"versao_esperada": int(p["versao_esperada"])})
+    except chamadoshs.ErroSistema as e:
+        if e.status in (409, 428):
+            raise chamadoshs.ErroSistema(e.status, "O chamado mudou no ChamadosHS desde o cartão; não "
+                                         "cancelei nada. Peça para eu preparar de novo.") from e
+        raise
+    return "Chamado cancelado."
+
+
+async def _chamadoshs_avaliar(email, bot, p, dono=None) -> str:
+    await chamadoshs.chamar(email, bot, f"/chamados/{int(p['chamado_id'])}/avaliar", dono=dono,
+                            metodo="PATCH", json={"avaliacao": int(p["avaliacao"])})
+    return f"Avaliação registrada: {int(p['avaliacao'])} de 5."
+
+
 EXECUTORES: dict[tuple[str, str], Executor] = {
+    # Prefixo `chamadoshs_`: o `cartaoDaAcao` do front despacha pelo nome.
+    ("chamadoshs", "chamadoshs_abrir"): _chamadoshs_abrir,
+    ("chamadoshs", "chamadoshs_comentar"): _chamadoshs_comentar,
+    ("chamadoshs", "chamadoshs_cancelar"): _chamadoshs_cancelar,
+    ("chamadoshs", "chamadoshs_avaliar"): _chamadoshs_avaliar,
     ("taskhs", "comentar"): _taskhs_comentar,
     ("taskhs", "mover"): _taskhs_mover,
     ("taskhs", "criar"): _taskhs_criar,

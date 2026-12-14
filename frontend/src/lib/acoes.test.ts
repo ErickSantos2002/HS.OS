@@ -422,3 +422,34 @@ describe("cartão do TalentHS", () => {
     expect(c.linhas).toEqual([["Marcar como", "em aberto (reabrir)"]]);
   });
 });
+
+describe("cartão do ChamadosHS", () => {
+  // Spec 2026-12-14-guardi-chamadoshs. O cartão mostra o que o PAYLOAD manda ao
+  // ChamadosHS; o `_exibir` só nomeia (categoria, chamado) — nunca um valor executado.
+  it("o sistema tem nome", () => {
+    expect(nomeDoSistema("chamadoshs")).toBe("ChamadosHS");
+  });
+  it("abrir mostra setor, prioridade, categoria e a descrição inteira", () => {
+    const c = cartaoDaAcao("chamadoshs_abrir", { setor_destino: "TI", titulo: "Impressora do 2º andar",
+      descricao: "Não imprime desde ontem.", categoria_id: 3, prioridade: "Alta",
+      _exibir: { categoria: "Impressoras", prioridade: "Baixa" } });
+    expect(c.verbo).toBe("Abrir chamado");
+    expect(c.titulo).toBe("Impressora do 2º andar");
+    expect(c.linhas).toEqual([["Para", "TI"], ["Prioridade", "Alta"], ["Categoria", "Impressoras"]]);
+    expect(c.texto).toEqual({ rotulo: "Descrição", valor: "Não imprime desde ontem." });
+  });
+  it("abrir na Qualidade sem título nem prioridade diz o que vale", () => {
+    const c = cartaoDaAcao("chamadoshs_abrir", { setor_destino: "QUALIDADE", descricao: "Revisar o POP." });
+    expect(c.titulo).toMatch(/gerado/);
+    expect(c.linhas).toEqual([["Para", "QUALIDADE"], ["Prioridade", "Média (padrão)"]]);
+  });
+  it("comentar, cancelar e avaliar", () => {
+    expect(cartaoDaAcao("chamadoshs_comentar", { chamado_id: 7, comentario: "oi", _exibir: { chamado: "CH-7 · VPN" } }))
+      .toMatchObject({ verbo: "Comentar no chamado", titulo: "CH-7 · VPN", texto: { rotulo: "Comentário", valor: "oi" } });
+    expect(cartaoDaAcao("chamadoshs_cancelar", { chamado_id: 7, versao_esperada: 3, _exibir: { chamado: "CH-7 · VPN", status: "Aberto" } }))
+      .toMatchObject({ verbo: "Cancelar chamado", titulo: "CH-7 · VPN", linhas: [["Status agora", "Aberto"]] });
+    const a = cartaoDaAcao("chamadoshs_avaliar", { chamado_id: 7, avaliacao: 5, _exibir: { chamado: "CH-7", nota_anterior: 3 } });
+    expect(a.linhas).toEqual([["Nota", "5 de 5"], ["Substitui", "3 de 5"]]);
+    expect(cartaoDaAcao("chamadoshs_cancelar", { chamado_id: 7 }).titulo).toBe("chamado 7");
+  });
+});

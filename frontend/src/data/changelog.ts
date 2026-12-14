@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.48.0",
+    date: "2026-12-14",
+    changes: [
+      {
+        kind: "novidade",
+        text: "O seu Guardi abre chamados no ChamadosHS para você, para a TI ou para a Qualidade: é só contar o problema na conversa e confirmar no cartão. Ele também diz como estão os chamados que você abriu, mostra os comentários do atendimento e prepara comentário, cancelamento e avaliação, sempre com a sua confirmação.",
+      },
+    ],
+  },
+  {
     version: "2.47.1",
     date: "2026-12-12",
     changes: [

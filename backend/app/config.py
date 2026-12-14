@@ -78,6 +78,11 @@ class Settings(BaseSettings):
     # só serve de base dos links `/cards/<id>` que o Guardi entrega.
     HSGROWTH_API_URL: str = "https://growthhsapi.healthsafetytech.com/api/v1"
     HSGROWTH_URL: str = "https://hsgrowth.healthsafetytech.com"
+    # ChamadosHS (chamados para TI e Qualidade): DUAS URLs, como o HSGrowth. A API
+    # (com prefixo /api/v1) e o front, base só do link `/chamados/<id>` que o
+    # Guardi entrega. Spec 2026-12-14-guardi-chamadoshs.
+    CHAMADOSHS_API_URL: str = "https://chamadoshsapi.healthsafetytech.com/api/v1"
+    CHAMADOSHS_URL: str = "https://chamadoshs.healthsafetytech.com"
 
     # ⚠️ NÃO É MAIS USADO — o storage foi para o R2 em 13/10/2026. Continua
     # declarado só porque o pydantic-settings recusa chave desconhecida no
