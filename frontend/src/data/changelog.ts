@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.47.1",
+    date: "2026-12-15",
+    changes: [
+      {
+        kind: "correcao",
+        text: "O resumo semanal do Radar passa a incluir o que ele já avisou durante a semana, em vez de deixar de fora. E publicação sem data exata dentro do período (como um vídeo marcado só como \"há 1 mês\") não entra mais como novidade.",
+      },
+    ],
+  },
+  {
     version: "2.47.0",
     date: "2026-12-09",
     changes: [

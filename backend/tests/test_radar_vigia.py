@@ -236,3 +236,49 @@ def test_primeira_vez_olha_entrega_de_qualquer_tempo():
 
     assert asyncio.run(rv.primeira_vez(Conn(False), NICHOLSON)) is True
     assert asyncio.run(rv.primeira_vez(Conn(True), NICHOLSON)) is False
+
+
+def test_semanal_resume_o_que_ja_avisou_em_vez_de_calar():
+    """O semanal de 14/12/2026 disse "nenhuma notícia nova de transporte" na
+    semana em que o diário de 11/12 tinha avisado o acidente da Goinfra. Ele
+    recebia o mesmo "não repita" do diário — e num resumo da semana isso apaga
+    justamente o que a semana teve de mais importante. No semanal, o que foi
+    avisado no período entra no resumo; o anterior, só com fato novo."""
+    m = rv.mensagem("radar_semanal", "X-AVISO", DESDE, "Nicholson")
+    assert "X-AVISO" in m
+    assert "não repita" not in m.lower()
+    assert "entra no resumo" in m and "04/12/2026" in m
+    # o diário continua sem repetir
+    assert "não repita" in rv.mensagem("radar_diario", "X-AVISO", DESDE, "Nicholson").lower()
+
+
+def test_avisados_levam_a_data_de_entrega(monkeypatch):
+    """Sem a data, o semanal não tem como saber qual aviso é da semana e qual
+    é de antes — a janela do "já avisado" é de 14 dias. A data sai no horário
+    de Brasília: 22:00 UTC de um dia já é o dia seguinte em UTC."""
+    from datetime import datetime, timezone
+    monkeypatch.setattr(rv, "decifrar", lambda t: t)
+
+    class Conn:
+        async def fetch(self, sql, *a):
+            assert sql == rv.SQL_AVISADOS and a == (NICHOLSON,)
+            return [{"resumo_cifrado": "Goinfra",
+                     "entregue_em": datetime(2026, 12, 12, 1, 0, tzinfo=timezone.utc)}]
+
+    assert asyncio.run(rv.avisados(Conn(), NICHOLSON)) == ["Entregue em 11/12/2026:\nGoinfra"]
+    assert "entregue_em" in rv.SQL_AVISADOS.split("FROM")[0]
+
+
+def test_data_relativa_nao_prova_o_periodo():
+    """Os vídeos ETX200/ETX104 da Mestria apareciam no YouTube como "1mo ago" e
+    "2mo ago" e entraram no semanal de 14/12 como novidade da semana — e o
+    diário de 15/12 os repetiu como manchete, "nestas duas semanas". Data
+    relativa não é data: sem data absoluta no período, o item não entra."""
+    for tipo in ("radar_diario", "radar_semanal"):
+        m = rv.mensagem(tipo, "", DESDE, "Nicholson")
+        assert "1mo ago" in m and "data absoluta" in m
+
+
+def test_recomendacao_e_para_o_time_da_hs():
+    """O semanal de 14/12 recomendou "pedir ao time do Mestria" — o concorrente."""
+    assert "time da Health & Safety" in rv.mensagem("radar_semanal", "", DESDE, "Nicholson")
