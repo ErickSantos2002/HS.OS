@@ -30,6 +30,7 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 import asyncpg
 
@@ -123,7 +124,10 @@ _COMUM = (
     "(decisão da diretoria): não procure nem relate edital.\n"
     "Não tire conclusão jurídica além do que a norma diz: projeto não é lei, e "
     "regra de fiscalização de trânsito (blitz, polícia) não cria dever para o "
-    "empregador. O \"o que fazer\" diz o que muda para a venda, sem inflar a obrigação."
+    "empregador. O \"o que fazer\" diz o que muda para a venda, sem inflar a obrigação.\n"
+    "Data relativa não é data: \"1mo ago\", \"3w ago\" ou \"há 2 meses\" na listagem "
+    "de um canal não provam que a publicação é do período. Sem data absoluta "
+    "dentro do período, o item não entra."
 )
 
 _DIARIO = (
@@ -147,7 +151,7 @@ _SEMANAL = (
     "caracteres, em quatro blocos curtos — Norma, Concorrência, Setor e "
     "Empresas com sinal novo (com o sinal e a fonte). Bloco sem novidade vira "
     "uma linha dizendo isso. No máximo 15 buscas. Feche com no máximo duas "
-    "recomendações de ação.\n"
+    "recomendações de ação, para o time da Health & Safety.\n"
     "Publicação anterior a {desde} NÃO entra em nenhum bloco, nem como \"sinal "
     "novo\" de empresa: guia, cartilha ou vídeo antigo não é novidade da semana. "
     "E não apresente como descoberta o que o seu mapa já diz (ex.: quem já tem "
@@ -180,7 +184,16 @@ def mensagem(tipo: str, avisados_txt: str, desde: date, nome: str,
         partes = [CABECALHO_DIARIO, _DIARIO.format(desde=d), _COMUM]
     if primeira:
         partes.insert(1, _APRESENTACAO.format(nome=nome))
-    if avisados_txt.strip():
+    if avisados_txt.strip() and tipo == "radar_semanal":
+        # 14/12/2026: com o "não repita" do diário, o semanal calou o acidente
+        # da Goinfra que o diário de 11/12 tinha avisado.
+        partes.append(
+            f"O que você já avisou a {nome} nos últimos 14 dias, com a data de "
+            f"entrega (mais recente primeiro). O que foi entregue desde {d} entra "
+            "no resumo, no bloco certo, em uma ou duas linhas cada — é a semana "
+            "dele, não pesquise de novo. O que é anterior a essa data só volta "
+            "se houver fato novo:\n" + avisados_txt.strip())
+    elif avisados_txt.strip():
         partes.append(
             f"Já avisado a {nome} nos últimos 14 dias (mais recente primeiro). "
             "Não repita o que está aqui; só traga o mesmo assunto se houver fato "
@@ -205,7 +218,7 @@ SQL_SEMEAR = """
 """
 
 SQL_AVISADOS = f"""
-    SELECT resumo_cifrado FROM public.varreduras
+    SELECT resumo_cifrado, entregue_em FROM public.varreduras
      WHERE user_id = $1::uuid AND tipo IN ('radar_diario', 'radar_semanal')
        AND status = 'entregue' AND resumo_cifrado IS NOT NULL
        AND entregue_em > now() - interval '{DIAS_AVISADOS} days'
@@ -284,11 +297,17 @@ async def primeira_vez(conn, destino: str) -> bool:
     return not await conn.fetchval(SQL_JA_RECEBEU, destino)
 
 
+_BRT = ZoneInfo("America/Sao_Paulo")
+
+
 async def avisados(conn, destino: str) -> list[str]:
+    """Os textos já entregues, cada um com a data de entrega: sem ela o semanal
+    não distingue o aviso da semana (resume) do anterior (só com fato novo)."""
     textos = []
     for linha in await conn.fetch(SQL_AVISADOS, destino):
         try:
-            textos.append(decifrar(linha["resumo_cifrado"]))
+            quando = linha["entregue_em"].astimezone(_BRT).strftime("%d/%m/%Y")
+            textos.append(f"Entregue em {quando}:\n{decifrar(linha['resumo_cifrado'])}")
         except Exception:  # noqa: BLE001 — o "já avisado" é acessório
             logger.warning("vigia do Radar: não consegui decifrar um aviso antigo")
     return textos
