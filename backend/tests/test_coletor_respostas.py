@@ -245,3 +245,83 @@ def test_pronta_sem_mensagem_nao_acende():
         return SimpleNamespace(status="pronta")
     asyncio.run(k.passada(_sessao(conn), colher, object()))
     assert conn.avisos == []
+
+
+# ── Pedido abandonado vai para a aba Erros — PK-16, 16/12/2026 ──────────────
+#
+# Quando o coletor desistia (terceira falha de gateway, ou defeito nosso no
+# meio da colheita) o rastro era uma linha de log: a pessoa ficava sem resposta
+# e nenhuma tela mostrava. O DN.OS fez o mesmo conserto em 26/11
+# ("erros_com_abandonados"). O `erro` comum não entra aqui — quem o devolve, o
+# `colher_resposta`, já gravou o motivo de verdade.
+
+
+def _captura(monkeypatch):
+    gravados = []
+    monkeypatch.setattr(k.erros_de_pedido, "disparar",
+                        lambda recurso, motivo, **kw: gravados.append((recurso, motivo, kw)))
+    return gravados
+
+
+def test_terceira_falha_de_gateway_registra_abandono(monkeypatch):
+    gravados = _captura(monkeypatch)
+    conn = Conn([_run(1)], tentativas_ja=2)
+
+    async def colher(*a, **kw):
+        raise ErroGateway("conexão recusada")
+
+    asyncio.run(k.passada(_sessao(conn), colher, object()))
+    [(recurso, motivo, kw)] = gravados
+    assert (recurso, motivo) == ("chat", "abandonado")
+    assert kw["run_id"] == "r1" and kw["agent_id"] == "nina" and kw["user_id"] == "u"
+    assert "conexão recusada" in kw["detalhe"]
+
+
+def test_falha_que_ainda_vai_tentar_de_novo_nao_registra(monkeypatch):
+    gravados = _captura(monkeypatch)
+    conn = Conn([_run(1)], tentativas_ja=0)
+
+    async def colher(*a, **kw):
+        raise ErroGateway("conexão recusada")
+
+    asyncio.run(k.passada(_sessao(conn), colher, object()))
+    assert gravados == []
+
+
+def test_excecao_nossa_registra_abandono(monkeypatch):
+    gravados = _captura(monkeypatch)
+    conn = Conn([_run(1)])
+
+    async def colher(*a, **kw):
+        raise RuntimeError("bug")
+
+    asyncio.run(k.passada(_sessao(conn), colher, object()))
+    assert [(r, m) for r, m, _ in gravados] == [("chat", "abandonado")]
+
+
+def test_erro_comum_nao_registra_de_novo(monkeypatch):
+    gravados = _captura(monkeypatch)
+    conn = Conn([_run(1)])
+
+    async def colher(*a, **kw):
+        return SimpleNamespace(status="erro", detalhe="sem texto")
+
+    asyncio.run(k.passada(_sessao(conn), colher, object()))
+    assert gravados == []
+
+
+def test_abandono_de_varredura_sai_como_varredura(monkeypatch):
+    gravados = _captura(monkeypatch)
+    run = _run(1) | {"run_id": "hsos-varredura-abc"}
+    conn = Conn([run])
+
+    async def colher(*a, **kw):
+        raise RuntimeError("bug")
+
+    asyncio.run(k.passada(_sessao(conn), colher, object()))
+    assert gravados[0][0] == "varredura"
+
+
+def test_abandonado_tem_rotulo_em_portugues():
+    from app import erros_de_pedido
+    assert erros_de_pedido.rotulo("abandonado") != "abandonado"

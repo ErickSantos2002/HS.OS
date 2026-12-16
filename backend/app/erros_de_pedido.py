@@ -54,6 +54,7 @@ MOTIVOS: dict[str, str] = {
     "briefing_atrasado": "Briefing não saiu na hora (refeito)",
     "briefing_nao_saiu": "Briefing não saiu nem refeito",
     "acao_falhou": "Ação aprovada falhou ao executar",
+    "abandonado": "Resposta se perdeu — o sistema desistiu de buscá-la",
 }
 
 _TETO_DETALHE = 500

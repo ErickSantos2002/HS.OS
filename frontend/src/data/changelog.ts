@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.48.3",
+    date: "2026-12-16",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Conversa interna entre agentes e sinais técnicos do sistema (como \"HEARTBEAT_OK\") nunca aparecem como resposta na sua conversa.",
+      },
+      {
+        kind: "melhoria",
+        text: "Quando uma resposta se perde e o sistema desiste de buscá-la, o caso passa a aparecer na aba Erros do Analytics, em vez de sumir sem rastro.",
+      },
+    ],
+  },
+  {
     version: "2.48.2",
     date: "2026-12-16",
     changes: [
