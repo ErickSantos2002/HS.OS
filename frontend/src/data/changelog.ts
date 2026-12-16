@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.48.2",
+    date: "2026-12-16",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Em conversas longas, o assistente às vezes respondia e a tela mostrava \"O agente terminou sem produzir texto\" — a resposta só aparecia ao reabrir a conversa. Agora ela chega na hora.",
+      },
+    ],
+  },
+  {
     version: "2.48.1",
     date: "2026-12-15",
     changes: [

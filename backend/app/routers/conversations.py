@@ -1082,7 +1082,48 @@ def _maior_seq(mensagens: list) -> int:
                default=0)
 
 
-def _corte_da_resposta(mensagens: list, seq_antes: int) -> int:
+def _sintetico(m) -> bool:
+    """Mensagem `user` que o gateway inseriu, não a pessoa.
+
+    ⚠️ O gateway insere "Continue the OpenClaw runtime event." depois de cada
+    compactação, e ele tem `role: "user"` como qualquer pergunta. Tratado como
+    pergunta de gente, ele abria uma janela própria no `/recuperar` — e a
+    resposta do agente àquele pedido interno virava uma mensagem sozinha na
+    conversa. Foi assim que os avisos de compactação voltaram ao histórico do
+    CEO três vezes, mesmo depois de apagados.
+    """
+    c = m.get("content")
+    t = c if isinstance(c, str) else " ".join(
+        b.get("text", "") for b in (c or []) if isinstance(b, dict))
+    return "continue the openclaw runtime event" in (t or "").strip().lower()
+
+
+_FOLGA_ANTES_MS = 10_000
+_FOLGA_DEPOIS_MS = 2_000
+
+
+def _seq_da_pergunta(mensagens: list, enviado_ms: int) -> int | None:
+    """O `seq` da pergunta que este run mandou, achada pelo horário do envio.
+
+    `enviado_ms` é o `agent_runs.criado_em`, gravado logo depois do
+    `chat.send` — a pergunta nasce no gateway ~80 ms antes (medido em
+    09/12/2026). A janela é estreita de propósito: uma pergunta seguinte da
+    mesma pessoa não pode ser tomada por esta, e numa fatia velha não há
+    pergunta nenhuma perto do envio.
+    """
+    achado = None
+    for m in mensagens:
+        if m.get("role") != "user" or _sintetico(m):
+            continue
+        meta = m.get("__openclaw") or {}
+        ms = meta.get("recordTimestampMs") or 0
+        if enviado_ms - _FOLGA_ANTES_MS <= ms <= enviado_ms + _FOLGA_DEPOIS_MS:
+            achado = meta.get("seq")
+    return achado
+
+
+def _corte_da_resposta(mensagens: list, seq_antes: int,
+                       enviado_ms: int | None = None) -> int:
     """O corte que o `/reply` usa: o `seq_antes` do envio, salvo se a sessão
     recomeçou NO PRÓPRIO envio.
 
@@ -1096,10 +1137,22 @@ def _corte_da_resposta(mensagens: list, seq_antes: int) -> int:
     numa sessão que só cresce ele nunca fica **abaixo** do corte. Abaixo, e não
     igual: topo igual é run que não escreveu nada na mesma sessão, e zerar ali
     gravaria a conversa inteira como resposta.
+
+    ⚠️ **Topo abaixo do corte sem `seq=1` também acontece, e não é reset.** O
+    `seq` é a POSIÇÃO da mensagem no ramo ativo da sessão, não um contador que
+    só cresce. Em 09/12/2026 o `gustavo-bot` ficou com piso 406 enquanto as
+    mensagens novas nasciam em 272, 303, 359… — doze "terminou sem produzir
+    texto" seguidos em três horas; a `suelen-bot` teve o mesmo em 10/12. Quem
+    sabe quando enviou (`enviado_ms`) corta pela própria pergunta. Sem ela na
+    janela, o corte fica: é fatia velha, e regravá-la colaria resposta antiga.
     """
     seqs = [(m.get("__openclaw") or {}).get("seq") or 0 for m in mensagens]
     if 1 in seqs and max(seqs) < seq_antes:
         return 0
+    if seqs and enviado_ms and max(seqs) < seq_antes:
+        pergunta = _seq_da_pergunta(mensagens, enviado_ms)
+        if pergunta is not None:
+            return pergunta
     return seq_antes
 
 
@@ -1133,22 +1186,9 @@ def _janelas_por_pergunta(mensagens: list) -> list[tuple[int, list]]:
     uma linha em `conversations`, e é a mesma que o `/reply` grava no caminho
     normal — só que aqui reconstruída depois do fato.
     """
-    # ⚠️ **Usuário SINTÉTICO não abre janela.** O gateway insere
-    # "Continue the OpenClaw runtime event." depois de cada compactação, e ele
-    # tem `role: "user"` como qualquer pergunta. Tratado como pergunta de gente,
-    # ele abria uma janela própria — e a resposta do agente àquele pedido
-    # interno virava uma mensagem sozinha na conversa. Foi assim que os avisos
-    # de compactação voltaram ao histórico do CEO três vezes, mesmo depois de
-    # apagados: o `/recuperar` os reimportava a cada abertura da tela.
-    #
-    # Somado ao pedido, ele fica na janela anterior e o corte por fronteira
-    # (ver `_texto_da_resposta`) o descarta junto com o resto do bastidor.
-    def _sintetico(m) -> bool:
-        c = m.get("content")
-        t = c if isinstance(c, str) else " ".join(
-            b.get("text", "") for b in (c or []) if isinstance(b, dict))
-        return "continue the openclaw runtime event" in (t or "").strip().lower()
-
+    # ⚠️ **Usuário SINTÉTICO não abre janela** — ver `_sintetico`. Somado ao
+    # pedido, ele fica na janela anterior e o corte por fronteira (ver
+    # `_texto_da_resposta`) o descarta junto com o resto do bastidor.
     # ⚠️ **A pergunta fica na janela, como primeira mensagem.** O
     # `_eh_turno_de_varredura` reconhece a janela pelo cabeçalho dela, e até
     # 08/12/2026 ela era descartada aqui — a proteção de varredura do
@@ -1592,7 +1632,7 @@ async def _seguir_run(run_id: str, user_id: str):
             visitados.add(run_id)
             linha = await conn.fetchrow(
                 """SELECT run_id, agent_id, session_key, seq_antes,
-                          redireciona_para, ja_compactou, message_id
+                          redireciona_para, ja_compactou, message_id, criado_em
                      FROM public.agent_runs WHERE run_id = $1""", run_id)
             if linha is None:
                 return None
@@ -1887,7 +1927,9 @@ async def andamento(
         logger.info("Andamento de %s indisponível: %s", run_id, e)
         return {"acoes": []}
     mensagens = hist.get("messages") or []
-    corte = _corte_da_resposta(mensagens, registro["seq_antes"])
+    criado = registro.get("criado_em")
+    corte = _corte_da_resposta(mensagens, registro["seq_antes"],
+                               int(criado.timestamp() * 1000) if criado else None)
     async with sessao(role="service_role") as conn:
         nomes = {x["agent_id"]: x["name"] for x in await conn.fetch(
             "SELECT agent_id, name FROM public.agent_profiles WHERE name IS NOT NULL")}
@@ -1978,9 +2020,13 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
             return RespostaOut(status="erro", detalhe=str(e))
 
         mensagens = hist.get("messages") or []
-        corte = _corte_da_resposta(mensagens, seq_antes)
+        # Quando enviamos: é o que deixa cortar pela própria pergunta se o topo
+        # vier abaixo do piso (09/12/2026, ver `_corte_da_resposta`).
+        criado = de_novo.get("criado_em") if de_novo is not None else None
+        enviado_ms = int(criado.timestamp() * 1000) if criado else None
+        corte = _corte_da_resposta(mensagens, seq_antes, enviado_ms)
         if corte != seq_antes:
-            logger.info("Sessão %s recomeçou no envio (corte %d → %d).",
+            logger.info("Sessão %s: corte %d → %d (recomeço ou topo abaixo do piso).",
                         chave, seq_antes, corte)
         # O run da retomada do pedido com volta (30/11/2026) também pode
         # terminar em `NO_REPLY`: mesma regra, vazio é silêncio.
