@@ -31,6 +31,7 @@ import os
 
 import asyncpg
 
+from app import erros_de_pedido
 from app.database import sessao
 from app.gateway import config as cfg
 from app.gateway.client import ErroGateway
@@ -110,11 +111,26 @@ SQL_ENCERRAR = ("UPDATE public.agent_runs SET coleta_encerrada_em = now() "
 SQL_FALHOU = """
     UPDATE public.agent_runs
        SET coleta_tentativas = coleta_tentativas + 1,
-           coleta_encerrada_em = CASE WHEN coleta_tentativas + 1 >= 3
+           coleta_encerrada_em = CASE WHEN coleta_tentativas + 1 >= 3  -- _TENTATIVAS_ATE_DESISTIR
                                       THEN now() ELSE coleta_encerrada_em END
      WHERE run_id = $1
     RETURNING coleta_tentativas
 """
+
+
+_TENTATIVAS_ATE_DESISTIR = 3
+
+
+def _registrar_abandono(r, detalhe: str) -> None:
+    """O coletor desistiu: a pessoa ficou sem resposta, e a aba Erros tem que
+    mostrar (PK-16, 16/12/2026). Antes era só uma linha de log.
+
+    O `erro` comum NÃO passa por aqui — o `colher_resposta`, que o devolve, já
+    gravou o motivo de verdade (sem texto, gateway, compactação…).
+    """
+    recurso = "varredura" if str(r["run_id"]).startswith("hsos-varredura") else "chat"
+    erros_de_pedido.disparar(recurso, "abandonado", agent_id=r["agent_id"],
+                             user_id=r["user_id"], detalhe=detalhe, run_id=r["run_id"])
 
 
 def intervalo() -> int:
@@ -151,7 +167,7 @@ async def passada(sessao_fn, colher, c) -> int:
     async with sessao_fn(role="service_role") as conn:
         runs = await conn.fetch(SQL_RESERVAR_RUNS)
     for r in runs:
-        acao, args = None, (r["run_id"],)
+        acao, args, motivo_falha = None, (r["run_id"],), ""
         try:
             saida = await colher(c, r["agent_id"], r["run_id"], r["session_key"],
                                  r["seq_antes"], r["user_id"], espera_ms=_ESPERA_MS,
@@ -168,10 +184,11 @@ async def passada(sessao_fn, colher, c) -> int:
                 await _acender_nao_lida(sessao_fn, r, getattr(saida, "message", None))
         except (ErroGateway, OSError, asyncio.TimeoutError) as e:
             logger.warning("Coletor: gateway falhou no run %s: %s", r["run_id"], e)
-            acao = "falhou"
+            acao, motivo_falha = "falhou", f"gateway: {e}"
         except Exception as e:  # noqa: BLE001 — um run não derruba a passada
             logger.warning("Coletor: run %s quebrou, desistindo: %s", r["run_id"], e)
             acao = "encerrar"
+            _registrar_abandono(r, f"{type(e).__name__}: {e}")
         if acao is None:
             continue
         try:
@@ -181,7 +198,9 @@ async def passada(sessao_fn, colher, c) -> int:
                 elif acao == "encerrar":
                     await conn.execute(SQL_ENCERRAR, *args)
                 else:
-                    await conn.fetchval(SQL_FALHOU, *args)
+                    tentativas = await conn.fetchval(SQL_FALHOU, *args)
+                    if (tentativas or 0) >= _TENTATIVAS_ATE_DESISTIR:
+                        _registrar_abandono(r, motivo_falha)
         except Exception as e:  # noqa: BLE001
             logger.warning("Coletor: não registrei %s do run %s: %s", acao, r["run_id"], e)
     return len(runs)

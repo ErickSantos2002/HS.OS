@@ -632,3 +632,68 @@ def test_janela_do_recuperar_guarda_a_pergunta_que_a_abre():
     assert fim == 2000
     assert c._eh_turno_de_varredura(msgs)
     assert c._texto_da_janela(msgs) == ""
+
+
+# ── Fala entre sessões e sentinelas nunca chegam à bolha — PK-16, 16/12/2026 ──
+#
+# A `nina` fala com os outros agentes por `sessions_send`. A mensagem chega à
+# sessão de destino como `role: "user"` com `provenance.kind = "inter_session"`
+# (campo conferido no `dist/` da 2026.10.34), e o agente responde a ELA. Se o
+# destino for a sessão de uma pessoa (`agent:<x>:hsos-<pessoa>`) em vez da
+# `:main`, o `/reply` e o `/recuperar` tratavam a conversa entre agentes como
+# resposta à pessoa — foi o que a Malu leu no DN.OS. Aqui ninguém foi atingido
+# até hoje (0 linhas em `conversations`); o conserto é antes de alguém ser.
+#
+# Não é fronteira, é FIM: o que vem depois dela é da outra conversa, inclusive
+# a resposta do agente — que a 10.34 marca com a mesma proveniência.
+
+
+def _de_outra_sessao(seq, texto="[Inter-session message] quantos cartões?", role="user"):
+    return {"role": role, "content": texto,
+            "provenance": {"kind": "inter_session", "sourceTool": "sessions_send"},
+            "__openclaw": {"seq": seq, "recordTimestampMs": seq * 1000}}
+
+
+def test_fala_de_outra_sessao_nao_entra_na_resposta():
+    hist = [_msg(1, "user", "e os cartões?"), _msg(2, "assistant", "São 12 abertos."),
+            _de_outra_sessao(3), _msg(4, "assistant", "Nina, são 12.")]
+    assert c._texto_da_resposta(hist, 0) == "São 12 abertos."
+
+
+def test_resposta_marcada_como_de_outra_sessao_fica_de_fora():
+    hist = [_msg(1, "user", "oi"), _msg(2, "assistant", "Oi, chefe."),
+            _de_outra_sessao(3, "Nina, são 12.", role="assistant")]
+    assert c._texto_da_resposta(hist, 0) == "Oi, chefe."
+
+
+def test_marca_no_texto_vale_sem_a_proveniencia():
+    """Se um upgrade tirar o campo, o prefixo do texto ainda denuncia."""
+    sem_campo = {"role": "user", "content": "[Inter-session message] quantos?",
+                 "__openclaw": {"seq": 3, "recordTimestampMs": 3000}}
+    hist = [_msg(1, "user", "oi"), _msg(2, "assistant", "Oi."), sem_campo,
+            _msg(4, "assistant", "Nina, 12.")]
+    assert c._texto_da_resposta(hist, 0) == "Oi."
+
+
+def test_recuperar_descarta_a_janela_aberta_por_outra_sessao():
+    hist = [_msg(1, "user", "oi"), _msg(2, "assistant", "Oi."),
+            _de_outra_sessao(3), _msg(4, "assistant", "Nina, 12."),
+            _msg(5, "user", "e agora?"), _msg(6, "assistant", "Agora 13.")]
+    janelas = c._janelas_por_pergunta(hist)
+    textos = [c._texto_da_janela(m) for _, m in janelas]
+    assert textos == ["Oi.", "Agora 13."]
+
+
+def test_pergunta_de_outra_sessao_nao_vale_como_a_nossa():
+    janela = [_pergunta(359, 5_000),
+              _de_outra_sessao(360) | {"__openclaw": {"seq": 360, "recordTimestampMs": 6_000}},
+              _resposta(363, 9_000)]
+    assert c._corte_da_resposta(janela, 406, enviado_ms=5_500) == 359
+
+
+def test_sentinelas_nunca_chegam_a_pessoa():
+    for s in ("HEARTBEAT_OK", "REPLY_SKIP", "ANNOUNCE_SKIP", "NO_REPLY"):
+        hist = [_msg(1, "user", "oi"), _msg(2, "assistant", f"Feito, chefe.\n{s}")]
+        assert c._texto_da_resposta(hist, 0) == "Feito, chefe.", s
+        so = [_msg(1, "user", "oi"), _msg(2, "assistant", s)]
+        assert c._texto_da_resposta(so, 0, recuo=False) == "", s

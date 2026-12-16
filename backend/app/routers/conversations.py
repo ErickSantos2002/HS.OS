@@ -726,6 +726,32 @@ def _texto_unido(m) -> str:
         b.get("text", "") for b in (c or []) if isinstance(b, dict) and b.get("type") == "text")
 
 
+_MARCA_ENTRE_SESSOES = "[inter-session message]"
+
+# Linhas que são sinal para o gateway, nunca texto para a pessoa. Só o
+# `NO_REPLY` era tirado; os outros três passavam (análise de 23/11, item 01-34).
+_SENTINELAS = frozenset({"NO_REPLY", "HEARTBEAT_OK", "REPLY_SKIP", "ANNOUNCE_SKIP"})
+
+
+def _de_outra_sessao(m) -> bool:
+    """Mensagem da conversa entre agentes (`sessions_send`), não da pessoa.
+
+    ⚠️ **A 10.34 marca na proveniência** (`provenance.kind = "inter_session"`,
+    conferido no `dist/` em 16/12/2026) — a pergunta que chega e, às vezes, a
+    resposta do agente a ela. O prefixo do texto é a reserva caso um upgrade
+    tire o campo. Ver PK-16 nos testes.
+    """
+    prov = m.get("provenance") or (m.get("__openclaw") or {}).get("provenance") or {}
+    if isinstance(prov, dict) and prov.get("kind") == "inter_session":
+        return True
+    return (_texto_unido(m) or "").lstrip().lower().startswith(_MARCA_ENTRE_SESSOES)
+
+
+def _nao_e_da_pessoa(m) -> bool:
+    """`user` que não foi a pessoa: o pedido do runtime ou a fala de outra sessão."""
+    return _sintetico(m) or _de_outra_sessao(m)
+
+
 def _so_no_reply(m) -> bool:
     linhas = [l.strip() for l in (_texto_unido(m) or "").splitlines() if l.strip()]
     return linhas == ["NO_REPLY"]
@@ -798,7 +824,7 @@ def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -
         re.I)
 
     def _limpar_controle(t: str) -> str:
-        limpo = "\n".join(l for l in t.splitlines() if l.strip() != "NO_REPLY")
+        limpo = "\n".join(l for l in t.splitlines() if l.strip() not in _SENTINELAS)
         # Bloco que é SÓ controle sai; bloco que mistura controle e conteúdo
         # perde apenas as linhas de controle — em 10:59:31 o artefato veio
         # colado na resposta de verdade, e descartar o bloco levaria a resposta.
@@ -817,6 +843,14 @@ def _texto_da_resposta(mensagens: list, desde_seq: int, *, recuo: bool = True) -
 
     novas = [m for m in mensagens
              if (s := _seq(m)) is not None and s > desde_seq]
+    # ⚠️ **Fala de outra sessão é FIM, não fronteira** (PK-16). O que vem
+    # depois dela — inclusive a resposta do agente — é a conversa entre
+    # agentes, e como fronteira ela faria justamente essa resposta virar o
+    # "turno final" entregue à pessoa.
+    for i, m in enumerate(novas):
+        if _de_outra_sessao(m):
+            novas = novas[:i]
+            break
 
     # O corte é a última fronteira: ferramenta, compactação ou pedido do runtime.
     #
@@ -1113,7 +1147,7 @@ def _seq_da_pergunta(mensagens: list, enviado_ms: int) -> int | None:
     """
     achado = None
     for m in mensagens:
-        if m.get("role") != "user" or _sintetico(m):
+        if m.get("role") != "user" or _nao_e_da_pessoa(m):
             continue
         meta = m.get("__openclaw") or {}
         ms = meta.get("recordTimestampMs") or 0
@@ -1207,9 +1241,11 @@ def _janelas_por_pergunta(mensagens: list) -> list[tuple[int, list]]:
     if atual:
         grupos.append(atual)
 
+    # ⚠️ **Fala de outra sessão abre janela, e a janela é descartada** (PK-16):
+    # a resposta do agente a ela é conversa entre agentes, não da pessoa.
     return [
         (max(((m.get("__openclaw") or {}).get("recordTimestampMs") or 0) for m in g), g)
-        for g in grupos
+        for g in grupos if not _de_outra_sessao(g[0])
     ]
 
 
