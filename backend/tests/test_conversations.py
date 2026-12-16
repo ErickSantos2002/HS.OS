@@ -316,6 +316,68 @@ def test_reply_fatia_sem_o_comeco_nao_e_reset():
     assert c._corte_da_resposta(_hist(30, 31), 40) == 40
 
 
+# ── Topo abaixo do corte, sem `seq=1` — 09 e 10/12/2026 ─────────────────────
+#
+# O `seq` do `chat.history` é a POSIÇÃO da mensagem no ramo ativo da sessão,
+# não um contador que só cresce (conferido no sqlite da 10.34: pergunta das
+# 13:32 = posição 359). Em 09/12 o envio das 10:46 do `gustavo-bot` gravou
+# `seq_antes` 406 numa sessão cujas mensagens seguintes nasceram com 272, 303,
+# 359… — e por três horas cada `/reply` procurou acima de 406, não achou nada e
+# disse "O agente terminou sem produzir texto". Doze vezes seguidas ao Gustavo;
+# a `suelen-bot` teve o mesmo em 10/12 (piso 395). Ele só não ficou sem
+# resposta porque o `/recuperar` gravava a bolha quando a tela reabria.
+#
+# Sem `seq=1` não dá para chamar de reset, e o teste acima continua valendo
+# para quem não sabe QUANDO enviou. Quem sabe (o `/reply`) corta pela própria
+# pergunta: a mensagem do usuário que chegou depois do envio.
+
+
+def _pergunta(seq, ms):
+    return {"role": "user", "content": "e aí?",
+            "__openclaw": {"seq": seq, "recordTimestampMs": ms}}
+
+
+def _resposta(seq, ms):
+    return {"role": "assistant", "content": "resposta",
+            "__openclaw": {"seq": seq, "recordTimestampMs": ms}}
+
+
+def test_topo_abaixo_do_corte_corta_pela_pergunta_que_mandamos():
+    """Números do Gustavo às 13:32 de 09/12: piso 406, pergunta na 359."""
+    janela = [_resposta(357, 1_000), _pergunta(359, 5_000), _resposta(363, 9_000)]
+    assert c._corte_da_resposta(janela, 406, enviado_ms=5_500) == 359
+
+
+def test_topo_abaixo_do_corte_sem_pergunta_nova_mantem_o_corte():
+    """Fatia velha: nenhuma pergunta depois do envio — regravar a fatia seria
+    colar resposta antiga na conversa, que é o defeito de 08/09."""
+    janela = [_pergunta(30, 1_000), _resposta(31, 2_000)]
+    assert c._corte_da_resposta(janela, 40, enviado_ms=60_000) == 40
+
+
+def test_topo_abaixo_do_corte_pega_a_primeira_pergunta_depois_do_envio():
+    """A pessoa mandou outra mensagem com o agente ainda trabalhando: o corte é
+    a pergunta DESTE run, não a seguinte."""
+    janela = [_pergunta(359, 5_000), _resposta(361, 7_000),
+              _pergunta(362, 8_000), _resposta(363, 9_000)]
+    assert c._corte_da_resposta(janela, 406, enviado_ms=5_500) == 359
+
+
+def test_topo_acima_do_corte_ignora_o_horario():
+    """Caminho normal: o horário não entra, o corte é o de sempre."""
+    janela = [_pergunta(407, 5_000), _resposta(410, 9_000)]
+    assert c._corte_da_resposta(janela, 406, enviado_ms=5_500) == 406
+
+
+def test_mensagem_sintetica_nao_vale_como_pergunta():
+    """O lembrete "continue the openclaw runtime event" chega como `user` e não
+    é a nossa pergunta."""
+    sintetica = {"role": "user", "content": "Continue the OpenClaw runtime event.",
+                 "__openclaw": {"seq": 370, "recordTimestampMs": 6_000}}
+    janela = [_pergunta(359, 5_000), sintetica, _resposta(371, 9_000)]
+    assert c._corte_da_resposta(janela, 406, enviado_ms=5_500) == 359
+
+
 class ConnFalsa:
     """Registra o SQL e responde a busca por mensagem igual com `existente`."""
 
