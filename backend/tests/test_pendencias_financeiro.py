@@ -98,10 +98,10 @@ def test_texto_de_ceo_e_barrado():
            "Projeção linear: 107% da meta. Dividendos dos sócios no dia 05.")
     assert fs.texto_proibido(ceo) == ["dividendos", "meta", "projeção", "ritmo"]
     assert fs.texto_proibido("O DRE de outubro deu prejuízo.") == ["dre", "prejuízo"]
-    # Depois da revisão de segurança (30/11/2026): saldo, dívida, empréstimo e
-    # salário também são de CEO, e não aparecem em pendência de baixa.
+    # Depois da revisão de segurança (30/11/2026): saldo, dívida e empréstimo
+    # também são de CEO. Salário saiu em 17/12/2026 (ver o teste da folha).
     assert fs.texto_proibido("Saldo do Itaú, parcela do empréstimo, dívida, salários.") == [
-        "dívida", "empréstimo", "saldo", "salários"]
+        "dívida", "empréstimo", "saldo"]
 
 
 def test_coluna_saldo_da_tabela_de_titulos_nao_cala_o_aviso():
@@ -228,7 +228,10 @@ def _rodar(conn, v, disparar, zerar=None):
 
 def test_entrega_do_setor_guarda_cifrado_e_semeia_os_dois():
     conn = Conn()
-    n = asyncio.run(fs.ao_entregar_setor(conn, "v-s", date(2026, 11, 30), TEXTO_SETOR))
+    async def sem_listas():
+        return ""
+    n = asyncio.run(fs.ao_entregar_setor(conn, "v-s", date(2026, 11, 30), TEXTO_SETOR,
+                                         listas=sem_listas))
     assert n == 2
     guardado = [a for sql, *a in conn.log if sql == fs.SQL_GUARDAR_TEXTO]
     assert guardado and cifra.decifrar(guardado[0][0][1]) == TEXTO_SETOR
@@ -339,3 +342,86 @@ def test_gateway_fora_nao_desfaz_o_recado():
     _rodar(conn, _v(), _disparar(log, falha=ErroGateway("fora")))
     assert fs.SQL_RECADO in [e[0] for e in log]
     assert conn.marcados == []  # nada de `erro` por cima do `entregue`
+
+
+# ── As listas do DataCore no repasse (Pacote 3 do #2963, 17/12/2026) ─────────
+# O Leandro e a Lidisay precisam do mesmo número que veem na tela do DataCore.
+# Por isso as listas de lançar, baixar e cobrar são montadas pelo SERVIDOR, das
+# rotas da tela, e acrescentadas ao texto do Midas: o modelo não copia nem
+# arredonda 20 linhas de valor, e uma lista com problema não cala o aviso todo.
+
+def _chamar(respostas: dict, falha_em: str | None = None):
+    chamadas = []
+
+    async def chamar(metodo, caminho, params=None, dono=None):
+        chamadas.append((caminho, params, dono))
+        if caminho == falha_em:
+            raise RuntimeError("DataCore fora")
+        return respostas[caminho]
+    chamar.chamadas = chamadas
+    return chamar
+
+
+_LANCAR = {"bancos_parados": [], "conciliacao_rodada_em": "2026-12-16T16:15:00+00:00",
+           "lancar": [{"contraparte": "Fornecedor X", "valor": 1200.0, "data": "2026-12-10",
+                       "dias_parado": 7, "banco": "Santander", "natureza": "fornecedor",
+                       "categoria_sugerida": "6.8 - Serviços", "categoria_sugerida_peso": 100}],
+           "talvez_lancadas": [], "totais": [{"prioridade": "alta", "quantidade": 1, "valor": 1200.0}]}
+_PAGOS = {"tiny_lido_em": "2026-12-17T10:02:00+00:00", "quantidade": 0, "valor": 0,
+          "titulos": [], "conciliacao": None}
+_FILA = {"dia": "2026-12-17", "total_candidatos": 0, "itens": []}
+_ROTAS = {"/contas_pagar/lancar-no-tiny": _LANCAR, "/inadimplencia/pagos-no-banco": _PAGOS,
+          "/inadimplencia/fila-do-dia": _FILA}
+
+
+def test_listas_vem_na_ordem_da_spec_sem_o_rodape_do_modelo():
+    from app.relatorios.financeiro_operacional import RODAPE_OPERACIONAL
+    chamar = _chamar(_ROTAS)
+    t = asyncio.run(fs.listas_do_datacore(chamar))
+    assert t.index("lançar no Tiny") < t.index("baixar no Tiny") < t.index("Fila de cobrança")
+    assert "Fornecedor X" in t and RODAPE_OPERACIONAL not in t
+    assert all(d == str(ERICK_ID) for *_, d in chamar.chamadas)
+    lancar = [p for c, p, _ in chamar.chamadas if c == "/contas_pagar/lancar-no-tiny"]
+    assert lancar == [[("prioridade", "alta"), ("prioridade", "media")]]
+
+
+def test_lista_que_falha_vira_uma_linha_e_as_outras_seguem():
+    t = asyncio.run(fs.listas_do_datacore(_chamar(_ROTAS, falha_em="/inadimplencia/pagos-no-banco")))
+    assert "Não consegui ler" in t and "Fornecedor X" in t and "Fila de cobrança" in t
+
+
+def test_lista_com_termo_barrado_sai_sozinha():
+    """Contraparte ou categoria com "empréstimo" não pode calar o repasse todo:
+    só aquela lista fica de fora, com o aviso de olhar na tela."""
+    rotas = dict(_ROTAS)
+    rotas["/contas_pagar/lancar-no-tiny"] = {**_LANCAR, "lancar": [
+        {**_LANCAR["lancar"][0], "categoria_sugerida": "Empréstimos e financiamentos"}]}
+    t = asyncio.run(fs.listas_do_datacore(_chamar(rotas)))
+    assert "Empréstimos" not in t and "tela do DataCore" in t and "Fila de cobrança" in t
+    assert fs.texto_proibido(t) == []
+
+
+def test_entrega_acrescenta_as_listas_ao_texto_do_midas():
+    conn = Conn()
+
+    async def listas():
+        return "**O que lançar no Tiny**\n- Fornecedor X"
+    n = asyncio.run(fs.ao_entregar_setor(conn, "v-s", date(2026, 11, 30), TEXTO_SETOR,
+                                         listas=listas))
+    assert n == 2
+    [guardado] = [a for sql, *a in conn.log if sql == fs.SQL_GUARDAR_TEXTO]
+    texto = cifra.decifrar(guardado[0][1])
+    assert texto.startswith(TEXTO_SETOR) and texto.endswith("- Fornecedor X")
+
+
+def test_instrucao_nao_pede_ao_midas_as_listas_do_servidor():
+    m = fs.mensagem_setor(date(2026, 12, 16))
+    assert "o sistema acrescenta" in m
+
+
+def test_folha_nominal_passa_e_o_resto_segue_barrado():
+    """Decisão do Erick (17/12/2026): o setor já vê a folha na tela do DataCore
+    e só recebe do Midas, não conversa com ele. Salário e remuneração saem da
+    guarda; saldo, dívida e empréstimo continuam."""
+    assert fs.texto_proibido("Lançar os salários de dezembro; remuneração do estagiário.") == []
+    assert fs.texto_proibido("Saldo, dívida e empréstimo.") == ["dívida", "empréstimo", "saldo"]
