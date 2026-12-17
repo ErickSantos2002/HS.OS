@@ -264,7 +264,7 @@ _FERRAMENTAS.append({
             "status": {"type": "array", "items": {"type": "string"},
                        "description": "Status de cobrança: sem_contato, em_contato, respondeu, "
                                       "promessa, quebrada, negociacao, contestado, juridico, perda."},
-            "busca": {"type": "string", "description": "Nome ou CNPJ do cliente (só no modo lista)."},
+            "busca": {"type": "string", "description": "Nome ou CNPJ do cliente (só no modo lista). Cada CNPJ (filial) é uma empresa; a raiz de 8 dígitos traz o grupo inteiro."},
             "incluir_atraso": {"type": "boolean",
                                "description": "Lista também quem está só em atraso (1 a 30 dias). "
                                               "Padrão: não, só inadimplentes."},
