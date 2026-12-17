@@ -76,7 +76,7 @@ SELECT lado, natureza, count(*) AS movimentos, round(sum(valor)) AS valor,
        count(*) FILTER (WHERE casamento_provavel_titulo_id IS NOT NULL) AS com_conta_provavel,
        count(*) FILTER (WHERE recorrente) AS recorrentes,
        round(sum(valor) FILTER (WHERE dias_desde > 30)) AS valor_ha_mais_de_30_dias,
-       max(conciliacao_rodada_em) AS conciliacao_de
+       to_char(max(conciliacao_rodada_em) AT TIME ZONE 'America/Sao_Paulo', 'DD/MM HH24:MI') AS conciliacao_de
   FROM gold.banco_sem_tiny
  GROUP BY 1, 2
  ORDER BY 1, 4 DESC;
@@ -105,7 +105,7 @@ lançamento — a tendência começa em out/2026.
 ### 4. Frescor — a lista está atualizada?
 
 ```sql
-SELECT max(conciliacao_rodada_em) AS conciliacao_de,
+SELECT to_char(max(conciliacao_rodada_em) AT TIME ZONE 'America/Sao_Paulo', 'DD/MM HH24:MI') AS conciliacao_de,
        (now() - max(conciliacao_rodada_em)) > interval '3 days' AS conciliacao_velha,
        count(*) FILTER (WHERE ainda_nao_conciliado) AS movimentos_ainda_nao_conferidos,
        round(sum(valor) FILTER (WHERE ainda_nao_conciliado)) AS valor_ainda_nao_conferido

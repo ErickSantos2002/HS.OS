@@ -38,6 +38,9 @@ linha.
 ```sql
 WITH hoje AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS d),
 ant AS (SELECT max(t.data) AS d FROM gold.dim_tempo t, hoje WHERE t.dia_util AND t.data < hoje.d),
+-- os alertas olham DOIS dias úteis: a saída da tarde do dia D só chega ao gold na noite de
+-- D+1 (Pluggy lê às 12h30); com um dia só, ela não apareceria em manhã nenhuma
+ant2 AS (SELECT max(t.data) AS d FROM gold.dim_tempo t, ant WHERE t.dia_util AND t.data < ant.d),
 cx AS (SELECT * FROM gold.caixa_semanal),
 pior AS (SELECT semana, inicio_semana, fim_semana, fluxo_acumulado_conservador
            FROM cx ORDER BY fluxo_acumulado_conservador, semana LIMIT 1),
@@ -53,7 +56,7 @@ dia AS (SELECT
           FROM silver.stg_movimentos_classificados, ant WHERE data = ant.d),
 alt AS (SELECT count(*) AS novos, count(*) FILTER (WHERE gravidade = 'alta') AS altos,
                sum(valor) AS valor
-          FROM gold.saidas_fora_do_padrao, ant WHERE data >= ant.d),
+          FROM gold.saidas_fora_do_padrao, ant2 WHERE data >= ant2.d),
 -- a régua da lista do Financeiro (DataCore `lancar_no_tiny.py`): desde 01/10/2026, só
 -- naturezas que viram conta a pagar, sem IOF, alta e média, e sem título provável
 lan AS (SELECT count(*) AS qtd, sum(valor) AS valor, max(conciliacao_rodada_em) AS conciliacao
@@ -63,6 +66,7 @@ lan AS (SELECT count(*) AS qtd, sum(valor) AS valor, max(conciliacao_rodada_em) 
            AND natureza_regra IS DISTINCT FROM 'categoria Pluggy IOF'
            AND data >= date '2026-10-01'
            AND casamento_provavel_titulo_id IS NULL),
+-- só a semana corrente (segunda de manhã ~zero): o total do que falta baixar é a ferramenta
 sem_baixa AS (SELECT recebido_ainda_sem_baixa_valor AS valor FROM gold.semana_pelo_banco
                ORDER BY semana DESC LIMIT 1),
 car AS (SELECT sum(usado) AS usado, max(pct_usado) AS maior_pct,
@@ -75,10 +79,17 @@ div AS (SELECT string_agg(origem || ' ' || coalesce(credor, '') || ': próximo '
                  ORDER BY proximo_vencimento) AS proximos
           -- só os próximos 30 dias: o `proximo_vencimento` do Tiny pode estar no passado
           -- sem atraso (parcela paga no banco, sem baixa) — passado não entra no painel
-          FROM gold.divida_posicao, hoje
-         WHERE proximo_vencimento >= hoje.d AND proximo_vencimento < hoje.d + 30),
+          FROM gold.divida_posicao d, hoje
+         WHERE proximo_vencimento >= hoje.d AND proximo_vencimento < hoje.d + 30
+           -- a parcela do Tiny que o extrato já mostra como giro (mesmo valor, régua do
+           -- DataCore em `divida_posicao.sql`) aparece uma vez só, pelo extrato
+           AND NOT (d.origem = 'tiny_parcelamento' AND EXISTS (
+                 SELECT 1 FROM gold.divida_posicao g
+                  WHERE g.origem = 'extrato_giro' AND g.sobrepoe_tiny
+                    AND abs(g.parcela_valor - d.parcela_valor) < 0.005))),
 inv AS (SELECT sum(saldo) AS saldo, max(data_posicao) AS data_posicao FROM gold.investimentos_posicao)
-SELECT round(sal.saldo_inicial) AS saldo_inicial, sal.saldo_lido_em, sal.saldo_motivo,
+SELECT round(sal.saldo_inicial) AS saldo_inicial,
+       to_char(sal.saldo_lido_em AT TIME ZONE 'America/Sao_Paulo', 'DD/MM HH24:MI') AS saldo_lido_em, sal.saldo_motivo,
        round(sal.piso_sugerido) AS piso_sugerido,
        sal.semana_abaixo_do_piso,
        (SELECT to_char(inicio_semana, 'DD/MM') || ' a ' || to_char(fim_semana, 'DD/MM')
@@ -99,12 +110,12 @@ SELECT round(sal.saldo_inicial) AS saldo_inicial, sal.saldo_lido_em, sal.saldo_m
        alt.novos AS alertas_saida_novos, alt.altos AS alertas_saida_altos,
        round(alt.valor) AS alertas_saida_valor,
        lan.qtd AS lancar_tiny_qtd, round(lan.valor) AS lancar_tiny_valor,
-       round(sem_baixa.valor) AS recebido_sem_baixa_valor,
+       round(sem_baixa.valor) AS recebido_sem_baixa_semana_valor,
        round(car.usado) AS cartoes_usado, round(car.maior_pct) AS cartao_maior_pct,
        to_char(car.proxima_fatura, 'DD/MM') AS proxima_fatura,
        div.proximos AS divida_proximos_vencimentos,
        round(inv.saldo) AS investimentos_saldo, to_char(inv.data_posicao, 'DD/MM') AS investimentos_data,
-       lan.conciliacao AS conciliacao_rodada_em
+       to_char(lan.conciliacao AT TIME ZONE 'America/Sao_Paulo', 'DD/MM HH24:MI') AS conciliacao_rodada_em
   FROM sal, pior, ant, dia, alt, lan, car, div, inv
   LEFT JOIN sem_baixa ON true;
 ```
@@ -115,9 +126,9 @@ SELECT round(sal.saldo_inicial) AS saldo_inicial, sal.saldo_lido_em, sal.saldo_m
 | `veredito_caixa`, `piso_sugerido`, `periodo_abaixo_do_piso` | o veredito como está; o piso é **sugestão** ("pelo histórico, um colchão de ~4 semanas de saída é R$ X") — o Nicholson decide o piso dele |
 | `saldo_minimo_pessimista`, `semana_mais_apertada` | o pior momento das 13 semanas no cenário pessimista |
 | `ontem`, `ontem_entradas`, `ontem_saidas` | o dia útil anterior pelo banco, **sem** aplicação e resgate (`ontem_aplicacao_liquida` à parte: dinheiro que foi ou voltou da aplicação não é receita nem despesa). Pode faltar a tarde — diga |
-| `alertas_saida_*` | saídas fora do padrão desde o dia útil anterior — detalhe na consulta 6 |
+| `alertas_saida_*` | saídas fora do padrão dos dois últimos dias úteis (a tarde só chega no dia seguinte; um alerta pode aparecer em duas manhãs) — detalhe na consulta 6 |
 | `lancar_tiny_qtd`, `lancar_tiny_valor` | o que saiu do banco e falta lançar no Tiny, na régua da lista do Financeiro (a mesma da tela) — detalhe na skill `banco-sem-tiny` |
-| `recebido_sem_baixa_valor` | o que entrou na semana e pagou título que o Tiny ainda tem em aberto: falta **baixa** (não é inadimplência) |
+| `recebido_sem_baixa_semana_valor` | só **desta semana**: o que entrou e pagou título que o Tiny ainda tem em aberto (falta baixa, não é inadimplência). Não é o total — o total do que falta baixar é a ferramenta `inadimplencia`, `modo: pagos_no_banco` |
 | `cartoes_usado`, `cartao_maior_pct`, `proxima_fatura` | uso dos cartões; `proxima_fatura` nula = nenhuma fatura futura lida ainda |
 | `divida_proximos_vencimentos` | parcelas dos próximos 30 dias, por origem — **não some origens** (skill `posicao-financeira`) |
 | `investimentos_saldo`, `investimentos_data` | quanto está aplicado e de quando é a posição |

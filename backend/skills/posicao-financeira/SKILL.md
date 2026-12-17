@@ -36,24 +36,26 @@ some de cabeça, e **nunca some as origens da dívida** (abaixo).
   vazio: a Pluggy não entrega o giro do Itaú).
 
 ```sql
-WITH d AS (SELECT * FROM gold.divida_posicao),
-giro AS (SELECT DISTINCT credor FROM d WHERE origem = 'extrato_giro' AND sobrepoe_tiny)
+WITH d AS (SELECT * FROM gold.divida_posicao)
 SELECT origem, credor, descricao, round(saldo) AS saldo, round(parcela_valor) AS parcela,
        parcelas_restantes, to_char(proximo_vencimento, 'DD/MM/YYYY') AS proximo_vencimento,
        to_char(ultimo_vencimento, 'MM/YYYY') AS ultima_parcela, estimado, sobrepoe_tiny,
-       -- entra no total sem dupla contagem? o giro vale pelo extrato; o Tiny do mesmo credor sai
-       NOT (origem = 'tiny_parcelamento' AND credor IN (SELECT credor FROM giro)) AS entra_no_total,
-       round(sum(saldo) FILTER (WHERE NOT (origem = 'tiny_parcelamento'
-                                            AND credor IN (SELECT credor FROM giro)))
-             OVER ()) AS total_sem_dupla_contagem
+       -- a régua do DataCore (`divida_posicao.sql`): entre origens, some só o que tem
+       -- `sobrepoe_tiny` falso — o giro do extrato que já está no Tiny fica de fora
+       sobrepoe_tiny IS NOT TRUE AS entra_no_total,
+       round(sum(saldo) FILTER (WHERE sobrepoe_tiny IS NOT TRUE) OVER ()) AS total_pela_regua,
+       round(sum(saldo) FILTER (WHERE origem = 'extrato_giro') OVER ())    AS giro_pelo_extrato
   FROM d
  ORDER BY origem, saldo DESC;
 ```
 
-- **`total_sem_dupla_contagem`** é o número para "quanto devemos": parcelamentos
-  do Tiny + o giro pelo extrato. Diga o que ele é: **estimativa sem juros** do
-  giro, e fora dele os seguros que o Tiny lança junto do Itaú (pequenos). Nunca
-  some as linhas você mesmo.
+- **`total_pela_regua`** é o número para "quanto devemos": a régua do DataCore
+  (soma só o que não se sobrepõe — o giro do extrato que já está no Tiny fica
+  fora, e vale o do Tiny). O do Tiny tende a ser **teto**: inclui os dois seguros
+  lançados junto do Itaú e parcelas já pagas no banco ainda sem baixa.
+  `giro_pelo_extrato` é a outra leitura do mesmo giro (sem juros, pelo que o
+  banco já debitou) — diga as duas quando perguntarem do Itaú, **nunca as some**.
+  Nunca some as linhas você mesmo.
 - A diferença Tiny × extrato do giro é, em boa parte, parcela já paga no banco
   e não baixada no Tiny. Por isso o `proximo_vencimento` do Tiny pode estar
   **no passado sem a parcela estar atrasada** — não diga "atrasada".

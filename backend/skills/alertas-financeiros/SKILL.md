@@ -156,7 +156,9 @@ SELECT 2.5, 'caixa_abaixo_do_piso',
 UNION ALL
 SELECT 3.5, 'saida_fora_do_padrao', explicacao, round(valor), to_char(data, 'DD/MM')
   FROM gold.saidas_fora_do_padrao, ant
- WHERE gravidade = 'alta' AND data >= ant.d
+ -- dois dias úteis: a saída da tarde só chega ao gold na noite seguinte (pode repetir)
+ WHERE gravidade = 'alta'
+   AND data >= (SELECT max(t.data) FROM gold.dim_tempo t WHERE t.dia_util AND t.data < ant.d)
 UNION ALL
 SELECT 3.6, 'cartao_quase_no_limite',
        'cartão ' || nome || ' (' || banco || ') com ' || round(pct_usado) || '% do limite usado',
