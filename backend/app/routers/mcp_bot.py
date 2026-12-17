@@ -1456,14 +1456,15 @@ async def _datacore(bot: str, nome: str, args: dict, ctx: dict) -> str:
         api = await _openapi_do_datacore()
         so = str(args.get("consulta") or "").strip()
         linhas = []
-        for chave, (caminho, desc) in dc.CONSULTAS.items():
+        for chave, (caminho, desc) in dc.consultas_do_dono(ctx.get("dono")).items():
             if so and chave != so:
                 continue
             filtros = dc.filtros_da_openapi(api, caminho)
             linhas.append(f"- {chave}{' (pede id)' if '{id}' in caminho else ''}: {desc}"
                           + (f"\n    filtros: {'; '.join(filtros)}" if filtros else ""))
         return "\n".join(linhas) or "Consulta desconhecida."
-    caminho = dc.caminho_da_consulta(str(args.get("consulta") or ""), args.get("id"))
+    caminho = dc.caminho_da_consulta(str(args.get("consulta") or ""), args.get("id"),
+                                     dono=ctx.get("dono"))
     params = dc.params_da_consulta(args.get("parametros"))
     modelo = dc.CONSULTAS[str(args.get("consulta"))][0]
     params, offset, limite = dc.paginacao_local(await _openapi_do_datacore(), modelo, params)

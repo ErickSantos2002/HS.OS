@@ -54,7 +54,47 @@ CONSULTAS: dict[str, tuple[str, str]] = {
                          "Importação antiga vem com remetente 'Exterior — remetente não "
                          "identificado': o nome real não está no DataCore, não deduza"),
     "itens_da_nota_de_entrada": ("/notas_entrada/{id}/itens", "itens de uma nota de entrada (id da nota)"),
+    # Open Finance (17/12/2026, cartão #2963). No DataCore, o Financeiro abre.
+    "lancar_no_tiny": ("/contas_pagar/lancar-no-tiny", "saídas do banco sem conta no Tiny — o que "
+                       "falta LANÇAR, com a categoria sugerida (a lista da tela do Financeiro). "
+                       "`bancos_parados` não vazio = a lista pode estar incompleta: diga isso"),
+    "pagos_no_banco": ("/inadimplencia/pagos-no-banco", "títulos a receber já pagos no banco e "
+                       "ainda abertos no Tiny — o que falta BAIXAR"),
+    "fila_de_cobranca": ("/inadimplencia/fila-do-dia", "a fila de cobrança de hoje: quem cobrar "
+                         "primeiro e por quê"),
+    "conciliacao_resumo": ("/financeiro/conciliacao/resumo", "resumo da conciliação banco × Tiny: "
+                           "quantas pendências de cada tipo"),
+    "conciliacao_pendencias": ("/financeiro/conciliacao/pendencias", "pendências da conciliação de "
+                               "um tipo (filtro `tipo` obrigatório: recebido_aberto, pago_aberto, "
+                               "faturado_nao_recebido, receber_em_aberto, nota_sem_titulo, "
+                               "baixado_sem_movimento…), paginado por `pagina`"),
+    # Caixa pelo banco: só a DIRETORIA, e aqui só o Guardi do Erick e do Nicholson.
+    "caixa_projecao": ("/financeiro/caixa/projecao", "caixa projetado de 13 semanas com o saldo "
+                       "real dos bancos e a semana que fura o piso"),
+    "caixa_alertas": ("/financeiro/caixa/alertas", "saídas fora do padrão (duplicada, contraparte "
+                      "nova, valor acima do normal)"),
+    "caixa_semana": ("/financeiro/caixa/semana", "semana a semana pelo banco: entradas, saídas, saldo"),
+    "caixa_mes": ("/financeiro/caixa/mes", "mês a mês pelo banco, com caixa × competência"),
+    "caixa_realizado": ("/financeiro/caixa/realizado", "o realizado do ano pelo banco, por linha "
+                        "(filtro `ano` obrigatório)"),
 }
+
+# Saldo, dívida e projeção: além da diretoria do DataCore, só o Guardi cujo dono
+# é o Erick ou o Nicholson (por id). Hoje a diretoria de lá é só os dois, mas
+# quem entrar depois não ganha isso no Guardi sem uma decisão aqui (revisão do
+# #2963, 17/12/2026). Para os outros a consulta não existe.
+SO_DIRETORIA = frozenset({"caixa_projecao", "caixa_alertas", "caixa_semana", "caixa_mes",
+                          "caixa_realizado"})
+
+
+def _da_diretoria(dono) -> bool:
+    from app.pessoas_chave import ERICK_ID, NICHOLSON_ID
+    return str(dono or "") in (ERICK_ID, NICHOLSON_ID)
+
+
+def consultas_do_dono(dono) -> dict[str, tuple[str, str]]:
+    """O catálogo que o Guardi deste dono enxerga."""
+    return {k: v for k, v in CONSULTAS.items() if k not in SO_DIRETORIA or _da_diretoria(dono)}
 
 # O que a pessoa diria ao Guardi para chegar a esta consulta — só para a tela
 # "Capacidade" (`app/capacidade.py`). Opcional: o "Experimente" de cada assunto
@@ -68,11 +108,18 @@ EXEMPLOS: dict[str, str] = {
     "contas_receber_resumo": "quanto temos a receber este mês?",
     "contas_pagar_resumo": "quanto temos a pagar este mês?",
     "inadimplencia_resumo": "como está a inadimplência?",
+    "lancar_no_tiny": "o que falta lançar no Tiny?",
+    "pagos_no_banco": "o que já foi pago e falta baixar?",
+    "fila_de_cobranca": "quem eu cobro hoje?",
+    "conciliacao_resumo": "como está a conciliação do banco com o Tiny?",
+    "caixa_projecao": "o caixa aguenta as próximas semanas?",
+    "caixa_semana": "como foi a semana pelo banco?",
 }
 
 
-def caminho_da_consulta(chave: str, ident: str | None) -> str:
-    if chave not in CONSULTAS:
+def caminho_da_consulta(chave: str, ident: str | None, dono=None) -> str:
+    """Sem `dono` conhecido, as de `SO_DIRETORIA` não existem (fecha)."""
+    if chave not in CONSULTAS or (chave in SO_DIRETORIA and not _da_diretoria(dono)):
         raise ValueError(f"Consulta desconhecida: {chave}. Veja datacore_consultas.")
     caminho = CONSULTAS[chave][0]
     if "{id}" in caminho:
