@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.48.4",
+    date: "2026-12-17",
+    changes: [
+      {
+        kind: "correcao",
+        text: "As pendências do Financeiro que o Midas repassa pelo Guardi não deixam mais de chegar quando a tabela de títulos vencidos traz o valor em aberto de cada um.",
+      },
+    ],
+  },
+  {
     version: "2.48.3",
     date: "2026-12-16",
     changes: [

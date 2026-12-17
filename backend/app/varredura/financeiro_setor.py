@@ -90,7 +90,8 @@ _SETOR = (
     "não entram, nem mencionadas;\n"
     "(2) os vencidos novos a receber desde o último dia útil (consulta \"Situação "
     "do dia\" da skill `contas-receber`), lembrando que a baixa é manual e o "
-    "título pode já ter sido pago.\n"
+    "título pode já ter sido pago. Em tabela, a coluna do valor se chama "
+    "\"Em aberto\", não \"Saldo\".\n"
     "NÃO entra, nem de passagem: faturamento, meta, ritmo ou projeção; caixa, "
     "aperto, saldo ou o que entra e sai na semana; resultado, DRE, lucro, "
     "prejuízo ou margem; dívida, empréstimo e parcelas; dividendos e retirada dos "
@@ -128,9 +129,29 @@ _PROIBIDOS = re.compile(
     re.IGNORECASE)
 
 
+# "Saldo" do TÍTULO não é saldo da conta: é o nome do campo no Tiny
+# (`tiny.contas_receber.saldo`, o que falta entrar) e o Midas o usa como
+# cabeçalho da tabela de vencidos. Em 14/12/2026 isso calou o aviso inteiro do
+# setor. Passa só em dois formatos estreitos: a expressão "saldo do(s)
+# título(s)" e o cabeçalho de tabela que também tem coluna de Vencimento — uma
+# tabela de conta bancária não tem. Qualquer outro "saldo" segue barrado.
+_SALDO_DO_TITULO = re.compile(r"\bsaldos?\s+d[oe]s?\s+t[íi]tulos?\b", re.IGNORECASE)
+_CABECALHO_DE_TITULOS = re.compile(r"^\s*\|.*\bvencimento\b.*\|\s*$", re.IGNORECASE)
+
+
+def _sem_saldo_do_titulo(texto: str) -> str:
+    linhas = []
+    for linha in _SALDO_DO_TITULO.sub("", texto).splitlines():
+        if _CABECALHO_DE_TITULOS.match(linha):
+            linha = re.sub(r"\bsaldo\b", "", linha, flags=re.IGNORECASE)
+        linhas.append(linha)
+    return "\n".join(linhas)
+
+
 def texto_proibido(texto: str) -> list[str]:
     """Os termos de fora do escopo que aparecem no texto (vazio = pode ir)."""
-    return sorted({m.group(0).lower() for m in _PROIBIDOS.finditer(texto or "")})
+    limpo = _sem_saldo_do_titulo(texto or "")
+    return sorted({m.group(0).lower() for m in _PROIBIDOS.finditer(limpo)})
 
 
 # ── O repasse ao Guardi ──────────────────────────────────────────────────────
