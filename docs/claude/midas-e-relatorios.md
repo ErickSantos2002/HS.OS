@@ -211,8 +211,8 @@ recados da sessão do DataCore em `~/github/DataCore/docs/para-o-hsos/`
 
 - **Três skills novas:** `caixa-pelo-banco` (painel do dia, semana e mês pelo
   banco, caixa × competência, saídas fora do padrão), `banco-sem-tiny` (o que
-  lançar/baixar no Tiny, tendência do atraso) e `posicao-financeira` (dívida
-  sem dupla contagem, investimentos, cartões, custo do banco). As de gestão são
+  lançar/baixar no Tiny, tendência do atraso) e `posicao-financeira` (dívida pela régua do DataCore,
+  investimentos, cartões, custo do banco). As de gestão são
   só do Nicholson e do Erick.
 - **`alertas-financeiros`** ganhou `banco_sem_leitura`, `caixa_abaixo_do_piso`,
   `saida_fora_do_padrao` e `cartao_quase_no_limite`. As três linhas que o
