@@ -264,7 +264,7 @@ _LISTAS = (
     ("O que lançar no Tiny", "/contas_pagar/lancar-no-tiny",
      [("prioridade", "alta"), ("prioridade", "media")], "texto_lancar_no_tiny"),
     ("O que baixar no Tiny", "/inadimplencia/pagos-no-banco", None, "texto_pagos_no_banco"),
-    ("Fila de cobrança de hoje", "/inadimplencia/fila-do-dia", None, "texto_da_fila"),
+    ("Cobrar hoje", "/inadimplencia/fila-do-dia", None, "texto_da_fila"),
 )
 
 
@@ -280,7 +280,9 @@ async def listas_do_datacore(chamar=None) -> str:
     for titulo, caminho, params, funcao in _LISTAS:
         try:
             r = await chamar("GET", caminho, params=params, dono=str(SESSAO_DO_MIDAS))
-            corpo = getattr(fin_op, funcao)(r).replace(fin_op.RODAPE_OPERACIONAL, "").strip()
+            # o rodapé e a frase do banco parado são instrução ao modelo, não ao setor
+            corpo = (getattr(fin_op, funcao)(r).replace(fin_op.RODAPE_OPERACIONAL, "")
+                     .replace("; não a chame de completa.", ".").strip())
         except Exception:  # noqa: BLE001 — uma lista fora não derruba as outras
             logger.warning("Pendências do Financeiro: não li %s do DataCore.", caminho, exc_info=True)
             corpo = "Não consegui ler esta lista do DataCoreHS agora — confira na tela."
@@ -292,15 +294,23 @@ async def listas_do_datacore(chamar=None) -> str:
     return "\n\n".join(blocos)
 
 
-async def ao_entregar_setor(conn, varredura_id: str, dia: date, texto: str,
-                            listas=None) -> int:
+async def listas_para_o_repasse() -> str:
+    """O que o repasse acrescenta ao texto do Midas. Chamado FORA de sessão de
+    banco (ver `_repassar` no `disparo`): três GETs ao DataCore com a transação
+    aberta seguravam a linha travada, e um restart no meio desfazia a entrega.
+    Ponto único para o teste trocar."""
+    return await listas_do_datacore()
+
+
+async def ao_entregar_setor(conn, varredura_id: str, dia: date, texto: str) -> int:
     """Depois que a resposta do Midas foi gravada: guarda o texto cifrado e
     semeia um repasse por destinatário. Devolve quantos semeou.
 
     Texto vazio ou com termo de fora do escopo não é repassado — a linha vira
-    `erro` e fica o log; o Erick tem a cópia na conversa dele. Passando, ganha
-    no fim as listas do DataCore (`listas_do_datacore`), que o Erick não vê na
-    cópia: elas são da tela do setor, não do Midas."""
+    `erro` e fica o log; o Erick tem a cópia na conversa dele. No repasse, o
+    texto ganha no fim as listas do DataCore (`listas_do_datacore`), que o Erick não vê na
+    cópia: elas são da tela do setor, não do Midas — e são buscadas no repasse,
+    não aqui, que corre dentro da transação de quem gravou a resposta."""
     texto = (texto or "").strip()
     if not texto:
         return 0
@@ -313,9 +323,6 @@ async def ao_entregar_setor(conn, varredura_id: str, dia: date, texto: str,
     cfg = await ler_config(conn)
     if not cfg.ativo:
         return 0
-    extra = await (listas or listas_do_datacore)()
-    if extra:
-        texto = f"{texto}\n\n{extra}"
     await conn.execute(SQL_GUARDAR_TEXTO, varredura_id, cifrar(texto))
     st = await conn.execute(SQL_SEMEAR_REPASSES, dia, list(cfg.destinatarios))
     try:

@@ -195,8 +195,23 @@ class Conn:
 def _sessao(conn):
     @asynccontextmanager
     async def falsa(**_):
-        yield conn
+        conn.log.append(("sessao_abre",))
+        try:
+            yield conn
+        finally:
+            conn.log.append(("sessao_fecha",))
     return falsa
+
+
+@pytest.fixture(autouse=True)
+def _sem_datacore(monkeypatch):
+    """O repasse busca as listas no DataCore; nos testes, nada (ou o que o teste
+    puser em `_sem_datacore.texto`)."""
+    async def listas():
+        _sem_datacore.chamadas += 1
+        return _sem_datacore.texto
+    _sem_datacore.chamadas, _sem_datacore.texto = 0, ""
+    monkeypatch.setattr(fs, "listas_para_o_repasse", listas)
 
 
 def _disparar(log, falha=None):
@@ -228,10 +243,7 @@ def _rodar(conn, v, disparar, zerar=None):
 
 def test_entrega_do_setor_guarda_cifrado_e_semeia_os_dois():
     conn = Conn()
-    async def sem_listas():
-        return ""
-    n = asyncio.run(fs.ao_entregar_setor(conn, "v-s", date(2026, 11, 30), TEXTO_SETOR,
-                                         listas=sem_listas))
+    n = asyncio.run(fs.ao_entregar_setor(conn, "v-s", date(2026, 11, 30), TEXTO_SETOR))
     assert n == 2
     guardado = [a for sql, *a in conn.log if sql == fs.SQL_GUARDAR_TEXTO]
     assert guardado and cifra.decifrar(guardado[0][0][1]) == TEXTO_SETOR
@@ -401,17 +413,48 @@ def test_lista_com_termo_barrado_sai_sozinha():
     assert fs.texto_proibido(t) == []
 
 
-def test_entrega_acrescenta_as_listas_ao_texto_do_midas():
-    conn = Conn()
+def test_repasse_acrescenta_as_listas_fora_de_qualquer_sessao():
+    """Revisão de 17/12: buscar as listas na entrega do turno segurava a
+    transação (e a linha travada) durante três GETs ao DataCore; um restart às
+    08:10 desfazia o `entregue` e o setor ficava sem recado. No repasse, a busca
+    roda entre duas sessões curtas — e o número sai mais fresco."""
+    log = []
+    conn = Conn(texto_cifrado=cifra.cifrar(TEXTO_SETOR))
+    conn.log = log
+    _sem_datacore.texto = "**O que lançar no Tiny**\n- Fornecedor X"
+    orig = fs.listas_para_o_repasse
 
     async def listas():
-        return "**O que lançar no Tiny**\n- Fornecedor X"
-    n = asyncio.run(fs.ao_entregar_setor(conn, "v-s", date(2026, 11, 30), TEXTO_SETOR,
-                                         listas=listas))
-    assert n == 2
-    [guardado] = [a for sql, *a in conn.log if sql == fs.SQL_GUARDAR_TEXTO]
-    texto = cifra.decifrar(guardado[0][1])
-    assert texto.startswith(TEXTO_SETOR) and texto.endswith("- Fornecedor X")
+        log.append(("listas",))
+        return await orig()
+    fs.listas_para_o_repasse = listas
+    _rodar(conn, _v(), _disparar(log))
+    i = log.index(("listas",))
+    abertas = sum(1 if e == ("sessao_abre",) else -1 if e == ("sessao_fecha",) else 0
+                  for e in log[:i])
+    assert abertas == 0
+    [recado] = [e[1] for e in log if e[0] == fs.SQL_RECADO]
+    assert recado[2] == fs.recado(TEXTO_SETOR + "\n\n**O que lançar no Tiny**\n- Fornecedor X")
+
+
+def test_repasse_invalido_nao_vai_ao_datacore():
+    conn = Conn(texto_cifrado=cifra.cifrar(TEXTO_SETOR), ativo=False)
+    _rodar(conn, _v(), _disparar([]))
+    assert _sem_datacore.chamadas == 0
+
+
+def test_entrega_do_setor_nao_vai_ao_datacore():
+    asyncio.run(fs.ao_entregar_setor(Conn(), "v-s", date(2026, 11, 30), TEXTO_SETOR))
+    assert _sem_datacore.chamadas == 0
+
+
+def test_listas_sem_frase_de_modelo_e_sem_titulo_repetido():
+    rotas = dict(_ROTAS)
+    rotas["/contas_pagar/lancar-no-tiny"] = {**_LANCAR, "bancos_parados": [
+        {"banco": "Itaú", "atualizado_em": "2026-12-15T15:00:00+00:00"}]}
+    t = asyncio.run(fs.listas_do_datacore(_chamar(rotas)))
+    assert "Banco parado" in t and "não a chame de completa" not in t
+    assert "**Fila de cobrança" not in t
 
 
 def test_instrucao_nao_pede_ao_midas_as_listas_do_servidor():

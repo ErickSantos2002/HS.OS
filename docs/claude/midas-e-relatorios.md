@@ -246,7 +246,8 @@ recados da sessão do DataCore em `~/github/DataCore/docs/para-o-hsos/`
   --enviar` → `midas-open-finance.py --aplicar` → perguntar ao Midas "quanto temos
   nos bancos?" sem citar o texto.
 - **Pendências do Financeiro com as listas da tela** (Pacote 3, 17/12): o
-  servidor acrescenta ao texto do Midas, na entrega, o que lançar no Tiny, o que
+  servidor acrescenta ao texto do Midas, no repasse (FORA de sessão de banco:
+  três GETs com a transação aberta prendiam a linha), o que lançar no Tiny, o que
   baixar e a fila de cobrança (`listas_do_datacore` em
   `varredura/financeiro_setor.py`), das mesmas rotas da tela do setor. Cada lista
   passa pela guarda sozinha: a que falha ou traz termo barrado vira uma linha, sem
