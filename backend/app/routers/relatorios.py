@@ -28,6 +28,7 @@ from app.dependencies import Usuario, usuario_atual
 from app.integracoes import exige_segredo
 from app.relatorios import compradores
 from app.relatorios import inadimplencia as inad
+from app.relatorios import financeiro_operacional as fin_op
 from app.sistemas import datacore
 from app.relatorios import vendedores as gerador
 from app.routers.integracoes import _url_do_banco
@@ -253,12 +254,17 @@ _FERRAMENTAS.append({
         "(tiny.contas_receber não tem a régua) e não recalcule o que voltar. "
         "modo=resumo: totais, faixas, cobrança e a taxa mensal. modo=lista: todas as "
         "empresas numa planilha em Documentos; você recebe totais e as 10 maiores — "
-        "não escreva a lista você mesmo. A planilha vai para Documentos; não há link público."
+        "não escreva a lista você mesmo. A planilha vai para Documentos; não há link público. "
+        "modo=fila: \"quem eu cobro hoje?\" — a fila de cobrança do dia, com o motivo e o contato. "
+        "modo=pagos_no_banco: o que já entrou no banco e falta baixar no Tiny (títulos). "
+        "modo=lancar_no_tiny: o que saiu do banco e falta lançar no Tiny, com onde lançar. "
+        "Esses três são as listas da tela do Financeiro: repita o texto, não recalcule."
     ),
     "inputSchema": {
         "type": "object",
         "properties": {
-            "modo": {"type": "string", "enum": ["resumo", "lista"]},
+            "modo": {"type": "string",
+                     "enum": ["resumo", "lista", "fila", "pagos_no_banco", "lancar_no_tiny"]},
             "faixa": {"type": "string", "enum": ["atraso", "31_60", "61_90", "90_mais"],
                       "description": "Só uma faixa de atraso. Sem ela, todas."},
             "status": {"type": "array", "items": {"type": "string"},
@@ -287,7 +293,21 @@ def _filtros_de_inadimplencia(args: dict) -> list[tuple[str, str]]:
     return p
 
 
+# modo → (rota, parâmetros, texto). As listas da tela do Financeiro no DataCore
+# (spec 2026-12-17-midas-open-finance): a rota, não o gold, para o número bater.
+_MODOS_OPERACIONAIS = {
+    "fila": ("/inadimplencia/fila-do-dia", None, fin_op.texto_da_fila),
+    "pagos_no_banco": ("/inadimplencia/pagos-no-banco", None, fin_op.texto_pagos_no_banco),
+    "lancar_no_tiny": ("/contas_pagar/lancar-no-tiny",
+                       [("prioridade", "alta"), ("prioridade", "media")], fin_op.texto_lancar_no_tiny),
+}
+
+
 async def _inadimplencia(dono_id: str, args: dict) -> str:
+    modo = args.get("modo") or "resumo"
+    if modo in _MODOS_OPERACIONAIS:
+        caminho, params, texto = _MODOS_OPERACIONAIS[modo]
+        return texto(await datacore.chamar_como_financeiro("GET", caminho, params=params, dono=dono_id))
     filtros = _filtros_de_inadimplencia(args)
     if (args.get("modo") or "resumo") == "resumo":
         r = await datacore.chamar_como_financeiro("GET", "/inadimplencia/resumo", params=filtros, dono=dono_id)

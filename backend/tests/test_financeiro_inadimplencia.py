@@ -115,7 +115,7 @@ def test_ferramenta_registrada_no_hsos_relatorios():
     docstring não chega a ele (lição da `publicar_pagina`, 08/09/2026)."""
     from app.routers import relatorios
     f = next(x for x in relatorios._FERRAMENTAS if x["name"] == "inadimplencia")
-    assert set(f["inputSchema"]["properties"]["modo"]["enum"]) == {"resumo", "lista"}
+    assert {"resumo", "lista"} <= set(f["inputSchema"]["properties"]["modo"]["enum"])
     d = f["description"].lower()
     assert "datacore" in d and "não calcule" in d
 
