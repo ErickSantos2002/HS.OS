@@ -42,6 +42,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         text: "Pergunte ao Midas \"quem eu cobro hoje?\", \"o que falta lançar no Tiny?\" ou \"o que falta baixar?\" — ele responde com as mesmas listas da tela do Financeiro no DataCore.",
       },
       {
+        kind: "melhoria",
+        text: "O resumo financeiro da manhã do Midas virou um painel: o que pede atenção, o saldo nos bancos e se o caixa aguenta as próximas semanas, o que entrou e saiu ontem, quem cobrar hoje, dívida, cartões e aplicações, e o faturamento contra a meta. Na segunda, a semana pelo banco; no fechamento, o mês pelo caixa comparado com o lançado.",
+      },
+      {
         kind: "correcao",
         text: "A planilha de inadimplência que o Midas gera volta a mostrar o grupo de cada CNPJ, agora que a cobrança é por CNPJ.",
       },
