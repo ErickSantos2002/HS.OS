@@ -321,6 +321,11 @@ pode entregar é o `preco_custo_medio` onde ele existir, dito como tal.
 
 ## Notas relacionadas
 
+- **Custo do banco** (tarifas, IOF, juros) e **gastos do cartão** por categoria:
+  skill `posicao-financeira`. Despesa que saiu do banco e ainda não foi lançada
+  no Tiny **não aparece aqui** — o custo do mês recente pode estar baixo por
+  atraso de lançamento (skill `banco-sem-tiny`).
+
 - Em aberto, vencido, quanto falta pagar: skill `contas-receber` (cobre as duas
   tabelas).
 - Faturamento (receita): skill `faturamento`.
