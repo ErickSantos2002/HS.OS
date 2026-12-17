@@ -138,3 +138,69 @@ def test_leitura_em_voo_durante_escrita_nao_grava_lista_velha():
 
     r = asyncio.run(cena())
     assert cli.chamadas == 2 and r["agents"][0]["n"] == 2
+
+
+# ── A tela não espera o gateway travado (17/12/2026, cartão #2973) ───────────
+# Desde 16/12 de 25% a 35% das reconexões da API ao gateway estouram o
+# handshake. O `GET /agents` ficava 17–30 s pendurado no lock do cliente e a
+# tela mostrava a lista vazia: "os agentes sumiram". Com `espera`, a tela usa a
+# última lista boa (até `RESERVA_MAX_S`) e a ida ao gateway segue em segundo
+# plano, renovando o cache para a próxima.
+
+def _sem_reserva():
+    gc._lista_reserva, gc._lista_reserva_em = None, 0.0
+
+
+def test_gateway_lento_devolve_a_ultima_lista_boa():
+    _sem_reserva()
+
+    async def cenario():
+        boa = await gc.agents_list_em_cache(Cliente())
+        gc.invalidar_agents_list()
+        lenta = Cliente(atraso=1.0)
+        r = await gc.agents_list_em_cache(lenta, espera=0.05)
+        return boa, r
+    boa, r = asyncio.run(cenario())
+    assert r["agents"] == boa["agents"]
+
+
+def test_gateway_com_erro_devolve_a_ultima_lista_boa():
+    _sem_reserva()
+
+    async def cenario():
+        await gc.agents_list_em_cache(Cliente())
+        gc.invalidar_agents_list()
+        return await gc.agents_list_em_cache(Cliente(falhar=True), espera=1.0)
+    assert asyncio.run(cenario())["agents"][0]["id"] == "nina"
+
+
+def test_sem_lista_boa_o_atraso_vira_erro_rapido():
+    _sem_reserva()
+    with pytest.raises(gc.ErroGateway):
+        asyncio.run(gc.agents_list_em_cache(Cliente(atraso=1.0), espera=0.05))
+
+
+def test_lista_boa_velha_demais_nao_serve(monkeypatch):
+    _sem_reserva()
+    agora = [1000.0]
+    monkeypatch.setattr(gc.time, "monotonic", lambda: agora[0])
+
+    async def cenario():
+        await gc.agents_list_em_cache(Cliente())
+        gc.invalidar_agents_list()
+        agora[0] += gc.RESERVA_MAX_S + 1
+        return await gc.agents_list_em_cache(Cliente(falhar=True), espera=1.0)
+    with pytest.raises(gc.ErroGateway):
+        asyncio.run(cenario())
+
+
+def test_sem_espera_o_erro_continua_subindo():
+    """Quem decide a partir da lista (sincronizar, roster) não recebe reserva."""
+    _sem_reserva()
+
+    async def cenario():
+        await gc.agents_list_em_cache(Cliente())
+        gc.invalidar_agents_list()
+        return await gc.agents_list_em_cache(Cliente(falhar=True))
+    with pytest.raises(gc.ErroGateway):
+        asyncio.run(cenario())
