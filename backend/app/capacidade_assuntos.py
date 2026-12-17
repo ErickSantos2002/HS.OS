@@ -222,6 +222,7 @@ _DATACORE = (
     A("clientes", "Clientes", "users", "indigo"),
     A("estoque", "Estoque", "package", "amber"),
     A("compras", "Compras", "shopping-cart", "violet"),
+    A("banco", "Banco e caixa", "wallet", "emerald"),
 )
 _DATACORE_VE = {
     "faturamento_filtros": INTERNO,
@@ -254,6 +255,21 @@ _DATACORE_VE = {
     "notas_de_entrada_resumo": o("compras", "o resumo das compras", "quanto compramos este mês?"),
     "notas_de_entrada": o("compras", "as notas de entrada"),
     "itens_da_nota_de_entrada": o("compras", "os itens de cada compra"),
+    # Open Finance (17/12/2026). O caixa só aparece a quem o Guardi o mostra
+    # (Erick e Nicholson): a tela pergunta ao DataCore se o login abre a rota.
+    "lancar_no_tiny": o("banco", "o que saiu do banco e falta lançar no Tiny",
+                        "o que falta lançar no Tiny?"),
+    "pagos_no_banco": o("banco", "o que já foi pago no banco e falta baixar",
+                        "o que já foi pago e falta baixar?"),
+    "fila_de_cobranca": o("inadimplencia", "a fila de cobrança do dia", "quem eu cobro hoje?"),
+    "conciliacao_resumo": o("banco", "como está a conciliação do banco com o Tiny"),
+    "conciliacao_pendencias": o("banco", "as pendências da conciliação, por tipo"),
+    "caixa_projecao": o("banco", "o caixa das próximas 13 semanas, com o saldo real",
+                        "o caixa aguenta as próximas semanas?"),
+    "caixa_alertas": o("banco", "as saídas fora do padrão"),
+    "caixa_semana": o("banco", "a semana pelo banco", "como foi a semana pelo banco?"),
+    "caixa_mes": o("banco", "o mês pelo banco, comparado com o lançado"),
+    "caixa_realizado": o("banco", "o realizado do ano pelo banco"),
 }
 
 # ── DocsHS ────────────────────────────────────────────────────────────────────

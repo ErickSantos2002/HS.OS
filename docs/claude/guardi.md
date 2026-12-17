@@ -154,6 +154,12 @@ Spec e plano: `docs/superpowers/specs/2026-11-05-bot-sistemas-internos-design.md
   caminho; filtros só como query; retorno com teto de 12 mil caracteres. Rota
   nova do DataCore só chega ao Guardi entrando no catálogo **e** no allowlist
   de agente de lá. Os filtros saem do `/openapi.json` público do DataCore.
+  ⚠️ **Open Finance (17/12/2026, #2963):** lançar/baixar/fila/conciliação
+  seguem o papel de lá; as `caixa_*` (saldo, projeção) têm filtro **daqui**
+  também — `SO_DIRETORIA` + `consultas_do_dono`: só o Guardi do Erick e do
+  Nicholson, por id. Quem entrar na diretoria do DataCore depois não ganha caixa
+  no Guardi sem decisão aqui (a tela Capacidade, que olha só o DataCore, o
+  mostraria — ajustar junto se acontecer).
 - **DocsHS (11/11/2026):** `docshs_consultas` / `docshs_consultar` no
   `hsos-bot-<bot>` (com `docshs` em `sistemas_ligados`), só leitura, como o
   DONO — o DocsHS aplica cargo, setor e classificação. Spec

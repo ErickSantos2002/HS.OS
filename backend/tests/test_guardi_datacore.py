@@ -110,3 +110,60 @@ def test_sem_datacore_ligado_recusa():
     ctx = {"sistemas": ["taskhs"], "email": "a@b.com", "dono": "u1", "primeiro": "Ana"}
     with pytest.raises(mcp_bot._Recusa):
         asyncio.run(mcp_bot._datacore("ana-bot", "datacore_consultar", {"consulta": "clientes"}, ctx))
+
+
+# ── Open Finance no Guardi (Pacote 4 do #2963, 17/12/2026) ───────────────────
+from app.pessoas_chave import ERICK_ID, NICHOLSON_ID
+
+_DO_SETOR = {"lancar_no_tiny": "/contas_pagar/lancar-no-tiny",
+             "pagos_no_banco": "/inadimplencia/pagos-no-banco",
+             "fila_de_cobranca": "/inadimplencia/fila-do-dia",
+             "conciliacao_resumo": "/financeiro/conciliacao/resumo",
+             "conciliacao_pendencias": "/financeiro/conciliacao/pendencias"}
+_DA_DIRETORIA = {"caixa_projecao": "/financeiro/caixa/projecao",
+                 "caixa_alertas": "/financeiro/caixa/alertas",
+                 "caixa_semana": "/financeiro/caixa/semana",
+                 "caixa_mes": "/financeiro/caixa/mes",
+                 "caixa_realizado": "/financeiro/caixa/realizado"}
+
+
+def test_rotas_novas_no_catalogo_com_o_caminho_do_datacore():
+    """Caminhos conferidos no allowlist do DataCore (`security.py`) em 17/12."""
+    for chave, caminho in {**_DO_SETOR, **_DA_DIRETORIA}.items():
+        assert dc.CONSULTAS[chave][0] == caminho, chave
+        assert dc.caminho_da_consulta(chave, None, dono=ERICK_ID) == caminho
+
+
+def test_caixa_so_para_o_guardi_do_erick_e_do_nicholson():
+    """Revisão de 17/12: a diretoria do DataCore hoje é só os dois, mas quem
+    entrar lá depois não ganha saldo e dívida no Guardi sem decisão aqui. Para
+    os outros a consulta não existe — nem na lista, nem no caminho; e sem dono
+    conhecido, fecha."""
+    outro = "91dc98d8-5bf5-4bee-a155-3f8077f0b796"
+    for dono in (ERICK_ID, NICHOLSON_ID):
+        assert set(_DA_DIRETORIA) <= set(dc.consultas_do_dono(dono))
+    assert not set(_DA_DIRETORIA) & set(dc.consultas_do_dono(outro))
+    assert set(_DO_SETOR) <= set(dc.consultas_do_dono(outro))
+    for dono in (outro, None):
+        with pytest.raises(ValueError, match="desconhecida"):
+            dc.caminho_da_consulta("caixa_projecao", None, dono=dono)
+    assert dc.caminho_da_consulta("clientes", None) == "/clientes/"
+
+
+def test_lista_do_guardi_esconde_o_caixa_de_quem_nao_e_diretoria():
+    import asyncio
+    from app.routers import mcp_bot
+
+    async def openapi():
+        return {}
+    mcp_bot._openapi_do_datacore, orig = openapi, mcp_bot._openapi_do_datacore
+    try:
+        ctx = {"sistemas": ["datacore"], "email": "a@b.com", "primeiro": "Ana",
+               "dono": "91dc98d8-5bf5-4bee-a155-3f8077f0b796"}
+        t = asyncio.run(mcp_bot._datacore("ana-bot", "datacore_consultas", {}, ctx))
+        assert "caixa_projecao" not in t and "lancar_no_tiny" in t
+        ctx["dono"] = NICHOLSON_ID
+        t = asyncio.run(mcp_bot._datacore("n-bot", "datacore_consultas", {}, ctx))
+        assert "caixa_projecao" in t
+    finally:
+        mcp_bot._openapi_do_datacore = orig

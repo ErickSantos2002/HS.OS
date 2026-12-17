@@ -50,6 +50,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         text: "As pendências do Financeiro que chegam pelo Guardi trazem agora, com os números da tela do DataCore, o que falta lançar no Tiny, o que já foi pago no banco e falta baixar, e a fila de cobrança do dia.",
       },
       {
+        kind: "novidade",
+        text: "O seu Guardi passa a responder \"o que falta lançar no Tiny?\", \"o que falta baixar?\", \"quem eu cobro hoje?\" e como está a conciliação do banco com o Tiny, para quem tem acesso ao Financeiro no DataCore. A nova área \"Banco e caixa\" aparece na tela Capacidade.",
+      },
+      {
         kind: "correcao",
         text: "A planilha de inadimplência que o Midas gera volta a mostrar o grupo de cada CNPJ, agora que a cobrança é por CNPJ.",
       },
