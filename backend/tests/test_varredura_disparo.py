@@ -864,3 +864,35 @@ def test_radar_turno_que_nao_abre_alerta(monkeypatch):
                                       disparar=_disparar(log, falha=ErroGateway("fora")),
                                       zerar=_zerar_nada))
     assert conn.marcados[-1][1] == "erro" and avisos
+
+
+# ── O resumo das 8h vira painel de CFO (17/12/2026, Open Finance) ─────────────
+
+from datetime import date  # noqa: E402
+
+def test_resumo_e_painel_de_cfo_na_ordem():
+    """Pedido do Erick (17/12/2026): "como CFO, ele tem que trazer o máximo de
+    dados úteis possíveis para sabermos diariamente". O DataCore passou a ler os
+    bancos; o resumo ganha caixa com saldo real, o dia pelo banco, a fila de
+    cobrança e a posição — na ordem da spec, cada bloco de uma consulta pronta."""
+    m = dv.mensagem("financeiro", "Nicholson Pimentel", None, date(2026, 12, 16))  # quarta
+    ordem = ["alertas-financeiros", "caixa-pelo-banco", "Situação do dia", "modo: fila",
+             "Ritmo e projeção"]
+    pos = [m.index(x) for x in ordem]
+    assert pos == sorted(pos), list(zip(ordem, pos))
+    for p in ("saldo_lido_em", "veredito_caixa", "Posição", "denso"):
+        assert p in m, p
+    assert "Curto" not in m
+    assert "consulta 2" not in m and "consulta 4" not in m  # só segunda / fechamento
+
+
+def test_segunda_traz_a_semana_pelo_banco():
+    seg = dv.mensagem("financeiro", "Nicholson", None, date(2026, 12, 14))
+    assert "semana pelo banco" in seg and "consulta 2" in seg and "calendario-financeiro" in seg
+
+
+def test_fechamento_traz_caixa_x_competencia_e_segunda_junto():
+    """25/01/2027 é segunda E dia de fechamento: as três instruções, na ordem."""
+    m = dv.mensagem("financeiro", "Nicholson", None, date(2027, 1, 25))
+    assert "consulta 4" in m and "caixa × competência" in m
+    assert m.index("semana pelo banco") < m.index("Fechamento do mês") < m.index("consulta 4")

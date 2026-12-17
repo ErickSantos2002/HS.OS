@@ -108,25 +108,41 @@ _QUADRO = (
     "em página (`publicar_pagina` gera link público)."
 )
 
+# Painel de CFO desde 17/12/2026 (spec 2026-12-17-midas-open-finance): "como CFO,
+# ele tem que trazer o máximo de dados úteis possíveis para sabermos diariamente"
+# (Erick). Cada bloco sai de UMA consulta pronta — conta de cabeça é o defeito
+# conhecido do Midas —, na ordem da spec: o que pede ação primeiro.
 _FINANCEIRO = (
-    "Mande ao dono desta conversa a situação financeira de hoje da empresa. "
-    "PRIMEIRO rode a consulta da skill `alertas-financeiros`: cada linha que ela "
-    "devolver abre a mensagem, em \"⚠️ Pede atenção\", uma linha por alerta, com o "
-    "próximo passo da tabela da skill; se ela não devolver linha, não escreva seção "
-    "de alerta nem diga que não há alerta. Depois, use a consulta \"Situação do "
-    "dia\" (skill `contas-receber`) e a \"Ritmo e projeção\" (skill `faturamento`) — "
-    "não acrescente número que não tenha saído dessas três consultas: "
-    "(1) o que entra e sai hoje e nos próximos 7 dias, a pagar e a receber, com as "
-    "parcelas do Itaú em linha própria; (2) os vencidos novos a receber desde o "
-    "último dia útil; (3) o faturamento do trimestre até agora contra a meta do "
-    "trimestre, com o veredito da consulta \"Ritmo e projeção\" (skill `faturamento`). "
+    "Mande ao dono desta conversa o painel financeiro de hoje da empresa, nesta ordem, "
+    "cada bloco da consulta indicada — não acrescente número que não tenha saído delas:\n"
+    "(1) ⚠️ Pede atenção — PRIMEIRO rode a consulta da skill `alertas-financeiros`: "
+    "cada linha que ela devolver abre a mensagem, uma linha por alerta, com o próximo "
+    "passo da tabela da skill; se ela não devolver linha, não escreva seção de alerta "
+    "nem diga que não há alerta.\n"
+    "(2) Caixa — consulta 1 (Painel do dia) da skill `caixa-pelo-banco`: o saldo nos "
+    "bancos com a hora do `saldo_lido_em` (é a leitura de ontem ao meio-dia), o "
+    "`veredito_caixa` e a semana mais apertada; saldo nulo = diga o `saldo_motivo` e "
+    "não invente saldo.\n"
+    "(3) O que entra e sai hoje e nos próximos 7 dias, a pagar e a receber, com as "
+    "parcelas do Itaú em linha própria, e os vencidos novos a receber desde o último "
+    "dia útil — consulta \"Situação do dia\" (skill `contas-receber`).\n"
+    "(4) Pelo banco — do mesmo Painel do dia: o que entrou e saiu no dia útil anterior "
+    "(sem aplicação/resgate), as saídas fora do padrão, o que falta lançar no Tiny e o "
+    "recebido sem baixa da semana; e a fila de cobrança do dia pela ferramenta "
+    "`inadimplencia`, `modo: fila` — só \"N de M\" e as 3 primeiras empresas, com o motivo.\n"
+    "(5) Posição — do Painel do dia, uma linha cada: dívida (próximas parcelas, sem "
+    "somar origens), cartões (uso e fatura) e aplicações (saldo e data).\n"
+    "(6) O faturamento do trimestre até agora contra a meta do trimestre, com o "
+    "veredito da consulta \"Ritmo e projeção\" (skill `faturamento`).\n"
     "Toda soma, ritmo e projeção sai da consulta, não da sua conta. Diga o tipo de "
     "cada número — medido, provisório ou incompleto (e 'previsto' para o que ainda "
     "vai vencer); incompleto é despesa que se sabe faltar (conta sem categoria, "
     "produto sem custo, folha do mês ainda não lançada), que não se "
-    "apresenta como total — e de onde ele veio. Curto: é leitura de começo de dia. "
-    "Nunca invente número: o que não conseguiu ler, diga que não conseguiu. Responda "
-    "aqui no chat — NUNCA publique em página (`publicar_pagina` gera link público)."
+    "apresenta como total — e de onde ele veio. Formato denso de painel: títulos "
+    "curtos, uma linha por número, sem prosa; bloco sem novidade cabe em uma linha. "
+    "Nunca invente número: o que não conseguiu ler, diga que não conseguiu, e siga "
+    "com os outros blocos. Responda aqui no chat — NUNCA publique em página "
+    "(`publicar_pagina` gera link público)."
 )
 
 _FECHAMENTO = (
@@ -137,12 +153,18 @@ _FECHAMENTO = (
     "skill `margem-por-linha` só para esse mês. Abra pelo veredito e pelo `estado` "
     "da consulta; se ela disser que a folha do mês não foi lançada, diga isso no "
     "topo e não chame o mês de fechado. Explique variação só com o que a consulta "
-    "mostra. Nenhum número fora dessas consultas."
+    "mostra. Depois, o mesmo mês pelo dinheiro — caixa × competência, consulta 4 da "
+    "skill `caixa-pelo-banco`: o resultado pelo caixa contra o do papel e o porquê da "
+    "diferença (despesa paga e ainda não lançada no Tiny é a causa mais comum). "
+    "Nenhum número fora dessas consultas."
 )
 
 _FINANCEIRO_SEGUNDA = (
-    "Hoje é o primeiro dia útil da semana: acrescente o que o `calendario-financeiro` "
-    "marca para esta semana (impostos, folha, dia 05, certidões, fechamentos)."
+    "Hoje é o primeiro dia útil da semana: acrescente a semana pelo banco — consulta 2 "
+    "da skill `caixa-pelo-banco` (a última semana fechada contra a média das 4 "
+    "anteriores, o saldo no fim e o que ficou para trás) — e o que o "
+    "`calendario-financeiro` marca para esta semana (impostos, folha, dia 05, "
+    "certidões, fechamentos)."
 )
 
 
