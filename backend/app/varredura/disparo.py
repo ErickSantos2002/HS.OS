@@ -370,10 +370,18 @@ async def _repassar(sessao_fn, v: dict, marcar, disparar) -> None:
         guardi = await guardi_de(conn, v["user_id"])
         valido = (cfg.ligado and v["user_id"] in cfg.destinatarios and ativo
                   and bool(guardi) and normalizar_agent_id(guardi) == agente)
-        texto = await financeiro_setor.texto_do_dia(conn, v["dia"]) if valido else None
-        if not texto:
-            texto = None
-        else:
+        texto = (await financeiro_setor.texto_do_dia(conn, v["dia"]) if valido else None) or None
+    if texto is not None:
+        # As listas do DataCore (Pacote 3, 17/12/2026) saem FORA de sessão: três
+        # GETs com a transação aberta prendiam conexão e linha.
+        try:
+            extra = await financeiro_setor.listas_para_o_repasse()
+        except Exception:  # noqa: BLE001 — sem listas, o texto do Midas vai igual
+            logger.warning("Repasse %s: listas do DataCore não montadas.", v["id"], exc_info=True)
+            extra = ""
+        if extra:
+            texto = f"{texto}\n\n{extra}"
+        async with sessao_fn(role="service_role") as conn:
             aberto = bool(await conn.fetchval(SQL_TURNO_ABERTO, agente, float(JANELA_TURNO_S)))
             nome = await conn.fetchval(SQL_NOME, v["user_id"])
             entregue = await financeiro_setor.entregar_repasse(conn, v, texto)

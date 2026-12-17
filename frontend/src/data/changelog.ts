@@ -46,6 +46,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         text: "O resumo financeiro da manhã do Midas virou um painel: o que pede atenção, o saldo nos bancos e se o caixa aguenta as próximas semanas, o que entrou e saiu ontem, quem cobrar hoje, dívida, cartões e aplicações, e o faturamento contra a meta. Na segunda, a semana pelo banco; no fechamento, o mês pelo caixa comparado com o lançado.",
       },
       {
+        kind: "melhoria",
+        text: "As pendências do Financeiro que chegam pelo Guardi trazem agora, com os números da tela do DataCore, o que falta lançar no Tiny, o que já foi pago no banco e falta baixar, e a fila de cobrança do dia.",
+      },
+      {
         kind: "correcao",
         text: "A planilha de inadimplência que o Midas gera volta a mostrar o grupo de cada CNPJ, agora que a cobrança é por CNPJ.",
       },

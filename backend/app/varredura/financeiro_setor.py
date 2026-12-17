@@ -98,7 +98,9 @@ _SETOR = (
     "sócios. Diga o que fazer, não o que significa para a empresa. Nenhum número "
     "fora das consultas — o que não conseguiu ler, diga que não conseguiu. Se não "
     "houver pendência, diga isso numa linha. Curto. Responda aqui no chat — NUNCA "
-    "publique em página."
+    "publique em página.\n"
+    "Não liste o que falta lançar ou baixar no Tiny nem a fila de cobrança: o sistema "
+    "acrescenta essas listas depois do seu texto, com os números da tela do DataCoreHS."
 )
 
 _SETOR_SEGUNDA = (
@@ -122,10 +124,12 @@ def mensagem_setor(dia: date | None) -> str:
 # legítima do a pagar diz "é pendência de baixa, não de caixa" — barrá-la calaria
 # o aviso todo dia. Saldo, dívida, empréstimo e salário entraram depois da
 # revisão de segurança (30/11/2026): não colidem com nada que o setor precise.
+# Salário e remuneração SAÍRAM em 17/12/2026 (decisão do Erick): o setor já vê a
+# folha na tela do DataCore e só recebe do Midas — não conversa com ele.
 _PROIBIDOS = re.compile(
     r"\b(meta|metas|proje[çc][ãa]o|projetad[oa]s?|ritmo|dividendos?|DRE|"
     r"preju[íi]zo|lucro|margem|retirada dos s[óo]cios|saldos?|d[íi]vidas?|"
-    r"empr[ée]stimos?|sal[áa]rios?|remunera[çc][ãa]o)\b",
+    r"empr[ée]stimos?)\b",
     re.IGNORECASE)
 
 
@@ -252,12 +256,61 @@ async def semear_setor(conn, dia: date, quando) -> int:
         return 0
 
 
+# As listas da tela do Financeiro no DataCore, na ordem da spec (2026-12-17,
+# Pacote 3): lançar (com o aviso de banco parado na frente), baixar, cobrar.
+# Montadas pelo servidor das MESMAS rotas da tela — o número tem de bater com o
+# que o Leandro e a Lidisay veem — e acrescentadas ao texto do Midas.
+_LISTAS = (
+    ("O que lançar no Tiny", "/contas_pagar/lancar-no-tiny",
+     [("prioridade", "alta"), ("prioridade", "media")], "texto_lancar_no_tiny"),
+    ("O que baixar no Tiny", "/inadimplencia/pagos-no-banco", None, "texto_pagos_no_banco"),
+    ("Cobrar hoje", "/inadimplencia/fila-do-dia", None, "texto_da_fila"),
+)
+
+
+async def listas_do_datacore(chamar=None) -> str:
+    """As três listas, cada uma por conta própria: a que falha vira uma linha e
+    a que traz termo barrado (categoria "Empréstimos", contraparte com "saldo")
+    sai sozinha — nenhuma das duas cala o repasse inteiro."""
+    from app.relatorios import financeiro_operacional as fin_op
+    if chamar is None:
+        from app.sistemas import datacore
+        chamar = datacore.chamar_como_financeiro
+    blocos = []
+    for titulo, caminho, params, funcao in _LISTAS:
+        try:
+            r = await chamar("GET", caminho, params=params, dono=str(SESSAO_DO_MIDAS))
+            # o rodapé e a frase do banco parado são instrução ao modelo, não ao setor
+            corpo = (getattr(fin_op, funcao)(r).replace(fin_op.RODAPE_OPERACIONAL, "")
+                     .replace("; não a chame de completa.", ".").strip())
+        except Exception:  # noqa: BLE001 — uma lista fora não derruba as outras
+            logger.warning("Pendências do Financeiro: não li %s do DataCore.", caminho, exc_info=True)
+            corpo = "Não consegui ler esta lista do DataCoreHS agora — confira na tela."
+        if texto_proibido(corpo):
+            logger.warning("Pendências do Financeiro: %s ficou de fora (termo %s).",
+                           caminho, texto_proibido(corpo))
+            corpo = "Esta lista ficou de fora hoje — confira na tela do DataCore."
+        blocos.append(f"**{titulo}**\n{corpo}")
+    return "\n\n".join(blocos)
+
+
+async def listas_para_o_repasse() -> str:
+    """O que o repasse acrescenta ao texto do Midas. Chamado FORA de sessão de
+    banco (ver `_repassar` no `disparo`): três GETs ao DataCore com a transação
+    aberta seguravam a linha travada, e um restart no meio desfazia a entrega.
+    Ponto único para o teste trocar."""
+    return await listas_do_datacore()
+
+
 async def ao_entregar_setor(conn, varredura_id: str, dia: date, texto: str) -> int:
     """Depois que a resposta do Midas foi gravada: guarda o texto cifrado e
     semeia um repasse por destinatário. Devolve quantos semeou.
 
     Texto vazio ou com termo de fora do escopo não é repassado — a linha vira
-    `erro` e fica o log; o Erick tem a cópia na conversa dele."""
+    `erro` e fica o log; o Erick tem a cópia na conversa dele. No repasse, o
+    texto ganha no fim as listas do DataCore (`listas_do_datacore`), que o Erick não vê na
+    cópia: elas são da tela do setor, não do Midas — e são buscadas no repasse,
+    não aqui, que corre dentro da transação de quem gravou a resposta."""
     texto = (texto or "").strip()
     if not texto:
         return 0
