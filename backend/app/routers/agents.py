@@ -169,7 +169,9 @@ async def listar(
             raise ErroGateway("Gateway não configurado.")
         # Em cache (~20 s): é a rota mais chamada do sistema — ver
         # `agents_list_em_cache`.
-        payload = await agents_list_em_cache(obter_cliente(c.url, c.token))
+        # Tela: no máximo 8 s esperando o gateway, senão a última lista boa
+        # (#2973 — a lista "sumia" com o handshake travado).
+        payload = await agents_list_em_cache(obter_cliente(c.url, c.token), espera=8.0)
         default_id = payload.get("defaultId")
         for a in payload.get("agents") or []:
             aid = (a.get("id") or "").strip()

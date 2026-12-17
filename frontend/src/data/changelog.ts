@@ -55,6 +55,10 @@ export const CHANGELOG: ChangelogVersion[] = [
       },
       {
         kind: "correcao",
+        text: "A lista de agentes não some mais quando a conexão com os agentes oscila: a tela mostra a última lista conhecida em vez de ficar vazia esperando.",
+      },
+      {
+        kind: "correcao",
         text: "A planilha de inadimplência que o Midas gera volta a mostrar o grupo de cada CNPJ, agora que a cobrança é por CNPJ.",
       },
     ],

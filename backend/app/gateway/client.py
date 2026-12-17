@@ -218,6 +218,12 @@ _lista_cache: dict | None = None
 _lista_em: float = 0.0
 _lista_geracao = 0
 _lista_voo: asyncio.Task | None = None
+# A última lista BOA, para a tela não esperar o gateway travado (17/12/2026,
+# cartão #2973): não é apagada pela escrita — só serve como reserva, e só a
+# quem passa `espera`. Velha demais não serve.
+RESERVA_MAX_S = 600.0
+_lista_reserva: dict | None = None
+_lista_reserva_em: float = 0.0
 
 
 def invalidar_agents_list() -> None:
@@ -232,15 +238,21 @@ def invalidar_agents_list() -> None:
 async def _buscar_lista(cliente, geracao: int) -> dict:
     global _lista_cache, _lista_em
     payload = await cliente.chamar("agents.list", {})
+    global _lista_reserva, _lista_reserva_em
     if geracao == _lista_geracao:
         _lista_cache, _lista_em = payload, time.monotonic()
+    _lista_reserva, _lista_reserva_em = payload, time.monotonic()
     return payload
 
 
-async def agents_list_em_cache(cliente) -> dict:
+async def agents_list_em_cache(cliente, espera: float | None = None) -> dict:
     """O payload do `agents.list`, de no máximo `TTL_AGENTS_LIST` segundos
     atrás. Chamadas simultâneas esperam a mesma ida ao gateway. Devolve uma
-    cópia: quem recebe pode mexer sem estragar o cache."""
+    cópia: quem recebe pode mexer sem estragar o cache.
+
+    Com `espera` (só TELA): o gateway que não responde nesse prazo, ou falha,
+    cede lugar à última lista boa de até `RESERVA_MAX_S` — a ida segue em
+    segundo plano e renova o cache. Sem reserva, vira `ErroGateway` rápido."""
     global _lista_voo
     if _lista_cache is not None and time.monotonic() - _lista_em < TTL_AGENTS_LIST:
         return copy.deepcopy(_lista_cache)
@@ -249,7 +261,18 @@ async def agents_list_em_cache(cliente) -> dict:
         voo = asyncio.get_running_loop().create_task(_buscar_lista(cliente, _lista_geracao))
         _lista_voo = voo
     try:
-        return copy.deepcopy(await asyncio.shield(voo))
+        if espera is None:
+            return copy.deepcopy(await asyncio.shield(voo))
+        try:
+            return copy.deepcopy(await asyncio.wait_for(asyncio.shield(voo), espera))
+        except (asyncio.TimeoutError, ErroGateway) as e:
+            if _lista_reserva is not None and time.monotonic() - _lista_reserva_em <= RESERVA_MAX_S:
+                logger.warning("agents.list sem resposta (%s): a tela usa a lista de %.0f s atrás.",
+                               type(e).__name__, time.monotonic() - _lista_reserva_em)
+                return copy.deepcopy(_lista_reserva)
+            if isinstance(e, ErroGateway):
+                raise
+            raise ErroGateway(f"O gateway não respondeu em {espera:.0f} s.") from None
     finally:
         if _lista_voo is voo and voo.done():
             _lista_voo = None
