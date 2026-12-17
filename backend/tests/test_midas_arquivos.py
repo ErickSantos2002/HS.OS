@@ -36,7 +36,8 @@ def test_agents_aponta_as_skills():
     for slug in ("faturamento", "contas-receber", "custos", "calendario-financeiro",
                  "funil-vendas", "funil-servicos", "pipeline-crm", "resultado-mensal",
                  "caixa-projetado", "alertas-financeiros", "margem-por-linha",
-                 "indicadores-financeiros"):
+                 "indicadores-financeiros", "caixa-pelo-banco", "banco-sem-tiny",
+                 "posicao-financeira"):
         assert f"`{slug}`" in a, slug
 
 
@@ -127,7 +128,8 @@ def test_skills_do_midas_sem_valor_absoluto_da_empresa():
     raiz = pathlib.Path(__file__).resolve().parents[1] / "skills"
     for nome in ("contas-receber", "custos", "calendario-financeiro", "resultado-mensal",
                  "caixa-projetado", "alertas-financeiros", "margem-por-linha",
-                 "indicadores-financeiros"):
+                 "indicadores-financeiros", "caixa-pelo-banco", "banco-sem-tiny",
+                 "posicao-financeira"):
         t = (raiz / nome / "SKILL.md").read_text()
         for numero in ("3.831.118,83", "714.387,53", "3.116.731,30", "1.678.128,10",
                        "813.795,84", "31.628.116,68"):
