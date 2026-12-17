@@ -141,6 +141,29 @@ SELECT 7, 'pagar_vencido_sem_baixa',
        round(saida_vencida_antiga), NULL
   FROM cx, hoje, seg
  WHERE cx.semana = 0 AND hoje.d = seg.d AND cx.saida_vencida_antiga >= 50000
+UNION ALL
+-- Open Finance (17/12/2026): banco sem leitura deixa saldo e listas incompletos
+SELECT 1.5, 'banco_sem_leitura', 'saldo dos bancos indisponível: ' || saldo_motivo, NULL, NULL
+  FROM (SELECT saldo_motivo FROM cx ORDER BY semana LIMIT 1) m WHERE saldo_motivo IS NOT NULL
+UNION ALL
+SELECT 2.5, 'caixa_abaixo_do_piso',
+       'com o saldo real, o cenário pessimista fica abaixo do piso sugerido (~4 semanas de saída)',
+       round(piso_sugerido),
+       (SELECT to_char(inicio_semana, 'DD/MM') || ' a ' || to_char(fim_semana, 'DD/MM')
+          FROM cx c2 WHERE c2.semana = m.semana_abaixo_do_piso)
+  FROM (SELECT saldo_inicial, piso_sugerido, semana_abaixo_do_piso FROM cx ORDER BY semana LIMIT 1) m
+ WHERE saldo_inicial IS NOT NULL AND semana_abaixo_do_piso IS NOT NULL
+UNION ALL
+SELECT 3.5, 'saida_fora_do_padrao', explicacao, round(valor), to_char(data, 'DD/MM')
+  FROM gold.saidas_fora_do_padrao, ant
+ -- dois dias úteis: a saída da tarde só chega ao gold na noite seguinte (pode repetir)
+ WHERE gravidade = 'alta'
+   AND data >= (SELECT max(t.data) FROM gold.dim_tempo t WHERE t.dia_util AND t.data < ant.d)
+UNION ALL
+SELECT 3.6, 'cartao_quase_no_limite',
+       'cartão ' || nome || ' (' || banco || ') com ' || round(pct_usado) || '% do limite usado',
+       round(usado), 'fatura ' || to_char(vencimento_fatura, 'DD/MM')
+  FROM gold.cartao_posicao WHERE pct_usado >= 80
 ORDER BY ordem, valor DESC NULLS LAST;
 ```
 
@@ -155,6 +178,10 @@ ORDER BY ordem, valor DESC NULLS LAST;
 | `faturamento_recorrente_nao_emitido` | "`o_que`: R$ `valor` por mês." Pode ser contrato que acabou — diga que é para conferir, não que alguém esqueceu | conferir com o Financeiro (a locação da APERAM é o FIN-16, todo dia 05) |
 | `pagar_vencido_sem_baixa` | "`o_que`: R$ `valor`." É pendência de **baixa** do Financeiro, não de caixa — nunca diga "faltou pagar" nem some ao aperto | a lista dessas contas (skill `contas-receber`, a pagar vencido) para o Financeiro dar baixa |
 | `mes_fechou_em_prejuizo` | "`o_que`: R$ `valor`." | o DRE do mês (skill `resultado-mensal`) |
+| `banco_sem_leitura` | "`o_que`." O saldo e as listas do banco estão incompletos hoje — diga antes de qualquer número do banco | nada a fazer aqui: o DataCore avisa a TI |
+| `caixa_abaixo_do_piso` | "Com o saldo real, o pessimista fica abaixo do piso sugerido de R$ `valor` em `quando`." O piso é **sugestão** pelo histórico, não regra | o caixa semana a semana (skill `caixa-projetado`) |
+| `saida_fora_do_padrao` | uma linha por alerta: "`o_que` (R$ `valor`, `quando`) — vale olhar." **Alerta não é acusação**: nunca "houve erro" | as saídas fora do padrão (skill `caixa-pelo-banco`, consulta 6) |
+| `cartao_quase_no_limite` | "`o_que`: R$ `valor` usados, `quando`." | os cartões (skill `posicao-financeira`) |
 
 - **Alertas vão primeiro**, antes de qualquer outro número, em lista curta.
 - **Não explique a causa** do alerta além do que a linha diz. Oferecer o próximo

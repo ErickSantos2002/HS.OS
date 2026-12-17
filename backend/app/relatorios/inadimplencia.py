@@ -74,14 +74,15 @@ async def todas_as_empresas(buscar: Callable[[int], Awaitable[dict]]) -> list[di
     return itens
 
 
-_COLUNAS = [("Cliente", "nome", 40), ("CNPJ/CPF", "documento", 20), ("Filiais", "filiais", 8),
+_COLUNAS = [("Cliente", "nome", 40), ("CNPJ/CPF", "documento", 20),
+            ("Grupo (raiz)", "grupo", 12), ("CNPJs no grupo", "cnpjs_no_grupo", 10),
             ("Títulos", "titulos", 8), ("Valor devido", "valor_devido", 16),
             ("Inadimplente (>30 dias)", "valor_inadimplente", 20), ("Maior atraso (dias)", "maior_atraso", 12),
             ("Status da cobrança", "status", 18), ("Próxima data", "proxima_data", 14),
             ("Último contato", "ultimo_contato", 20)]
 
 
-_NUMERICAS = {"filiais", "titulos", "valor_devido", "valor_inadimplente", "maior_atraso"}
+_NUMERICAS = {"cnpjs_no_grupo", "titulos", "valor_devido", "valor_inadimplente", "maior_atraso"}
 
 
 def _texto_seguro(v) -> str | None:

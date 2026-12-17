@@ -115,7 +115,7 @@ def test_ferramenta_registrada_no_hsos_relatorios():
     docstring não chega a ele (lição da `publicar_pagina`, 08/09/2026)."""
     from app.routers import relatorios
     f = next(x for x in relatorios._FERRAMENTAS if x["name"] == "inadimplencia")
-    assert set(f["inputSchema"]["properties"]["modo"]["enum"]) == {"resumo", "lista"}
+    assert {"resumo", "lista"} <= set(f["inputSchema"]["properties"]["modo"]["enum"])
     d = f["description"].lower()
     assert "datacore" in d and "não calcule" in d
 
@@ -126,9 +126,28 @@ def test_nome_de_cliente_nao_vira_formula():
     só as colunas de número continuam número."""
     e = dict(EMPRESAS[0], nome="=HYPERLINK(\"http://x\",\"ok\")", status="+cmd")
     ws = load_workbook(io.BytesIO(inad.planilha([e]))).active
+    col = {ws.cell(1, c).value: c for c in range(1, ws.max_column + 1)}
     assert ws.cell(2, 1).data_type == "s" and ws.cell(2, 1).value.startswith("'=")
-    assert ws.cell(2, 8).value.startswith("'+")
-    assert ws.cell(2, 5).data_type == "n"
+    assert ws.cell(2, col["Status da cobrança"]).value.startswith("'+")
+    assert ws.cell(2, col["Valor devido"]).data_type == "n"
+
+
+def test_planilha_e_por_cnpj_com_grupo():
+    """Em 16/12/2026 o DataCore passou a cobrar por CNPJ inteiro: o campo
+    `filiais` saiu da resposta e entraram `grupo` (a raiz de 8 dígitos) e
+    `cnpjs_no_grupo`. A planilha seguia com a coluna "Filiais", que passou a
+    sair vazia, e não dizia que duas linhas eram do mesmo grupo."""
+    cnpj = dict(EMPRESAS[0], documento="11.222.333/0001-81", grupo="11222333", cnpjs_no_grupo=2)
+    cpf = dict(EMPRESAS[1], documento="123.456.789-09", grupo=None, cnpjs_no_grupo=1)
+    for e in (cnpj, cpf):
+        e.pop("filiais", None)
+    ws = load_workbook(io.BytesIO(inad.planilha([cnpj, cpf]))).active
+    col = {ws.cell(1, c).value: c for c in range(1, ws.max_column + 1)}
+    assert "Filiais" not in col
+    assert ws.cell(2, col["Grupo (raiz)"]).value == "11222333"
+    assert ws.cell(3, col["Grupo (raiz)"]).value is None
+    assert ws.cell(2, col["CNPJs no grupo"]).value == 2
+    assert ws.cell(2, col["CNPJs no grupo"]).data_type == "n"
 
 
 def test_ferramentas_financeiras_nao_tem_publicar_link():

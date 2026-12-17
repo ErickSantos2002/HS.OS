@@ -160,6 +160,9 @@ ORDER BY 1;
 - **Dívida por ano de vencimento**: empréstimo do Itaú e parcelamentos de imposto
   ainda em aberto. ⚠️ Os parcelamentos podem ter reajuste: o valor do Tiny é o
   do lançamento, não o atualizado nos portais (Financeiro, 19/11/2026).
+- **"Quanto devemos hoje", pelo banco**: a posição da dívida (com o giro do Itaú
+  pelo extrato e o total sem dupla contagem) é da skill `posicao-financeira`.
+  Esta consulta é a régua do Tiny por ano de vencimento — as duas não somam.
 - Prazo médio de **pagamento** não existe aqui: o a pagar é lançado depois de
   pago, então a data de lançamento não diz quando a conta nasceu.
 

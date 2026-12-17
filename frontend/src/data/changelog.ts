@@ -30,6 +30,24 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.49.0",
+    date: "2026-12-17",
+    changes: [
+      {
+        kind: "novidade",
+        text: "O Midas passa a ler os bancos: saldo real, a semana e o mês pelo dinheiro que entrou e saiu, comparação do caixa com o que está lançado no Tiny, saídas fora do padrão, dívida, aplicações, cartões e custo do banco.",
+      },
+      {
+        kind: "novidade",
+        text: "Pergunte ao Midas \"quem eu cobro hoje?\", \"o que falta lançar no Tiny?\" ou \"o que falta baixar?\" — ele responde com as mesmas listas da tela do Financeiro no DataCore.",
+      },
+      {
+        kind: "correcao",
+        text: "A planilha de inadimplência que o Midas gera volta a mostrar o grupo de cada CNPJ, agora que a cobrança é por CNPJ.",
+      },
+    ],
+  },
+  {
     version: "2.48.4",
     date: "2026-12-17",
     changes: [

@@ -337,6 +337,11 @@ mês: diga isso se compararem dezembro (ou um mês de férias) com os outros.
 
 ## Notas relacionadas
 
+- **O mesmo mês pelo dinheiro** (caixa × competência: recebido × faturado, pago
+  × lançado, resultado pelo caixa): skill `caixa-pelo-banco`, consulta 4. No
+  fechamento, diga a diferença de resultado e o porquê — despesa paga e ainda
+  não lançada no Tiny é o motivo mais comum (skill `banco-sem-tiny`).
+
 - Receita detalhada (por produto, vendedor, cliente; meta do trimestre): skill
   `faturamento`.
 - Despesa detalhada por conta, estoque e preço de custo: skill `custos`.

@@ -248,6 +248,15 @@ anterior, diga "provisório, ainda pode crescer". Conta vencida em aberto també
 
 ## Notas relacionadas
 
+- **Inadimplência é a ferramenta `inadimplencia`, e desde 16/12/2026 é por CNPJ
+  inteiro**: cada filial é uma empresa, com a sua cobrança. Fale "Alfa —
+  11.222.333/0001-81"; quando `cnpjs_no_grupo` > 1, "o grupo tem N CNPJs
+  devendo". Pergunta pelo grupo inteiro ("quanto a Alfa deve?"): `modo: lista`
+  com `busca` = a raiz de 8 dígitos. Status `migrado` = "migrado para CNPJ"
+  (nem pago, nem perda). **"Quem eu cobro hoje?"** = `modo: fila`.
+- **O que entrou no banco e falta baixar no Tiny**: ferramenta `inadimplencia`,
+  `modo: pagos_no_banco` (skill `banco-sem-tiny`).
+
 - A régua de **faturamento** (nota fiscal) é a skill `faturamento` e é outra
   coisa: nota emitida não é dinheiro recebido, e as duas nunca fecham entre si.
 - O dialeto das duas telas está em `src/pages/ContasReceber.tsx` e

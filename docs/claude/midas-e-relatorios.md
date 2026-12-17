@@ -201,3 +201,37 @@ zerada antes (como o Midas); o "já avisado" dos últimos 14 dias vai na mensage
   `nada_novo`. Run que morre sem texto vira `erro` e alerta o admin — contado como
   "nada novo", o Radar ficaria mudo por semanas sem ninguém notar.
 - A cópia ao Erick é mensagem inserida (`ao_entregar`), não segundo turno: mesmo texto.
+
+### Open Finance no Midas — 17/12/2026 (cartão #2963)
+
+Spec `docs/superpowers/specs/2026-12-17-midas-open-finance-design.md`; fonte: os
+recados da sessão do DataCore em `~/github/DataCore/docs/para-o-hsos/`
+(08–16/12). O DataCore lê os bancos pela Pluggy e monta o caixa pelo banco no
+`gold`; o usuário `leitura` (o do `banco-datacorehs__query`) já lê tudo.
+
+- **Três skills novas:** `caixa-pelo-banco` (painel do dia, semana e mês pelo
+  banco, caixa × competência, saídas fora do padrão), `banco-sem-tiny` (o que
+  lançar/baixar no Tiny, tendência do atraso) e `posicao-financeira` (dívida pela régua do DataCore,
+  investimentos, cartões, custo do banco). As de gestão são
+  só do Nicholson e do Erick.
+- **`alertas-financeiros`** ganhou `banco_sem_leitura`, `caixa_abaixo_do_piso`,
+  `saida_fora_do_padrao` e `cartao_quase_no_limite`. As três linhas que o
+  `financeiro_setor` usa não mudaram de nome.
+- **Ferramenta `inadimplencia`, modos novos:** `fila` (fila de cobrança do dia),
+  `pagos_no_banco` (falta baixar) e `lancar_no_tiny` (falta lançar). Texto
+  montado em `app/relatorios/financeiro_operacional.py`, sem a descrição do
+  extrato (texto livre do banco, fora do nosso controle).
+- ⚠️ **Setor lê pela ROTA, gestão lê pelo GOLD.** A lista que vai ao
+  Financeiro tem de bater com a tela dele, e a rota tem régua própria (desde
+  01/10/2026, sem dívida, tarifa nem IOF; o "falta baixar" é por título e
+  sempre atual, o do gold é por movimento e só muda com o dbt). O Painel do dia
+  replica a régua da rota no SQL — em 17/12 os dois davam 128 saídas.
+- ⚠️ **O "ontem pelo banco" sai da `silver.stg_movimentos_classificados`**: o
+  gold não tem tabela diária. É a origem do `caixa_mensal_realizado` (os totais
+  de novembro batem ao centavo). Se o DataCore renomear a silver, o painel
+  quebra.
+- ⚠️ **Às 8h o saldo é o de ontem ao meio-dia**: a Pluggy lê às 12h30 e o dbt
+  que o põe no gold roda às 17:45 UTC.
+- ⚠️ **Desde 16/12 a inadimplência é por CNPJ**: o campo `filiais` saiu e a
+  planilha do `modo: lista` saía com a coluna vazia; agora traz `grupo` e
+  `cnpjs_no_grupo`.
