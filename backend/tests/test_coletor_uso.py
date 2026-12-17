@@ -41,3 +41,13 @@ def test_reset_nao_deixa_marca_dagua_no_ciclo_seguinte():
     """
     assert coletor_uso._delta(300, 5000) == 300   # ciclo do reset
     assert coletor_uso._delta(800, 300) == 500    # o seguinte, já normal
+
+
+def test_sufixo_fora_do_padrao_nao_vira_id_de_pessoa():
+    """17/12/2026: uma sessão de conferência `hsos-<uuid>-conf2963-bancos`
+    virou `user_id` inválido, o INSERT estourou e o ciclo INTEIRO caiu — por
+    uma hora ninguém teve consumo registrado. Id que não é UUID não é pessoa."""
+    uid = "77071556-7a52-41d5-805a-cbbd3923da45"
+    assert coletor_uso._dono_da_sessao(f"hsos-{uid}") == uid
+    assert coletor_uso._dono_da_sessao(f"hsos-{uid}-conf2963-bancos") is None
+    assert coletor_uso._dono_da_sessao("cron:abc") is None
