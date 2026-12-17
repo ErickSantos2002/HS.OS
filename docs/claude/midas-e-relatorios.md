@@ -235,3 +235,13 @@ recados da sessão do DataCore em `~/github/DataCore/docs/para-o-hsos/`
 - ⚠️ **Desde 16/12 a inadimplência é por CNPJ**: o campo `filiais` saiu e a
   planilha do `modo: lista` saía com a coluna vazia; agora traz `grupo` e
   `cnpjs_no_grupo`.
+- **Resumo das 8h = painel de CFO** (pedido do Erick, 17/12): `_FINANCEIRO` em
+  `varredura/disparo.py`, seis blocos na ordem — alertas, caixa (Painel do dia),
+  hoje/7 dias, pelo banco + fila de cobrança, posição, faturamento × meta.
+  Segunda: + a semana pelo banco; fechamento: + caixa × competência.
+- **Arquivos do Midas:** os pares em `app/agentes/midas_open_finance.py` e o
+  script `scripts/midas-open-finance.py` (ensaio por padrão) que os aplica ao
+  vivo — o `IDENTITY.md` dizia que saldo e extrato "não chegam a mim" e ele
+  recusaria a pergunta. Ordem no fechamento do dia: deploy → `publicar-skills.sh
+  --enviar` → `midas-open-finance.py --aplicar` → perguntar ao Midas "quanto temos
+  nos bancos?" sem citar o texto.
