@@ -60,3 +60,35 @@ def test_agents_aponta_as_skills_novas_e_os_modos():
     for tab in ("gold.semana_pelo_banco", "gold.banco_sem_tiny", "gold.divida_posicao"):
         assert tab in t, tab
     assert "toda madrugada" not in t
+
+
+def test_agents_nao_recusa_extrato_nem_limita_o_resumo():
+    """Revisão de 17/12: o IDENTITY dizia que o extrato chega e o AGENTS seguia
+    com "não tenho … extrato bancário" e com o resumo diário preso a duas
+    consultas — duas ordens contrárias à do turno das 8h."""
+    arq = arquivos_do_midas({})
+    a = arq["AGENTS.md"]
+    assert "nem extrato bancário" not in a + arq["TOOLS.md"]
+    assert "do dia\" (skill `contas-receber`) + \"Ritmo e projeção\"; nenhum número fora delas" not in a
+    assert "siga a instrução do\n  turno" in a
+
+
+def test_planejar_e_tudo_ou_nada():
+    """Revisão de 17/12: gravar o IDENTITY ("o extrato chega") sem os ponteiros
+    do AGENTS deixa o Midas sabendo do dado sem saber qual skill abrir."""
+    vivos = {"AGENTS.md": "sem âncora nenhuma", "IDENTITY.md": mof.EDICOES[0][1]}
+    novos, problemas = mof.planejar(vivos, teto=40_000)
+    assert novos == {} and problemas
+
+
+def test_planejar_recusa_acima_do_teto():
+    _, antigo, _ = mof.EDICOES[0]
+    novos, problemas = mof.planejar({"IDENTITY.md": antigo + "x" * 39_990}, teto=40_000,
+                                    pares=[mof.EDICOES[0]])
+    assert novos == {} and any("teto" in p for p in problemas)
+
+
+def test_planejar_so_devolve_o_que_muda():
+    _, antigo, novo = mof.EDICOES[0]
+    novos, problemas = mof.planejar({"IDENTITY.md": novo}, teto=40_000, pares=[mof.EDICOES[0]])
+    assert novos == {} and problemas == []

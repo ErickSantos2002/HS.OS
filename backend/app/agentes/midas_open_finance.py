@@ -57,6 +57,14 @@ EDICOES: tuple[tuple[str, str, str], ...] = (
      "Fora desta versão: saldo em conta e extrato, comissão, margem por produto, e qualquer\n"
      "escrita.",
      "Fora desta versão: maquininha, comissão, margem por produto, e qualquer escrita."),
+    ("AGENTS.md",
+     "**Resumo diário** → consulta \"Situação\n"
+     "  do dia\" (skill `contas-receber`) + \"Ritmo e projeção\"; nenhum número fora delas.",
+     "**Resumo diário** → siga a instrução do\n"
+     "  turno; nenhum número fora das consultas que ela nomeia."),
+    ("TOOLS.md",  # "O que eu não tenho", no fim do TOOLS — no vivo, fim do AGENTS
+     "não tenho API do Tiny nem extrato bancário.",
+     "não tenho API do Tiny; banco, só o que o DataCoreHS lê pelo Open Finance."),
     # ── AGENTS — listas ─────────────────────────────────────────────────────
     ("AGENTS.md",
      "- **Inadimplência, inadimplentes, cobrança** → ferramenta `inadimplencia`\n"
@@ -108,3 +116,24 @@ def aplicar(texto: str, pares) -> tuple[str, list[str]]:
             continue
         texto = texto.replace(antigo, novo)
     return texto, pendencias
+
+
+# Onde cada arquivo do repo mora no gateway: desde a 2026.10.34 o TOOLS.md foi
+# fundido no fim do AGENTS.md.
+VIVO = {"IDENTITY.md": "IDENTITY.md", "AGENTS.md": "AGENTS.md", "TOOLS.md": "AGENTS.md"}
+
+
+def planejar(vivos: dict[str, str], teto: int, pares=EDICOES) -> tuple[dict[str, str], list[str]]:
+    """Os arquivos vivos que mudam e os problemas. Tudo ou nada: com qualquer
+    pendência ou arquivo acima do teto, nada é devolvido para gravar — gravar só
+    o IDENTITY deixaria o Midas sabendo do dado sem saber qual skill abrir."""
+    novos: dict[str, str] = {}
+    problemas: list[str] = []
+    for nome_vivo, atual in vivos.items():
+        novo, pend = aplicar(atual, [p for p in pares if VIVO[p[0]] == nome_vivo])
+        problemas += pend
+        if len(novo) > teto:
+            problemas.append(f"{nome_vivo}: {len(novo)} caracteres passaria do teto {teto}")
+        if novo != atual:
+            novos[nome_vivo] = novo
+    return ({} if problemas else novos), problemas

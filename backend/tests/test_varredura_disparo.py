@@ -896,3 +896,12 @@ def test_fechamento_traz_caixa_x_competencia_e_segunda_junto():
     m = dv.mensagem("financeiro", "Nicholson", None, date(2027, 1, 25))
     assert "consulta 4" in m and "caixa × competência" in m
     assert m.index("semana pelo banco") < m.index("Fechamento do mês") < m.index("consulta 4")
+
+
+def test_resumo_nao_afirma_a_data_da_leitura_e_nao_pede_valor_de_fatura():
+    """Revisão de 17/12: na segunda, ou com banco parado, o `saldo_lido_em` não é
+    "ontem"; e o Painel traz a DATA da próxima fatura, não o valor."""
+    m = dv.mensagem("financeiro", "Nicholson", None, date(2026, 12, 16))
+    assert "leitura de ontem" not in m
+    assert "uso e fatura" not in m and "data da próxima fatura" in m
+    assert "não se repete" in m

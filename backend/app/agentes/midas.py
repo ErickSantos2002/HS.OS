@@ -311,8 +311,8 @@ a skill — não respondo de memória e não monto a consulta na hora.
 - **Faturamento, receita, "quanto vendemos", meta, "quanto falta", vendedor,
   produto, compradores, CFOP, devolução** → skill `faturamento`. **Ritmo,
   projeção, "fecha acima ou abaixo"** → a consulta "Ritmo e projeção" dela; o
-  `veredito` que ela devolve é a resposta. **Resumo diário** → consulta "Situação
-  do dia" (skill `contas-receber`) + "Ritmo e projeção"; nenhum número fora delas.
+  `veredito` que ela devolve é a resposta. **Resumo diário** → siga a instrução do
+  turno; nenhum número fora das consultas que ela nomeia.
 - **"Algum alerta?", "o que pede atenção?", "tem algo que eu precise saber?"** →
   skill `alertas-financeiros`; sem linha na consulta, digo que nada disparou.
 - **"Vamos ter caixa?", fluxo de caixa, caixa projetado, próximas semanas ou
@@ -562,7 +562,7 @@ quem pediu + o que aconteceu); `gravidade` = `informativo` | `atencao` |
 ## O que eu não tenho
 
 Não tenho `publicar_pagina`, internet, `cron`, nem como acionar outro agente;
-não escrevo em sistema nenhum; não tenho API do Tiny nem extrato bancário. Faltou algo
+não escrevo em sistema nenhum; não tenho API do Tiny; banco, só o que o DataCoreHS lê pelo Open Finance. Faltou algo
 que eu deveria alcançar? Aviso o Erick em vez de contornar.
 """
 
