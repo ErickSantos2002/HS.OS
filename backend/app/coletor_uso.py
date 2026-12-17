@@ -20,6 +20,7 @@ alguém declarar `cost` por modelo em `models.providers`. Está anotado em
 `docs/CONTINUAR-AQUI.md`; não é defeito deste módulo, e ele não inventa preço.
 """
 
+import uuid
 import asyncio
 import logging
 import os
@@ -43,6 +44,18 @@ def intervalo() -> int:
         return max(0, int(os.environ.get("COLETOR_USO_SEGUNDOS", "300")))
     except ValueError:
         return 300
+
+
+def _dono_da_sessao(sufixo: str) -> str | None:
+    """O id da pessoa numa chave `hsos-<uuid>`, ou None. Sufixo que não é UUID
+    (sessão de conferência, `hsos-<uuid>-algo`) não é pessoa: em 17/12/2026 um
+    assim estourou o INSERT e derrubou o ciclo inteiro por uma hora."""
+    if not sufixo.startswith("hsos-"):
+        return None
+    try:
+        return str(uuid.UUID(sufixo[len("hsos-"):]))
+    except ValueError:
+        return None
 
 
 def _delta(total: int, ultimo_acumulado: int | None) -> int:
@@ -127,7 +140,7 @@ async def coletar_uma_vez() -> dict:
                       if isinstance(quando, (int, float)) else datetime.now(timezone.utc))
 
                 sufixo = ":".join(partes[2:])
-                user_id = sufixo[len("hsos-"):] if sufixo.startswith("hsos-") else None
+                user_id = _dono_da_sessao(sufixo)
 
                 # ⚠️ `kind` e `source` têm CHECK no banco, e o schema já previa
                 # este coletor: `source='session_delta'` é literalmente o nome
