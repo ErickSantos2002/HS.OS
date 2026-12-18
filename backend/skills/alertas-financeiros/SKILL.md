@@ -36,7 +36,8 @@ ant AS (SELECT max(t.data) AS d FROM gold.dim_tempo t, hoje
 df AS (SELECT min(t.data) AS d FROM gold.dim_tempo t, hoje
         WHERE t.dia_util AND t.data >= date_trunc('month', hoje.d)::date + 24),
 cx AS (SELECT * FROM gold.caixa_semanal),
-pior AS (SELECT semana, inicio_semana, fim_semana, fluxo_acumulado_conservador
+pior AS (SELECT semana, inicio_semana, fim_semana, fluxo_acumulado_conservador,
+                saldo_inicial, saldo_projetado_conservador
            FROM cx ORDER BY fluxo_acumulado_conservador, semana LIMIT 1),
 rec AS (SELECT cliente_nome, cliente_cpf_cnpj, vencimento, saldo FROM tiny.contas_receber
          WHERE excluida_na_origem_em IS NULL AND lower(situacao) IN ('aberto','pendente')),
@@ -98,12 +99,18 @@ SELECT 1 AS ordem, 'projecao_desatualizada' AS alerta,
        NULL::numeric AS valor, NULL::text AS quando
   FROM cx, hoje HAVING max(data_referencia) < (SELECT d FROM hoje)
 UNION ALL
+-- com saldo lido do banco, o aperto é o SALDO projetado ficar negativo; sem saldo
+-- (banco sem leitura), o fluxo acumulado é o que se tem
 SELECT 2, 'caixa_apertado',
-       'no cenário pessimista o caixa fica negativo: é preciso ter este valor em conta, '
-         || 'e o pior momento é a semana indicada',
-       round(-pior.fluxo_acumulado_conservador),
+       CASE WHEN pior.saldo_inicial IS NULL
+            THEN 'no cenário pessimista o caixa fica negativo: é preciso ter este valor em conta, '
+                 || 'e o pior momento é a semana indicada'
+            ELSE 'no cenário pessimista o saldo do banco não cobre: falta este valor, '
+                 || 'e o pior momento é a semana indicada' END,
+       round(-coalesce(pior.saldo_projetado_conservador, pior.fluxo_acumulado_conservador)),
        to_char(pior.inicio_semana, 'DD/MM') || ' a ' || to_char(pior.fim_semana, 'DD/MM')
-  FROM pior WHERE pior.fluxo_acumulado_conservador < 0 AND pior.semana <= 4
+  FROM pior WHERE coalesce(pior.saldo_projetado_conservador, pior.fluxo_acumulado_conservador) < 0
+              AND pior.semana <= 4
 UNION ALL
 SELECT 3, 'importacao_lancada',
        'importação lançada para as próximas 4 semanas (sai do caixa e não é recorrente)',
@@ -172,7 +179,7 @@ ORDER BY ordem, valor DESC NULLS LAST;
 | `alerta` | o que dizer | o que oferecer |
 |---|---|---|
 | `projecao_desatualizada` | o caixa de hoje não é confiável: a projeção é de outro dia | chame `avisar_administrador` uma vez |
-| `caixa_apertado` | "No cenário pessimista é preciso ter R$ `valor` em conta; o aperto é na semana de `quando`." | saldo mínimo projetado, se ele disser o saldo (skill `caixa-projetado`) |
+| `caixa_apertado` | sem saldo lido: "No cenário pessimista é preciso ter R$ `valor` em conta; o aperto é na semana de `quando`." Com saldo lido (o `o_que` diz "falta"): "No cenário pessimista o saldo do banco não cobre: faltam R$ `valor` na semana de `quando`." | saldo mínimo projetado, se ele disser o saldo (skill `caixa-projetado`) |
 | `importacao_lancada` | "Há R$ `valor` de importação lançada a partir de `quando`." | o caixa das semanas com ela |
 | `cliente_virou_inadimplente` | uma linha por cliente: nome, valor em aberto, desde quando, e o que o `o_que` diz do histórico — **"atraso fora do padrão"** é o que pede ação (vem primeiro); **"costuma pagar com atraso"** é informação, dita em meia linha, sem alarme. ⚠️ A baixa do boleto no Tiny é **manual**, depois que o Financeiro confirma o recebimento: o título pode já estar pago. Diga "em aberto no Tiny", não "não pagou" | a lista de inadimplência (`inadimplencia`) e conferir no banco se já entrou |
 | `faturamento_recorrente_nao_emitido` | "`o_que`: R$ `valor` por mês." Pode ser contrato que acabou — diga que é para conferir, não que alguém esqueceu | conferir com o Financeiro (a locação da APERAM é o FIN-16, todo dia 05) |
@@ -197,6 +204,13 @@ apertado" ao lado de "a pagar em 7 dias: R$ 9,8 mil", sem como conciliar. Agora 
 aperto é o de verdade, e o vencido sem baixa é o alerta 7, só às segundas. O
 cenário "nada daquilo foi pago" é `fluxo_acumulado_conservador_com_vencido`: use
 só se perguntarem, dizendo que é o pior caso.
+
+⚠️ **Desde 18/12/2026 o `caixa_apertado` olha o SALDO, não só o fluxo.** Com o
+Open Finance o `gold.caixa_semanal` traz `saldo_inicial` e
+`saldo_projetado_conservador`, mas o alerta seguia no fluxo: em 18/12 abriu o
+painel do CEO com "caixa apertado, é preciso ter R$ 29.741 em conta" ao lado de
+"saldo de R$ 885.529, cobre as 13 semanas". Fluxo negativo com saldo de sobra
+não é aperto. Sem leitura do banco (`saldo_inicial` nulo), volta ao fluxo.
 
 ## Notas relacionadas
 

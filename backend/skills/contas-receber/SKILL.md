@@ -148,6 +148,14 @@ SELECT 'itau_em_aberto_total', count(*), coalesce(sum(saldo),0)::numeric(14,2)
   FROM pag WHERE itau;
 ```
 
+⚠️ **"A pagar 7 dias" é só o que já está LANÇADO no Tiny — zero não é "nada a
+pagar".** O Financeiro lança a maior parte das contas a pagar **depois de pagas**,
+com a emissão original, 30 a 60 dias depois (está no extrator do DataCore). Em
+18/12/2026 o painel disse "a pagar nos próximos 7 dias, fora Itaú: R$ 0,00" com
+a projeção esperando R$ 75 mil de saída na semana. Diga sempre "lançado no Tiny"
+e, se o valor for baixo ou zero, que a saída esperada é a do caixa projetado
+(skill `caixa-projetado`), não esta linha.
+
 "Vencidos novos" = títulos ainda em aberto cujo vencimento caiu **desde o último
 dia útil até ontem** — é o que mudou desde o resumo anterior, não a semana.
 Para o detalhe por dia, troque o `SELECT` final por `GROUP BY vencimento` com o
