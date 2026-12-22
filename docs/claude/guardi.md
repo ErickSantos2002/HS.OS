@@ -649,3 +649,10 @@ foi lido e conteúdo pedido inteiro.
   `--voltar`). Vale no turno seguinte, em toda conversa aberta.
 - ⚠️ Conferir é comparar respostas reais antes e depois: sessão de teste não abre os
   sistemas do dono. Quando for ligado para todos, entra no changelog.
+- ⚠️ **Curto não é de memória.** No primeiro teste (22/12, `erick-bot`), "minhas
+  tarefas de hoje?" voltou curta e errada: ele repetiu o `taskhs_minhas` da varredura
+  das 8h, com duas tarefas já concluídas. O bloco ganhou "consulto a ferramenta a cada
+  pergunta" e a mesma pergunta passou a consultar e acertar. Não ficou provado se o
+  hábito já existia antes da regra. Uma segunda pergunta, segundos depois, ainda reusou
+  a leitura recém-feita (e disse isso). Ao conferir, olhe a chamada de ferramenta no
+  `chat.history`, não só o texto.

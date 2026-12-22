@@ -40,6 +40,15 @@ def test_a_regra_tem_medida_e_as_excecoes_que_a_brevidade_engoliria():
     assert "[Varredura" in regra  # a rotina tem formato próprio, inclusive o NO_REPLY
 
 
+def test_a_regra_manda_consultar_de_novo_o_que_muda():
+    """22/12/2026, primeiro teste no Guardi do Erick: "minhas tarefas de hoje?" voltou
+    curta e errada — duas já concluídas e uma com o prazo antigo. Ele não chamou o
+    `taskhs_minhas`: repetiu o que tinha lido na varredura das 8h."""
+    regra = _plano(com_forma_da_resposta(""))
+    assert "consulto a ferramenta a cada pergunta" in regra
+    assert "varredura da manhã" in regra
+
+
 def test_entra_no_guardi_vivo_sem_tocar_no_resto_e_e_idempotente():
     novo = com_forma_da_resposta(ANTIGO)
     assert novo.index("Seja direto.") < novo.index(FORMA_INICIO) < novo.index("## Limites")
