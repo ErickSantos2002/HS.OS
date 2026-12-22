@@ -291,7 +291,7 @@ export function TelaConversaCanal({
       />
       {painel === null && busca && (
         <div className="cel-busca" style={{ margin: "8px 12px" }}>
-          <Search className="cel-i" /><span style={{ flex: 1, color: "var(--fg)" }}>“{busca}” · {visiveis.length}</span>
+          <Search className="cel-i" /><span style={{ flex: 1, color: "var(--cel-fg)" }}>“{busca}” · {visiveis.length}</span>
           <button type="button" className="cel-ib" onClick={() => setBusca("")} aria-label="Limpar busca"><X /></button>
         </div>
       )}
@@ -382,7 +382,7 @@ export function TelaConversaCanal({
       />
       <Folha aberta={!!apagar} aoFechar={() => setApagar(null)} rotulo="Apagar a mensagem?">
         <h3>Apagar para todos?</h3>
-        <p style={{ margin: "0 22px 8px", color: "var(--muted)", fontSize: 15 }}>A mensagem some da conversa de todo mundo.</p>
+        <p style={{ margin: "0 22px 8px", color: "var(--cel-muted)", fontSize: 15 }}>A mensagem some da conversa de todo mundo.</p>
         <button type="button" className="cel-acao perigo" onClick={async () => { const m = apagar; setApagar(null); if (m) await apagarNoCanal(canalId, m.id); }}>Apagar</button>
         <button type="button" className="cel-acao" onClick={() => setApagar(null)}>Cancelar</button>
       </Folha>
@@ -430,10 +430,10 @@ function BuscaNaConversa({ inicial, aoBuscar, total }: { inicial: string; aoBusc
         <Search className="cel-i" />
         <input autoFocus type="search" placeholder="Palavra, nome ou trecho" value={t} onChange={(e) => setT(e.target.value)} />
       </label>
-      <p style={{ color: "var(--muted)", fontSize: 14, margin: "12px 4px" }}>
+      <p style={{ color: "var(--cel-muted)", fontSize: 14, margin: "12px 4px" }}>
         {t.trim() ? `${total(t)} mensagem(ns) nas que estão carregadas nesta conversa.` : "A busca filtra as mensagens desta conversa."}
       </p>
-      <button type="submit" className="cel-acao" style={{ color: "var(--accent)", fontWeight: 600, padding: "0 4px" }}>
+      <button type="submit" className="cel-acao" style={{ color: "var(--cel-accent)", fontWeight: 600, padding: "0 4px" }}>
         <Search />Mostrar na conversa
       </button>
     </form>

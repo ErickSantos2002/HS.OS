@@ -204,14 +204,14 @@ const ItemDoCanal = memo(function ItemDoCanal({
         destaque={destaque}
       >
         {apagada ? (
-          <p style={{ margin: 0, color: "var(--muted)", fontStyle: "italic" }}>Mensagem apagada</p>
+          <p style={{ margin: 0, color: "var(--cel-muted)", fontStyle: "italic" }}>Mensagem apagada</p>
         ) : (
           <>
             {citacao && <button type="button" className="cel-cit" title="Ir para a mensagem" onClick={() => acoes.irParaCitada(m, citacao)}><b>{citacao.autor}</b><span>{citacao.texto}</span></button>}
             {audioDePessoa && <AudioDoAnexo id={audioId ?? undefined} url={audioId ? undefined : m.audio_url ?? undefined} semente={m.id} rotulo="voz" />}
             {(m.attachments ?? []).map((a, k) => <MidiaDoCanal key={k} att={a} aoAmpliar={acoes.ampliar} />)}
             {mostrarTexto && (
-              <div className="cel-texto" style={audioDePessoa && !naThread ? { color: "var(--muted)", fontSize: 14, marginTop: 4 } : undefined}>
+              <div className="cel-texto" style={audioDePessoa && !naThread ? { color: "var(--cel-muted)", fontSize: 14, marginTop: 4 } : undefined}>
                 <MarkdownMessageContent text={resto} highlightMentions className="text-[16px] leading-[1.38]" />
               </div>
             )}

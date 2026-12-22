@@ -57,7 +57,7 @@ function GlowStatCard({
   iconGradient: string;
 }) {
   return (
-    <div className={cn("glass-card-glow backdrop-blur-xl bg-card/88 p-4 md:p-5 rounded-2xl", glowClass)}>
+    <div className={cn("glass-card-glow bg-card p-4 md:p-5 rounded-xl", glowClass)}>
       <div className="glass-card-glow-effect" />
       <div className="relative z-10 flex items-center justify-between">
         <div className="space-y-1 min-w-0 flex-1">
@@ -100,7 +100,7 @@ export default function ResultsPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Header Aurora */}
-      <div className="aurora-glow rounded-2xl px-5 py-4 backdrop-blur-xl bg-card/88">
+      <div className="aurora-glow rounded-xl px-5 py-4 bg-card">
         <div className="relative z-10 flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
             <Trophy className="h-5 w-5 text-foreground" />
@@ -140,7 +140,7 @@ export default function ResultsPage() {
       </div>
 
       {/* Filtros + Tabela */}
-      <div className="rounded-2xl p-4 md:p-5 space-y-4 border border-border/50 backdrop-blur-xl bg-card/88">
+      <div className="rounded-xl p-4 md:p-5 space-y-4 border border-border/50 bg-card">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-sm font-display font-semibold text-foreground">Filtros</h2>
@@ -152,7 +152,7 @@ export default function ResultsPage() {
               <Button
                 key={option.value}
                 type="button"
-                variant={period === option.value ? "default" : "glass"}
+                variant={period === option.value ? "default" : "outline"}
                 className={cn(
                   "rounded-full",
                   period === option.value && "bg-primary text-primary-foreground shadow-md shadow-primary/20"
@@ -208,12 +208,12 @@ export default function ResultsPage() {
             </SelectContent>
           </Select>
 
-          <div className="glass-input flex items-center rounded-full px-4 text-xs text-muted-foreground backdrop-blur-md">
+          <div className="glass-input flex items-center rounded-full px-4 text-xs text-muted-foreground">
             {isLoading ? "Carregando resultados..." : `${results.length} registros exibidos`}
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-border/30 backdrop-blur-xl bg-card/88">
+        <div className="overflow-x-auto rounded-xl border border-border/30 bg-card">
           <Table>
             <TableHeader>
               <TableRow className="border-border/30 bg-muted/30">

@@ -90,7 +90,7 @@ const HeartbeatPanel = React.memo(function HeartbeatPanel({ agentId, active }: H
 
   return (
     <div className="pl-11 md:pl-12 mt-2 flex flex-col gap-1.5">
-      <div className="rounded-lg border border-border/30 bg-secondary/20 backdrop-blur-sm px-3 py-2 space-y-1 max-w-[85%] md:max-w-[70%]">
+      <div className="rounded-lg border border-border/30 bg-secondary/20 px-3 py-2 space-y-1 max-w-[85%] md:max-w-[70%]">
         {beats.map((b) => (
           <div
             key={b.id}

@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.56.0",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "Menu, tela de entrada, botões, janelas, avisos e gráficos seguem agora o visual dos outros sistemas da H&S, no computador e no celular.",
+      },
+      {
+        kind: "correcao",
+        text: "No tema claro, o painel \"Sobre o agente\" abria com fundo preto e texto escuro. No celular, o aviso de notificações deixou de espremer o texto.",
+      },
+    ],
+  },
+  {
     version: "2.55.1",
     date: "2026-12-22",
     changes: [

@@ -120,7 +120,7 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-2xl sm:max-w-md">
+      <DialogContent className="glass-card border-border/30 bg-card max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-xl sm:max-w-md">
         <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
           <DialogTitle className="font-display text-lg font-bold text-foreground">Editar canal</DialogTitle>
         </DialogHeader>
@@ -141,7 +141,7 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
           {/* Descrição */}
           <div className="space-y-2">
             <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Descrição</Label>
-            <div className="rounded-2xl border border-border/30 bg-secondary/20 backdrop-blur-md px-3 py-1">
+            <div className="rounded-xl border border-border/30 bg-secondary/20 px-3 py-1">
               <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -152,7 +152,7 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
           </div>
 
           {/* Canal privado */}
-          <div className="flex items-center justify-between rounded-xl border border-border/30 bg-secondary/20 backdrop-blur-md px-4 py-3">
+          <div className="flex items-center justify-between rounded-xl border border-border/30 bg-secondary/20 px-4 py-3">
             <Label htmlFor="canal-privado" className="text-sm text-foreground">Canal privado</Label>
             <Switch id="canal-privado" checked={isPrivate} onCheckedChange={setIsPrivate} />
           </div>
@@ -171,7 +171,7 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
           <button
             onClick={handleSave}
             disabled={saving || !name.trim()}
-            className="w-full py-3 rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground font-display font-bold text-sm transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {saving ? (
               <>
@@ -187,7 +187,7 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
           {!confirmDelete ? (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="w-full py-3 rounded-full border border-destructive/30 bg-destructive/10 text-destructive font-display font-bold text-sm transition-all hover:bg-destructive/20 hover:border-destructive/50 backdrop-blur-md"
+              className="w-full py-3 rounded-full border border-destructive/30 bg-destructive/10 text-destructive font-display font-bold text-sm transition-all hover:bg-destructive/20 hover:border-destructive/50"
             >
               Excluir canal
             </button>

@@ -166,7 +166,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className={`flex items-center ${compact ? "justify-center px-2.5" : "w-full justify-between px-4"} gap-2 rounded-xl border border-border bg-card/50 text-muted-foreground backdrop-blur-md transition-colors duration-150 hover:text-foreground ${compact ? "py-1.5 text-xs" : "py-2 text-sm shadow-[var(--shadow-glass)]"}`}
+        className={`flex items-center ${compact ? "justify-center px-2.5" : "w-full justify-between px-4"} gap-2 rounded-xl border border-border bg-card text-muted-foreground transition-colors duration-150 hover:text-foreground ${compact ? "py-1.5 text-xs" : "py-2 text-sm"}`}
       >
         <div className="flex items-center gap-2 min-w-0">
           <Search className="h-3.5 w-3.5 shrink-0" />
@@ -181,7 +181,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean }) {
 
       {open && createPortal(
         <div className="fixed inset-0 z-[200] isolate flex items-start justify-center pt-[20vh]" onClick={() => setOpen(false)}>
-          <div className="absolute inset-0 z-0 bg-background/95 backdrop-blur-md" />
+          <div className="absolute inset-0 z-0 bg-background" />
           <div
             className="relative z-10 w-full max-w-2xl mx-4 rounded-2xl border border-border bg-card shadow-2xl"
             onClick={(e) => e.stopPropagation()}

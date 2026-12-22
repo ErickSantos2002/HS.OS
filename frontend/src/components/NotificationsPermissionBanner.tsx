@@ -120,7 +120,7 @@ export function NotificationsPermissionBanner() {
 
   return (
     <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] w-[min(92vw,560px)]">
-      <div className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-background/95 backdrop-blur-md px-4 py-3 shadow-2xl shadow-primary/10">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-lg sm:flex-nowrap">
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary shrink-0">
           <Icone className="h-4 w-4" />
         </div>
@@ -132,7 +132,7 @@ export function NotificationsPermissionBanner() {
           <button
             type="button"
             onClick={ativar}
-            className="text-xs px-3 py-1.5 rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity shrink-0 font-medium"
+            className="order-last w-full text-xs px-3 py-2 rounded-lg sm:order-none sm:w-auto sm:py-1.5 bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors shrink-0 font-medium"
           >
             Ativar notificações
           </button>

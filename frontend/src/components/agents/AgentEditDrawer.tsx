@@ -397,7 +397,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
     <Sheet open={open} onOpenChange={(o) => !o && onOpenChange(false)}>
       <SheetContent
         side="right"
-        className="w-[560px] sm:max-w-[560px] overflow-y-auto glass-card border-l border-border/30 bg-card/95 backdrop-blur-xl p-0"
+        className="w-[560px] sm:max-w-[560px] overflow-y-auto glass-card border-l border-border/30 bg-card p-0"
       >
         <div className="aurora-glow px-6 py-5 border-b border-border/30">
           <SheetHeader className="relative z-10 text-left space-y-2">

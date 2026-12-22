@@ -34,8 +34,7 @@ export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
 
   return (
     <div
-      className="absolute inset-y-0 right-0 w-[420px] z-30 animate-slide-in-right backdrop-blur-2xl border-l border-border flex flex-col rounded-l-2xl overflow-hidden"
-      style={{ background: "hsl(0 0% 6% / 0.95)" }}
+      className="absolute inset-y-0 right-0 w-[420px] z-30 animate-slide-in-right bg-card border-l border-border flex flex-col rounded-l-2xl overflow-hidden"
     >
       <div className="p-4 border-b border-border/50 flex items-center justify-between shrink-0">
         <h3 className="text-sm font-display font-bold text-foreground">Sobre o agente</h3>
@@ -106,7 +105,7 @@ export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
 
         <button
           onClick={() => navigate(`/chat?agent=${encodeURIComponent(agent.id)}`)}
-          className="w-full py-3 rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground font-display font-bold text-sm transition-all hover:opacity-90 shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+          className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm transition-colors hover:bg-[var(--action-hover)] flex items-center justify-center gap-2"
         >
           <MessageSquare className="h-4 w-4" />
           Conversar com {agent.name}

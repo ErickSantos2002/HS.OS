@@ -165,13 +165,13 @@ export default function MissionControlDossierPage({ embedded }: { embedded?: boo
                 Explorar recursos
                 <ArrowRight className="h-4 w-4" />
               </Button>
-              <Button variant="glass" className="rounded-2xl">
+              <Button variant="outline" className="rounded-2xl">
                 Ver integrações
               </Button>
             </div>
           </div>
 
-          <Card className="rounded-3xl border-border/60 bg-card/80 backdrop-blur-sm">
+          <Card className="rounded-3xl border-border/60 bg-card">
             <CardHeader className="space-y-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <FileText className="h-6 w-6" />

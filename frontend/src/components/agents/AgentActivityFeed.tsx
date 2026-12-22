@@ -141,7 +141,7 @@ export function AgentActivityFeed({ className, maxItems = 100 }: AgentActivityFe
   return (
     <div
       className={cn(
-        "flex flex-col rounded-xl border border-border/50 bg-card/40 backdrop-blur-xl shadow-lg",
+        "flex flex-col rounded-xl border border-border/50 bg-card shadow-lg",
         className
       )}
     >

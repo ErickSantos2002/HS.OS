@@ -123,7 +123,7 @@ export function AvatarCropDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
-      <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-md rounded-2xl">
+      <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="text-xs">
@@ -209,7 +209,7 @@ export function AvatarCropDialog({
             <button
               onClick={handleConfirm}
               disabled={!imgSrc || !area || saving}
-              className="flex-1 px-3 py-2 text-xs rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground font-semibold disabled:opacity-40 flex items-center justify-center gap-2"
+              className="flex-1 px-3 py-2 text-xs rounded-lg bg-primary text-primary-foreground font-semibold disabled:opacity-40 flex items-center justify-center gap-2"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Salvar"}
             </button>

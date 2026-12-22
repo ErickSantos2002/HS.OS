@@ -70,7 +70,7 @@ export default function FleetHealthBar({
       {/* Title row — aurora glow */}
       <div className="aurora-glow rounded-2xl px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3 relative z-10">
-          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-[hsl(260,70%,55%)] flex items-center justify-center shadow-lg shadow-primary/20">
+          <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
             <Signal className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
@@ -147,13 +147,13 @@ export default function FleetHealthBar({
             onValueChange={(v) => v && onViewModeChange(v as ViewMode)}
             className="glass-input p-0.5">
             
-            <ToggleGroupItem value="grid" className="text-[10px] px-2.5 py-1 rounded-full data-[state=on]:bg-gradient-to-r data-[state=on]:from-primary data-[state=on]:to-[hsl(260,70%,55%)] data-[state=on]:text-primary-foreground font-mono">
+            <ToggleGroupItem value="grid" className="text-[10px] px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
               GRID
             </ToggleGroupItem>
-            <ToggleGroupItem value="neural" className="text-[10px] px-2.5 py-1 rounded-full data-[state=on]:bg-gradient-to-r data-[state=on]:from-primary data-[state=on]:to-[hsl(260,70%,55%)] data-[state=on]:text-primary-foreground font-mono">
+            <ToggleGroupItem value="neural" className="text-[10px] px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
               NEURAL
             </ToggleGroupItem>
-            <ToggleGroupItem value="list" className="text-[10px] px-2.5 py-1 rounded-full data-[state=on]:bg-gradient-to-r data-[state=on]:from-primary data-[state=on]:to-[hsl(260,70%,55%)] data-[state=on]:text-primary-foreground font-mono">
+            <ToggleGroupItem value="list" className="text-[10px] px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
               COMMAND
             </ToggleGroupItem>
           </ToggleGroup>

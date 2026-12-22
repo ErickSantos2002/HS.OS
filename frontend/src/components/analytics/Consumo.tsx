@@ -19,7 +19,7 @@ interface Relatorio {
   mes: number;
 }
 
-const CARTAO = "rounded-2xl border border-white/10 bg-background/60 backdrop-blur-2xl p-5 shadow-2xl";
+const CARTAO = "rounded-xl border border-border bg-card p-5";
 
 /** "+50%", "novo" quando não havia gasto antes, "" quando não mudou. */
 export function variacao(custo: number, antes: number): string {

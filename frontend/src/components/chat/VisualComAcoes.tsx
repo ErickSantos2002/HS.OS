@@ -86,7 +86,7 @@ export function VisualComAcoes({
   }, [gerarPng, titulo, prefixo]);
 
   const botao =
-    "flex h-7 w-7 items-center justify-center rounded-md border border-border/40 bg-background/80 text-muted-foreground backdrop-blur transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40";
+    "flex h-7 w-7 items-center justify-center rounded-md border border-border/40 bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40";
 
   return (
     <>

@@ -189,7 +189,7 @@ export function TelaThread({ canalId, raizId, ativa, aoVoltar }: { canalId: stri
       <Cabecalho aoVoltar={aoVoltar} titulo="Thread" sub={canal ? (ehPessoal(canal) ? "Suas anotações" : canal.type === "dm" ? "Conversa" : `#${canal.name}`) : ""} />
       <div ref={fundoRef} className="cel-fundo">
         {raiz && (
-          <div style={{ padding: "4px 0 10px", borderBottom: "1px solid var(--line)", marginBottom: 6 }}>
+          <div style={{ padding: "4px 0 10px", borderBottom: "1px solid var(--cel-line)", marginBottom: 6 }}>
             <ListaDoCanal modo="raiz" mensagens={listaDaRaiz} {...comuns} />
           </div>
         )}

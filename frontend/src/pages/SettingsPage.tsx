@@ -571,7 +571,7 @@ export default function SettingsPage() {
 
       {/* Tabs */}
       <div className="space-y-2">
-      <nav className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1.5 bg-background/60 backdrop-blur-2xl border border-white/10 rounded-[20px] shadow-2xl">
+      <nav className="flex flex-wrap items-center gap-x-3 gap-y-1.5 p-1.5 bg-card border border-border rounded-xl">
         {gruposDeAbas.map(({ grupo, abas }) => (
         <div key={grupo} className="flex flex-wrap items-center gap-1.5">
         {gruposDeAbas.length > 1 && (
@@ -880,7 +880,7 @@ export default function SettingsPage() {
           <button
             onClick={handleSaveProfile}
             disabled={profileSaving}
-            className="flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity disabled:opacity-50 shadow-lg shadow-primary/20"
+            className="flex items-center gap-2 px-5 py-2.5 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors disabled:opacity-50"
           >
             {profileSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {profileSaving ? "Salvando..." : "Salvar Perfil"}
@@ -1065,7 +1065,7 @@ export default function SettingsPage() {
             <div className="glass-card-glow-effect" />
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
-                <Paintbrush className="h-4 w-4 text-primary" /> Cor Primária
+                <Paintbrush className="h-4 w-4 text-primary" /> Cor da barra do navegador
               </h3>
               <div className="flex items-center gap-3">
                 <div className="relative">
@@ -1260,7 +1260,7 @@ export default function SettingsPage() {
           <div className="flex gap-3">
             <button
               onClick={handleSaveBranding}
-              className="flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
+              className="flex items-center gap-2 px-5 py-2.5 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors"
             >
               <Save className="h-4 w-4" /> {brandSaved ? "Salvo!" : "Salvar Identidade"}
             </button>
@@ -1311,7 +1311,7 @@ export default function SettingsPage() {
         return (
           <div className="space-y-6">
             {/* STATUS HEADER */}
-            <div className="flex items-center justify-between p-4 rounded-2xl border border-border/40 bg-card/40 backdrop-blur">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-border/40 bg-card">
               <div className="space-y-1">
                 <p className="text-sm font-medium text-foreground">Gateway & VPS</p>
                 <p className="text-xs text-muted-foreground font-mono">
@@ -1391,7 +1391,7 @@ export default function SettingsPage() {
                   <button
                     onClick={async () => { await handleSaveGateway(); refetchGatewayStatus(); }}
                     disabled={!url || (!token && !hasSavedToken)}
-                    className="flex items-center gap-2 px-5 py-2 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity disabled:opacity-50 shadow-lg shadow-primary/20"
+                    className="flex items-center gap-2 px-5 py-2 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors disabled:opacity-50"
                   >
                     <Save className="h-4 w-4" /> {saved ? "Salvo!" : "Salvar"}
                   </button>

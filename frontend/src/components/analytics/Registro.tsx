@@ -75,7 +75,7 @@ export default function Registro({ desde, ate }: { desde: string; ate: string })
         : !r.ativo ? <p className="py-10 text-center text-sm text-muted-foreground">O registro ainda não está ligado neste servidor.</p>
         : r.itens.length === 0 ? <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma mudança neste período.</p>
         : (
-          <ul className="divide-y divide-border/40 rounded-2xl border border-white/10 bg-background/60 px-5 shadow-2xl backdrop-blur-2xl">
+          <ul className="divide-y divide-border/40 rounded-xl border border-border bg-card px-5">
             {r.itens.map((i) => (
               <li key={i.id} className="py-3 text-sm">
                 <p className="text-foreground"><strong className="font-medium">{i.quem}</strong> {i.acao}: <strong className="font-medium">{i.alvo}</strong></p>

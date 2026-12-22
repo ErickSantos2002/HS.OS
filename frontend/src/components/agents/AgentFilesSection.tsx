@@ -118,7 +118,7 @@ export default function AgentFilesSection({ agentId }: Props) {
       <div className="glass-card-glow-effect" />
       <div className="relative z-10">
         <div className="aurora-glow px-5 py-3 border-b border-border/40 flex items-center gap-3">
-          <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary to-[hsl(260,70%,55%)] flex items-center justify-center shrink-0">
+          <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center shrink-0">
             <FileText className="h-4 w-4 text-primary-foreground" />
           </div>
           <div className="flex-1 min-w-0">

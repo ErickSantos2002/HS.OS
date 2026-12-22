@@ -94,7 +94,7 @@ export function AgentAccessDialog({ open, onOpenChange, agentId, agentName, onSa
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-lg rounded-2xl p-0 gap-0">
+      <DialogContent className="glass-card border-border/30 bg-card max-w-lg rounded-xl p-0 gap-0">
         <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
           <DialogTitle className="font-display font-bold text-foreground relative z-10">
             🔒 Gerenciar acesso · {agentName}
@@ -206,7 +206,7 @@ export function AgentAccessDialog({ open, onOpenChange, agentId, agentName, onSa
             type="button"
             onClick={save}
             disabled={saving || loading}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20 disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors disabled:opacity-60"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}
           </button>

@@ -27,45 +27,38 @@ const TOKENS = {
   neutro: "--chart-neutro",
 } as const;
 
-// Paleta do manual "Luxury Intelligence" (07/09/2026): série = azul, violeta,
-// ciano, magenta, gold, cinza; estado = ciano positivo, gold atenção, vermelho
-// crítico, cinza neutro. Vermelho nunca entra como série.
-const CORES = ["#3D61FF", "#8A5CFF", "#22D9D9", "#FF4FA0", "#D7A74A", "#A6B0C9"];
-const SEMANTICAS = { positivo: "#22D9D9", atencao: "#D7A74A", critico: "#E41A11", neutro: "#A6B0C9" };
+// Reserva para quando a folha de estilo não está à mão (teste, PNG): os mesmos
+// valores que `ponte-ds.css` e o Design System da H&S dão (#2889, 22/12/2026).
+// Até ali a reserva era a paleta da dn.ia, e o artefato saía azul-violeta
+// enquanto o mesmo gráfico no chat saía no azul da H&S.
+const CORES = ["#1f89ca", "#10b981", "#f59e0b", "#2563eb", "#dc2626", "#94a3b8"];
+const SEMANTICAS = { positivo: "#10b981", atencao: "#f59e0b", critico: "#dc2626", neutro: "#94a3b8" };
+const FONTE = '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
 
-/*
- * "Luxury Intelligence — Data Visualization Recipe" (v1.0, set/2026): a
- * materialidade do modo escuro é fixada pelo recipe, não pelos tokens do app —
- * página #050A12→#07111F, card #0B1526 a 88–94%, superfície alternativa
- * #101B2F, borda primária #3D61FF a 35–55%, borda neutra #8FA3C7 a 10–18%,
- * texto #F5F7FF / #A8B4CC, glow azul e violeta localizados, Sora. No claro não
- * há recipe: fica o tema do app, sem glow nem gradiente.
- */
+/* Superfícies do tema escuro do DS. Sem brilho: o sistema é de borda. */
 export const RECIPE = {
-  fundoPagina: "#050A12",
-  fundoPaginaFim: "#07111F",
-  superficie: "#0B1526",
-  superficieAlt: "#101B2F",
-  texto: "#F5F7FF",
-  textoSuave: "#A8B4CC",
-  bordaPrimaria: "rgba(61, 97, 255, 0.45)",
-  bordaNeutra: "rgba(143, 163, 199, 0.14)",
-  brilhoPrimario: "rgba(61, 97, 255, 0.18)",
-  brilhoIA: "rgba(138, 92, 255, 0.16)",
-  fonte: "Sora, Inter, system-ui, sans-serif",
+  fundoPagina: "#0d1b2a",
+  fundoPaginaFim: "#0d1b2a",
+  superficie: "#132238",
+  superficieAlt: "#1a2f4a",
+  texto: "#e2e8f0",
+  textoSuave: "#94a3b8",
+  bordaPrimaria: "#315d81",
+  bordaNeutra: "#1e3a5f",
+  brilhoPrimario: "rgba(0, 0, 0, 0)",
+  brilhoIA: "rgba(0, 0, 0, 0)",
+  fonte: FONTE,
 } as const;
 
 const LUXO_ESCURO = {
-  luxo: true, fundoPagina: RECIPE.fundoPagina, superficie: RECIPE.superficie, superficieAlt: RECIPE.superficieAlt,
+  luxo: false, fundoPagina: RECIPE.fundoPagina, superficie: RECIPE.superficie, superficieAlt: RECIPE.superficieAlt,
   bordaPrimaria: RECIPE.bordaPrimaria, bordaNeutra: RECIPE.bordaNeutra, brilhoPrimario: RECIPE.brilhoPrimario, brilhoIA: RECIPE.brilhoIA,
 };
 const PADRAO: Record<"escuro" | "claro", TemaDosGraficos> = {
-  escuro: { texto: RECIPE.texto, textoSuave: RECIPE.textoSuave, borda: RECIPE.bordaNeutra, fundo: RECIPE.superficie, primaria: "#3D61FF", agente: "#8A5CFF", cores: CORES, ...SEMANTICAS, fonte: RECIPE.fonte, ...LUXO_ESCURO },
-  claro: { texto: "#111827", textoSuave: "#5b6270", borda: "#d5d9e2", fundo: "#ffffff", primaria: "#3D61FF", agente: "#8A5CFF", cores: CORES, ...SEMANTICAS, fonte: "Sora, Inter, system-ui, sans-serif",
-    luxo: false, fundoPagina: "#ffffff", superficie: "#ffffff", superficieAlt: "rgba(17, 24, 39, 0.04)", bordaPrimaria: "rgba(61, 97, 255, 0.45)", bordaNeutra: "#d5d9e2", brilhoPrimario: "rgba(0,0,0,0)", brilhoIA: "rgba(0,0,0,0)" },
+  escuro: { texto: RECIPE.texto, textoSuave: RECIPE.textoSuave, borda: RECIPE.bordaNeutra, fundo: RECIPE.superficie, primaria: "#47a6e1", agente: "#10b981", cores: CORES, ...SEMANTICAS, fonte: FONTE, ...LUXO_ESCURO },
+  claro: { texto: "#1e293b", textoSuave: "#475569", borda: "#e2e8f0", fundo: "#ffffff", primaria: "#1a71a8", agente: "#10b981", cores: CORES, ...SEMANTICAS, fonte: FONTE,
+    luxo: false, fundoPagina: "#ffffff", superficie: "#ffffff", superficieAlt: "#f1f5f9", bordaPrimaria: "#1a71a8", bordaNeutra: "#e2e8f0", brilhoPrimario: "rgba(0,0,0,0)", brilhoIA: "rgba(0,0,0,0)" },
 };
-
-const FONTE = "Sora, Inter, system-ui, -apple-system, sans-serif";
 
 /** Lê `--token` das regras `:root` (claro) ou `.dark` (escuro) da folha de estilo. */
 function tokensDaFolha(modo: "escuro" | "claro"): Record<string, string> {
@@ -99,7 +92,6 @@ export function temaDosGraficos(modo: ModoDoTema = "atual"): TemaDosGraficos {
   if (modo === "atual") {
     const cor = (token: string, padrao: string) => corResolvida(`hsl(var(${token}))`, padrao);
     const escuro = document.documentElement.classList.contains("dark");
-    // Tema escuro do app = modo Luxury Intelligence: superfícies e texto vêm do recipe.
     const luxo = escuro ? LUXO_ESCURO : PADRAO.claro;
     // Tokens primeiro (Brand OS: "reutilize tokens; nada fixo se há token"); o recipe é reserva.
     const bruto = (token: string, padrao: string) => corResolvida(`var(${token})`, padrao);
@@ -109,7 +101,7 @@ export function temaDosGraficos(modo: ModoDoTema = "atual"): TemaDosGraficos {
       textoSuave: cor(TOKENS.textoSuave, escuro ? RECIPE.textoSuave : PADRAO.claro.textoSuave),
       borda: escuro ? bruto("--lux-border-neutral", RECIPE.bordaNeutra) : cor(TOKENS.borda, PADRAO.claro.borda),
       fundo: superficie,
-      luxo: escuro,
+      luxo: false,
       fundoPagina: escuro ? cor("--background", RECIPE.fundoPagina) : luxo.fundoPagina,
       superficie,
       superficieAlt: escuro ? cor("--lux-surface-2", RECIPE.superficieAlt) : luxo.superficieAlt,
@@ -140,7 +132,7 @@ export function temaDosGraficos(modo: ModoDoTema = "atual"): TemaDosGraficos {
   const bruto = (token: string, fallback: string) => tokens[token] || fallback;
   const materialidade = modo === "escuro"
     ? { texto: cor(TOKENS.texto, RECIPE.texto), textoSuave: cor(TOKENS.textoSuave, RECIPE.textoSuave), borda: bruto("--lux-border-neutral", RECIPE.bordaNeutra),
-        fundo: cor(TOKENS.fundo, RECIPE.superficie), fonte: RECIPE.fonte, luxo: true,
+        fundo: cor(TOKENS.fundo, RECIPE.superficie), fonte: RECIPE.fonte, luxo: false,
         fundoPagina: cor("--background", RECIPE.fundoPagina), superficie: cor(TOKENS.fundo, RECIPE.superficie), superficieAlt: cor("--lux-surface-2", RECIPE.superficieAlt),
         bordaPrimaria: bruto("--lux-border-primary", RECIPE.bordaPrimaria), bordaNeutra: bruto("--lux-border-neutral", RECIPE.bordaNeutra),
         brilhoPrimario: bruto("--lux-glow", RECIPE.brilhoPrimario), brilhoIA: bruto("--lux-glow-ia", RECIPE.brilhoIA) }
@@ -148,12 +140,12 @@ export function temaDosGraficos(modo: ModoDoTema = "atual"): TemaDosGraficos {
         luxo: false, fundoPagina: padrao.fundoPagina, superficie: padrao.superficie, superficieAlt: padrao.superficieAlt, bordaPrimaria: padrao.bordaPrimaria, bordaNeutra: padrao.bordaNeutra, brilhoPrimario: padrao.brilhoPrimario, brilhoIA: padrao.brilhoIA };
   return {
     ...materialidade,
-    primaria: modo === "escuro" ? padrao.primaria : cor(TOKENS.primaria, padrao.primaria),
-    agente: modo === "escuro" ? padrao.agente : cor(TOKENS.agente, padrao.agente),
+    primaria: cor(TOKENS.primaria, padrao.primaria),
+    agente: cor(TOKENS.agente, padrao.agente),
     positivo: cor(TOKENS.positivo, padrao.positivo),
     atencao: cor(TOKENS.atencao, padrao.atencao),
     critico: cor(TOKENS.critico, padrao.critico),
     neutro: cor(TOKENS.neutro, padrao.neutro),
-    cores: modo === "escuro" ? [...CORES] : [1, 2, 3, 4, 5, 6].map((i) => cor(`--chart-${i}`, padrao.cores[i - 1])),
+    cores: [1, 2, 3, 4, 5, 6].map((i) => cor(`--chart-${i}`, padrao.cores[i - 1])),
   };
 }

@@ -197,7 +197,7 @@ export default function AudioMessagePlayer({ src, className, onErro }: AudioMess
   return (
     <div
       className={cn(
-        "group relative flex w-full max-w-sm items-center gap-3 overflow-hidden rounded-full border border-border/70 bg-card/80 px-3 py-2 shadow-[0_10px_30px_-20px_hsl(var(--foreground)/0.45)] backdrop-blur-md",
+        "group relative flex w-full max-w-sm items-center gap-3 overflow-hidden rounded-full border border-border/70 bg-card px-3 py-2",
         "before:absolute before:inset-y-2 before:left-2 before:w-16 before:rounded-full before:bg-primary/10 before:blur-2xl before:content-['']",
         className,
       )}

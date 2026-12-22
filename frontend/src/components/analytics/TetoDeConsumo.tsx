@@ -68,7 +68,7 @@ export default function TetoDeConsumo({ gastoDoMes }: { gastoDoMes: number }) {
 
   const pct = teto ? Math.round((100 * gastoDoMes) / teto) : null;
   return (
-    <div className="space-y-4 rounded-2xl border border-white/10 bg-background/60 p-5 shadow-2xl backdrop-blur-2xl">
+    <div className="space-y-4 rounded-xl border border-border bg-card p-5">
       <div>
         <p className="text-sm text-foreground">
           Gasto deste mês: <strong>{BRL.format(gastoDoMes)}</strong>

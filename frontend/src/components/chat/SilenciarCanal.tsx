@@ -13,7 +13,7 @@ export function BotaoSilenciarCanal({ channelId }: { channelId: string }) {
   return (
     <button
       type="button"
-      className="hidden md:flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 backdrop-blur-sm px-2 py-1 hover:border-primary/40 hover:text-foreground transition-colors text-xs font-medium"
+      className="hidden md:flex items-center gap-1.5 rounded-full border border-border/50 bg-card px-2 py-1 hover:border-primary/40 hover:text-foreground transition-colors text-xs font-medium"
       onClick={() => void alternar(channelId, !silenciado)}
       title={silenciado
         ? "Reativar: volta o push, o som e a notificação deste canal"

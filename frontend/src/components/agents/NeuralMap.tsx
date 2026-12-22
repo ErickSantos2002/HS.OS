@@ -168,10 +168,10 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
   const { role } = useAuthContext();
   const podeSalvarLayout = role === "administrador";
   const isLight = resolvedTheme === "light";
-  const canvasBg = isLight ? "hsl(0 0% 98%)" : "hsl(0 0% 5%)";
-  const nodeBg = isLight ? "hsl(0 0% 100%)" : "hsl(0 0% 8%)";
-  const inactiveBorder = isLight ? "hsl(0 0% 82%)" : "hsl(0 0% 22%)";
-  const gridStroke = isLight ? "hsl(231 100% 45%)" : "hsl(231 100% 62%)";
+  const canvasBg = "var(--bg-base)";
+  const nodeBg = "var(--surface)";
+  const inactiveBorder = "var(--border-strong)";
+  const gridStroke = "var(--action)";
   const gridOpacity = isLight ? 0.12 : 0.06;
   const radialAlpha = isLight ? 0.05 : 0.06;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -445,7 +445,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
       onWheel={handleWheel}
     >
       {/* Zoom controls */}
-      <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-card/80 backdrop-blur-sm border border-border rounded-lg px-1 py-1">
+      <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-card border border-border rounded-lg px-1 py-1">
         <button onClick={handleZoomOut} className="p-1.5 rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground" title="Zoom out">
           <ZoomOut className="h-3.5 w-3.5" />
         </button>

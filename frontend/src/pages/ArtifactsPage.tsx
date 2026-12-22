@@ -87,7 +87,7 @@ function ArtifactCard({
   const isLive = a.refresh_interval > 0;
 
   return (
-    <div className="group relative rounded-xl border border-border/30 bg-card/60 backdrop-blur-xl p-4 hover:border-primary/40 transition-colors">
+    <div className="group relative rounded-xl border border-border/30 bg-card p-4 hover:border-primary/40 transition-colors">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-3 min-w-0">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/15 text-primary shrink-0">
@@ -129,7 +129,7 @@ function ArtifactCard({
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-lg border border-border/50 bg-card/95 backdrop-blur-xl shadow-lg py-1">
+              <div className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-lg border border-border/50 bg-card shadow-lg py-1">
                 <button
                   onClick={() => { setMenuOpen(false); onOpen(a.id); }}
                   className="flex w-full items-center gap-2 px-3 py-2 text-xs text-foreground hover:bg-muted"

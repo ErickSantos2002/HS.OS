@@ -627,12 +627,12 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
 
             <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
               <DialogTrigger asChild>
-                <button className="flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20">
+                <button className="flex items-center gap-2 px-5 py-2.5 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors">
                   <UserPlus className="h-4 w-4" />
                   Criar Conta
                 </button>
               </DialogTrigger>
-              <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-md rounded-2xl p-0 gap-0">
+              <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
                 <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
                   <DialogTitle className="font-display font-bold text-foreground relative z-10">Criar conta de colaborador</DialogTitle>
                 </DialogHeader>
@@ -717,7 +717,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                   <button
                     onClick={handleInvite}
                     disabled={inviting || !inviteEmail || !inviteName.trim() || invitePassword.length < 8}
-                    className="w-full py-3 rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground font-display font-bold text-sm transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                    className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Criar conta"}
                   </button>
@@ -733,7 +733,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
           open={senhaTarget !== null}
           onOpenChange={(aberto) => { if (!aberto) { setSenhaTarget(null); setNovaSenha(""); } }}
         >
-          <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-md rounded-2xl p-0 gap-0">
+          <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
             <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
               <DialogTitle className="font-display font-bold text-foreground relative z-10">
                 Definir senha
@@ -761,7 +761,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
               <button
                 onClick={handleDefinirSenha}
                 disabled={salvandoSenha || novaSenha.length < 8}
-                className="w-full py-3 rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground font-display font-bold text-sm transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {salvandoSenha ? <Loader2 className="h-4 w-4 animate-spin" /> : "Definir senha"}
               </button>

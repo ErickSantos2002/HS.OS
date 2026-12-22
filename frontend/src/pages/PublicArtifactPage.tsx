@@ -74,7 +74,7 @@ export default function PublicArtifactPage() {
   return (
     <div className="flex flex-col h-screen bg-background">
       {/* Header */}
-      <header className="flex items-center justify-between border-b border-border/30 bg-card/80 backdrop-blur-xl px-4 py-2.5 shrink-0">
+      <header className="flex items-center justify-between border-b border-border/30 bg-card px-4 py-2.5 shrink-0">
         <div className="flex items-center gap-3">
           {themedLogo && (
             <img src={themedLogo} alt="" className="h-6 w-6 rounded" />

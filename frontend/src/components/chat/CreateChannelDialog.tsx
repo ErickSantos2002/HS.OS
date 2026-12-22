@@ -83,7 +83,7 @@ export default function CreateChannelDialog({ open, onOpenChange, onCreate }: Pr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-2xl">
+      <DialogContent className="glass-card border-border/30 bg-card max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-xl">
         <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
           <DialogTitle className="font-display text-lg font-bold text-foreground">Criar Canal</DialogTitle>
         </DialogHeader>
@@ -105,7 +105,7 @@ export default function CreateChannelDialog({ open, onOpenChange, onCreate }: Pr
           {/* Descrição */}
           <div className="space-y-2">
             <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Descrição (opcional)</Label>
-            <div className="rounded-2xl border border-border/30 bg-secondary/20 backdrop-blur-md px-3 py-1">
+            <div className="rounded-xl border border-border/30 bg-secondary/20 px-3 py-1">
               <Textarea
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
@@ -221,7 +221,7 @@ export default function CreateChannelDialog({ open, onOpenChange, onCreate }: Pr
           <button
             onClick={handleCreate}
             disabled={!name.trim() || creating}
-            className="w-full py-3 rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground font-display font-bold text-sm transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {creating ? (
               <>

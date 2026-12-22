@@ -264,14 +264,14 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
     <div className="space-y-6">
       {/* Alerts */}
       {gatewayOnline === false && !isLoading && (
-        <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/5 backdrop-blur-sm">
+        <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/5">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Gateway offline — agentes indisponíveis</AlertTitle>
           <AlertDescription>Os dados abaixo podem estar desatualizados.</AlertDescription>
         </Alert>
       )}
       {gatewayOnline && errorAgents.length > 0 && (
-        <Alert className="rounded-2xl border-warning/30 bg-warning/5 backdrop-blur-sm">
+        <Alert className="rounded-xl border-warning/30 bg-warning/5">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>{errorAgents.length} agente(s) com problema</AlertTitle>
           <AlertDescription>{errorAgents.map((a) => a.name).join(", ")}</AlertDescription>
@@ -324,7 +324,7 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
                 </div>
                 <Badge
                   variant="outline"
-                  className="shrink-0 text-[10px] gap-1 rounded-full border-border/50 backdrop-blur-sm"
+                  className="shrink-0 text-[10px] gap-1 rounded-full border-border/50"
                 >
                   <Circle className={`h-2 w-2 fill-current ${sc.dotClass}`} />
                   {sc.label}
@@ -359,7 +359,7 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
                       ? "—"
                       : typeof m.value === "number" ? m.value.toLocaleString("pt-BR") : m.value;
                     return (
-                      <div key={m.label} className="bg-card/40 backdrop-blur-sm px-3 py-2 flex flex-col gap-0.5">
+                      <div key={m.label} className="bg-card px-3 py-2 flex flex-col gap-0.5">
                         <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                           <m.icon className="h-3 w-3" />
                           {m.label}
