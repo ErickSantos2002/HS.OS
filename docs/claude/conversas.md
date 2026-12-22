@@ -28,7 +28,11 @@ puro. ⚠️ O `endpoint` da inscrição é **allowlist** de serviços de push
 POST nele, e sem isso era SSRF para o túnel do gateway. ⚠️ `webpush` com
 `ttl=86400` e `Urgency: high`: o padrão `ttl=0` descarta push de celular
 dormindo, que é o caso inteiro. Chaves VAPID no EasyPanel; sem elas o backend
-sobe e loga `push desligado: VAPID ausente`.
+sobe e loga `push desligado: VAPID ausente`. **Quem está olhando não é
+avisado:** fora da Apple o service worker pergunta à aba; no iPhone ele é
+obrigado a mostrar, então a tela diz ao servidor o que está aberto
+(`PUT /push/vendo`, `lib/vendo-agora.ts`, migração `061`, vale 40 s) e o
+servidor não manda. Lembrete toca sempre.
 
 `channel_members.silenciado` (`025`) corta push, som e notificação local; o
 sininho e as não lidas continuam.

@@ -24,6 +24,7 @@ import json
 import logging
 from datetime import datetime, timezone
 
+import asyncpg
 from pywebpush import WebPushException, webpush
 
 from app.config import settings
@@ -136,6 +137,30 @@ def disparar(coro) -> None:
     tarefa.add_done_callback(_TAREFAS.discard)
 
 
+# O iPhone diz qual conversa está na tela (`PUT /push/vendo`, migração 061).
+_SQL_VENDO = """
+    SELECT id::text AS id FROM public.push_subscriptions
+     WHERE user_id = $1::uuid AND vendo_ate > now() AND $2 = ANY(vendo_conversas)
+"""
+
+
+async def _aparelhos_olhando(user_id: str, conversa: str | None) -> set[str]:
+    """Os aparelhos com esta conversa na tela agora (PK-28).
+
+    ⚠️ Só o servidor pode calar o iPhone: lá, push que chega sem notificação
+    visível faz o Safari revogar a inscrição. Na dúvida (sem a 061, banco com
+    erro), ninguém está olhando e o push sai: tocar à toa é melhor que calar.
+    """
+    if not conversa:
+        return set()      # lembrete não leva `conversa`: toca sempre
+    try:
+        async with sessao(role="service_role") as conn:
+            return {r["id"] for r in await conn.fetch(_SQL_VENDO, user_id, conversa)}
+    except asyncpg.PostgresError as e:
+        logger.warning("Não soube quem está olhando (061 aplicada?): %s", e)
+        return set()
+
+
 async def enviar_para(user_id: str, payload: dict) -> dict:
     """Manda para todos os aparelhos de uma pessoa. Nunca levanta.
 
@@ -157,6 +182,8 @@ async def enviar_para(user_id: str, payload: dict) -> dict:
                 user_id,
             )
         resultado["inscricoes"] = len(inscricoes)
+        olhando = await _aparelhos_olhando(user_id, payload.get("conversa")) if inscricoes else set()
+        inscricoes = [i for i in inscricoes if i["id"] not in olhando]
         corpo = json.dumps(payload, ensure_ascii=False)
         mortas: list[str] = []
         for i in inscricoes:

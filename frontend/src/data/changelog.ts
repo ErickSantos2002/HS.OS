@@ -38,6 +38,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         text: "Na ficha do agente, o administrador pode pedir uma proposta ao próprio agente: ele escreve o que faz e quando chamá-lo, e você confere antes de salvar. A ficha também mostra quem mudou o quê e quando.",
       },
       {
+        kind: "melhoria",
+        text: "No iPhone, a notificação deixa de tocar quando você já está com aquela conversa aberta na tela.",
+      },
+      {
         kind: "novidade",
         text: "A memória do seu Guardi mostra quanto já foi usado, e agora dá para editar cada anotação, baixar uma cópia e restaurar depois. Fica em Configurações → Perfil.",
       },

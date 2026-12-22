@@ -14,12 +14,14 @@
  *
  * ⚠️ No iOS o SW mostra sempre (push sem notificação visível faz o Safari
  * revogar a inscrição) e avisa as abas com `push-mostrado`; a aba que estiver
- * olhando fecha a notificação logo em seguida.
+ * olhando fecha a notificação logo em seguida. Para nem tocar, o iPhone também
+ * diz ao servidor o que está na tela (`lib/vendo-agora.ts`, PK-28).
  *
  * Quem alimenta são `setActiveChannel`/`setActiveAgent` do `use-notifications`,
  * que o `ChatPage` já chama na troca de conversa.
  */
 import { getAgentIdAliases } from "@/lib/agent-id";
+import { avisarServidor } from "@/lib/vendo-agora";
 
 let canalAberto: string | null = null;
 let agenteAberto: string | null = null;
@@ -27,11 +29,13 @@ let agenteAberto: string | null = null;
 export function definirCanalAberto(id: string | null): void {
   canalAberto = id;
   void fecharNotificacoesDaTela();
+  avisarServidor(conversasNaTela);
 }
 
 export function definirAgenteAberto(id: string | null): void {
   agenteAberto = id;
   void fecharNotificacoesDaTela();
+  avisarServidor(conversasNaTela);
 }
 
 function telaAtiva(): boolean {
@@ -53,6 +57,15 @@ function conversaCasa(conversa: string): boolean {
     return getAgentIdAliases(agenteAberto).includes(id);
   }
   return false;
+}
+
+/** As conversas na tela agora, com os apelidos do agente. Vazia se ninguém olha. */
+export function conversasNaTela(): string[] {
+  if (!telaAtiva()) return [];
+  return [
+    ...(canalAberto ? [`canal:${canalAberto}`] : []),
+    ...(agenteAberto ? getAgentIdAliases(agenteAberto).map((a) => `agente:${a}`) : []),
+  ];
 }
 
 /** A conversa está aberta nesta aba, que está visível e com foco. */
@@ -88,7 +101,10 @@ function instalar(): void {
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void fecharNotificacoesDaTela();
+    avisarServidor(conversasNaTela);
   });
+  window.addEventListener("focus", () => avisarServidor(conversasNaTela));
+  window.addEventListener("pagehide", () => avisarServidor(() => []));
 }
 
 instalar();

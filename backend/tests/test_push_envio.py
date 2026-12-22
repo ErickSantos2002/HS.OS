@@ -353,3 +353,40 @@ def test_lembrete_apagado_vira_push_comum(monkeypatch):
     asyncio.run(p.processar("conversations", MSG))
     [(_, payload)] = enviados
     assert payload["tag"] == "agente:sandra-bot" and "tipo" not in payload
+
+
+# ── quem está olhando (PK-28) ───────────────────────────────────────────────
+
+def _dois_aparelhos(monkeypatch, vendo):
+    foram = []
+    conn = Conn({"vendo_ate > now()": vendo,
+                 "FROM public.push_subscriptions": [
+                     {"id": "iphone", "endpoint": "https://web.push.apple.com/a", "p256dh": "k", "auth": "a"},
+                     {"id": "pc", "endpoint": FCM + "1", "p256dh": "k", "auth": "a"}]})
+    monkeypatch.setattr(p, "webpush", lambda subscription_info, **_: foram.append(subscription_info["endpoint"]))
+    monkeypatch.setattr(p, "sessao", _sessao_com(conn))
+    return foram
+
+
+def test_nao_manda_para_o_aparelho_que_esta_olhando(monkeypatch):
+    """No iPhone o service worker não pode calar: a pessoa lia a resposta na
+    tela e o celular tocava avisando dela."""
+    foram = _dois_aparelhos(monkeypatch, [{"id": "iphone"}])
+    asyncio.run(p.enviar_para(UID, {"conversa": "agente:nina"}))
+    assert foram == [FCM + "1"]
+
+
+def test_lembrete_toca_mesmo_olhando(monkeypatch):
+    foram = _dois_aparelhos(monkeypatch, [{"id": "iphone"}])
+    asyncio.run(p.enviar_para(UID, {"title": "Lembrete"}))
+    assert len(foram) == 2
+
+
+def test_sem_a_migracao_o_push_sai(monkeypatch):
+    import asyncpg
+
+    def falta(*a):
+        raise asyncpg.UndefinedColumnError("vendo_ate")
+    foram = _dois_aparelhos(monkeypatch, falta)
+    asyncio.run(p.enviar_para(UID, {"conversa": "agente:nina"}))
+    assert len(foram) == 2

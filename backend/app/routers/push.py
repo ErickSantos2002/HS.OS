@@ -12,6 +12,9 @@ próprio usuário: o botão de teste nas Configurações e o lembrete de status.
 503 e a tela não oferece o recurso. Ver `docs/DEPLOY.md`.
 """
 
+from typing import Annotated
+
+import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
@@ -28,6 +31,13 @@ class InscricaoIn(BaseModel):
     p256dh: str = Field(min_length=1)
     auth: str = Field(min_length=1)
     user_agent: str | None = None
+
+
+class VendoIn(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2000)
+    # Os apelidos da mesma conversa (`agente:nina`, `agente:openclaw:nina`).
+    # Vazia = saiu da conversa, ou o app foi para o fundo.
+    conversas: list[Annotated[str, Field(max_length=200)]] = Field(default_factory=list, max_length=10)
 
 
 class EnvioIn(BaseModel):
@@ -71,6 +81,24 @@ async def inscrever(dados: InscricaoIn, usuario: Usuario = Depends(usuario_atual
             """,
             usuario.id, dados.endpoint, dados.p256dh, dados.auth, dados.user_agent,
         )
+
+
+@router.put("/vendo", status_code=status.HTTP_204_NO_CONTENT)
+async def vendo(dados: VendoIn, usuario: Usuario = Depends(usuario_atual)):
+    """"Estou com esta conversa na tela", dito pelo iPhone (PK-28).
+
+    Vale 40 s e a tela repete a cada 25: se o iOS congelar o app sem avisar, a
+    pessoa volta a ser notificada logo em seguida.
+    """
+    try:
+        async with sessao(role="service_role") as conn:
+            await conn.execute(
+                "UPDATE public.push_subscriptions SET vendo_conversas = $3::text[], "
+                "       vendo_ate = CASE WHEN cardinality($3::text[]) > 0 THEN now() + interval '40 seconds' END "
+                " WHERE endpoint = $1 AND user_id = $2::uuid",
+                dados.endpoint, usuario.id, dados.conversas)
+    except asyncpg.UndefinedColumnError:
+        pass   # sem a 061 o push segue como era
 
 
 @router.post("/enviar")
