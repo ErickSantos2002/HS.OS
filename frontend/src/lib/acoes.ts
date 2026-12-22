@@ -57,9 +57,17 @@ export function avisarAcoesCanceladas(ids?: string[] | null) {
   if (ids?.length) window.dispatchEvent(new CustomEvent<string[]>(EVENTO_ACOES_CANCELADAS, { detail: ids }));
 }
 
-export const verMemoria = () => api<{ bot: string; bot_nome?: string; linhas: string[] }>("/bots/memoria");
-export const apagarLinhaMemoria = (i: number) => api<{ linhas: string[] }>(`/bots/memoria/${i}`, { method: "DELETE" });
-export const apagarMemoria = () => api<{ linhas: string[] }>("/bots/memoria", { method: "DELETE" });
+/** `usado`/`teto` em caracteres. Faltam quando a API ainda é a anterior. */
+export interface Memoria { linhas: string[]; usado?: number; teto?: number }
+export const verMemoria = () => api<Memoria & { bot: string; bot_nome?: string }>("/bots/memoria");
+/** `atual` é a linha que a pessoa viu: se mudou no servidor, ele recusa (409). */
+export const apagarLinhaMemoria = (i: number, atual: string) =>
+  api<Memoria>(`/bots/memoria/${i}?atual=${encodeURIComponent(atual)}`, { method: "DELETE" });
+export const editarLinhaMemoria = (i: number, atual: string, nova: string) =>
+  api<Memoria>(`/bots/memoria/${i}`, { method: "PUT", body: { atual, nova } });
+export const restaurarMemoria = (conteudo: string) =>
+  api<Memoria & { entraram: number }>("/bots/memoria/restaurar", { method: "POST", body: { conteudo } });
+export const apagarMemoria = () => api<Memoria>("/bots/memoria", { method: "DELETE" });
 
 const STATUS: Record<string, string> = {
   pendente: "Aguardando sua confirmação",

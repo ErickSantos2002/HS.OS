@@ -35,6 +35,14 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "novidade",
+        text: "A memória do seu Guardi mostra quanto já foi usado, e agora dá para editar cada anotação, baixar uma cópia e restaurar depois. Fica em Configurações → Perfil.",
+      },
+      {
+        kind: "melhoria",
+        text: "O Guardi corrige, junta e esquece anotações quando você pede (\"esquece que eu prefiro sexta\"), não repete o que já sabe e avisa antes de a memória encher. Cabe mais também.",
+      },
+      {
+        kind: "novidade",
         text: "\"Conversas anteriores\" virou \"Histórico\" e ganhou a aba Pedidos: tudo o que você já pediu ao agente, por dia, com o começo da resposta. Clicar abre a conversa naquele ponto.",
       },
       {

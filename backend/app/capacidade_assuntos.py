@@ -461,6 +461,8 @@ HSOS_VE: dict[str, Onde] = {
 HSOS_FAZ: dict[str, Onde] = {
     "lembrar": o("memoria", "guardar uma preferência ou um jeito de fazer",
                  "lembra que eu assino como Erick | TI", na_hora=True),
+    "memoria_mudar": o("memoria", "corrigir, juntar ou esquecer o que guardou",
+                       "esquece que eu prefiro sexta", na_hora=True),
     "agenda_criar": o("lembretes", "criar lembretes, únicos ou de rotina",
                       "me lembra amanhã às 9h de ligar para a Vale", na_hora=True),
     "agenda_mudar": o("lembretes", "mudar ou apagar um lembrete", na_hora=True),

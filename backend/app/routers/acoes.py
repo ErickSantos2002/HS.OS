@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import acoes
 from app.agente_token import chave_publica_pem
@@ -187,14 +187,9 @@ async def cancelar_acao(acao_id: str, usuario: Usuario = Depends(usuario_atual))
 
 # ── Memória do PRÓPRIO bot (tela "Memória do bot") ───────────────────────────
 
-from app.routers.mcp_bot import _gravar_memoria, _ler_memoria  # noqa: E402
-
-_CABECALHO = "# MEMORY.md"
-
-
-async def _meu_bot(usuario: Usuario) -> str:
-    return (await _meu_bot_com_nome(usuario))[0]
-
+from app import memoria_guardi as mg  # noqa: E402
+from app.bots_pessoais import _linha  # noqa: E402
+from app.routers.mcp_bot import TETO_FATO, _gravar_memoria, _ler_memoria  # noqa: E402
 
 async def _meu_bot_com_nome(usuario: Usuario) -> tuple[str, str]:
     """(agent_id, nome de exibição). O id é a chave; o nome é o que a pessoa
@@ -207,29 +202,86 @@ async def _meu_bot_com_nome(usuario: Usuario) -> tuple[str, str]:
     return linha["agent_id"], (linha["name"] or linha["agent_id"])
 
 
-def _linhas(conteudo: str) -> list[str]:
-    return [l[2:] for l in conteudo.splitlines() if l.startswith("- ")]
+class LinhaMemoriaIn(BaseModel):
+    atual: str = Field(max_length=2000)
+    nova: str = Field(min_length=1, max_length=2000)
+
+
+class RestaurarMemoriaIn(BaseModel):
+    conteudo: str = Field(max_length=100_000)
+
+
+def _estado(conteudo: str) -> dict:
+    return {"linhas": mg.linhas(conteudo), "usado": len(conteudo), "teto": mg.TETO}
+
+
+def _linha_conferida(conteudo: str, indice: int, atual: str | None) -> str:
+    """A linha do índice, se ainda é a que a pessoa viu. ⚠️ O Guardi anota
+    enquanto a tela está aberta: só o índice mexeria na linha errada."""
+    todas = mg.linhas(conteudo)
+    if not 0 <= indice < len(todas):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Linha não encontrada.")
+    if atual is not None and todas[indice] != atual:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "A memória mudou enquanto você olhava. Atualize e tente de novo.")
+    return todas[indice]
 
 
 @router.get("/bots/memoria")
 async def ver_memoria(usuario: Usuario = Depends(usuario_atual)):
     bot, nome = await _meu_bot_com_nome(usuario)
-    return {"bot": bot, "bot_nome": nome, "linhas": _linhas(await _ler_memoria(bot))}
+    return {"bot": bot, "bot_nome": nome, **_estado(await _ler_memoria(bot))}
+
+
+@router.put("/bots/memoria/{indice}")
+async def editar_linha_memoria(indice: int, dados: LinhaMemoriaIn, usuario: Usuario = Depends(usuario_atual)):
+    bot, _ = await _meu_bot_com_nome(usuario)
+    async with mg.trava(bot):
+        conteudo = await _ler_memoria(bot)
+        velha = _linha_conferida(conteudo, indice, dados.atual)
+        texto = _linha(dados.nova, TETO_FATO)
+        if not texto:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Escreva o que o Guardi deve lembrar.")
+        # A data fica: diz desde quando ele sabe. Se a pessoa mexeu nela, vale a dela.
+        nova = texto if mg.data_de(texto) else mg.data_de(velha) + texto
+        novo = mg.trocar(conteudo, [velha], nova)
+        if len(novo) > mg.TETO and len(novo) > len(conteudo):
+            raise HTTPException(status.HTTP_409_CONFLICT, "A memória está cheia. Apague ou encurte outra linha antes.")
+        await _gravar_memoria(bot, novo)
+        return _estado(novo)
+
+
+@router.post("/bots/memoria/restaurar")
+async def restaurar_memoria(dados: RestaurarMemoriaIn, usuario: Usuario = Depends(usuario_atual)):
+    """Junta uma cópia baixada antes. Não apaga nada e não repete anotação."""
+    bot, _ = await _meu_bot_com_nome(usuario)
+    async with mg.trava(bot):
+        copia = "".join(f"- {_linha(l, TETO_FATO + 12)}\n" for l in mg.linhas(dados.conteudo))
+        if not copia:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Este arquivo não é uma cópia da memória do Guardi.")
+        novo, entraram = mg.juntar(await _ler_memoria(bot) or mg.CABECALHO + "\n", copia)
+        if len(novo) > mg.TETO and entraram:
+            raise HTTPException(status.HTTP_409_CONFLICT,
+                                "A cópia não cabe junto com o que já está na memória. Apague algumas linhas antes.")
+        if entraram:
+            await _gravar_memoria(bot, novo)
+        return {**_estado(novo), "entraram": len(entraram)}
 
 
 @router.delete("/bots/memoria/{indice}")
-async def apagar_linha_memoria(indice: int, usuario: Usuario = Depends(usuario_atual)):
-    bot = await _meu_bot(usuario)
-    linhas = _linhas(await _ler_memoria(bot))
-    if not 0 <= indice < len(linhas):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Linha não encontrada.")
-    del linhas[indice]
-    await _gravar_memoria(bot, _CABECALHO + "\n" + "".join(f"- {l}\n" for l in linhas))
-    return {"linhas": linhas}
+async def apagar_linha_memoria(indice: int, usuario: Usuario = Depends(usuario_atual),
+                               atual: str | None = None):
+    bot, _ = await _meu_bot_com_nome(usuario)
+    async with mg.trava(bot):
+        conteudo = await _ler_memoria(bot)
+        novo = mg.trocar(conteudo, [_linha_conferida(conteudo, indice, atual)], None)
+        await _gravar_memoria(bot, novo)
+        return _estado(novo)
 
 
 @router.delete("/bots/memoria")
 async def apagar_memoria(usuario: Usuario = Depends(usuario_atual)):
-    bot = await _meu_bot(usuario)
-    await _gravar_memoria(bot, _CABECALHO + "\n")
-    return {"linhas": []}
+    bot, _ = await _meu_bot_com_nome(usuario)
+    async with mg.trava(bot):
+        await _gravar_memoria(bot, mg.CABECALHO + "\n")
+        return _estado(mg.CABECALHO + "\n")

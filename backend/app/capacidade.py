@@ -346,7 +346,7 @@ def itens_do_hsos(email_ligado: bool, calendario: bool) -> list[dict]:
     os assuntos — a tela o desenha como os outros. Quase tudo aqui sai na hora
     (`na_hora`); o e-mail para outras pessoas espera o cartão."""
     ve = {"memoria", "lembretes"}
-    faz = {"lembrar", "agenda_criar", "agenda_mudar"}
+    faz = {"lembrar", "memoria_mudar", "agenda_criar", "agenda_mudar"}
     if email_ligado:
         ve |= {"caixas", "emails", "preparados"}
         faz |= {"preparar", "para_si", "marcar_lidos"}

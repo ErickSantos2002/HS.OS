@@ -122,8 +122,14 @@ Spec e plano: `docs/superpowers/specs/2026-11-05-bot-sistemas-internos-design.md
   card, via cartão. Valida antes do cartão: a lista é do `board_id` dado, quem
   entra é membro do quadro, quem sai está no card. Membro de **quadro** o
   TaskHS barra para token de agente (`bloquear_token_de_agente`), de propósito.
-- **`lembrar`** grava uma linha no `MEMORY.md` (teto de 6.000 caracteres),
-  sem confirmação. A pessoa vê e apaga em Configurações → Perfil → "Memória
+- **`lembrar`** grava uma linha no `MEMORY.md` (teto de 10.000 caracteres desde
+  22/12/2026, `app/memoria_guardi.py`), sem confirmação. Com `no_lugar_de`,
+  corrige, junta ou apaga anotações; a resposta diz o que saiu. Não repete o que
+  já sabe e avisa a partir de 80%. É parâmetro da mesma ferramenta de propósito:
+  ferramenta nova exige mexer no `toolFilter` do gateway. ⚠️ Toda gravação passa
+  por `mg.trava(bot)` (trava no banco, a API tem 2 processos): duas chamadas no
+  mesmo turno se apagavam. Na tela dá para
+  editar, baixar cópia e restaurar (junta, nunca apaga). A pessoa vê e apaga em Configurações → Perfil → "Memória
   do bot". ⚠️ O `MEMORY.md` entra em toda sessão, inclusive a do admin com o
   bot de outra pessoa, e pode ser plantado por injeção: riscos aceitos pelo
   Erick.
