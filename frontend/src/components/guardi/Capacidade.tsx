@@ -108,7 +108,7 @@ function CartaoDoSistema({ s, aberto, aoAlternar }: { s: SistemaDaCapacidade; ab
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-baseline justify-between gap-2">
             <span className="truncate text-sm font-semibold text-foreground">{s.nome}</span>
-            <span className={`shrink-0 text-xs ${s.estado === "ok" ? "text-muted-foreground" : "text-warning-texto"}`}>
+            <span className={`shrink-0 text-xs ${s.estado === "ok" ? "text-muted-foreground" : "text-warning"}`}>
               {resumoDoSistema(s)}
             </span>
           </span>

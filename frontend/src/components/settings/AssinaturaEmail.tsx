@@ -91,7 +91,7 @@ export default function AssinaturaEmail() {
         <textarea value={depois} onChange={(e) => setDepois(e.target.value)} rows={3} className="mt-1 w-full rounded-md border border-border/40 bg-background p-2 text-sm text-foreground" />
       </label>
       <div className="flex items-center justify-end gap-3">
-        {alterado && <span className="text-xs text-warning-texto">Alterações não salvas — o e-mail sai com o texto anterior até você salvar.</span>}
+        {alterado && <span className="text-xs text-warning">Alterações não salvas — o e-mail sai com o texto anterior até você salvar.</span>}
         <button disabled={ocupado || !alterado} onClick={() => void salvar()} className="rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50">Salvar texto</button>
       </div>
     </div>

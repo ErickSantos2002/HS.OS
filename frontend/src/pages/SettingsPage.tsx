@@ -526,7 +526,7 @@ export default function SettingsPage() {
             onClick={() => setArtifactSubTab("published")}
             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               artifactSubTab === "published"
-                ? "bg-primary text-white shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -536,7 +536,7 @@ export default function SettingsPage() {
             onClick={() => setArtifactSubTab("created")}
             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               artifactSubTab === "created"
-                ? "bg-primary text-white shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -554,7 +554,7 @@ export default function SettingsPage() {
         <div className="relative z-10">
           <h1 className="text-lg font-display font-bold text-foreground flex items-center gap-2 flex-wrap">
             <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-              <Settings className="h-4 w-4 text-foreground" />
+              <Settings className="h-4 w-4 text-primary-foreground" />
             </div>
             Configurações
             <span

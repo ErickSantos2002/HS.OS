@@ -101,8 +101,8 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
         {people.length > 0 && (
           <>
             <div className="flex items-center gap-2 px-1 mt-4 mb-2">
-              <Users className="h-3.5 w-3.5" style={{ color: HUMAN_COLOR }} />
-              <h3 className="text-xs font-display font-bold uppercase tracking-[0.2em]" style={{ color: HUMAN_COLOR }}>
+              <Users className="h-3.5 w-3.5" style={{ color: "var(--on-tint-info)" }} />
+              <h3 className="text-xs font-display font-bold uppercase tracking-[0.2em]" style={{ color: "var(--on-tint-info)" }}>
                 Equipe Humana
               </h3>
               <span className="ml-auto text-xs font-mono text-muted-foreground">{people.length}</span>
@@ -125,7 +125,7 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                         className="w-full h-full flex items-center justify-center"
                         style={{ background: "hsl(var(--info) / 0.15)" }}
                       >
-                        <span className="text-xs font-bold" style={{ color: HUMAN_COLOR }}>
+                        <span className="text-xs font-bold" style={{ color: "var(--on-tint-info)" }}>
                           {getInitials(person.full_name)}
                         </span>
                       </div>
@@ -139,7 +139,7 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                   </div>
                   <span
                     className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-lg tracking-wider shrink-0"
-                    style={{ backgroundColor: "hsl(var(--info) / 0.15)", color: HUMAN_COLOR }}
+                    style={{ backgroundColor: "hsl(var(--info) / 0.15)", color: "var(--on-tint-info)" }}
                   >
                     {person.status === "active" ? "ATIVO" : "INATIVO"}
                   </span>

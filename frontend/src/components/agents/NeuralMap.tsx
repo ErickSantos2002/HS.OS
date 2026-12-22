@@ -32,9 +32,9 @@ function agentColor(index: number) {
   const hue = AGENT_HUES[index % AGENT_HUES.length];
   return `hsl(${hue}, 70%, 55%)`;
 }
-function agentColorDim(index: number) {
+function agentColorDim(index: number, claro: boolean) {
   const hue = AGENT_HUES[index % AGENT_HUES.length];
-  return `hsl(${hue}, 60%, 25%)`;
+  return claro ? `hsl(${hue}, 70%, 88%)` : `hsl(${hue}, 60%, 25%)`;
 }
 function agentGlow(index: number) {
   const hue = AGENT_HUES[index % AGENT_HUES.length];
@@ -636,7 +636,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
       {positions.map(({ agent, x, y }) => {
         const idx = agentIndexMap.get(agent.id) ?? 0;
         const color = agentColor(idx);
-        const dimColor = agentColorDim(idx);
+        const dimColor = agentColorDim(idx, isLight);
         const isSelected = selectedId === agent.id;
         const sBadge = statusBadgeColor(agent);
 
@@ -678,7 +678,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
                 {agent.name}
               </span>
               <span
-                className="text-[7px] font-mono font-bold px-1 py-px rounded-sm whitespace-nowrap tracking-wider"
+                className="text-[10px] font-mono font-bold px-1 py-px rounded-sm whitespace-nowrap tracking-wider"
                 style={{ backgroundColor: sBadge.bg, color: sBadge.text }}
               >
                 {statusLabel(agent)}
@@ -734,7 +734,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
                 {hasAvatar ? (
                   <img src={person.avatar_url!} alt={person.full_name ?? ""} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-xs font-bold" style={{ color: HUMAN_COLOR }}>
+                  <span className="text-xs font-bold" style={{ color: "var(--on-tint-info)" }}>
                     {getInitials(person.full_name)}
                   </span>
                 )}
@@ -746,8 +746,8 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
                 {person.full_name ?? person.email.split("@")[0]}
               </span>
               <span
-                className="text-[7px] font-mono font-bold px-1 py-px rounded-sm whitespace-nowrap tracking-wider"
-                style={{ backgroundColor: "hsl(var(--info) / 0.15)", color: HUMAN_COLOR }}
+                className="text-[10px] font-mono font-bold px-1 py-px rounded-sm whitespace-nowrap tracking-wider"
+                style={{ backgroundColor: "hsl(var(--info) / 0.15)", color: "var(--on-tint-info)" }}
               >
                 HUMANO
               </span>

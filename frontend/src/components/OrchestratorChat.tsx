@@ -70,7 +70,7 @@ export function OrchestratorChat({ agents, onClose }: OrchestratorChatProps) {
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div className="flex items-center gap-2">
           <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center">
-            <Bot className="h-3.5 w-3.5 text-foreground" />
+            <Bot className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
           <div>
             <h3 className="text-sm font-display font-semibold text-foreground">Criar via Orquestrador</h3>
@@ -102,7 +102,7 @@ export function OrchestratorChat({ agents, onClose }: OrchestratorChatProps) {
           <div key={i} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : ""}`}>
             {msg.role === "assistant" && (
               <div className="h-6 w-6 rounded-lg bg-primary flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="h-3 w-3 text-foreground" />
+                <Bot className="h-3 w-3 text-primary-foreground" />
               </div>
             )}
             <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${

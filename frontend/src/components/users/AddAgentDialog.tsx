@@ -677,7 +677,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   {checkingId && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                 </div>
                 {idExists && (
-                  <div className="mt-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning-texto space-y-2">
+                  <div className="mt-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning space-y-2">
                     <p className="flex items-start gap-2">
                       <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                       Este ID já existe no OpenClaw. Deseja importar a configuração existente em
@@ -688,14 +688,14 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                         type="button"
                         disabled={submitting}
                         onClick={importExisting}
-                        className="px-3 py-1.5 rounded-full bg-warning/30 hover:bg-warning/40 text-warning-texto text-xs font-medium disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-full bg-warning/30 hover:bg-warning/40 text-warning text-xs font-medium disabled:opacity-50"
                       >
                         {submitting ? "Importando..." : "Importar existente"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setIdExists(false)}
-                        className="px-3 py-1.5 rounded-full border border-warning/40 text-warning-texto text-xs hover:bg-warning/10"
+                        className="px-3 py-1.5 rounded-full border border-warning/40 text-warning text-xs hover:bg-warning/10"
                       >
                         Continuar criando mesmo assim
                       </button>
@@ -788,7 +788,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                     ATRÁS do seletor aberto — daí ser tarja, e não nota de
                     rodapé. */}
                 {modelsAreFallback && (
-                  <p className="text-xs text-warning-texto mt-1 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2">
+                  <p className="text-xs text-warning mt-1 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2">
                     Ainda não confirmei quais modelos o gateway serve. Espere um
                     instante — se não carregar, o gateway está fora e a criação
                     não vai funcionar de qualquer forma.
@@ -936,7 +936,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                                   {it.category}
                                 </span>
                                 {disabled && (
-                                  <AlertTriangle className="h-3.5 w-3.5 text-warning-texto shrink-0" />
+                                  <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" />
                                 )}
                               </label>
                             );
@@ -1296,7 +1296,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                                 <span>{agent.emoji}</span>
                                 <span>{agent.name}</span>
                                 {agent.is_leader && (
-                                  <span className="text-xs px-1.5 py-0.5 rounded-full bg-warning/20 text-warning-texto border border-warning/30">
+                                  <span className="text-xs px-1.5 py-0.5 rounded-full bg-warning/20 text-warning border border-warning/30">
                                     👑 Líder
                                   </span>
                                 )}

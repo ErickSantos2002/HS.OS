@@ -210,7 +210,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean }) {
                       className="w-full flex items-start gap-3 px-3 py-3 rounded-xl text-left hover:bg-secondary/60 transition-colors duration-150"
                     >
                       <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-                        {result.icon === "bot" ? <Bot className="h-4 w-4 text-foreground" /> : result.icon === "pessoal" ? <NotebookPen className="h-4 w-4 text-foreground" /> : <Hash className="h-4 w-4 text-foreground" />}
+                        {result.icon === "bot" ? <Bot className="h-4 w-4 text-primary-foreground" /> : result.icon === "pessoal" ? <NotebookPen className="h-4 w-4 text-primary-foreground" /> : <Hash className="h-4 w-4 text-primary-foreground" />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 min-w-0">
@@ -234,7 +234,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean }) {
                     className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-secondary/60 transition-colors duration-150"
                   >
                     <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center shrink-0">
-                      <Bot className="h-3.5 w-3.5 text-foreground" />
+                      <Bot className="h-3.5 w-3.5 text-primary-foreground" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm text-foreground truncate">{agent.name}</p>

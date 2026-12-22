@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const TIPOS: Record<TipoMudanca, { rotulo: string; Icone: typeof Sparkles; classe: string }> = {
   novidade: { rotulo: "Novidade", Icone: Sparkles, classe: "border-info/40 bg-info/10 text-info" },
   melhoria: { rotulo: "Melhoria", Icone: Zap, classe: "border-success/40 bg-success/10 text-success" },
-  correcao: { rotulo: "Corrigido", Icone: Wrench, classe: "border-warning/40 bg-warning/10 text-warning-texto" },
+  correcao: { rotulo: "Corrigido", Icone: Wrench, classe: "border-warning/40 bg-warning/10 text-warning" },
 };
 
 function dataBr(iso: string): string {

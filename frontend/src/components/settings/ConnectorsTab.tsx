@@ -1214,7 +1214,7 @@ function DialogoBanco({
                 e falha na mão do agente — aconteceu no primeiro que publicamos.
                 O servidor recusa publicar assim, mas dizer antes é melhor. */}
             {sslmode === "prefer" && (
-              <p className="text-xs text-warning-texto leading-relaxed">
+              <p className="text-xs text-warning leading-relaxed">
                 Se o servidor não tiver SSL, use <code className="font-mono">disable</code>.
                 O <code className="font-mono">prefer</code> funciona no teste daqui, mas o
                 agente falha — ele usa outro driver, que não rebaixa sozinho.
@@ -1264,7 +1264,7 @@ function DialogoBanco({
             </div>
           )}
           {!soLeitura && !temRw && (
-            <p className="text-xs text-warning-texto">
+            <p className="text-xs text-warning">
               Sem credencial de escrita cadastrada, este banco não pode ser publicado
               nesse modo.
             </p>
@@ -1298,7 +1298,7 @@ function DialogoBanco({
                 {(resultado.schemas ?? []).map((s) => `${s.schema}: ${s.tabelas} tabelas`).join(" · ") || "nenhuma tabela visível"}
               </p>
               {(resultado.avisos ?? []).map((a, i) => (
-                <p key={i} className="text-warning-texto leading-relaxed">⚠️ {a}</p>
+                <p key={i} className="text-warning leading-relaxed">⚠️ {a}</p>
               ))}
             </div>
           )}

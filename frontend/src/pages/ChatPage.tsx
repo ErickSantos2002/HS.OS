@@ -2118,7 +2118,7 @@ export default function ChatPage() {
           <div className="flex shrink-0 items-center gap-2">
             {showReconnecting && (
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs text-warning-texto"
+                className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs text-warning"
                 title="Reconectando ao servidor em tempo real"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-warning" />

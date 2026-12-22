@@ -417,7 +417,7 @@ export default function EmpresaTab() {
                   status.tone === "success"
                     ? "text-success"
                     : status.tone === "warning"
-                    ? "text-warning-texto"
+                    ? "text-warning"
                     : "text-muted-foreground"
                 }`}
               />

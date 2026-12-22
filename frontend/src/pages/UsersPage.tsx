@@ -601,7 +601,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
           <div>
             <h1 className="text-lg font-display font-bold text-foreground flex items-center gap-2">
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
-                <UserIcon className="h-4 w-4 text-foreground" />
+                <UserIcon className="h-4 w-4 text-primary-foreground" />
               </div>
               Usuários
             </h1>
@@ -981,7 +981,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                                   </span>
                                 )}
                                 {r.is_leader && (
-                                  <span className="ml-2 inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full bg-warning/20 text-warning-texto border border-warning/30 align-middle">
+                                  <span className="ml-2 inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full bg-warning/20 text-warning border border-warning/30 align-middle">
                                     👑 Orquestrador
                                   </span>
                                 )}

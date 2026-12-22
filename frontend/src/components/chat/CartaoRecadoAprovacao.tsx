@@ -66,7 +66,7 @@ export default function CartaoRecadoAprovacao({ id }: { id: string }) {
                   {r.pedeResposta ? " · pediu resposta" : ""}
                 </p>
                 {r.pulados.length > 0 && (
-                  <p className="text-xs text-warning-texto">Não chegou a {r.pulados.join(", ")} — sem Guardi ou sem acesso ativo.</p>
+                  <p className="text-xs text-warning">Não chegou a {r.pulados.join(", ")} — sem Guardi ou sem acesso ativo.</p>
                 )}
               </>
             )}

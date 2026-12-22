@@ -26,7 +26,7 @@ function Enderecos({ lista }: { lista?: Endereco[] }) {
           {i > 0 && ", "}
           {e.nome ? `${e.nome} <${e.email}>` : e.email}
           {e.fora_do_cadastro && (
-            <span className="ml-1 rounded bg-warning/15 px-1 text-xs text-warning-texto">fora do cadastro</span>
+            <span className="ml-1 rounded bg-warning/15 px-1 text-xs text-warning">fora do cadastro</span>
           )}
         </span>
       ))}

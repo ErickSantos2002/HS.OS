@@ -31,7 +31,7 @@ function Kpis({ r }: { r: RelatorioDeErros }) {
       rotulo: "Erros no período",
       valor: String(r.resumo.erros),
       extra: (
-        <span className={r.resumo.erros > r.anterior.erros ? "text-warning-texto" : "text-muted-foreground"}>
+        <span className={r.resumo.erros > r.anterior.erros ? "text-warning" : "text-muted-foreground"}>
           período anterior: {r.anterior.erros}
         </span>
       ),

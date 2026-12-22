@@ -328,7 +328,7 @@ export default function SessionsPage() {
                   <div key={i} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
                     {msg.role !== "user" && (
                       <div className="h-6 w-6 rounded-lg bg-primary flex items-center justify-center shrink-0">
-                        <Bot className="h-3 w-3 text-foreground" />
+                        <Bot className="h-3 w-3 text-primary-foreground" />
                       </div>
                     )}
                     <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${

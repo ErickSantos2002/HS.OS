@@ -95,7 +95,7 @@ export default function CartaoAprovacaoEmail({ id }: { id: string }) {
       </div>
 
       {erro && <p className="mb-2 text-xs text-destructive">{erro}</p>}
-      {aviso && <p className="mb-2 rounded-md bg-warning/10 px-2 py-1 text-xs text-warning-texto">{aviso}</p>}
+      {aviso && <p className="mb-2 rounded-md bg-warning/10 px-2 py-1 text-xs text-warning">{aviso}</p>}
 
       {p && (
         <>

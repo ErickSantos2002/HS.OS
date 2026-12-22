@@ -65,7 +65,7 @@ function GlowStatCard({
           <p className="text-xs md:text-xs text-muted-foreground">{sub}</p>
         </div>
         <div className={cn("h-10 w-10 md:h-11 md:w-11 rounded-xl flex items-center justify-center shadow-lg shrink-0", iconGradient)}>
-          <Icon className="h-5 w-5 text-foreground" />
+          <Icon className="h-5 w-5 text-primary-foreground" />
         </div>
       </div>
     </div>
@@ -102,7 +102,7 @@ export default function ResultsPage() {
       <div className="rounded-xl px-5 py-4 bg-card">
         <div className="relative z-10 flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-            <Trophy className="h-5 w-5 text-foreground" />
+            <Trophy className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
             <h1 className="text-lg font-display font-bold text-foreground">Resultados</h1>

@@ -24,7 +24,7 @@ function quando(iso: string | null): string {
 
 const COR: Record<string, string> = {
   aberto: "bg-primary/15 text-primary",
-  em_andamento: "bg-warning/15 text-warning-texto",
+  em_andamento: "bg-warning/15 text-warning",
   respondido: "bg-success/15 text-success",
   resolvido: "bg-secondary text-muted-foreground",
 };

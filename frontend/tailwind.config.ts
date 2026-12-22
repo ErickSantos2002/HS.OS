@@ -1,5 +1,7 @@
 import type { Config } from "tailwindcss";
 
+const textoDeEstado = (nome: string) => `color-mix(in srgb, var(--on-tint-${nome}) calc(<alpha-value> * 100%), transparent)`;
+
 export default {
   darkMode: ["class"],
   content: [
@@ -21,6 +23,14 @@ export default {
         sans: ["var(--font-sans)"],
         display: ["var(--font-sans)"],
         mono: ["var(--font-mono)"],
+      },
+      /* Cor de estado como TEXTO: a cor cheia some no fundo claro (âmbar, 2:1)
+         e no escuro (azul e verde). O DS tem o tom certo por tema. */
+      textColor: {
+        success: { DEFAULT: textoDeEstado("success"), foreground: "hsl(var(--success-foreground))" },
+        warning: { DEFAULT: textoDeEstado("warning"), foreground: "hsl(var(--warning-foreground))" },
+        info: { DEFAULT: textoDeEstado("info"), foreground: "hsl(var(--info-foreground))" },
+        destructive: { DEFAULT: textoDeEstado("danger"), foreground: "hsl(var(--destructive-foreground))" },
       },
       colors: {
         /* Rampa azul = a primária do Design System da H&S (tokens/colors.css).
@@ -72,8 +82,6 @@ export default {
         warning: {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
-          /* Texto de atenção: o âmbar puro some no fundo claro (2,1:1). */
-          texto: "var(--on-tint-warning)",
         },
         info: {
           DEFAULT: "hsl(var(--info))",
