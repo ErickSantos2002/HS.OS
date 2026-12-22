@@ -48,7 +48,7 @@ export default React.memo(function CollapsibleTranscription({ text, className }:
         <button
           type="button"
           onClick={() => setExpanded(v => !v)}
-          className="mt-0.5 flex items-center gap-0.5 text-[11px] font-medium text-primary/80 hover:text-primary transition-colors"
+          className="mt-0.5 flex items-center gap-0.5 text-xs font-medium text-primary/80 hover:text-primary transition-colors"
         >
           <ChevronDown className={cn("h-3 w-3 transition-transform", expanded && "rotate-180")} />
           {expanded ? "Ver menos" : "Ler mais"}

@@ -72,6 +72,8 @@ export default {
         warning: {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
+          /* Texto de atenção: o âmbar puro some no fundo claro (2,1:1). */
+          texto: "var(--on-tint-warning)",
         },
         info: {
           DEFAULT: "hsl(var(--info))",

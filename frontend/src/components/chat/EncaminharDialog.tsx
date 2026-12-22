@@ -161,7 +161,7 @@ export default function EncaminharDialog() {
           {destinos && secoes.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Ninguém com esse nome.</p>}
           {secoes.map((s) => (
             <div key={s.titulo ?? "topo"} className="mb-2">
-              {s.titulo && <p className="px-1 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{s.titulo}</p>}
+              {s.titulo && <p className="px-1 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.titulo}</p>}
               {s.linhas.map((l) => {
                 const marcado = marcados.has(l.chave);
                 const cheio = !marcado && marcados.size >= LIMITE_DESTINOS;
@@ -171,9 +171,9 @@ export default function EncaminharDialog() {
                     {l.icone ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">{l.icone}</span> : <Iniciais nome={l.nome} avatar={l.avatar} />}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm">{l.nome}</span>
-                      {l.detalhe && <span className="truncate text-[11px] text-muted-foreground">{l.detalhe}</span>}
+                      {l.detalhe && <span className="truncate text-xs text-muted-foreground">{l.detalhe}</span>}
                     </span>
-                    {l.nota && <span className="text-[11px] text-muted-foreground">{l.nota}</span>}
+                    {l.nota && <span className="text-xs text-muted-foreground">{l.nota}</span>}
                   </label>
                 );
               })}

@@ -112,7 +112,7 @@ export function MermaidBlock({
   if (!svg) {
     return (
       <div className="my-3 flex h-[120px] items-center justify-center rounded-xl border border-border/40 bg-card/40">
-        <span className="animate-pulse text-[11px] uppercase tracking-wider text-muted-foreground">
+        <span className="animate-pulse text-xs uppercase tracking-wider text-muted-foreground">
           montando diagrama
         </span>
       </div>

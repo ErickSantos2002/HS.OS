@@ -25,8 +25,28 @@ const RESPOSTAS = {
     { id: "00000000-0000-4000-8000-000000000002", agent_id: "midas", role: "agent", content: "Entraram **R$ 12.300** em 4 recebimentos.\n\n| Cliente | Valor |\n|---|---|\n| Acme | R$ 8.000 |\n| Beta | R$ 4.300 |", media: null, created_at: "2026-12-22T12:00:21.000Z" },
   ] },
 };
+const CANAL = "00000000-0000-4000-8000-0000000000c1";
+const BIA = "00000000-0000-4000-8000-000000000003";
+const recado = (n: number, quem: "eu" | "bia" | "midas", content: string, mais: object = {}) => ({
+  id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`, channel_id: CANAL, thread_id: null,
+  author_id: quem === "eu" ? ADMIN.id : quem === "bia" ? BIA : "midas", author_type: quem === "midas" ? "agent" : "human",
+  author_name: quem === "eu" ? ADMIN.nome : quem === "bia" ? "Bia Teste" : "Midas", author_avatar: null, content,
+  created_at: `2026-12-22T12:${String(n).padStart(2, "0")}:00.000Z`, audio_url: null, edited_at: null, deleted_at: null, attachments: null, ...mais,
+});
+const DO_CANAL = {
+  "GET /channels": [{ id: CANAL, name: "vendas", description: "Fechamentos da semana", type: "public", created_by: ADMIN.id, created_at: "2026-12-01T12:00:00.000Z" }],
+  [`GET /channels/${CANAL}/members`]: [ADMIN.id, BIA, "midas"].map((user_id) => ({
+    channel_id: CANAL, user_id, joined_at: "2026-12-01T12:00:00.000Z", member_type: user_id === "midas" ? "agent" : "human" })),
+  [`GET /channels/${CANAL}/messages`]: [
+    recado(1, "bia", "Fechamos com a Acme hoje 🎉"), recado(2, "eu", "Boa! Qual foi o valor?", { edited_at: "2026-12-22T12:03:00.000Z" }),
+    recado(4, "midas", "**R$ 8.000**, com entrada para 05/01."), recado(5, "bia", "Mensagem apagada", { deleted_at: "2026-12-22T12:06:00.000Z" }),
+  ],
+  "GET /profiles": [ADMIN, { id: BIA, email: "bia@hs.test", nome: "Bia Teste" }].map((p) => ({
+    id: p.id, email: p.email, full_name: p.nome, avatar_url: null, status: "active", departamento: "Vendas" })),
+};
 const TELAS = [
   { rotulo: "chat", rota: "/chat?agent=midas" },
+  { rotulo: "canal", rota: `/chat?channel=${CANAL}` },
   { rotulo: "velocidade", rota: "/analytics?aba=velocidade" },
   { rotulo: "agentes", rota: "/agents" },
   { rotulo: "wiki", rota: "/base-de-conhecimento" },
@@ -41,7 +61,7 @@ for (const tema of ["light", "dark"] as const) {
         localStorage.setItem("hsos-theme", v);
         for (const k of ["hsos:notifBannerDismissedAt","hsos:notifBannerIosDismissedAt","hsos:notifBannerNegadoDispensado"]) localStorage.setItem(k, String(Date.now()));
       }, tema);
-      await logado(page, ADMIN, RESPOSTAS);
+      await logado(page, ADMIN, { ...RESPOSTAS, ...DO_CANAL });
       await page.goto(t.rota);
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${DIR}/${t.rotulo}-${tema}.png` });

@@ -60,7 +60,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
     >
       {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
       {copied ? "Copiado" : "Copiar"}
@@ -135,7 +135,7 @@ function CodigoCru({ className, language, codeString, children }: { className?: 
   return (
     <div className="my-2 overflow-hidden rounded-lg border border-border/40 bg-[hsl(var(--card))]/60">
       <div className="flex items-center justify-between border-b border-border/30 bg-muted/40 px-3 py-1">
-        <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {language || "code"}
         </span>
         <div className="flex items-center gap-1">
@@ -143,7 +143,7 @@ function CodigoCru({ className, language, codeString, children }: { className?: 
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Eye className="h-3 w-3" />
               Ver Preview

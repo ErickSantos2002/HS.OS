@@ -174,7 +174,7 @@ export default function ArtifactPanel({ type, code, onClose, className }: Artifa
     <>
       <div className={cn("flex flex-col h-full border-l border-border/30 bg-card", className)}>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border/30 bg-gradient-to-r from-primary/8 via-card/80 to-accent/8 px-4 py-2 shrink-0 overflow-x-auto scrollbar-none">
+        <div className="flex items-center justify-between border-b border-border/30 bg-card px-4 py-2 shrink-0 overflow-x-auto scrollbar-none">
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setTab("preview")}
@@ -196,7 +196,7 @@ export default function ArtifactPanel({ type, code, onClose, className }: Artifa
             </button>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground/60 mr-1">
+            <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground mr-1">
               {langLabel}
             </span>
             <button
@@ -269,7 +269,7 @@ export default function ArtifactPanel({ type, code, onClose, className }: Artifa
               </button>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground/60 mr-1">{langLabel}</span>
+              <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground mr-1">{langLabel}</span>
               <button onClick={handleCopy} className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors hover:bg-muted">
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Copiado" : "Copiar"}

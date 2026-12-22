@@ -140,7 +140,7 @@ function ThreadEditingCard({
         <div className="min-w-0 flex-1">
           <div className="mb-1 flex items-center gap-2">
             <span className="text-sm font-semibold text-foreground">{message.author_name}</span>
-            <span className="text-[10px] text-muted-foreground">{format(new Date(message.created_at), "HH:mm")}</span>
+            <span className="text-xs text-muted-foreground">{format(new Date(message.created_at), "HH:mm")}</span>
           </div>
           <div className="flex items-end gap-2">
             <Textarea
@@ -173,7 +173,7 @@ function ThreadEditingCard({
               <Check className="h-3.5 w-3.5" />
             </Button>
           </div>
-          <p className="mt-1 text-[10px] text-muted-foreground">Escape para cancelar • Enter para salvar</p>
+          <p className="mt-1 text-xs text-muted-foreground">Escape para cancelar • Enter para salvar</p>
         </div>
       </div>
     </article>
@@ -234,9 +234,9 @@ function ThreadMessageCard({
       style={isAgent ? estiloDoAcento(acento) : undefined}
       className={`group relative rounded-2xl border p-3 ${compact ? "shadow-none" : "shadow-sm"} ${
         isOwn
-          ? "border-primary/30 bg-primary text-primary-foreground shadow-[0_8px_32px_rgba(61,97,255,0.18)]"
+          ? "border-primary/30 bg-primary text-primary-foreground"
           : isAgent
-            ? "border-[hsl(var(--agent-accent)/0.55)] bg-[hsl(var(--agent-accent)/0.06)] shadow-[0_0_28px_-12px_hsl(var(--agent-accent)/0.55)]"
+            ? "border-[hsl(var(--agent-accent)/0.55)] bg-[hsl(var(--agent-accent)/0.06)]"
             : "border-border/60 bg-card/70"
       }`}
       onTouchStart={handleTouchStart}
@@ -261,10 +261,10 @@ function ThreadMessageCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`text-sm font-semibold ${isOwn ? "text-primary-foreground" : "text-foreground"}`}>{message.author_name}</span>
-            {isAgent && <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">Agente</Badge>}
+            {isAgent && <Badge variant="secondary" className="px-1.5 py-0 text-xs">Agente</Badge>}
             {hasAudio && <Mic className={`h-3.5 w-3.5 ${isOwn ? "text-primary-foreground/80" : "text-muted-foreground"}`} />}
-            <span className={`text-[10px] ${isOwn ? "text-primary-foreground/70" : "text-muted-foreground"}`}>{format(new Date(message.created_at), "HH:mm")}</span>
-            {isEdited && !isDeleted && <span className={`text-[10px] italic ${isOwn ? "text-primary-foreground/70" : "text-muted-foreground"}`}>(editado)</span>}
+            <span className={`text-xs ${isOwn ? "text-primary-foreground/70" : "text-muted-foreground"}`}>{format(new Date(message.created_at), "HH:mm")}</span>
+            {isEdited && !isDeleted && <span className={`text-xs italic ${isOwn ? "text-primary-foreground/70" : "text-muted-foreground"}`}>(editado)</span>}
             {visto && !isDeleted && <VistoDaMensagem estado={visto} className={visto === "lida" ? "" : "text-primary-foreground/70"} />}
           </div>
 
@@ -274,7 +274,7 @@ function ThreadMessageCard({
             <>
               {message.encaminhada && <SeloEncaminhada className={isOwn ? "text-primary-foreground/70" : "text-muted-foreground"} />}
               {mentionsEveryone && (
-                <div className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${isOwn ? "bg-primary-foreground/15 text-primary-foreground ring-primary-foreground/30" : "bg-primary/10 text-primary ring-primary/20"}`}>
+                <div className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${isOwn ? "bg-primary-foreground/15 text-primary-foreground ring-primary-foreground/30" : "bg-primary/10 text-primary ring-primary/20"}`}>
                   <Users className="h-3 w-3" />
                   <span>Aviso para todos</span>
                 </div>
@@ -680,8 +680,8 @@ export default function ThreadPanel({
                   <div className="h-14 min-w-[110px] max-w-[160px] rounded-md border border-border bg-secondary/50 flex items-center gap-2 px-2">
                     <FileText className="h-4 w-4 text-primary shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] text-foreground truncate font-medium">{att.name ?? "file"}</p>
-                      {att.size && <p className="text-[9px] text-muted-foreground">{formatFileSize(att.size)}</p>}
+                      <p className="text-xs text-foreground truncate font-medium">{att.name ?? "file"}</p>
+                      {att.size && <p className="text-xs text-muted-foreground">{formatFileSize(att.size)}</p>}
                     </div>
                   </div>
                 )}
@@ -708,19 +708,19 @@ export default function ThreadPanel({
               <span className="text-sm font-mono text-destructive">{formatDuration(recorder.duration)}</span>
               <span className="text-xs text-muted-foreground">Gravando...</span>
             </div>
-            <button onClick={() => void handleThreadAudioStop()} className="btn-send-gradient" type="button">
+            <button onClick={() => void handleThreadAudioStop()} className="botao-enviar" type="button">
               <Send className="h-4 w-4" />
             </button>
           </div>
         ) : uploadingFiles || recorder.isProcessing ? (
-          <div className="glass-input flex items-center gap-3 px-4 py-2.5">
+          <div className="campo-composto flex items-center gap-3 px-4 py-2.5">
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
             <span className="text-sm text-muted-foreground">
               {recorder.isProcessing ? "Transcrevendo áudio..." : "Enviando arquivos..."}
             </span>
           </div>
         ) : (
-          <div className="glass-input flex gap-2 px-3 py-1.5 items-center">
+          <div className="campo-composto flex gap-2 px-3 py-1.5 items-center">
             <button
               type="button"
               onClick={threadMedia.pickFile}
@@ -790,7 +790,7 @@ export default function ThreadPanel({
               <button
                 onClick={() => void handleSend()}
                 disabled={(!input.trim() && threadMedia.staged.length === 0) || uploadingFiles}
-                className="btn-send-gradient shrink-0 disabled:opacity-40"
+                className="botao-enviar shrink-0 disabled:opacity-40"
                 aria-label="Enviar resposta"
                 type="button"
               >

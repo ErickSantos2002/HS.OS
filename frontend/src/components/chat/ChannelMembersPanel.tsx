@@ -153,8 +153,8 @@ export default function ChannelMembersPanel({ channelId, channelCreatedBy, isDm 
 
   return (
     <PainelDoChat aberto={open} aoFechar={onClose} titulo={isDm ? "Participantes" : "Membros do canal"} largura="w-72">
-        <div className="aurora-glow h-14 border-b border-border/30 flex items-center justify-between px-4 shrink-0">
-          <h3 className="font-display font-bold text-sm text-foreground relative z-10">{isDm ? "Participantes" : "Membros do canal"}</h3>
+        <div className="h-14 border-b border-border/30 flex items-center justify-between px-4 shrink-0">
+          <h3 className="font-bold text-sm text-foreground relative z-10">{isDm ? "Participantes" : "Membros do canal"}</h3>
           <button onClick={onClose} className="h-7 w-7 rounded-xl bg-secondary/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-all relative z-10">
             <X className="h-3.5 w-3.5" />
           </button>
@@ -173,7 +173,7 @@ export default function ChannelMembersPanel({ channelId, channelCreatedBy, isDm 
 
         {showInvite && (
           <div className="p-3 border-b border-border/30 space-y-2">
-            <div className="glass-input flex items-center gap-2 px-3">
+            <div className="campo-composto flex items-center gap-2 px-3">
               <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <input
                 value={search}
@@ -193,17 +193,17 @@ export default function ChannelMembersPanel({ channelId, channelCreatedBy, isDm 
                     className="w-full flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-primary/10 text-left text-xs transition-colors"
                     onClick={() => addMember(u.id, u.type)}
                   >
-                    <div className="h-6 w-6 rounded-full bg-gradient-to-br from-primary/40 to-primary/10 flex items-center justify-center shrink-0 overflow-hidden">
+                    <div className="h-6 w-6 rounded-full bg-primary/15 flex items-center justify-center shrink-0 overflow-hidden">
                       {u.type === "agent" ? (
                         <Bot className="h-3.5 w-3.5 text-primary" />
                       ) : u.avatar_url ? (
                         <img src={u.avatar_url} alt={u.name} className="h-full w-full object-cover" />
                       ) : (
-                        <span className="text-[9px] font-bold text-primary">{u.name?.charAt(0).toUpperCase()}</span>
+                        <span className="text-[10px] font-bold text-primary">{u.name?.charAt(0).toUpperCase()}</span>
                       )}
                     </div>
                     <span className="truncate">{u.name}</span>
-                    <Badge variant="secondary" className="text-[9px] px-1 py-0 ml-auto shrink-0 rounded-full">
+                    <Badge variant="secondary" className="text-xs px-1 py-0 ml-auto shrink-0 rounded-full">
                       {u.type === "agent" ? "Agente" : "Humano"}
                     </Badge>
                   </button>
@@ -220,7 +220,7 @@ export default function ChannelMembersPanel({ channelId, channelCreatedBy, isDm 
             {members.map((m) => (
               <div key={m.user_id} className="flex items-center gap-2 px-2 py-1.5 rounded-xl group hover:bg-primary/5 transition-colors">
                 <div className="relative shrink-0">
-                  <div className="h-7 w-7 rounded-full bg-gradient-to-br from-primary/40 to-primary/10 flex items-center justify-center overflow-hidden">
+                  <div className="h-7 w-7 rounded-full bg-primary/15 flex items-center justify-center overflow-hidden">
                     {m.member_type === "agent" ? (
                       <Bot className="h-3.5 w-3.5 text-primary" />
                     ) : m.avatar_url ? (
@@ -233,20 +233,20 @@ export default function ChannelMembersPanel({ channelId, channelCreatedBy, isDm 
                     <UserStatusBadge
                       emoji={m.custom_status_emoji ?? null}
                       label={m.custom_status ?? null}
-                      className="h-3.5 w-3.5 text-[9px]"
+                      className="h-3.5 w-3.5 text-[10px]"
                     />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="text-xs font-medium text-foreground truncate block">{m.display_name}</span>
                   {m.custom_status && m.custom_status_emoji && (
-                    <span className="text-[10px] text-muted-foreground truncate block">
+                    <span className="text-xs text-muted-foreground truncate block">
                       {m.custom_status_emoji} {m.custom_status}
                       {m.custom_status_set_at ? ` · ${formatStatusAge(m.custom_status_set_at)}` : ""}
                     </span>
                   )}
                 </div>
-                <Badge variant="secondary" className="text-[9px] px-1 py-0 shrink-0 rounded-full">
+                <Badge variant="secondary" className="text-xs px-1 py-0 shrink-0 rounded-full">
                   {m.member_type === "agent" ? "Agente" : "Humano"}
                 </Badge>
                 {canManage && m.user_id !== user?.id && (

@@ -13,7 +13,7 @@ export function CorpoDaAcao({ c }: { c: CartaoDaAcao }) {
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           {c.linhas.map(([k, val]) => (
             <div key={k} className="min-w-0">
-              <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{k}</dt>
+              <dt className="text-xs uppercase tracking-wide text-muted-foreground">{k}</dt>
               <dd className="break-words text-foreground/90">{val}</dd>
             </div>
           ))}
@@ -21,13 +21,13 @@ export function CorpoDaAcao({ c }: { c: CartaoDaAcao }) {
       )}
       {c.texto && (
         <div>
-          <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{c.texto.rotulo}</div>
+          <div className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">{c.texto.rotulo}</div>
           <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-secondary/30 p-2 text-xs text-foreground/90">{c.texto.valor}</p>
         </div>
       )}
       {c.checklists.map((cl, n) => (
         <div key={n}>
-          <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+          <div className="mb-1 text-xs uppercase tracking-wide text-muted-foreground">
             {cl.titulo} · {cl.itens.length} {cl.itens.length === 1 ? "item" : "itens"}
           </div>
           <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg bg-secondary/30 p-2 text-xs">

@@ -65,11 +65,11 @@ export default function GeneratedDocumentCard({
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-medium text-foreground">
           {title}
-          <span className="ml-1.5 text-[10px] uppercase text-muted-foreground">
+          <span className="ml-1.5 text-xs uppercase text-muted-foreground">
             {docType}
           </span>
         </p>
-        <p className="truncate text-[10px] text-muted-foreground">
+        <p className="truncate text-xs text-muted-foreground">
           {status === "pending" && "Gerando…"}
           {status === "error" && (errorMessage || "Falha ao gerar")}
           {status === "ready" && sizeBytes != null && formatFileSize(sizeBytes)}

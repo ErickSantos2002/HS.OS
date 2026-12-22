@@ -27,9 +27,9 @@ interface CtxData {
 }
 
 function colorFor(pct: number) {
-  if (pct <= 60) return { ring: "hsl(142 71% 45%)", bg: "bg-emerald-500" };
-  if (pct <= 80) return { ring: "hsl(38 92% 50%)", bg: "bg-amber-500" };
-  return { ring: "hsl(0 84% 60%)", bg: "bg-red-500" };
+  if (pct <= 60) return "bg-success";
+  if (pct <= 80) return "bg-warning";
+  return "bg-destructive";
 }
 
 function fmtK(n: number) {
@@ -124,38 +124,38 @@ export function ContextWindowIndicator({ agentId, actions }: Props) {
   const botaoContexto = (
               <button
                 type="button"
-                className="inline-flex items-center gap-2 rounded-full border border-border/40 bg-secondary/30 px-2.5 py-0.5 text-[10px] font-mono text-muted-foreground hover:bg-secondary/50 transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border border-border/40 bg-secondary/30 px-2.5 py-0.5 text-xs font-mono text-muted-foreground hover:bg-secondary/50 transition-colors"
               >
                 {/* O nome do modelo saiu daqui: quem mostra é
                     o SeloDoModelo, ao lado. Dois badges repetindo o modelo
                     seria ruído — e, pior, poderiam divergir. Continua no
                     tooltip abaixo. */}
                 <span className="text-foreground/80">contexto {pct}%</span>
-                <span className={`inline-block h-2 w-2 rounded-full ${c.bg}`} style={{ boxShadow: `0 0 8px ${c.ring}` }} />
+                <span className={`inline-block h-2 w-2 rounded-full ${c}`} />
               </button>);
   const detalheContexto = (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold text-foreground">janela de contexto</p>
-                  <span className="text-[10px] text-muted-foreground">atualizado {timeAgo(data.snapshotAt)}</span>
+                  <span className="text-xs text-muted-foreground">atualizado {timeAgo(data.snapshotAt)}</span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
-                  <div className={`h-full ${c.bg} transition-all`} style={{ width: `${pct}%` }} />
+                  <div className={`h-full ${c} transition-all`} style={{ width: `${pct}%` }} />
                 </div>
                 <div className="space-y-1 pt-1 border-t border-border/40">
-                  <div className="flex justify-between text-[11px]">
+                  <div className="flex justify-between text-xs">
                     <span className="text-muted-foreground">Tokens usados</span>
                     <span className="font-mono text-foreground">{fmtK(data.contextTokens)} / {fmtK(data.contextWindow)}</span>
                   </div>
-                  <div className="flex justify-between text-[11px]">
+                  <div className="flex justify-between text-xs">
                     <span className="text-muted-foreground">Cache hit</span>
                     <span className="font-mono text-foreground">{fmtK(data.cacheRead)} cached</span>
                   </div>
-                  <div className="flex justify-between text-[11px]">
+                  <div className="flex justify-between text-xs">
                     <span className="text-muted-foreground">Modelo</span>
                     <span className="font-mono text-foreground truncate max-w-[150px]">{modelLabel}</span>
                   </div>
-                  <div className="flex justify-between text-[11px]">
+                  <div className="flex justify-between text-xs">
                     <span className="text-muted-foreground">Custo estimado hoje</span>
                     <span className="font-mono text-foreground">${cost.toFixed(4)}</span>
                   </div>
@@ -192,7 +192,7 @@ export function ContextWindowIndicator({ agentId, actions }: Props) {
       </div>
       <div className="px-4 pt-1.5">
         <div className="h-1 w-full rounded-full bg-secondary/40 overflow-hidden">
-          <div className={`h-full ${c.bg} transition-all duration-300`} style={{ width: `${pct}%` }} />
+          <div className={`h-full ${c} transition-all duration-300`} style={{ width: `${pct}%` }} />
         </div>
       </div>
     </div>

@@ -348,7 +348,7 @@ export function MediaBubble({ attachment, onImageClick, onErroImagem, urlAgora }
         <Icon className="h-5 w-5 text-primary shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-foreground truncate">{attachment.name ?? "arquivo"}</p>
-          {attachment.size && <p className="text-[10px] text-muted-foreground">{formatFileSize(attachment.size)}</p>}
+          {attachment.size && <p className="text-xs text-muted-foreground">{formatFileSize(attachment.size)}</p>}
         </div>
       </a>
     );
@@ -370,14 +370,14 @@ function StagedPreview({ items, onRemove }: { items: MediaAttachment[]; onRemove
             <div className="h-16 min-w-[120px] max-w-[180px] rounded-md border border-border bg-secondary/50 flex items-center gap-2 px-2">
               <FileText className="h-5 w-5 text-primary shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] text-foreground truncate font-medium">{att.name ?? "file"}</p>
-                {att.size && <p className="text-[9px] text-muted-foreground">{formatFileSize(att.size)}</p>}
+                <p className="text-xs text-foreground truncate font-medium">{att.name ?? "file"}</p>
+                {att.size && <p className="text-xs text-muted-foreground">{formatFileSize(att.size)}</p>}
               </div>
             </div>
           ) : (
             <div className="h-16 w-16 rounded-md border border-border bg-secondary flex flex-col items-center justify-center gap-1">
               <Paperclip className="h-4 w-4 text-primary" />
-              <span className="text-[8px] text-muted-foreground truncate max-w-[56px]">{att.name ?? "file"}</span>
+              <span className="text-xs text-muted-foreground truncate max-w-[56px]">{att.name ?? "file"}</span>
             </div>
           )}
           <button onClick={() => onRemove(i)} className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity toque-visivel">
@@ -416,11 +416,11 @@ const StreamingIndicator = React.memo(function StreamingIndicator({
   return (
     <div className="flex flex-col gap-0">
       <div className="flex min-w-0 gap-2 md:gap-3">
-        <AgentChatAvatar sizeClass="h-8 w-8 shrink-0" ringClass="ring-2 ring-border/30 agent-working-pulse" agentId={agentId} />
+        <AgentChatAvatar sizeClass="h-8 w-8 shrink-0" ringClass="ring-2 ring-border/30" agentId={agentId} />
         {streamingText === "[working]" ? (
-          <div className="typing-pill agent-working-pulse text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /><span className="text-xs">Trabalhando...</span></div>
+          <div className="pilula-digitando text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /><span className="text-xs">Trabalhando...</span></div>
         ) : streamingText === "[retrying]" ? (
-          <div className="typing-pill text-muted-foreground"><RefreshCw className="h-3.5 w-3.5 animate-spin" /><span className="text-xs">Tentando novamente...</span></div>
+          <div className="pilula-digitando text-muted-foreground"><RefreshCw className="h-3.5 w-3.5 animate-spin" /><span className="text-xs">Tentando novamente...</span></div>
         ) : streamingText ? (
           <div className={`min-w-0 max-w-[70%] bg-card border border-border/20 rounded-2xl px-3.5 py-2.5 text-sm text-foreground shadow-sm`}>
             <div className="min-w-0 text-inherit">
@@ -429,7 +429,7 @@ const StreamingIndicator = React.memo(function StreamingIndicator({
             </div>
           </div>
         ) : (
-          <div className="typing-pill agent-working-pulse text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /><span className="text-xs">Iniciando...</span></div>
+          <div className="pilula-digitando text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /><span className="text-xs">Iniciando...</span></div>
         )}
       </div>
       <HeartbeatPanel agentId={agentId} active={isLongTask} />
@@ -536,7 +536,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                 {!isOwn && (
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm text-foreground" style={acento ? { color: `hsl(${acento})` } : undefined}>{agentName || "Agente"}</span>
-                    <span className="text-[10px] text-muted-foreground">{time}{duracao && <span title="Tempo que o agente levou para responder"> · {duracao}</span>}</span>
+                    <span className="text-xs text-muted-foreground">{time}{duracao && <span title="Tempo que o agente levou para responder"> · {duracao}</span>}</span>
                   </div>
                 )}
 
@@ -609,7 +609,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
 
                   {/* Own timestamp below bubble */}
                   {isOwn && (
-                    <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                       <span>{time}</span>
                       <VistoDaMensagem estado={estadoNoAgente(messages, index, isAgentWorking)} />
                     </div>
@@ -620,7 +620,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                     <button
                       onClick={() => onRetry(msg.id)}
                       disabled={isAgentWorking}
-                      className="mt-1 inline-flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors disabled:opacity-40"
+                      className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors disabled:opacity-40"
                     >
                       <RefreshCw className="h-3 w-3" /> Tentar novamente
                     </button>
@@ -2090,7 +2090,7 @@ export default function ChatPage() {
     >
       {dragOver && (
         <div className="absolute inset-0 z-10 bg-primary/5 flex items-center justify-center pointer-events-none">
-          <div className="glass-card px-6 py-4 flex items-center gap-3">
+          <div className="cartao px-6 py-4 flex items-center gap-3">
             <Paperclip className="h-6 w-6 text-primary" />
             <span className="text-sm text-foreground font-medium">Solte o arquivo aqui</span>
           </div>
@@ -2107,21 +2107,21 @@ export default function ChatPage() {
 
       <div className="overflow-hidden flex flex-col flex-1 min-h-0 min-w-0">
         {/* Header - compact on desktop */}
-        <div className="aurora-glow border-b border-border/40 flex items-center justify-between gap-3 px-4 py-2.5 shrink-0">
+        <div className="border-b border-border/40 flex items-center justify-between gap-3 px-4 py-2.5 shrink-0">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <AgentChatAvatar sizeClass="h-8 w-8 shrink-0" ringClass={`ring-2 ring-border/50 ${isAgentWorking ? "agent-working-pulse" : ""}`.trim()} agentId={effectiveAgentId} />
             <div className="min-w-0">
-              <span className="block truncate text-sm font-display font-bold text-foreground">{selectedAgent?.name ?? "Selecione um agente"}</span>
-              {isAgentWorking && <p className="agent-working-fade truncate text-[11px] leading-tight text-primary">digitando...</p>}
+              <span className="block truncate text-sm font-bold text-foreground">{selectedAgent?.name ?? "Selecione um agente"}</span>
+              {isAgentWorking && <p className="truncate text-xs leading-tight text-primary">digitando...</p>}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {showReconnecting && (
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-500"
+                className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-xs text-warning-texto"
                 title="Reconectando ao servidor em tempo real"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-warning" />
                 reconectando...
               </span>
             )}
@@ -2129,8 +2129,8 @@ export default function ChatPage() {
             {conversationArtifacts.length > 0 && (
               <ArtifactsList artifacts={conversationArtifacts} onSelect={(a) => { setActiveArtifact(a); setActiveLiveArtifactId(null); }} onOpenLive={(id) => { setActiveLiveArtifactId(id); setActiveArtifact(null); }} onDelete={handleDeleteArtifact} onRename={handleRenameArtifact} />
             )}
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono text-muted-foreground border border-border/40 bg-secondary/30">{selectedAgent?.model ?? "—"}</span>
-            <button onClick={handleCopyConversation} disabled={agentMessages.length === 0} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Copiar conversa">
+            <span className="px-2 py-0.5 rounded-full text-xs font-mono text-muted-foreground border border-border/40 bg-secondary/30">{selectedAgent?.model ?? "—"}</span>
+            <button onClick={handleCopyConversation} disabled={agentMessages.length === 0} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Copiar conversa">
               {conversationCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
             </button>
              {/* ⚠️ **Não desabilitar enquanto o agente trabalha.** Era assim, e é
@@ -2138,21 +2138,21 @@ export default function ChatPage() {
                   velho ou numa execução que não volta é o motivo número um
                   para começar outra conversa. Com o botão cinza, clicar não
                   fazia nada e não explicava por quê. */}
-            <button onClick={() => setAnterioresAberto(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Conversas encerradas e pedidos feitos a este agente — só leitura">
+            <button onClick={() => setAnterioresAberto(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Conversas encerradas e pedidos feitos a este agente — só leitura">
               <History className="h-3 w-3" />
               <span>Histórico</span>
             </button>
             {effectiveAgentId && ehMeuGuardi(selectedAgent, user?.id) && (
-              <button onClick={() => setCapacidadeAberta(true)} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors" title="O que o seu Guardi consegue fazer em cada sistema, com o seu login">
+              <button onClick={() => setCapacidadeAberta(true)} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors" title="O que o seu Guardi consegue fazer em cada sistema, com o seu login">
                 <Sparkles className="h-3 w-3" />
                 <span>Capacidade</span>
               </button>
             )}
-            <button onClick={() => setArquivosAberto(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Arquivos trocados com este agente, inclusive em conversas anteriores">
+            <button onClick={() => setArquivosAberto(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Arquivos trocados com este agente, inclusive em conversas anteriores">
               <Paperclip className="h-3 w-3" />
               <span>Arquivos</span>
             </button>
-             <button onClick={() => setClearConfirmOpen(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-40" title="Começar uma nova conversa — o agente esquece o contexto, as mensagens ficam guardadas">
+             <button onClick={() => setClearConfirmOpen(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors disabled:opacity-40" title="Começar uma nova conversa — o agente esquece o contexto, as mensagens ficam guardadas">
               {/* Lixeira vermelha era promessa errada: isto não apaga nada,
                   encerra a sessão e começa outra. Ver POST /conversations/{id}/limpar. */}
               <RotateCcw className="h-3 w-3" />
@@ -2236,7 +2236,7 @@ export default function ChatPage() {
           {skillEscolhida && <TarjaDaSkill skill={skillEscolhida} onTirar={() => setSkillEscolhida(null)} />}
           <StagedPreview items={media.staged} onRemove={media.removeStaged} />
           {audioRecorder.isRecording || audioRecorder.isProcessing ? (
-            <div className="glass-input px-3 py-1.5">
+            <div className="campo-composto px-3 py-1.5">
               <GravacaoNoCampo
                 bars={audioLevel.bars}
                 duration={audioRecorder.duration}
@@ -2249,7 +2249,7 @@ export default function ChatPage() {
               />
             </div>
           ) : (
-          <div className={`glass-input flex gap-2 px-3 py-1.5 items-center`}>
+          <div className={`campo-composto flex gap-2 px-3 py-1.5 items-center`}>
             {/* + : anexar, foto, câmera e pasta (spec 2026-12-08-campo-de-mensagem) */}
             <div className="flex h-8 items-center shrink-0">
               <MenuMais aoAnexar={media.pickFile} aoFoto={media.pickImage} aoCamera={media.pickCamera} celular={celular} />
@@ -2281,7 +2281,7 @@ export default function ChatPage() {
                   <button
                     onClick={isAgentWorking && !inputLocalRef.current.trim() && media.staged.length === 0 ? handleStopAgentResponse : handleSend}
                     disabled={!effectiveAgentId || uploading || (!inputLocalRef.current.trim() && media.staged.length === 0 && !isAgentWorking)}
-                    className={`btn-send-gradient flex h-10 w-10 items-center justify-center`}
+                    className={`botao-enviar flex h-10 w-10 items-center justify-center`}
                     title={isAgentWorking && !inputLocalRef.current.trim() && media.staged.length === 0 ? "Interromper resposta" : "Enviar mensagem"}
                   >
                     {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : isAgentWorking && !inputLocalRef.current.trim() && media.staged.length === 0 ? <Square className="h-4 w-4" /> : <Send className="h-4 w-4" />}
@@ -2406,9 +2406,9 @@ export default function ChatPage() {
     <div className="flex h-full min-h-0 min-w-0 overflow-hidden gap-3 p-3">
       {/* ═══ Unified Sidebar ═══ */}
       <div className="w-[260px] flex flex-col shrink-0 bg-card overflow-hidden rounded-xl border border-border/40">
-        <div className="p-3 border-b border-border/30 space-y-2 bg-gradient-to-b from-primary/5 to-transparent">
+        <div className="p-3 border-b border-border/30 space-y-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-[10px] font-display font-semibold uppercase tracking-wider text-muted-foreground">Chat</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Chat</h2>
             {abaAtual === "channels" && role === "administrador" && (
               <button onClick={() => setCreateOpen(true)} className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors" title="Criar canal">
                 <Plus className="h-3.5 w-3.5" />
@@ -2425,7 +2425,7 @@ export default function ChatPage() {
               <>
                 {publicChannels.length > 0 && (
                   <div className="mb-2">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-display px-2 mb-1">Públicos</p>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground px-2 mb-1">Públicos</p>
                     {publicChannels.map((ch) => (
                       <ChannelSidebarItem key={ch.id} channel={ch} active={selection?.type === "channel" && selection.channel.id === ch.id} onClick={() => setSelection({ type: "channel", channel: ch })} unreadCount={unreadByChannel[ch.id] || 0} marcada={estaMarcada({ canalId: ch.id, agentId: null })} />
                     ))}
@@ -2433,7 +2433,7 @@ export default function ChatPage() {
                 )}
                 {privateChannels.length > 0 && (
                   <div className="mb-2">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-display px-2 mb-1">Privados</p>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground px-2 mb-1">Privados</p>
                     {privateChannels.map((ch) => (
                       <ChannelSidebarItem key={ch.id} channel={ch} active={selection?.type === "channel" && selection.channel.id === ch.id} onClick={() => setSelection({ type: "channel", channel: ch })} unreadCount={unreadByChannel[ch.id] || 0} marcada={estaMarcada({ canalId: ch.id, agentId: null })} />
                     ))}
@@ -2471,10 +2471,10 @@ export default function ChatPage() {
                         <div className="min-w-0 flex-1 overflow-hidden">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-sm truncate font-medium text-foreground">{nomePessoal}</span>
-                            {quando && <span className={`text-[10px] text-muted-foreground/60 shrink-0 ${CEDE_AO_MENU}`}>{getRelativeTime(quando)}</span>}
+                            {quando && <span className={`text-xs text-muted-foreground shrink-0 ${CEDE_AO_MENU}`}>{getRelativeTime(quando)}</span>}
                           </div>
                           <div className="flex items-center justify-between gap-1">
-                            <div className="text-[11px] text-muted-foreground truncate">Suas anotações</div>
+                            <div className="text-xs text-muted-foreground truncate">Suas anotações</div>
                             <IndicadorDaConversa indicador={indicadorDaConversa(0, pessoalMarcada)} />
                           </div>
                         </div>
@@ -2488,7 +2488,7 @@ export default function ChatPage() {
                   if (item.kind === "secao") {
                     return (
                       <button key="secao-bots" onClick={() => setBotsAbertos((v) => !v)}
-                        className="w-full flex items-center justify-between px-2 pt-3 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground/60 font-display hover:text-foreground">
+                        className="w-full flex items-center justify-between px-2 pt-3 pb-1 text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
                         <span>{mostrarBots ? "▾" : "▸"} Guardis do time ({item.total})</span>
                         <IndicadorDaConversa indicador={indicadorDaConversa(item.naoLidas, Boolean(item.marcada))} />
                       </button>
@@ -2508,13 +2508,13 @@ export default function ChatPage() {
                           <div className="flex items-start gap-2 min-w-0">
                             <div className="relative h-9 w-9 shrink-0 mt-0.5">
                               <AgentListAvatar sizeClass="h-9 w-9" agentId={agent.id} />
-                              <div className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card shadow-sm ${agent.status === "active" ? "bg-success animate-pulse" : agent.status === "recent" ? "bg-warning" : "bg-muted-foreground"}`} />
+                              <div className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card shadow-sm ${agent.status === "active" ? "bg-success" : agent.status === "recent" ? "bg-warning" : "bg-muted-foreground"}`} />
                             </div>
                             <div className="min-w-0 flex-1 overflow-hidden">
                               <div className="flex items-center justify-between gap-1">
                                 <span className={`text-sm truncate ${hasUnread ? "font-bold text-foreground" : "font-medium text-foreground"}`}>{agent.name}</span>
                                 <div className="flex items-center gap-1 shrink-0">
-                                  {lastMsg && <span className={`text-[10px] text-muted-foreground/60 ${CEDE_AO_MENU}`}>{getRelativeTime(lastMsg.created_at)}</span>}
+                                  {lastMsg && <span className={`text-xs text-muted-foreground ${CEDE_AO_MENU}`}>{getRelativeTime(lastMsg.created_at)}</span>}
                                   <AgentListIndicator working={agentIsWorking} />
                                 </div>
                               </div>
@@ -2567,12 +2567,12 @@ export default function ChatPage() {
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0">
-                                  {isHumanTyping ? <SidebarTypingDots /> : lastAct && <span className={`text-[10px] text-muted-foreground/60 ${CEDE_AO_MENU}`}>{getRelativeTime(lastAct)}</span>}
+                                  {isHumanTyping ? <SidebarTypingDots /> : lastAct && <span className={`text-xs text-muted-foreground ${CEDE_AO_MENU}`}>{getRelativeTime(lastAct)}</span>}
                                   {openingDm === person.id && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground shrink-0" />}
                                 </div>
                               </div>
                               {person.custom_status && (
-                                <div className="text-[11px] text-foreground/75 truncate mt-0.5 font-medium">
+                                <div className="text-xs text-foreground/75 truncate mt-0.5 font-medium">
                                   {person.custom_status}
                                 </div>
                               )}
@@ -2620,7 +2620,7 @@ export default function ChatPage() {
           <MessageCircle className="h-8 w-8 text-muted-foreground/50" />
           <p className="text-sm font-medium text-foreground/80">Nenhuma conversa aberta</p>
           <p className="text-xs max-w-xs">
-            Escolha uma conversa ao lado. Com uma aberta, <kbd className="px-1 py-0.5 rounded border border-border/60 bg-secondary/40 font-mono text-[10px]">Esc</kbd> fecha e nada mais é marcado como lido.
+            Escolha uma conversa ao lado. Com uma aberta, <kbd className="px-1 py-0.5 rounded border border-border/60 bg-secondary/40 font-mono text-xs">Esc</kbd> fecha e nada mais é marcado como lido.
           </p>
         </div>
       )}
@@ -2645,7 +2645,7 @@ function IndicadorDaAba({ indicador }: { indicador: ReturnType<typeof indicadorD
     return <span role="img" aria-label="Há conversa marcada como não lida" className="h-2 w-2 rounded-full bg-destructive" />;
   }
   return (
-    <span className="min-w-[16px] h-[16px] rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center leading-none px-1">
+    <span className="min-w-[16px] h-[16px] rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none px-1">
       {indicador.texto}
     </span>
   );
@@ -2691,7 +2691,7 @@ function ChannelSidebarItem({ channel, active, onClick, unreadCount = 0, marcada
           <span className={`flex items-center gap-2 shrink-0 ${CEDE_AO_MENU}`}>
           <IconeSilenciado channelId={channel.id} />
           {indicador?.tipo === "numero" && (
-            <span className="flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold shrink-0 shadow-sm">
+            <span className="flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold shrink-0 shadow-sm">
               {indicador.texto}
             </span>
           )}

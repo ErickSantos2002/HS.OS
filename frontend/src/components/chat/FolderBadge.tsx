@@ -11,7 +11,7 @@ export function FolderBadge() {
 
   return (
     <>
-      <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 pl-2 pr-1 py-0.5 text-[11px] text-primary">
+      <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 pl-2 pr-1 py-0.5 text-xs text-primary">
         <button
           type="button"
           onClick={() => setPanelOpen(true)}

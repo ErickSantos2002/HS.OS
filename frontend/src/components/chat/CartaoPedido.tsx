@@ -24,7 +24,7 @@ function quando(iso: string | null): string {
 
 const COR: Record<string, string> = {
   aberto: "bg-primary/15 text-primary",
-  em_andamento: "bg-warning/15 text-warning",
+  em_andamento: "bg-warning/15 text-warning-texto",
   respondido: "bg-success/15 text-success",
   resolvido: "bg-secondary text-muted-foreground",
 };
@@ -74,7 +74,7 @@ export default function CartaoPedido({ id, inicial, completo, aoMudar }: Props) 
             {completo && p ? ` · ${p.agentId} · ${quando(p.criadoEm)}` : ""}
           </span>
         </span>
-        {p && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${COR[p.status] ?? COR.resolvido}`}>
+        {p && <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${COR[p.status] ?? COR.resolvido}`}>
           {p.status === "aberto" ? "Aguardando você" : ROTULO_STATUS[p.status]}
         </span>}
       </div>
@@ -82,7 +82,7 @@ export default function CartaoPedido({ id, inicial, completo, aoMudar }: Props) 
         {erro && <p className="text-xs text-destructive">{erro}</p>}
         {completo && p && (
           <>
-            <p className="font-display text-[15px] font-semibold leading-snug text-foreground break-words">
+            <p className="text-[15px] font-semibold leading-snug text-foreground break-words">
               {p.gravidade === "urgente" ? "🚨 " : p.gravidade === "informativo" ? "ℹ️ " : "⚠️ "}{p.assunto}
             </p>
             {p.detalhe && <p className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-xs text-foreground/80">{p.detalhe}</p>}
@@ -120,7 +120,7 @@ export default function CartaoPedido({ id, inicial, completo, aoMudar }: Props) 
               className="min-h-[80px] w-full resize-y rounded-lg border border-border/40 bg-background/60 p-2 text-sm outline-none focus:border-primary/60"
             />
             {modo === "responder" && (
-              <p className="text-[11px] text-muted-foreground">Vai para a conversa de {nome} com este agente, com notificação, e o agente retoma o trabalho se a resposta destravar algo.</p>
+              <p className="text-xs text-muted-foreground">Vai para a conversa de {nome} com este agente, com notificação, e o agente retoma o trabalho se a resposta destravar algo.</p>
             )}
           </div>
         )}

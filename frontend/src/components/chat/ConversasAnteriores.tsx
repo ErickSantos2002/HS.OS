@@ -239,7 +239,7 @@ export default function ConversasAnteriores({
                         <MarkdownMessageContent text={m.content} />
                         {renderMidia && Array.isArray(m.media) && m.media.length > 0 && renderMidia(m.media)}
                       </div>
-                      <div className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                         <span>{format(new Date(m.created_at), "HH:mm")}</span>
                         <button
                           type="button"

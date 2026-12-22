@@ -42,7 +42,7 @@ export default function MentionPopup({ options, selected, visible, onSelect, onH
             )}
           </div>
           <span className="truncate">{opt.name}</span>
-          <Badge variant="secondary" className="text-[9px] px-1 py-0 ml-auto shrink-0">
+          <Badge variant="secondary" className="text-xs px-1 py-0 ml-auto shrink-0">
             {opt.type === "agent" ? "Agente" : opt.type === "all" ? "Todos" : "Humano"}
           </Badge>
         </button>

@@ -13,7 +13,7 @@ export default function VistoDaMensagem({ estado, className = "" }: { estado: Es
     estado === "pendente" ? <Clock className={comum} /> :
     estado === "enviada" ? <Check className={comum} /> :
     estado === "entregue" ? <CheckCheck className={comum} /> :
-    estado === "lida" ? <CheckCheck className={`${comum} text-sky-500`} /> :
+    estado === "lida" ? <CheckCheck className={`${comum} text-info`} /> :
     <AlertTriangle className={`${comum} text-destructive`} />;
   return <span role="img" aria-label={ROTULO[estado]} title={ROTULO[estado]} className="inline-flex">{icone}</span>;
 }

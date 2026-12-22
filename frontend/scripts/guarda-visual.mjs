@@ -29,7 +29,7 @@ export const EXCECOES = [
 const PALETAS =
   "red|green|blue|amber|yellow|emerald|violet|purple|orange|sky|rose|zinc|slate|gray|indigo|teal|cyan|pink|lime|fuchsia|neutral|stone";
 const PREFIXOS = "bg|text|border|from|to|via|ring|fill|stroke|outline|decoration|divide|shadow";
-const HEX = /(?<=^|[\s"'`(:,])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/g;
+const HEX = /(?<=^|[\s"'`(:,])#(?!\d{4}(?!\w))(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/g;
 const TAILWIND = new RegExp(`(?<![\\w-])(?:${PREFIXOS})-(?:${PALETAS})-\\d{2,3}(?![\\w-])`, "g");
 
 /** @param {string} texto @returns {number} quantas cores fora de token */

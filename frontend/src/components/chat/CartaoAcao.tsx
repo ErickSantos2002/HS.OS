@@ -98,13 +98,13 @@ export default function CartaoAcao({ id, rotulo, par }: { id: string; rotulo?: s
           <ListTodo className="h-3.5 w-3.5 text-primary" /> {nomeDoSistema(a?.sistema)}
           {par ? ` · ${[par.rotulo, rotulo].filter(Boolean).join(" ou ")}` : c && ` · ${c.verbo}`}
         </span>
-        {a && <span className={`rounded-full px-2 py-0.5 text-[11px] ${corStatus}`}>{selo}</span>}
+        {a && <span className={`rounded-full px-2 py-0.5 text-xs ${corStatus}`}>{selo}</span>}
       </div>
       <div className="space-y-3 p-3">
         {erro && <p className="text-xs text-destructive">{erro}</p>}
         {c && (
           <>
-            {c.titulo && <p className="font-display text-[15px] font-semibold leading-snug text-foreground break-words">{c.titulo}</p>}
+            {c.titulo && <p className="text-[15px] font-semibold leading-snug text-foreground break-words">{c.titulo}</p>}
             <CorpoDaAcao c={c} />
             {escolhida?.resultado && <p className="text-xs text-muted-foreground">{escolhida.resultado}</p>}
             {escolhida?.status === "erro" && escolhida.erro && <p className="text-xs text-destructive">{escolhida.erro}</p>}

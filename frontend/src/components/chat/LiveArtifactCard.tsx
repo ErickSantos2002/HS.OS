@@ -63,7 +63,7 @@ export default function LiveArtifactCard({
   };
 
   return (
-    <div className="mt-2 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-card/60 to-accent/5 px-4 py-3">
+    <div className="mt-2 rounded-xl border border-primary/30 bg-card px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
@@ -71,14 +71,13 @@ export default function LiveArtifactCard({
           </div>
           <div className="min-w-0">
             <div className="text-sm font-medium text-foreground truncate">{title}</div>
-            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
               {isLive ? (
                 <>
                   <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
                   </span>
-                  <span className="uppercase tracking-wide text-emerald-500 font-semibold">
+                  <span className="uppercase tracking-wide text-success font-semibold">
                     Ao vivo
                   </span>
                   <span className="opacity-60">·</span>

@@ -12,6 +12,7 @@ describe("guarda visual", () => {
   it("não conta token", () => expect(contarCores('className="bg-primary text-muted-foreground"')).toBe(0));
   it("não conta variável", () => expect(contarCores("color: hsl(var(--primary));")).toBe(0));
   it("não conta âncora nem id", () => expect(contarCores('href="#secao-123" id=#abc1')).toBe(0));
+  it("não conta número de cartão do TaskHS", () => expect(contarCores("// lote (PK-51, #2832) e (#2997)")).toBe(0));
   it("isenta conteúdo de agente e gráficos", () => {
     expect(EXCECOES).toContain("components/LiveArtifactViewer.tsx");
     expect(EXCECOES).toContain("design-system/");

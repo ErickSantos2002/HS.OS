@@ -25,7 +25,7 @@ export function LinhaDecidida({ icone, texto, selo, corSelo, aoAbrir }: {
     >
       <span className="shrink-0 text-primary">{icone}</span>
       <span className="min-w-0 flex-1 truncate text-foreground/80">{texto}</span>
-      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${corSelo}`}>{selo}</span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${corSelo}`}>{selo}</span>
       <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
     </button>
   );

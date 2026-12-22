@@ -59,7 +59,7 @@ export function InsightIA({ insight, tema, compacto }: { insight: Insight; tema:
     }}>
       <span style={{ marginTop: 2, flexShrink: 0 }}><Faisca cor={cor} /></span>
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.12em", color: cor, marginBottom: 3 }}>{rotulo}</div>
+        <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.12em", color: cor, marginBottom: 3 }}>{rotulo}</div>
         <div style={{ fontSize: 13, fontWeight: 500, color: tema.texto, lineHeight: 1.35 }}>{insight.conclusao}</div>
         {insight.implicacao && <div style={{ fontSize: 12, color: tema.textoSuave, lineHeight: 1.35, marginTop: 2 }}>{insight.implicacao}</div>}
       </div>

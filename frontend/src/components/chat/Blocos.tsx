@@ -19,9 +19,9 @@ function estilos(t: TemaDosGraficos) {
     // Manual: positivo = ciano, atenção = gold, crítico = vermelho.
     bom: t.positivo, ruim: t.critico, atencao: t.atencao,
     raiz: { fontFamily: t.fonte, color: t.texto, fontSize: 13, lineHeight: 1.4 } as CSSProperties,
-    legenda: { fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: t.textoSuave, margin: "0 0 10px" } as CSSProperties,
-    suave: { color: t.textoSuave, fontSize: 11 } as CSSProperties,
-    // Recipe §2: card alt #101B2F, borda neutra 10–18%, raio 16–24 em cards.
+    legenda: { fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: t.textoSuave, margin: "0 0 10px" } as CSSProperties,
+    suave: { color: t.textoSuave, fontSize: 12 } as CSSProperties,
+    // Recipe §2: card alternativo, borda neutra 10–18%, raio 16–24 em cards.
     cartao: { background: t.superficieAlt, border: `1px solid ${t.bordaNeutra}`, borderRadius: 16, padding: "14px 16px" } as CSSProperties,
     num: { fontVariantNumeric: "tabular-nums" } as CSSProperties,
   };
@@ -43,7 +43,7 @@ function Kpis({ itens, s }: { itens: Kpi[]; s: Estilos }) {
         const corVar = k.variacao === undefined || k.variacao === 0 ? undefined : bom ? s.bom : s.ruim;
         return (
           <div key={i} style={s.cartao}>
-            <div style={{ ...s.suave, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", fontSize: 10 }}>{k.rotulo}</div>
+            <div style={{ ...s.suave, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", fontSize: 12 }}>{k.rotulo}</div>
             {/* Recipe §3: KPI 28–44 px, o número domina o card. */}
             <div style={{ ...s.num, fontSize: 30, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.15, margin: "6px 0 4px" }}>{valorTexto(k.valor, k.prefixo, k.sufixo)}</div>
             {(k.variacao !== undefined || k.nota) && (
@@ -151,7 +151,7 @@ function Callout({ nivel, titulo, texto, s, t }: { nivel: NivelDeCallout; titulo
   const cor = nivel === "sucesso" ? s.bom : nivel === "alerta" ? s.atencao : nivel === "erro" ? s.ruim : nivel === "destaque" ? t.agente : t.primaria;
   return (
     <div data-nivel={nivel} style={{ display: "flex", gap: 10, padding: "10px 12px", borderRadius: 10, borderLeft: `3px solid ${cor}`, background: comAlfa(cor, 0.1) }}>
-      <span aria-hidden style={{ width: 18, height: 18, borderRadius: 9, background: cor, color: "#fff", fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{SIMBOLO[nivel]}</span>
+      <span aria-hidden style={{ width: 18, height: 18, borderRadius: 9, background: cor, color: "white", fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{SIMBOLO[nivel]}</span>
       <div>
         {titulo && <div style={{ fontWeight: 600, marginBottom: texto ? 2 : 0 }}>{titulo}</div>}
         {texto && <div style={{ fontSize: 12.5, color: t.texto, opacity: 0.9 }}>{comNegrito(texto)}</div>}

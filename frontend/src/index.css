@@ -273,13 +273,15 @@
   }
 
   /* Glass card */
-  .glass-card {
+  .glass-card,
+  .cartao {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-xl);
   transition: border-color var(--duration-fast, 150ms) ease;
 }
-  .glass-card:hover {
+  .glass-card:hover,
+  .cartao:hover {
   border-color: hsl(var(--primary));
 }
 
@@ -540,13 +542,15 @@
 }
 
   /* Glass pill input container */
-  .glass-input {
+  .glass-input,
+  .campo-composto {
   background: hsl(var(--card));
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   transition: border-color var(--duration-fast, 150ms) ease;
 }
-  .glass-input:focus-within {
+  .glass-input:focus-within,
+  .campo-composto:focus-within {
   border-color: hsl(var(--primary));
 }
 
@@ -610,7 +614,8 @@
 }
 
   /* Typing glass pill */
-  .typing-pill {
+  .typing-pill,
+  .pilula-digitando {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -621,7 +626,8 @@
 }
 
   /* Gradient circular send button */
-  .btn-send-gradient {
+  .btn-send-gradient,
+  .botao-enviar {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -634,10 +640,12 @@
   transition: background-color var(--duration-fast, 150ms) ease;
   flex-shrink: 0;
 }
-  .btn-send-gradient:hover:not(:disabled) {
+  .btn-send-gradient:hover:not(:disabled),
+  .botao-enviar:hover:not(:disabled) {
   background: var(--action-hover);
 }
-  .btn-send-gradient:disabled {
+  .btn-send-gradient:disabled,
+  .botao-enviar:disabled {
     opacity: 0.35;
   }
 }
