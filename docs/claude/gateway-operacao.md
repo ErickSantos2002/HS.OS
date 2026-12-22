@@ -687,4 +687,5 @@ RTT) ele passava dos 30 s, segurava o lock do cliente e os handshakes seguintes
 estouravam. Hoje `_reserva` guarda o valor por 6 h: quem mudar `reserveTokens` no
 gateway espera isso ou reinicia a API. Para saber se voltou, procure `Gateway lento:`
 no log da API — traz método, tempo e tamanho. O túnel usa `Compression=yes`
-(`scripts/tunel-openclaw.sh`); confira se a unidade em produção já tem a opção.
+(`scripts/tunel-openclaw.sh`), em produção desde 22/12/2026: os 12,7 MB viram 6,9 na
+rede. O `gzip` da mesma resposta dá ~1,1 MB; não conte com essa taxa no SSH.

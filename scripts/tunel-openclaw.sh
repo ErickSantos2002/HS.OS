@@ -79,8 +79,8 @@ Type=simple
 #   de pé sem encaminhar nada — senão o systemd acha que está tudo bem.
 # ServerAliveInterval/CountMax: derruba em 90s de silêncio para o Restart agir;
 #   sem isso o túnel vira zumbi e o backend só descobre no timeout.
-# Compression: o \`config.get\` tem 12,7 MB de JSON repetitivo, e a config comprime
-#   ~14x. Com a rota lenta ele entupia o túnel e os handshakes caíam (#2973).
+# Compression: o \`config.get\` tem 12,7 MB; pelo túnel comprimido passam 6,9 MB
+#   (medido em 22/12/2026). Com a rota lenta ele entupia o túnel e os handshakes caíam (#2973).
 ExecStart=/usr/bin/ssh -N \\
   -i $KEY \\
   -o BatchMode=yes \\
