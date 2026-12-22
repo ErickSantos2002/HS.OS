@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "novidade",
+        text: "O Guardi lê a transcrição das suas reuniões do HSGrowth. Peça \"resume a reunião com a Vale\" e ele traz as decisões, os próximos passos e oferece criar as tarefas.",
+      },
+      {
+        kind: "novidade",
         text: "Na ficha do agente, o administrador pode pedir uma proposta ao próprio agente: ele escreve o que faz e quando chamá-lo, e você confere antes de salvar. A ficha também mostra quem mudou o quê e quando.",
       },
       {

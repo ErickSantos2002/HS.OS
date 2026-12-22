@@ -62,7 +62,7 @@ _PARADO = ("3d", "7d")
 # Inteiros que o agente passa como id (o HSGrowth rejeitaria o resto com 422).
 _FILTROS_ID = ("board_id", "organization_id", "etapa")
 _FILTROS_DATA = ("created_at_from", "created_at_to", "entered_at_from", "entered_at_to",
-                 "due_date_start", "due_date_end")
+                 "due_date_start", "due_date_end", "date_from", "date_to")
 _OBRIGATORIOS = {"meus_cards": ("board_id",), "buscar": ("q",)}
 # Consultas do dono → o que vai junto na query. Só `minhas_tarefas` leva o
 # `assigned_to_id`; em `meus_cards` ele cortaria o SDR (ver o topo).
@@ -107,6 +107,15 @@ CONSULTAS: dict[str, tuple[str, str, tuple[str, ...]]] = {
                        "`due_date_start`/`due_date_end` (AAAA-MM-DD), `page`",
                        ("is_completed", "task_type", "due_date_start", "due_date_end", "page")),
     "tarefas_atrasadas": ("/card-tasks/overdue", "as tarefas atrasadas, só de cards abertos", ()),
+    "reunioes": ("/reunioes",
+                 "as reuniões que o dono pode ver, da mais nova para a mais antiga: cliente, quem conduziu, "
+                 "quando e se foi gravada ou transcrita (`selo`). `date_from`/`date_to` (AAAA-MM-DD), `page`. "
+                 "O `task_id` serve para `transcricao`", ("date_from", "date_to", "page")),
+    "transcricao": ("/card-tasks/{task_id}",
+                    "o que foi dito numa reunião (`id` = o `task_id` de `reunioes`). Vem em partes: leia TODAS "
+                    "(`parte` = 2, 3…) antes de resumir, porque o combinado costuma estar no fim. Ao resumir, "
+                    "separe decisões e próximos passos, com quem ficou de fazer, e ofereça criar as tarefas "
+                    "no TaskHS. Só diga que foi combinado o que alguém falou", ("parte",)),
     "campos": ("/fields/definitions/board/{board_id}", "os campos personalizados de um quadro", ()),
     "clientes": ("/clients", "os clientes (empresas). `search` (nome ou CNPJ)", ("search",)),
     "cliente": ("/clients/{client_id}", "um cliente pelo id", ()),
@@ -127,6 +136,7 @@ EXEMPLOS: dict[str, str] = {
     "minhas_tarefas": "quais tarefas eu tenho hoje?",
     "tarefas_atrasadas": "tenho tarefa atrasada?",
     "buscar": "acha o card da Ambev",
+    "transcricao": "resume a reunião com a Vale e me diz o que ficou combinado",
     "receita": "puxa os dados da Receita deste CNPJ",
 }
 
@@ -197,7 +207,7 @@ def params_da_consulta(chave: str, parametros: dict | None,
             raise ValueError(f"O filtro {k} aceita um valor só.")
         if k == "limit":
             v = _inteiro(k, v, 1, 30 if chave == "buscar" else _MAX_PAGINA)
-        elif k == "page":
+        elif k in ("page", "parte"):
             v = _inteiro(k, v, 1)
         elif k == "offset":
             v = _inteiro(k, v, 0, 100_000)

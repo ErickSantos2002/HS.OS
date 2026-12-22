@@ -691,3 +691,15 @@ foi lido e conteúdo pedido inteiro.
   hábito já existia antes da regra. Uma segunda pergunta, segundos depois, ainda reusou
   a leitura recém-feita (e disse isso). Ao conferir, olhe a chamada de ferramenta no
   `chat.history`, não só o texto.
+
+## Reuniões do HSGrowth (22/12/2026, #2825)
+
+`hsgrowth_consultar` com `reunioes` (lista) e `transcricao` (o que foi dito, em partes).
+Código em `app/hsgrowth_reunioes.py`.
+
+- ⚠️ `GET /card-tasks/{id}` do HSGrowth devolve a transcrição a **qualquer** pessoa logada. Quem
+  aplica "só vê as suas" é a página `/reunioes`: a transcrição só sai se a reunião aparecer lá para
+  o dono. Não troque isso por uma leitura direta.
+- A transcrição crua tem mediana de 46 mil caracteres (máximo 130 mil); sem horário nem código ela
+  cai à metade e sai em partes de 11 mil. O cabeçalho manda ler todas antes de resumir.
+- Em 22/12/2026 havia 79 reuniões transcritas: 63 feitas no CRM (Daily) e 16 no Teams.
