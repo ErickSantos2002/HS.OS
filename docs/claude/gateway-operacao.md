@@ -275,8 +275,9 @@ os scripts de publicação copiam a base do `hsos-relatorios`; quem montar URL n
 (22/12/2026). Na 2026.10.34 o catálogo vive com o runtime da sessão, e o descarte por inatividade é
 opcional: sem `mcp.sessionIdleTtlMs` vale 0, "retains the session lifetime"
 (`agent-bundle-mcp-runtime-shared`). Medido: 11 min parada e o `tool_describe` seguiu velho; sessão
-nova do mesmo Guardi veio certa. Só troca quando a sessão recomeça (varredura da manhã, "Nova
-conversa"). Para testar logo após o deploy, use sessão descartável (e apague) ou passe os argumentos
+nova do mesmo Guardi veio certa. Só troca com "Nova conversa" ou
+reinício do gateway: o `session.reset` daqui é de um ano, e a varredura só zera a sessão nos tipos
+financeiro e Radar, não na rotina dos Guardis. Para testar logo após o deploy, use sessão descartável (e apague) ou passe os argumentos
 novos explícitos — o servidor aceita, quem está velho é só o esquema que o agente lê.
 O OpenClaw não tem escopo de servidor por agente fora do harness do Codex (`codex.agents`) nem manda
 a identidade do agente ao servidor — por isso a ponte, e não um servidor único por família.
