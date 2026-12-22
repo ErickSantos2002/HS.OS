@@ -8,7 +8,7 @@
 --
 -- Aditiva; sem ela o push segue tocando sempre.
 --
--- ⚠️ APLICAR COMO SUPERUSUÁRIO — python ~/aplicar-hsos-067.py --aplicar
+-- ⚠️ APLICAR COMO SUPERUSUÁRIO.
 
 BEGIN;
 
