@@ -310,6 +310,44 @@ def test_excluir_checklist_mostra_titulo_e_tamanho(amb, monkeypatch):
     assert erro
 
 
+def test_remover_e_renomear_item_mostram_o_texto_no_cartao(amb, monkeypatch):
+    """23/11/2026 (PK-49): o Guardi não tinha como tirar um item — só apagar o
+    checklist inteiro. O cartão mostra o texto do item, não o id."""
+    _card_com_checklist(monkeypatch, amb)
+    texto, erro = _run("taskhs_atualizar", {"list_id": 3, "card_id": 9,
+        "remover_itens": [{"checklist_id": 6, "item_id": 60}],
+        "renomear_itens": [{"checklist_id": 5, "item_id": 50, "texto": " Renomear\npara Guardi "}]})
+    assert not erro, texto
+    p = amb["pendentes"][0][2]
+    assert p["remover_itens"] == [{"checklist_id": 6, "item_id": 60}]
+    assert p["renomear_itens"] == [{"checklist_id": 5, "item_id": 50, "text": "Renomear para Guardi"}]
+    assert p["_exibir"]["itens"] == {"6:60": "x", "5:50": "Renomear para Guardis"}
+
+
+@pytest.mark.parametrize("args", [
+    {"remover_itens": [{"checklist_id": 5, "item_id": 60}]},                       # item de outro checklist
+    {"renomear_itens": [{"checklist_id": 5, "item_id": 50, "texto": "  "}]},       # vazio
+    {"renomear_itens": [{"checklist_id": 5, "item_id": 50, "texto": "Renomear para Guardis"}]},  # igual
+    {"remover_itens": [{"checklist_id": 5, "item_id": 50}],                        # tira e muda o mesmo
+     "marcar_itens": [{"checklist_id": 5, "item_id": 50, "feito": True}]},
+    {"remover_itens": [{"checklist_id": 6, "item_id": 60}], "excluir_checklist": 6},
+    {"descricao": "nova", "acrescentar_descricao": "mais"},
+])
+def test_mudanca_de_item_invalida_nao_vira_cartao(amb, monkeypatch, args):
+    _card_com_checklist(monkeypatch, amb)
+    texto, erro = _run("taskhs_atualizar", {"list_id": 3, "card_id": 9, **args})
+    assert erro and amb["pendentes"] == []
+
+
+def test_acrescentar_a_descricao_nao_substitui(amb, monkeypatch):
+    """23/11/2026: pediram "acrescenta isso" e a descrição inteira foi trocada."""
+    _card_com_checklist(monkeypatch, amb)
+    texto, erro = _run("taskhs_atualizar", {"list_id": 3, "card_id": 9, "acrescentar_descricao": " Ligar antes. "})
+    assert not erro, texto
+    p = amb["pendentes"][0][2]
+    assert p["acrescentar_descricao"] == "Ligar antes." and "description" not in p["campos"]
+
+
 # ── Agenda (lembretes do Guardi) ─────────────────────────────────────────────
 from datetime import datetime, timezone  # noqa: E402
 
@@ -487,7 +525,20 @@ def test_minhas_vazia_explica_o_que_ficou_de_fora():
     vazio = texto_minhas([], 37)
     assert "37" in vazio and "concluído" in vazio and "abertas=false" in vazio
     cheio = texto_minhas([{"id": 1, "title": "x", "list_id": 2}], 37)
-    assert cheio.startswith("- card 1") and "37" not in cheio
+    assert "\n- card 1" in cheio and "37" not in cheio
+
+
+def test_minhas_traz_a_contagem_pronta():
+    """22/12/2026: com 50 cards na lista 368, o Guardi respondeu "52" duas vezes
+    — o modelo conta linhas de cabeça e erra. A soma vem do servidor."""
+    from app.routers.mcp_bot import texto_minhas
+
+    cards = [{"id": n, "title": "x", "list_id": 368, "list_title": "ERICK"} for n in range(70)]
+    cards.append({"id": 99, "title": "y", "list_id": 367, "list_title": "WELTON"})
+    t = texto_minhas(cards, 0)
+    assert t.startswith("Total: 71 tarefas")
+    assert "70 em 'ERICK' (lista 368)" in t and "1 em 'WELTON' (lista 367)" in t
+    assert "mostrando 60 de 71" in t
 
 
 _DASH = {

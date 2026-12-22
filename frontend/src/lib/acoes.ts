@@ -21,6 +21,13 @@ export const confirmarAcao = (id: string) =>
   api<{ status: string; resultado?: string }>(`/acoes/${encodeURIComponent(id)}/confirmar`, { method: "POST" });
 export const cancelarAcao = (id: string) =>
   api<{ status: string }>(`/acoes/${encodeURIComponent(id)}/cancelar`, { method: "POST" });
+
+/** Cartões que a pessoa acabou de recusar por escrito ("não precisa"). */
+export const EVENTO_ACOES_CANCELADAS = "hsos:acoes-canceladas";
+export function avisarAcoesCanceladas(ids?: string[] | null) {
+  if (ids?.length) window.dispatchEvent(new CustomEvent<string[]>(EVENTO_ACOES_CANCELADAS, { detail: ids }));
+}
+
 export const verMemoria = () => api<{ bot: string; bot_nome?: string; linhas: string[] }>("/bots/memoria");
 export const apagarLinhaMemoria = (i: number) => api<{ linhas: string[] }>(`/bots/memoria/${i}`, { method: "DELETE" });
 export const apagarMemoria = () => api<{ linhas: string[] }>("/bots/memoria", { method: "DELETE" });
@@ -729,11 +736,17 @@ export function cartaoDaAcao(acao: string, p: Record<string, unknown>): CartaoDa
       .map(([k, x]) => [CAMPO[k] ?? k, legivel(k, x)] as [string, string]);
     const texto = "description" in campos
       ? { rotulo: "Nova descrição (substitui a atual)", valor: v(campos.description) || "(apagar a descrição)" }
+      : p.acrescentar_descricao ? { rotulo: "Acrescentar à descrição", valor: v(p.acrescentar_descricao) }
       : undefined;
     const nomes = (ex.itens as Record<string, string> | undefined) ?? {};
     const marcar = (p.marcar_itens as { checklist_id: number; item_id: number; checked: boolean }[] | undefined) ?? [];
     const marcados = marcar.map((m) => ({
       texto: nomes[`${m.checklist_id}:${m.item_id}`] || `item ${m.item_id}`, feito: m.checked }));
+    type Item = { checklist_id: number; item_id: number; text?: string };
+    const nome = (m: Item) => nomes[`${m.checklist_id}:${m.item_id}`] || `item ${m.item_id}`;
+    for (const m of (p.remover_itens as Item[] | undefined) ?? []) linhas.push(["Remover do checklist", nome(m)]);
+    for (const m of (p.renomear_itens as Item[] | undefined) ?? [])
+      linhas.push(["Renomear item", `${nome(m)} → ${v(m.text)}`]);
     const add = p.adicionar_itens as { items?: string[] } | undefined;
     const acrescentar = add?.items?.length
       ? [{ titulo: `Acrescentar em ${ex.adicionar_em ? `“${String(ex.adicionar_em)}”` : "checklist"}`,

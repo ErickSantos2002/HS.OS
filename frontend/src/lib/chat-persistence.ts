@@ -4,6 +4,7 @@
  * All queries are scoped to the current user via user_id.
  */
 
+import { avisarAcoesCanceladas } from "@/lib/acoes";
 import { api } from "@/lib/api";
 
 /** Uma linha de `conversations` como a nossa API devolve. */
@@ -241,7 +242,7 @@ export async function loadOlderMessages(
 export async function appendToConversations(userId: string, agentId: string, msg: ChatMessage): Promise<ChatMessage> {
   // O `user_id` sai do token no servidor — mandá-lo daqui não teria efeito e
   // daria a impressão errada de que o cliente escolhe de quem é a mensagem.
-  const data = await api<ConversationRow>(`/conversations/${encodeURIComponent(agentId)}`, {
+  const data = await api<ConversationRow & { acoes_canceladas?: string[] | null }>(`/conversations/${encodeURIComponent(agentId)}`, {
     method: "POST",
     body: {
       role: msg.role,
@@ -251,6 +252,7 @@ export async function appendToConversations(userId: string, agentId: string, msg
     },
   });
 
+  avisarAcoesCanceladas(data.acoes_canceladas);
   const persistedMessage = conversationRowToMessage(data, agentId);
   appendMessageToHistoryCache(userId, agentId, persistedMessage);
   return persistedMessage;

@@ -30,9 +30,21 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
-    version: "2.50.1",
+    version: "2.51.0",
     date: "2026-12-22",
     changes: [
+      {
+        kind: "novidade",
+        text: "Mudou de ideia sobre um cartão do Guardi? Responda \"não precisa\" ou \"cancela\" e o cartão é cancelado na hora. Para confirmar, continua sendo só pelo botão.",
+      },
+      {
+        kind: "novidade",
+        text: "O Guardi consegue tirar um item do checklist de uma tarefa, trocar o texto dele e acrescentar algo no fim da descrição sem apagar o que já estava lá.",
+      },
+      {
+        kind: "correcao",
+        text: "Quando você pergunta quantas tarefas tem, o Guardi recebe o total já somado, por lista. Antes ele contava uma a uma e podia errar.",
+      },
       {
         kind: "correcao",
         text: "Quando o servidor está fora do ar, a tela de login diz só isso e oferece tentar de novo. Antes mostrava um aviso de \"Instalação incompleta\" que não fazia sentido aqui.",

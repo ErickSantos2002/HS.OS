@@ -605,6 +605,13 @@ conversa de quem está na chave (hoje a Lidisay, `lidisay-bot`).
   rotas da lista em `auth/agente.py` de lá, e essa não está — volta 403, a mesma cara
   de "sem papel de RH". Na 1ª ligação (26/11) o aviso ficou mudo por isso; o 403 hoje
   é um warning único no log, não traceback a cada 2 min.
+- **Recusa por escrito cancela o cartão (22/12, #2887):** `app/recusa_escrita.py`, chamado no
+  `POST /conversations/{agent}`. Só a frase inteira ("não precisa", "cancela") e só os cartões da
+  última fala do agente; "não" a uma oferta a mais ("quer que eu também…?") não cancela; o par
+  Recusar | Aprovar fica de fora. Confirmar por texto **não existe**, de propósito. Vale para
+  `acoes_pendentes`; e-mail e recado têm cartão próprio e não entram.
+- **Número pronto na ferramenta (22/12):** com 50 tarefas o Guardi contou 52, duas vezes. Ferramenta
+  que lista e pode ser perguntada como "quantos" devolve o total somado (`texto_minhas`).
 - **Cartão único em par (26/11, `045`):** as duas ações (aprovar/recusar) ligadas por
   `acoes_pendentes.par_id`, gravadas por `acoes.criar_par` numa mensagem só
   (`media: {id, rotulo, par: {id, rotulo}}`). O `/confirmar` trava as duas em ordem de

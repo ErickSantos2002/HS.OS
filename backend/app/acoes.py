@@ -81,6 +81,11 @@ async def _taskhs_atualizar(email, bot, p, dono=None) -> str:
     campos = {k: v for k, v in (p.get("campos") or {}).items()
               if k in ("title", "description", "priority", "due_date", "due_date_completed", "done")}
     feito = []
+    if p.get("acrescentar_descricao"):
+        # Relida AGORA: o que alguém escreveu entre o cartão e o clique fica.
+        atual = await taskhs.chamar(email, bot, "GET", f"/lists/{lid}/cards/{cid}", dono=dono)
+        antes = str((atual or {}).get("description") or "").rstrip()
+        campos["description"] = f"{antes}\n\n{p['acrescentar_descricao']}" if antes else p["acrescentar_descricao"]
     if campos:
         await taskhs.chamar(email, bot, "PATCH", f"/lists/{lid}/cards/{cid}", json=campos, dono=dono)
         feito.append("tarefa atualizada")
@@ -90,6 +95,17 @@ async def _taskhs_atualizar(email, bot, p, dono=None) -> str:
                             json={"checked": bool(m["checked"])}, dono=dono)
     if p.get("marcar_itens"):
         feito.append(f"{len(p['marcar_itens'])} item(ns) do checklist marcados")
+    for m in p.get("renomear_itens") or []:
+        await taskhs.chamar(email, bot, "PATCH", f"/lists/{lid}/cards/{cid}/checklists/"
+                            f"{int(m['checklist_id'])}/items/{int(m['item_id'])}",
+                            json={"text": m["text"]}, dono=dono)
+    if p.get("renomear_itens"):
+        feito.append(f"{len(p['renomear_itens'])} item(ns) renomeado(s)")
+    for m in p.get("remover_itens") or []:
+        await taskhs.chamar(email, bot, "DELETE", f"/lists/{lid}/cards/{cid}/checklists/"
+                            f"{int(m['checklist_id'])}/items/{int(m['item_id'])}", dono=dono)
+    if p.get("remover_itens"):
+        feito.append(f"{len(p['remover_itens'])} item(ns) removido(s)")
     if p.get("checklist"):
         feito.append(await _criar_checklist(email, bot, lid, cid, p["checklist"], dono=dono))
     add = p.get("adicionar_itens")

@@ -36,3 +36,24 @@ def test_atualizar_acrescenta_itens_e_exclui_checklist(monkeypatch):
     assert ("POST", "/lists/3/cards/9/checklists/5/items", {"text": "b"}) in chamadas
     assert ("DELETE", "/lists/3/cards/9/checklists/6", None) in chamadas
     assert "2 item" in r and "exclu" in r
+
+
+def test_atualizar_remove_renomeia_e_acrescenta_descricao(monkeypatch):
+    """A descrição é relida na hora de executar: o que alguém escreveu entre o
+    cartão e o clique não pode sumir."""
+    chamadas = []
+
+    async def chamar(email, bot, metodo, caminho, json=None, params=None, dono=None):
+        chamadas.append((metodo, caminho, json))
+        return {"id": 9, "description": "Texto de agora"}
+    monkeypatch.setattr(acoes.taskhs, "chamar", chamar)
+    p = {"list_id": 3, "card_id": 9, "campos": {"priority": "high"},
+         "acrescentar_descricao": "Mais isto",
+         "remover_itens": [{"checklist_id": 6, "item_id": 60}],
+         "renomear_itens": [{"checklist_id": 5, "item_id": 50, "text": "Novo"}]}
+    r = asyncio.run(acoes.EXECUTORES[("taskhs", "atualizar")]("e", "b", p))
+    assert ("PATCH", "/lists/3/cards/9",
+            {"priority": "high", "description": "Texto de agora\n\nMais isto"}) in chamadas
+    assert ("DELETE", "/lists/3/cards/9/checklists/6/items/60", None) in chamadas
+    assert ("PATCH", "/lists/3/cards/9/checklists/5/items/50", {"text": "Novo"}) in chamadas
+    assert "removido" in r and "renomeado" in r

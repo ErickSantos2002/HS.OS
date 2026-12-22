@@ -13,7 +13,7 @@ import { LinhaDecidida, decididoAoAbrir } from "@/components/chat/LinhaDecidida"
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckSquare, ListTodo, Loader2, Square } from "lucide-react";
 import { ErroApi } from "@/lib/api";
-import { cartaoDaAcao, cancelarAcao, confirmarAcao, estadoDoPar, nomeDoSistema, rotuloAcao, verAcao, type Acao } from "@/lib/acoes";
+import { cartaoDaAcao, cancelarAcao, EVENTO_ACOES_CANCELADAS, confirmarAcao, estadoDoPar, nomeDoSistema, rotuloAcao, verAcao, type Acao } from "@/lib/acoes";
 
 interface Par { id: string; rotulo?: string }
 
@@ -34,6 +34,12 @@ export default function CartaoAcao({ id, rotulo, par }: { id: string; rotulo?: s
     catch (e) { setErro(e instanceof ErroApi ? e.message : "Não consegui abrir a ação."); }
   }, [id, parId]);
   useEffect(() => { void carregar(); }, [carregar]);
+  // Recusou escrevendo: o servidor já cancelou; aqui só some o "Confirmar".
+  useEffect(() => {
+    const ouvir = (e: Event) => { if ((e as CustomEvent<string[]>).detail.includes(id)) void carregar(); };
+    window.addEventListener(EVENTO_ACOES_CANCELADAS, ouvir);
+    return () => window.removeEventListener(EVENTO_ACOES_CANCELADAS, ouvir);
+  }, [id, carregar]);
 
   const agir = async (f: () => Promise<{ status: string; resultado?: string }>) => {
     setOcupado(true);

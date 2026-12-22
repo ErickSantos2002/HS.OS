@@ -165,7 +165,7 @@ ACOES: dict[tuple[str, str], Item] = {
     ("taskhs", "criar"): Item("Criar uma tarefa, com checklist", (
         ("POST", "/lists/{list_id}/cards"), ("GET", "/auth/me"),
         ("POST", _CARD_TASKHS + "/members/{user_id}")), "cria uma tarefa para revisar o contrato até sexta"),
-    ("taskhs", "atualizar"): Item("Concluir uma tarefa, mudar prazo, prioridade ou checklist",
+    ("taskhs", "atualizar"): Item("Concluir uma tarefa, mudar prazo, prioridade, descrição ou itens do checklist",
                                   (("PATCH", _CARD_TASKHS),), "marca a tarefa do relatório como concluída"),
     ("taskhs", "membros"): Item("Pôr ou tirar pessoas de uma tarefa", (
         ("POST", _CARD_TASKHS + "/members/{user_id}"), ("DELETE", _CARD_TASKHS + "/members/{user_id}")),

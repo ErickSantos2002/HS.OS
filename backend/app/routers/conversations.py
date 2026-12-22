@@ -22,7 +22,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from app import voz_entrega
+from app import recusa_escrita, voz_entrega
 from app import feedback as feedback_mod
 from app.andamento import acoes_do_turno
 from app.agentes.regras_base import (CARIMBO_PLATAFORMA, CARIMBO_SEM_IDENTIDADE, carimbo,
@@ -70,6 +70,9 @@ class MensagemOut(BaseModel):
     # O visto da pergunta (spec 2026-10-14): só em `role="user"`, e só no
     # histórico — as outras rotas devolvem `None`.
     recibo: str | None = None
+    # Só na resposta de quem acabou de escrever uma recusa ("não precisa"): os
+    # cartões que ela cancelou, para a tela redesenhá-los na hora.
+    acoes_canceladas: list[str] | None = None
 
 
 class PaginaOut(BaseModel):
@@ -489,7 +492,12 @@ async def anexar(
             # do bot que eles tinham acabado de ler (a resposta usa o servidor).
             None if dados.role == "user" else _instante(dados.created_at, "created_at"),
         )
-    return _para_saida(linha)
+    saida = _para_saida(linha)
+    if dados.role == "user":
+        # Depois do commit da mensagem: a recusa se mede pela posição dela na conversa.
+        saida.acoes_canceladas = await recusa_escrita.cancelar_por_recusa(
+            usuario.id, agent_id, saida.id, dados.content) or None
+    return saida
 
 
 class LimpezaOut(BaseModel):

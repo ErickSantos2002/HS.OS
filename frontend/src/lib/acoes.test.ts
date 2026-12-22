@@ -63,6 +63,19 @@ describe("cartão de ação", () => {
   });
 });
 
+describe("itens do checklist e descrição (PK-49)", () => {
+  it("remover, renomear e acrescentar aparecem com o texto do item", () => {
+    // O clique aprova exatamente isto: item sem nome seria aprovar no escuro.
+    const c = cartaoDaAcao("atualizar", { list_id: 3, card_id: 9, campos: {},
+      acrescentar_descricao: "Ligar antes.",
+      remover_itens: [{ checklist_id: 6, item_id: 60 }],
+      renomear_itens: [{ checklist_id: 5, item_id: 50, text: "Novo" }],
+      _exibir: { tarefa: "X", itens: { "6:60": "Velho", "5:50": "Antigo" } } });
+    expect(c.linhas).toEqual([["Remover do checklist", "Velho"], ["Renomear item", "Antigo → Novo"]]);
+    expect(c.texto).toEqual({ rotulo: "Acrescentar à descrição", valor: "Ligar antes." });
+  });
+});
+
 describe("cartão do GestorHS (Expedição)", () => {
   it("nome do sistema no cabeçalho", () => {
     expect(nomeDoSistema("gestorhs")).toBe("GestorHS");

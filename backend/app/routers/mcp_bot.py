@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -539,7 +540,9 @@ FERRAMENTAS = [
        "checklist (`marcar_itens`, ids do taskhs_tarefa). Item novo num checklist que JÁ existe vai "
        "em `adicionar_itens` (só os itens novos) — NUNCA crie outro checklist repetindo os antigos; "
        "`checklist` é só para um checklist de assunto novo. `excluir_checklist` apaga um "
-       "checklist inteiro (ex.: um duplicado)." + _CONFIRMA,
+       "checklist inteiro (ex.: um duplicado). `remover_itens` tira só os itens indicados e "
+       "`renomear_itens` troca o texto deles. Para somar algo à descrição sem perder o que já está "
+       "lá, use `acrescentar_descricao`." + _CONFIRMA,
        {"list_id": _INT, "card_id": _INT, "concluida": {"type": "boolean"},
         "prazo": {"type": "string"}, "prioridade": {"type": "string", "enum": list(_PRIORIDADES)},
         "titulo": {"type": "string"}, "descricao": {"type": "string"}, "checklist": _CHECKLIST,
@@ -552,6 +555,14 @@ FERRAMENTAS = [
                                            "itens": {"type": "array", "items": {"type": "string"},
                                                      "minItems": 1, "maxItems": _TETO_ITENS}},
                             "required": ["checklist_id", "itens"]},
+        "acrescentar_descricao": {"type": "string", "description": "texto a pôr no fim da descrição atual"},
+        "remover_itens": {"type": "array", "maxItems": _TETO_ITENS, "items": {
+            "type": "object", "properties": {"checklist_id": _INT, "item_id": _INT},
+            "required": ["checklist_id", "item_id"]}},
+        "renomear_itens": {"type": "array", "maxItems": _TETO_ITENS, "items": {
+            "type": "object", "properties": {"checklist_id": _INT, "item_id": _INT,
+                                             "texto": {"type": "string"}},
+            "required": ["checklist_id", "item_id", "texto"]}},
         "excluir_checklist": {"type": "integer", "description": "id do checklist a apagar"}},
        ("list_id", "card_id")),
     _f("taskhs_membros", "Pôr ou tirar pessoas de uma tarefa (inclusive o seu dono: o user_id dele "
@@ -998,6 +1009,9 @@ def _linha_card(c: dict) -> str:
             f"'{c.get('board_title', '')}') | {c.get('title')} | prazo {prazo} | {c.get('priority', '')}")
 
 
+_TETO_MINHAS = 60
+
+
 def texto_minhas(abertas: list[dict], fechadas: int) -> str:
     """O retorno do `taskhs_minhas`. Vazio diz quantos cards ficaram de fora.
 
@@ -1007,7 +1021,13 @@ def texto_minhas(abertas: list[dict], fechadas: int) -> str:
     há quadro com todas as listas marcadas.
     """
     if abertas:
-        return "\n".join(_linha_card(c) for c in abertas[:60])
+        # ⚠️ A soma sai daqui: com 50 cards o Guardi contou 52, duas vezes (22/12/2026).
+        por_lista = Counter((c.get("list_id"), c.get("list_title") or "") for c in abertas)
+        listas = "; ".join(f"{n} em '{_rotulo(t)}' (lista {lid})" for (lid, t), n in por_lista.most_common())
+        corte = f" (mostrando {_TETO_MINHAS} de {len(abertas)})" if len(abertas) > _TETO_MINHAS else ""
+        plural = "tarefa" if len(abertas) == 1 else "tarefas"
+        return (f"Total: {len(abertas)} {plural} — {listas}{corte}\n"
+                + "\n".join(_linha_card(c) for c in abertas[:_TETO_MINHAS]))
     if not fechadas:
         return "(nenhuma)"
     return (f"(nenhuma aberta) Há {fechadas} tarefa(s) suas que o TaskHS considera fechadas: "
@@ -1172,26 +1192,50 @@ async def _dash_das_reguas(em: str, bot: str, ctx: dict, board_id: int) -> dict 
 def _marcar_itens(v, card: dict) -> list[dict]:
     """Só item que EXISTE no card relido — o cartão mostra o texto dele, e um
     id inventado viraria 404 depois do clique do dono."""
+    out = []
+    for m, chave, texto in _itens_do_card(v, card, "marcar_itens", "{checklist_id, item_id, feito}"):
+        if not isinstance(m.get("feito"), bool):
+            raise _Recusa("feito precisa ser true ou false.")
+        out.append({"checklist_id": chave[0], "item_id": chave[1], "checked": m["feito"],
+                    "_texto": texto})
+    return out
+
+
+def _itens_do_card(v, card: dict, campo: str, forma: str):
+    """Cada pedido sobre um item: `(pedido, (checklist, item), texto atual)`."""
     if not v:
-        return []
+        return
     if not isinstance(v, list) or len(v) > _TETO_ITENS:
-        raise _Recusa("marcar_itens precisa ser uma lista de {checklist_id, item_id, feito}.")
+        raise _Recusa(f"{campo} precisa ser uma lista de {forma}.")
     existentes = {(int(cl.get("id")), int(i.get("id"))): _rotulo(i.get("text"))
                   for cl in card.get("checklists") or [] for i in cl.get("items") or []}
-    out = []
     for m in v:
         try:
             chave = (int(m["checklist_id"]), int(m["item_id"]))
         except (KeyError, TypeError, ValueError) as e:
             raise _Recusa("Cada item precisa de checklist_id e item_id numéricos.") from e
-        if not isinstance(m.get("feito"), bool):
-            raise _Recusa("feito precisa ser true ou false.")
         if chave not in existentes:
             raise _Recusa(f"O item {chave[1]} não está no checklist {chave[0]} desta tarefa — "
                           "confira com taskhs_tarefa.")
-        out.append({"checklist_id": chave[0], "item_id": chave[1], "checked": m["feito"],
-                    "_texto": existentes[chave]})
-    return out
+        yield m, chave, existentes[chave]
+
+
+def _remover_itens(v, card: dict) -> list[dict]:
+    return [{"checklist_id": c, "item_id": i, "_texto": t} for (c, i), t in
+            {chave: t for _, chave, t in _itens_do_card(
+                v, card, "remover_itens", "{checklist_id, item_id}")}.items()]
+
+
+def _renomear_itens(v, card: dict) -> list[dict]:
+    out = {}
+    for m, chave, atual in _itens_do_card(v, card, "renomear_itens", "{checklist_id, item_id, texto}"):
+        novo = _linha(str(m.get("texto") or ""), 300)
+        if not novo:
+            raise _Recusa(f"Informe o texto novo do item {chave[1]}. Para tirá-lo, use remover_itens.")
+        if novo == atual:
+            raise _Recusa(f"O item {chave[1]} já se chama assim.")
+        out[chave] = {"checklist_id": chave[0], "item_id": chave[1], "text": novo, "_texto": atual}
+    return list(out.values())
 
 
 def _quem(u: dict) -> str:
@@ -1384,6 +1428,11 @@ async def _taskhs(conn, bot: str, nome: str, args: dict, ctx: dict) -> str:
             if isinstance(args.get("descricao"), str):
                 campos["description"] = args["descricao"].strip()[:5000]
             payload = {"list_id": lid, "card_id": cid, "campos": campos}
+            somar = str(args.get("acrescentar_descricao") or "").strip()[:5000]
+            if somar:
+                if "description" in campos:
+                    raise _Recusa("Use `descricao` (troca tudo) OU `acrescentar_descricao` (soma), não os dois.")
+                payload["acrescentar_descricao"] = somar
             cl = _checklist(args.get("checklist"))
             if cl:
                 # ⚠️ 09/11/2026: o Guardi criava um segundo "Mudanças" a cada pedido.
@@ -1410,8 +1459,21 @@ async def _taskhs(conn, bot: str, nome: str, args: dict, ctx: dict) -> str:
             marcar = _marcar_itens(args.get("marcar_itens"), card)
             if marcar:
                 payload["marcar_itens"] = marcar
-                exibir["itens"] = {f"{m['checklist_id']}:{m['item_id']}": m.pop("_texto") for m in marcar}
-            if not campos and not cl and not marcar and not add and "excluir_checklist" not in payload:
+            remover = _remover_itens(args.get("remover_itens"), card)
+            renomear = _renomear_itens(args.get("renomear_itens"), card)
+            fora = {(m["checklist_id"], m["item_id"]) for m in remover}
+            if any((m["checklist_id"], m["item_id"]) in fora for m in marcar + renomear):
+                raise _Recusa("Não dá para remover um item e mudá-lo ao mesmo tempo.")
+            if any(m["checklist_id"] == payload.get("excluir_checklist") for m in marcar + renomear + remover):
+                raise _Recusa("Não dá para mexer nos itens de um checklist que será excluído.")
+            if remover:
+                payload["remover_itens"] = remover
+            if renomear:
+                payload["renomear_itens"] = renomear
+            if marcar or remover or renomear:
+                exibir["itens"] = {f"{m['checklist_id']}:{m['item_id']}": m.pop("_texto")
+                                   for m in marcar + remover + renomear}
+            if not any((campos, cl, marcar, add, remover, renomear, somar, "excluir_checklist" in payload)):
                 raise _Recusa("Nada para atualizar.")
             payload["_exibir"] = exibir
             acao = "atualizar"
@@ -1420,6 +1482,12 @@ async def _taskhs(conn, bot: str, nome: str, args: dict, ctx: dict) -> str:
                 mudancas.append(f"checklist com {len(cl['items'])} itens")
             if marcar:
                 mudancas.append(f"{len(marcar)} item(ns) de checklist")
+            if renomear:
+                mudancas.append(f"renomear {len(renomear)} item(ns)")
+            if remover:
+                mudancas.append(f"remover {len(remover)} item(ns)")
+            if somar:
+                mudancas.append("acrescentar à descrição")
             if add:
                 mudancas.append(f"{len(add[0]['items'])} item(ns) novo(s) em '{add[1]}'")
             if "excluir_checklist" in payload:
