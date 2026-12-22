@@ -116,7 +116,7 @@ const legivel = (k: string, x: unknown) =>
 /** Nome do sistema no cabeçalho do cartão. */
 const SISTEMA: Record<string, string> = {
   taskhs: "TaskHS", gestorhs: "GestorHS", hsgrowth: "HSGrowth", hsgrowth_servicos: "HSGrowth", talenths: "TalentHS",
-  chamadoshs: "ChamadosHS", docshs: "DocsHS",
+  chamadoshs: "ChamadosHS", docshs: "DocsHS", outlook: "Outlook",
 };
 export const nomeDoSistema = (s?: string) => (s ? SISTEMA[s] ?? s : "");
 
@@ -733,6 +733,22 @@ function cartaoDoChamadosHS(acao: string, p: Record<string, unknown>, ex: Record
   return null;
 }
 
+/** Reunião no Outlook (#2655). Quem está ocupado vai no cartão: depois do clique
+ *  o convite sai para todos na hora. */
+function cartaoDaReuniao(p: Record<string, unknown>, ex: Record<string, unknown>): CartaoDaAcao {
+  const lista = (x: unknown) => (Array.isArray(x) ? x.map(String) : []);
+  const [dia, de] = String(p.inicio).split("T"), ate = String(p.fim).split("T");
+  const linhas: [string, string][] = [
+    ["Quando", `${prazo(dia)}, ${de} às ${ate[0] === dia ? "" : `${prazo(ate[0])}, `}${ate[1]}`]];
+  if (ex.antes) linhas.unshift(["Era", String(ex.antes)]);
+  if (!p.evento_id) linhas.push(["Convidados", lista(p.convidados).join(", ") || "só você"]);
+  if (p.online) linhas.push(["Onde", "Teams"]);
+  if (p.local) linhas.push(["Local", String(p.local)]);
+  if (lista(ex.ocupados).length) linhas.push(["Ocupado nesse horário", lista(ex.ocupados).join(", ")]);
+  return { verbo: p.evento_id ? "Remarcar reunião" : "Marcar reunião", titulo: v(p.titulo), linhas, checklists: [],
+           texto: p.pauta ? { rotulo: "Pauta", valor: String(p.pauta) } : undefined };
+}
+
 export interface CartaoDaAcao {
   verbo: string;
   titulo: string;
@@ -813,6 +829,7 @@ export function cartaoDaAcao(acao: string, p: Record<string, unknown>): CartaoDa
   if (servicos) return servicos;
   const talent = cartaoDoTalentHS(acao, p, ex);
   if (talent) return talent;
+  if (acao === "agenda_reuniao") return cartaoDaReuniao(p, ex);
   if (acao === "docshs_criar_documento")
     return { verbo: "Criar rascunho no DocsHS", titulo: v(p.titulo), checklists: [],
              linhas: [["Arquivo", p.formato === "pptx" ? "Apresentação (PowerPoint)" : "Documento (Word)"],

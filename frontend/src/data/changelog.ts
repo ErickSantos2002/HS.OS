@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-22",
     changes: [
       {
+        kind: "novidade",
+        text: "O Guardi acha um horário livre em comum com os colegas e marca ou remarca reunião no Outlook, com convidados e link do Teams. O convite só sai depois que você confirma no cartão. Depende de uma liberação da TI na Microsoft; até lá, ele avisa.",
+      },
+      {
         kind: "correcao",
         text: "Documento em Word gerado pelos agentes sai com lista e negrito de verdade, sem asteriscos no texto.",
       },

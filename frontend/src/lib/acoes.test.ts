@@ -451,6 +451,17 @@ describe("cartão do ChamadosHS", () => {
     expect(c.linhas).toEqual([["Para", "TI"], ["Prioridade", "Alta"], ["Categoria", "Impressoras"]]);
     expect(c.texto).toEqual({ rotulo: "Descrição", valor: "Não imprime desde ontem." });
   });
+  it("reunião mostra convidados, horário e quem está ocupado", () => {
+    const c = cartaoDaAcao("agenda_reuniao", { titulo: "Alinhamento", inicio: "2026-11-10T14:00", fim: "2026-11-10T14:30",
+      convidados: ["lara@hs.com"], online: true, chave: "k", _exibir: { ocupados: ["lara@hs.com"] } });
+    expect(c.verbo).toBe("Marcar reunião");
+    expect(c.linhas).toEqual([["Quando", "10/11/2026, 14:00 às 14:30"], ["Convidados", "lara@hs.com"],
+      ["Onde", "Teams"], ["Ocupado nesse horário", "lara@hs.com"]]);
+    const r = cartaoDaAcao("agenda_reuniao", { evento_id: "E", titulo: "A", inicio: "2026-11-11T10:00",
+      fim: "2026-11-11T10:45", _exibir: { antes: "10/11 às 09:00" } });
+    expect([r.verbo, ...r.linhas]).toEqual(["Remarcar reunião", ["Era", "10/11 às 09:00"],
+      ["Quando", "11/11/2026, 10:00 às 10:45"]]);
+  });
   it("abrir na Qualidade sem título nem prioridade diz o que vale", () => {
     const c = cartaoDaAcao("chamadoshs_abrir", { setor_destino: "QUALIDADE", descricao: "Revisar o POP." });
     const d = cartaoDaAcao("docshs_criar_documento", { titulo: "Limpeza", tipo_id: 1, setor_id: 2, formato: "pptx",

@@ -502,6 +502,17 @@ continua negado aos Guardis (os 560 disparos da `nina`); a agenda é do HS.OS.
   perde o e-mail por causa do calendário. `/email/estado` e `outlook.eventos` tentam a
   ampliação antes de dizer "sem permissão".
 
+- **Reunião no Outlook (22/12/2026, #2655)** — `agenda_horarios` (livre/ocupado do dono e dos
+  colegas, `getSchedule`, dia útil das 8h às 18h) e `agenda_reuniao` (cartão; no clique cria ou
+  muda o horário). Conta em `app/agenda/reuniao.py`. ⚠️ **O Outlook convida na hora**: nada vai ao
+  Graph antes do clique, e a hora é conferida de novo nele. ⚠️ `Calendars.ReadWrite` NÃO está no
+  "Conectar e-mail" (sem consentimento, travaria a conexão de todos): é pedido no refresh, na hora
+  de usar (`contas.access_reuniao`); recusado, o Guardi diz que a TI não liberou e o e-mail segue.
+  **Falta o consentimento de administrador no Entra**, sem deploy depois dele. A Capacidade só
+  oferece reunião depois do primeiro uso que funcionou. Agenda que não deu para ler nunca vira
+  "livre". Remarcar é só de reunião que o dono organizou, sem mandar `body` (apagaria o link do Teams).
+  ⚠️ Não conferido: se o Outlook avisa os convidados quando só o horário muda.
+
 ### Varredura do Guardi — 16/11/2026
 
 Spec e plano: `docs/superpowers/specs/2026-11-16-varredura-do-guardi-design.md` (e o

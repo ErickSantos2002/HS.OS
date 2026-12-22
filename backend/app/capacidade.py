@@ -343,7 +343,7 @@ def estado_do_erro(status: int | None) -> str:
 
 # ── o que é do próprio HS.OS ─────────────────────────────────────────────────
 
-def itens_do_hsos(email_ligado: bool, calendario: bool) -> list[dict]:
+def itens_do_hsos(email_ligado: bool, calendario: bool, reuniao: bool = False) -> list[dict]:
     """Memória e lembretes são de todo Guardi; e-mail só com `email_ligado`, e a
     agenda do Outlook só se a conta concedeu o calendário. Um "sistema" só, com
     os assuntos — a tela o desenha como os outros. Quase tudo aqui sai na hora
@@ -355,6 +355,9 @@ def itens_do_hsos(email_ligado: bool, calendario: bool) -> list[dict]:
         faz |= {"preparar", "para_si", "marcar_lidos"}
         if calendario:
             ve.add("outlook")
+        if reuniao:
+            ve.add("horarios")
+            faz.add("agenda_reuniao")
     assuntos = montar_assuntos(ax.HSOS, [(w, None) for k, w in ax.HSOS_VE.items() if k in ve],
                                [(w, None) for k, w in ax.HSOS_FAZ.items() if k in faz])
     return [{"sistema": "hsos", "nome": "Memória, lembretes e e-mail", "papel": None, "estado": "ok",

@@ -41,6 +41,12 @@ async def tem_calendario(conn, user_id: str) -> bool:
     return graph.concedeu_calendario(escopos)
 
 
+async def tem_reuniao(conn, user_id: str) -> bool:
+    """A escrita no calendário já funcionou para esta conta."""
+    return graph.concedeu_calendario(await conn.fetchval(
+        "SELECT escopos FROM public.email_contas WHERE user_id = $1::uuid", user_id), graph.ESCOPO_REUNIAO)
+
+
 async def ampliar_calendario(conn, user_id: str) -> bool:
     """Tenta ganhar o calendário renovando o token; devolve se a conta tem agora.
     Nunca levanta: falha aqui só quer dizer "ainda sem calendário"."""
@@ -78,6 +84,33 @@ async def access_token(conn, user_id: str) -> tuple[str, str]:
     except graph.ErroGraph as e:
         raise ErroConta(f"a conexão com a Microsoft expirou — reconecte em Configurações "
                         f"({e.status})") from e
+    return await _guardar_refresh(conn, user_id, antigo, novo, access, linha["conta"])
+
+
+class SemPermissaoReuniao(Exception):
+    """A Microsoft recusou a escrita no calendário (falta o consentimento no Entra)."""
+
+
+async def access_reuniao(conn, user_id: str) -> tuple[str, str]:
+    """`(access, conta)` que marca reunião. A recusa não mexe na conta gravada:
+    o e-mail segue funcionando como antes."""
+    linha = await conn.fetchrow(
+        "SELECT conta, refresh_cifrado, escopos FROM public.email_contas WHERE user_id = $1::uuid", user_id)
+    if not linha:
+        raise ErroConta("e-mail não conectado — conecte em Configurações → Perfil")
+    antigo = decifrar(linha["refresh_cifrado"])
+    try:
+        access, novo, concedidos = await graph.token_reuniao(antigo)
+    except graph.ErroGraph as e:
+        if e.status == 0 or e.status >= 500 or e.status == 429:
+            raise ErroConta("a Microsoft não respondeu agora — tente de novo daqui a pouco") from e
+        raise SemPermissaoReuniao(str(e.status)) from e
+    if not graph.concedeu_calendario(linha["escopos"], graph.ESCOPO_REUNIAO):
+        # É o que faz a tela Capacidade passar a oferecer reunião (`tem_reuniao`).
+        # Soma, não troca: a renovação do e-mail lê esta mesma lista.
+        await conn.execute(
+            "UPDATE public.email_contas SET escopos = $2::text[], atualizado_em = now() WHERE user_id = $1::uuid",
+            user_id, list(dict.fromkeys([*(linha["escopos"] or []), *concedidos, graph.ESCOPO_REUNIAO])))
     return await _guardar_refresh(conn, user_id, antigo, novo, access, linha["conta"])
 
 

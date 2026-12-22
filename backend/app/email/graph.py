@@ -25,6 +25,11 @@ ESCOPOS_EMAIL = ("offline_access User.Read Mail.ReadWrite Mail.Send "
 # ESCOPOS_EMAIL: o refresh de quem conectou antes pediria escopo não concedido.
 ESCOPO_CALENDARIO = "Calendars.Read.Shared"
 ESCOPOS_CONECTAR = ESCOPOS_EMAIL + " " + ESCOPO_CALENDARIO
+# Marcar reunião e ver o livre/ocupado dos colegas (#2655). ⚠️ Fora do "Conectar
+# e-mail": sem o consentimento do administrador no Entra, pedi-lo ali travaria a
+# conexão de todo mundo. É pedido só no refresh, na hora de usar.
+ESCOPO_REUNIAO = "Calendars.ReadWrite"
+_FUSO_GRAPH = "E. South America Standard Time"
 GRAPH = "https://graph.microsoft.com/v1.0"
 TIMEOUT = 15
 
@@ -107,10 +112,10 @@ async def trocar_code(code: str) -> dict:
             "escopos": (t.get("scope") or "").split()}
 
 
-def concedeu_calendario(escopos: list[str] | None) -> bool:
+def concedeu_calendario(escopos: list[str] | None, qual: str = ESCOPO_CALENDARIO) -> bool:
     """O `scope` da resposta v2 vem com prefixo `https://graph.microsoft.com/` e
     em minúsculas — normaliza antes de comparar."""
-    alvo = ESCOPO_CALENDARIO.lower()
+    alvo = qual.lower()
     return any(str(e).strip().lower().rsplit("/", 1)[-1] == alvo for e in escopos or [])
 
 
@@ -133,6 +138,13 @@ async def ampliar_para_calendario(refresh: str) -> tuple[str, str, list[str]]:
     return t["access_token"], t.get("refresh_token") or refresh, (t.get("scope") or "").split()
 
 
+async def token_reuniao(refresh: str) -> tuple[str, str, list[str]]:
+    """`(access, refresh, escopos)` com escrita no calendário. Levanta `ErroGraph` sem o consentimento."""
+    t = await _token({"grant_type": "refresh_token", "refresh_token": refresh},
+                     ESCOPOS_CONECTAR + " " + ESCOPO_REUNIAO)
+    return t["access_token"], t.get("refresh_token") or refresh, (t.get("scope") or "").split()
+
+
 # ── Calendário ───────────────────────────────────────────────────────────────
 
 async def calendario(access, conta, de: datetime, ate: datetime) -> list[dict]:
@@ -143,10 +155,47 @@ async def calendario(access, conta, de: datetime, ate: datetime) -> list[dict]:
     corpo = await _pedir(
         "GET", f"{GRAPH}/me/calendarView", access,
         params={"startDateTime": de.isoformat(), "endDateTime": ate.isoformat(),
-                "$select": "subject,start,end,location,isAllDay,showAs",
+                "$select": "id,subject,start,end,location,isAllDay,showAs,isOrganizer",
                 "$orderby": "start/dateTime", "$top": "100"},
-        headers={"Prefer": 'outlook.timezone="E. South America Standard Time"'})
+        headers={"Prefer": f'outlook.timezone="{_FUSO_GRAPH}"'})
     return corpo.get("value") or []
+
+
+def _hora(local: str | datetime) -> dict:
+    """Hora de Brasília sem fuso ("AAAA-MM-DDTHH:MM" ou datetime) no formato do Graph."""
+    d = datetime.fromisoformat(local) if isinstance(local, str) else local
+    return {"dateTime": d.replace(tzinfo=None).isoformat(timespec="seconds"), "timeZone": _FUSO_GRAPH}
+
+
+async def disponibilidade(access, emails: list[str], de: datetime, ate: datetime) -> list[dict]:
+    """Livre/ocupado de cada pessoa (`getSchedule`); `de`/`ate` na hora de Brasília."""
+    corpo = await _pedir(
+        "POST", f"{GRAPH}/me/calendar/getSchedule", access,
+        json={"schedules": emails, "startTime": _hora(de), "endTime": _hora(ate),
+              "availabilityViewInterval": 30},
+        headers={"Prefer": f'outlook.timezone="{_FUSO_GRAPH}"'})
+    return corpo.get("value") or []
+
+
+async def criar_evento(access, p: dict) -> dict:
+    """⚠️ O Outlook convida todo mundo na hora: só depois do clique do dono.
+    `transactionId` impede o segundo convite se o pedido se repetir."""
+    corpo = {"subject": p["titulo"], "start": _hora(p["inicio"]), "end": _hora(p["fim"]),
+             "attendees": [{"emailAddress": {"address": e}, "type": "required"} for e in p["convidados"]],
+             "transactionId": p["chave"]}
+    if p.get("pauta"):
+        corpo["body"] = {"contentType": "text", "content": p["pauta"]}
+    if p.get("local"):
+        corpo["location"] = {"displayName": p["local"]}
+    if p.get("online"):
+        corpo |= {"isOnlineMeeting": True, "onlineMeetingProvider": "teamsForBusiness"}
+    return await _pedir("POST", f"{GRAPH}/me/events", access, json=corpo)
+
+
+async def mover_evento(access, p: dict) -> dict:
+    """Só o horário. ⚠️ Nunca mandar `body`: apagaria o link do Teams que mora nele."""
+    return await _pedir("PATCH", f"{GRAPH}/me/events/{quote(p['evento_id'], safe='')}", access,
+                        json={"start": _hora(p["inicio"]), "end": _hora(p["fim"])})
 
 
 # ── Caixa ────────────────────────────────────────────────────────────────────

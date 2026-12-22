@@ -232,7 +232,9 @@ def test_toda_acao_que_executa_tem_capacidade():
     """Ação nova em `acoes.EXECUTORES` sem entrada aqui some da tela sem aviso —
     e a pessoa nunca descobre que o Guardi a faz. O inverso (entrada sem
     executor) promete o que não existe."""
-    externas = {k for k in acoes.EXECUTORES if k[0] != "talenths"}
+    externas = {k for k in acoes.EXECUTORES if k[0] not in ("talenths", "outlook")}
+    # O Outlook não é "sistema" com login próprio: mora no bloco do HS.OS.
+    assert {a for s, a in acoes.EXECUTORES if s == "outlook"} <= set(ax.HSOS_FAZ)
     assert set(cap.ACOES) == externas
     assert {f"talenths_{a}" for a in te.ACOES} == {a for s, a in acoes.EXECUTORES if s == "talenths"}
 
@@ -283,6 +285,14 @@ def test_email_so_com_email_ligado():
     assert [a["chave"] for a in _hsos(True, True)["assuntos"]] == ["memoria", "lembretes", "email", "outlook"]
 
 
+def test_reuniao_so_aparece_depois_de_liberada():
+    """Prometer "marca uma reunião" antes do consentimento no Entra manda a
+    pessoa pedir algo que o Guardi vai recusar."""
+    def outlook(r):
+        return next(a for a in cap.itens_do_hsos(True, True, r)[0]["assuntos"] if a["chave"] == "outlook")
+    assert outlook(False)["faz"] == [] and outlook(True)["faz"] == ["marcar ou remarcar reunião"]
+
+
 def test_hsos_diz_o_que_sai_na_hora():
     """Só o e-mail para outras pessoas espera o clique; o resto sai na hora — e
     a tela precisa dizer qual é qual, senão a pessoa espera um cartão que não vem."""
@@ -331,6 +341,10 @@ def amb(monkeypatch):
     async def calendario(conn, uid):
         return estado["calendario"]
     monkeypatch.setattr(rota, "tem_calendario", calendario)
+
+    async def reuniao(conn, uid):
+        return False
+    monkeypatch.setattr(rota, "tem_reuniao", reuniao)
 
     def transporte(sistema):
         async def h(req):

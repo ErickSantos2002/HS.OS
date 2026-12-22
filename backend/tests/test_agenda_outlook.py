@@ -120,7 +120,8 @@ def test_eventos_normaliza(monkeypatch):
     estado, evs = asyncio.run(outlook.eventos(_Conn(), "u", _em(0), _em(23)))
     assert estado == "ok"
     assert evs[0] == {"titulo": "Reunião", "inicio": _em(9), "fim": _em(10),
-                      "dia_inteiro": False, "local": "Sala 1", "ocupado": True}
+                      "dia_inteiro": False, "local": "Sala 1", "ocupado": True,
+                      "id": None, "organizador": False}
     assert evs[1]["ocupado"] is False
 
 

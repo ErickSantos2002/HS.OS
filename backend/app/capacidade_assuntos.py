@@ -463,6 +463,7 @@ HSOS_VE: dict[str, Onde] = {
     "emails": o("email", "os seus e-mails", "quais e-mails não lidos eu tenho?"),
     "preparados": o("email", "os e-mails que ele preparou"),
     "outlook": o("outlook", "os seus compromissos", "o que eu tenho amanhã na agenda?"),
+    "horarios": o("outlook", "horários livres em comum com os colegas", "quando eu e a Lara estamos livres esta semana?"),
 }
 HSOS_FAZ: dict[str, Onde] = {
     "lembrar": o("memoria", "guardar uma preferência ou um jeito de fazer",
@@ -478,4 +479,5 @@ HSOS_FAZ: dict[str, Onde] = {
                   "responde ao João dizendo que enviamos na sexta"),
     "para_si": o("email", "mandar um e-mail para você mesmo", "me manda esse resumo por e-mail", na_hora=True),
     "marcar_lidos": o("email", "marcar e-mails como lidos", na_hora=True),
+    "agenda_reuniao": o("outlook", "marcar ou remarcar reunião", "marca uma reunião com a Lara amanhã às 14h"),
 }

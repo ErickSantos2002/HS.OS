@@ -7,7 +7,7 @@ argumento novo. Cada executor chama o sistema COMO o dono (token de agente).
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Awaitable, Callable
 
 import httpx
@@ -899,6 +899,33 @@ async def _chamadoshs_avaliar(email, bot, p, dono=None) -> str:
     return f"Avaliação registrada: {int(p['avaliacao'])} de 5."
 
 
+def _agora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+async def _outlook_reuniao(email, bot, p, dono=None) -> str:
+    """⚠️ É aqui que o convite sai para as pessoas. A hora é conferida de novo:
+    entre o preparo e o clique o cartão pode ter envelhecido."""
+    from app.agenda.regras import FUSO
+    from app.database import sessao
+    from app.email import contas, graph
+    if datetime.fromisoformat(p["inicio"]).replace(tzinfo=FUSO) <= _agora():
+        raise taskhs.ErroSistema(409, "O horário desta reunião já passou. Peça outro ao Guardi.")
+    try:
+        async with sessao(role="service_role") as conn:
+            access, _ = await contas.access_reuniao(conn, dono)
+        r = await (graph.mover_evento if p.get("evento_id") else graph.criar_evento)(access, p)
+    except contas.SemPermissaoReuniao as e:
+        raise taskhs.ErroSistema(403, "Marcar reunião no Outlook ainda não foi liberado pela TI.") from e
+    except contas.ErroConta as e:
+        raise taskhs.ErroSistema(502, str(e)) from e
+    except graph.ErroGraph as e:
+        raise taskhs.ErroSistema(502, "O Outlook não confirmou. Olhe a sua agenda antes de tentar de novo."
+                                 if e.status == 0 or e.status >= 500 else f"O Outlook recusou ({e.status}).") from e
+    feito = "Reunião remarcada" if p.get("evento_id") else "Reunião marcada"
+    return f"{feito} no Outlook." + (f" Link: {r['webLink']}" if r.get("webLink") else "")
+
+
 async def _docshs_criar(email, bot, p, dono=None) -> str:
     import anyio
 
@@ -913,6 +940,7 @@ async def _docshs_criar(email, bot, p, dono=None) -> str:
 
 EXECUTORES: dict[tuple[str, str], Executor] = {
     ("docshs", "docshs_criar_documento"): _docshs_criar,
+    ("outlook", "agenda_reuniao"): _outlook_reuniao,
     # Prefixo `chamadoshs_`: o `cartaoDaAcao` do front despacha pelo nome.
     ("chamadoshs", "chamadoshs_abrir"): _chamadoshs_abrir,
     ("chamadoshs", "chamadoshs_comentar"): _chamadoshs_comentar,

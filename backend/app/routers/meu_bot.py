@@ -22,7 +22,7 @@ from app import combinado
 from app.bots_pessoais import SUFIXO_EXIBICAO, SUFIXOS_CONHECIDOS, arquivos_do_bot
 from app.database import sessao
 from app.dependencies import Usuario, usuario_atual
-from app.email.contas import tem_calendario
+from app.email.contas import tem_calendario, tem_reuniao
 from app.sistemas import chamadoshs, datacore, docshs, gestorhs, hsgrowth, talenths, taskhs
 from app.sistemas.taskhs import ErroSistema
 
@@ -322,7 +322,7 @@ async def _guardi_do_dono(conn, agent_id: str, usuario: Usuario) -> dict:
     return dict(r)
 
 
-async def montar_capacidade(b: dict, dono: str, calendario: bool) -> dict:
+async def montar_capacidade(b: dict, dono: str, calendario: bool, reuniao: bool = False) -> dict:
     """Um pedido por CLIENTE, em paralelo (Vendas e Serviços do HSGrowth dividem um)."""
     ligados = [s for s in cap.SISTEMAS if s in set(b["sistemas_ligados"] or [])]
     clientes = list(dict.fromkeys(cap.CLIENTE_DO_SISTEMA[s] for s in ligados))
@@ -330,7 +330,7 @@ async def montar_capacidade(b: dict, dono: str, calendario: bool) -> dict:
     por_cliente = dict(zip(clientes, respostas))
     sistemas = [cap.montar_sistema(s, *por_cliente[cap.CLIENTE_DO_SISTEMA[s]]) for s in ligados]
     return {"agent_id": b["agent_id"], "sistemas": sistemas,
-            "no_hsos": cap.itens_do_hsos(bool(b["email_ligado"]), calendario)}
+            "no_hsos": cap.itens_do_hsos(bool(b["email_ligado"]), calendario, reuniao)}
 
 
 @router.get("/capacidade/{agent_id}")
@@ -341,7 +341,8 @@ async def capacidade_do_guardi(agent_id: str, atualizar: bool = False,
     async with sessao(role="service_role") as conn:
         b = await _guardi_do_dono(conn, agent_id, usuario)
         calendario = bool(b["email_ligado"]) and await tem_calendario(conn, usuario.id)
-    chave = (tuple(sorted(b["sistemas_ligados"] or [])), bool(b["email_ligado"]), calendario)
+        reuniao = calendario and await tem_reuniao(conn, usuario.id)
+    chave = (tuple(sorted(b["sistemas_ligados"] or [])), bool(b["email_ligado"]), calendario, reuniao)
     agora = _relogio()
     guardado = _cache_capacidade.get(agent_id)
     if not atualizar and guardado and guardado[1] == chave and agora - guardado[0] < CACHE_CAPACIDADE_S:

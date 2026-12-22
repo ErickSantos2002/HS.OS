@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 _LIVRES = ("free", "workingElsewhere")
 
 
-def _instante(bloco: dict) -> datetime:
+def instante(bloco: dict) -> datetime:
     """`dateTime` do Graph vem sem offset, já na hora de Brasília, às vezes com
     7 casas de fração (o `fromisoformat` aceita até 6)."""
     texto = str(bloco["dateTime"])
@@ -27,14 +27,16 @@ def _instante(bloco: dict) -> datetime:
     return datetime.fromisoformat(texto).replace(tzinfo=FUSO)
 
 
-def _normalizar(bruto: dict) -> dict:
+def normalizar(bruto: dict) -> dict:
     return {
         "titulo": bruto.get("subject") or "",
-        "inicio": _instante(bruto["start"]),
-        "fim": _instante(bruto["end"]),
+        "inicio": instante(bruto["start"]),
+        "fim": instante(bruto["end"]),
         "dia_inteiro": bool(bruto.get("isAllDay")),
         "local": (bruto.get("location") or {}).get("displayName") or "",
         "ocupado": bruto.get("showAs") not in _LIVRES,
+        "id": bruto.get("id"),
+        "organizador": bool(bruto.get("isOrganizer")),
     }
 
 
@@ -52,7 +54,7 @@ async def eventos(conn, user_id: str, de: datetime, ate: datetime) -> tuple[str,
     try:
         access, endereco = await contas.access_token(conn, user_id)
         brutos = await graph.calendario(access, endereco, de, ate)
-        return "ok", [_normalizar(b) for b in brutos]
+        return "ok", [normalizar(b) for b in brutos]
     except (graph.ErroGraph, contas.ErroConta) as e:
         # Só a classe e a mensagem: o token nunca entra no log.
         logger.warning("agenda: Outlook indisponível (%s: %s)", type(e).__name__, e)

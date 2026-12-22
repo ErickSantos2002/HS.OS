@@ -34,15 +34,17 @@ from app.fuso import em_brasilia
 from app import acoes
 from app import bau
 from app import memoria_guardi as mg
-from app.agenda import dominio, outlook
+from app.agenda import dominio, outlook, reuniao
 from app.agenda.regras import FUSO, RegraInvalida, regra_de
 from app.varredura import dominio as varredura
+from app.varredura.quadro import achar_pessoas
 from app.varredura.regras import (EXEMPLO_NUMEROS, sem_aposentados, separar_nao_ligados,
                                   sistemas_faltando)
 from app.bots_pessoais import _linha
 from app.database import sessao
 from app.dependencies import normalizar_agent_id
-from app.email.regras import FERRAMENTAS_BOT, como_dado_externo
+from app.email import contas, graph
+from app.email.regras import _EMAIL, FERRAMENTAS_BOT, como_dado_externo
 from app.parece_senha import RECUSA as SENHA_RECUSADA, parece_senha
 from app.integracoes import exige_segredo, ler_segredo
 from app.routers.mcp_anexos import assinatura_do_agente, turno_em_curso
@@ -105,6 +107,9 @@ _REPETIR = {"type": "object", "description": "rotina: diario e dias_uteis levam 
                            "hora": {"type": "string", "description": "HH:MM"}},
             "required": ["tipo", "hora"]}
 _DIA = {"type": "string", "description": "AAAA-MM-DD"}
+_COM = {"type": "array", "items": {"type": "string"}, "maxItems": 20,
+        "description": "nome do colega, ou o e-mail de quem é de fora; não inclua o seu dono"}
+_DURACAO = {"type": "integer", "description": "minutos (padrão 30)"}
 # Fase 2c (propostas): o que criar e alterar têm em comum.
 _PROPOSTA_ITENS = {"type": "array", "minItems": 1, "maxItems": gp.TETO_ITENS, "items": {
     "type": "object",
@@ -657,6 +662,17 @@ FERRAMENTAS = [
         "quando": _QUANDO, "repetir": _REPETIR, "instrucao": {"type": "string", "maxLength": 2000},
         "pausado": {"type": "boolean"}}, ("id",)),
     _f("agenda_apagar", "Apaga um lembrete (id do agenda_listar).", {"id": {"type": "string"}}, ("id",)),
+    _f("agenda_horarios", "Horários em que o seu dono E os colegas estão livres no Outlook, em dia útil, das "
+       "8h às 18h. Use antes de propor reunião. Padrão: hoje e os próximos 5 dias." + _DADO_AGENDA,
+       {"com": _COM, "duracao": _DURACAO, "de": _DIA, "ate": _DIA}),
+    _f("agenda_reuniao", "Marca uma reunião no Outlook do seu dono, com convite aos participantes; ou, com "
+       "`remarcar_de`, muda o horário de uma que ELE organizou. Para lembrete só dele, use agenda_criar." + _CONFIRMA,
+       {"titulo": {"type": "string", "maxLength": 200, "description": "obrigatório ao marcar"},
+        "quando": _QUANDO, "duracao": _DURACAO, "com": _COM,
+        "online": {"type": "boolean", "description": "true = reunião do Teams"},
+        "local": {"type": "string", "maxLength": 200}, "pauta": {"type": "string", "maxLength": 2000},
+        "remarcar_de": {**_QUANDO, "description": "início ATUAL da reunião a remarcar (AAAA-MM-DDTHH:MM)"}},
+       ("quando",)),
     _f("varredura_registrar", "Só existe DENTRO de uma varredura (o turno autônomo que pede o resumo das "
        "pendências do seu dono); fora dela recusa. Chame UMA vez, no fim, com o `resumo` (até 4.000 "
        "caracteres) e os `numeros`, NESTE formato: " + EXEMPLO_NUMEROS + " — chaves de topo só "
@@ -994,7 +1010,150 @@ async def _varredura_registrar(conn, bot: str, args: dict, ctx: dict) -> str:
     return json.dumps(saida, ensure_ascii=False)
 
 
+# ── Reunião no Outlook (#2655) ───────────────────────────────────────────────
+
+_MAX_CONVIDADOS = 20
+
+
+async def _colegas(conn) -> list[dict]:
+    return [dict(l) for l in await conn.fetch(
+        "SELECT full_name AS nome, email FROM public.profiles WHERE email IS NOT NULL")]
+
+
+async def _convidados(conn, v) -> list[str]:
+    """Nomes viram o e-mail do colega; nome ambíguo volta como pergunta, nunca escolha."""
+    if not v:
+        return []
+    if not isinstance(v, list) or len(v) > _MAX_CONVIDADOS:
+        raise _Recusa(f"com precisa ser uma lista de até {_MAX_CONVIDADOS} pessoas.")
+    colegas, emails = await _colegas(conn), []
+    for quem in v:
+        quem = str(quem or "").strip()
+        if _EMAIL.match(quem):
+            emails.append(quem.lower())
+            continue
+        achadas = achar_pessoas(colegas, quem)
+        if not achadas:
+            raise _Recusa(f"Não achei «{_linha(quem, 60)}» entre os colegas. Peça o e-mail da pessoa.")
+        if len(achadas) > 1:
+            raise _Recusa(f"«{_linha(quem, 60)}» pode ser: " + "; ".join(
+                f"{p['nome']} ({p['email']})" for p in achadas[:6]) + ". Pergunte qual.")
+        emails.append(achadas[0]["email"].lower())
+    return list(dict.fromkeys(emails))
+
+
+def _duracao(v) -> timedelta:
+    if v in (None, ""):
+        return timedelta(minutes=30)
+    if isinstance(v, bool) or not isinstance(v, int) or not 15 <= v <= 480:
+        raise _Recusa("duracao é em minutos, de 15 a 480.")
+    return timedelta(minutes=v)
+
+
+def _hora_local(v, campo: str) -> datetime:
+    try:
+        d = datetime.fromisoformat(str(v))
+    except ValueError as e:
+        raise _Recusa(f"{campo} precisa ser AAAA-MM-DDTHH:MM, no horário de Brasília.") from e
+    return (d.astimezone(FUSO) if d.tzinfo else d.replace(tzinfo=FUSO)).replace(second=0, microsecond=0)
+
+
+async def _acesso_reuniao(conn, ctx: dict) -> tuple[str, str]:
+    if not ctx["email_ligado"]:
+        raise _Recusa("Meu acesso ao Outlook está desligado: o seu dono conecta o e-mail em Configurações → Perfil.")
+    try:
+        return await contas.access_reuniao(conn, ctx["dono"])
+    except contas.SemPermissaoReuniao as e:
+        raise _Recusa("Marcar reunião no Outlook ainda não foi liberado pela TI. Diga isso ao seu dono e "
+                      "ofereça criar um lembrete ou preparar o e-mail de convite.") from e
+    except contas.ErroConta as e:
+        raise _Recusa(str(e)) from e
+
+
+async def _agenda_horarios(conn, args: dict, ctx: dict) -> str:
+    hoje = datetime.combine(_agora().astimezone(FUSO).date(), datetime.min.time(), tzinfo=FUSO)
+    de = _dia(args["de"], "de") if args.get("de") else hoje
+    ate = _dia(args["ate"], "ate") + timedelta(days=1) if args.get("ate") else de + timedelta(days=6)
+    if ate <= de or ate - de > timedelta(days=15):
+        raise _Recusa("Consulto de 1 a 15 dias de cada vez, com `ate` depois de `de`.")
+    duracao, com = _duracao(args.get("duracao")), await _convidados(conn, args.get("com"))
+    access, conta = await _acesso_reuniao(conn, ctx)
+    emails = list(dict.fromkeys([conta.lower(), *com]))
+    try:
+        blocos = await graph.disponibilidade(access, emails, de, ate)
+    except graph.ErroGraph as e:
+        raise _Recusa("Não consegui consultar as agendas no Outlook agora.") from e
+    ocupados, sem = reuniao.ocupacao(blocos, emails)
+    livres = reuniao.horarios_livres(ocupados, max(de, _agora().astimezone(FUSO)), ate, duracao)
+    por_dia: dict[date, list[str]] = {}
+    for a, b in livres:
+        por_dia.setdefault(a.date(), []).append(f"{_hhmm(a)}–{_hhmm(b)}")
+    linhas = [f"- {_DIAS_SEMANA[d.weekday()]} {d:%d/%m}: {', '.join(f)}" for d, f in por_dia.items()]
+    texto = (f"Livres para {', '.join(e for e in emails if e not in sem) or 'ninguém'} "
+             f"(mínimo {int(duracao.total_seconds() // 60)} min):\n" + ("\n".join(linhas) or "- (nenhum)"))
+    if sem:
+        texto += f"\nNão consegui ver a agenda de: {', '.join(sem)}. Diga isso; não suponha que está livre."
+    return texto
+
+
+async def _agenda_reuniao(conn, bot: str, args: dict, ctx: dict) -> str:
+    inicio = _hora_local(args.get("quando"), "quando")
+    if inicio <= _agora():
+        raise _Recusa("Esse horário já passou.")
+    remarcar = args.get("remarcar_de")
+    if remarcar and args.get("com"):
+        raise _Recusa("Remarcar muda só o horário; quem é convidado continua o mesmo.")
+    com = await _convidados(conn, args.get("com"))
+    titulo = _linha(args.get("titulo"), 200)
+    if not remarcar and not titulo:
+        raise _Recusa("Falta o titulo da reunião.")
+    duracao = _duracao(args.get("duracao"))
+    access, conta = await _acesso_reuniao(conn, ctx)
+    com = [e for e in com if e != conta.lower()]
+    exibir: dict = {}
+    try:
+        if remarcar:
+            antes = _hora_local(remarcar, "remarcar_de")
+            achados = [e for e in map(outlook.normalizar, await graph.calendario(
+                access, conta, antes, antes + timedelta(minutes=1)))
+                if e["inicio"] == antes and not e["dia_inteiro"]]
+            if titulo and len(achados) > 1:
+                achados = [e for e in achados if titulo.casefold() in e["titulo"].casefold()]
+            if len(achados) != 1:
+                raise _Recusa("Não achei uma reunião única começando nesse horário. Confira com agenda_listar "
+                              "e, se houver mais de uma, mande também o titulo.")
+            ev = achados[0]
+            if not ev["organizador"]:
+                raise _Recusa("Essa reunião foi organizada por outra pessoa: só quem organizou remarca. "
+                              "Ofereça preparar um e-mail pedindo a mudança.")
+            fim = inicio + (duracao if args.get("duracao") else ev["fim"] - ev["inicio"])
+            titulo = _linha(ev["titulo"], 200) or "(sem título)"
+            exibir["antes"] = _quando_texto(antes)
+            p = {"evento_id": ev["id"], "titulo": titulo}
+        else:
+            fim = inicio + duracao
+            p = {"titulo": titulo, "convidados": com, "online": args.get("online") is True,
+                 "local": _linha(args.get("local"), 200), "pauta": str(args.get("pauta") or "").strip()[:2000],
+                 "chave": str(uuid.uuid4())}
+            emails = [conta.lower(), *com]
+            blocos = await graph.disponibilidade(access, emails, inicio, fim)
+            exibir["ocupados"] = [e for e in emails if any(
+                a < fim and b > inicio for a, b in reuniao.ocupacao(blocos, [e])[0])]
+    except graph.ErroGraph as e:
+        raise _Recusa("Não consegui consultar o Outlook agora. Nada foi preparado.") from e
+    p |= {"inicio": f"{inicio:%Y-%m-%dT%H:%M}", "fim": f"{fim:%Y-%m-%dT%H:%M}", "_exibir": exibir}
+    resumo = f"Outlook · {'Remarcar' if remarcar else 'Marcar'}: {_linha(titulo, 90)} — {_quando_texto(inicio)}"
+    await acoes.criar_pendente(conn, ctx["dono"], bot, "outlook", "agenda_reuniao", p, resumo)
+    ocupados = exibir.get("ocupados")
+    return _preparado(ctx, resumo, "Outlook") + (
+        f"\nOcupado nesse horário: {', '.join(ocupados)}. Avise e ofereça outro (agenda_horarios)." if ocupados else "")
+
+
 async def _agenda(conn, bot: str, nome: str, args: dict, ctx: dict) -> str:
+    if nome == "agenda_horarios":
+        return await _agenda_horarios(conn, args, ctx)
+    if nome == "agenda_reuniao":
+        return await _agenda_reuniao(conn, bot, args, ctx)
     if nome == "agenda_criar":
         return await _agenda_criar(conn, bot, args, ctx)
     if nome == "agenda_listar":

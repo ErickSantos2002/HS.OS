@@ -34,7 +34,8 @@ FERRAMENTAS_BOT = ("lembrar", "taskhs_eu", "datacore_consultas", "datacore_consu
                    "taskhs_mover", "taskhs_criar", "taskhs_atualizar", "taskhs_membros",
                    "chamadoshs_meus", "chamadoshs_chamado", "chamadoshs_categorias", "chamadoshs_abrir",
                    "chamadoshs_comentar", "chamadoshs_cancelar", "chamadoshs_avaliar",
-                   "agenda_criar", "agenda_listar", "agenda_editar", "agenda_apagar", "varredura_registrar")
+                   "agenda_criar", "agenda_listar", "agenda_editar", "agenda_apagar",
+                   "agenda_horarios", "agenda_reuniao", "varredura_registrar")
 
 TETO_CORPO = 6000
 MAX_DESTINATARIOS = 20
