@@ -226,8 +226,16 @@ subverter os limites. **Servidor MCP fora do ar não publica ferramenta e não d
 O gateway copia a config inteira a cada resposta de agente. Num heap de 922 MB
 recém-reiniciado, os nomes do `deny` somavam 265 MB (~112 cópias da lista) e 62
 textos grandes que começam como a config, mais ~231 MB. O `deny` nome a nome era
-43.061 entradas para 1.601 nomes. O processo cresce ~100 MB por dia; que o
-crescimento venha dessas cópias é provável, **não provado**.
+43.061 entradas para 1.601 nomes. O processo cresce ~100 MB por dia.
+
+**Quem segura as cópias (2ª foto, 22/12/2026, 5 h 25 min depois do reinício):**
+o heap foi de 922 para 1.395 MB, e os textos com a config inteira, de 62 para
+106 (394 MB). 102 deles são **chave** de dois índices do OpenClaw, `sources` e
+`plans` de `openclaw.skillsDiscovery` (`refresh-*.mjs`), que usam
+`JSON.stringify` da config como chave, ~3,7 MB cada. O teto é de 128 por índice:
+até 256 cópias, ~950 MB. Encolher a config encolhe a chave.
+⚠️ Isso explica ~163 dos 473 MB do período; o resto não foi separado, e o heap
+de 3,0 GB de antes do reinício não se explica só por esses índices.
 
 - `app/escopo_mcp.py` tem os dois formatos e `nega()`, que compara como o gateway
   (`*` numa expressão ancorada). ⚠️ Conferência nova usa `nega()`, nunca `in deny`.
