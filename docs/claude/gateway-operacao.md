@@ -250,6 +250,10 @@ de 3,0 GB de antes do reinício não se explica só por esses índices.
   `tools.effective`. ⚠️ Logo depois do patch o inventário veio só com as embutidas
   (`CONFIRA | 3 ferramentas`): a recarga esfria a sessão. Mande uma mensagem ao
   agente e confira de novo antes de concluir que a regra cortou demais.
+- ⚠️ **`--todos --aplicar` é recusado** (22/12/2026, `size-drop:2577823->324385`): o
+  OpenClaw bloqueia gravação que encolhe o arquivo em mais da metade, para evitar
+  apagamento acidental (`docs/gateway/configuration.md`). A config fica como estava e
+  a recusada é salva em `openclaw.json.rejected.*`, com o mesmo conteúdo sensível.
 - Ensaio com o escopo real dos 28 em 22/12: 43.061 → 2.760 entradas, zero
   diferença no que é negado; config de ~1,9 MB para ~0,2 MB (compacta).
 
