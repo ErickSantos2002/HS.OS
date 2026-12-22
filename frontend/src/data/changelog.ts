@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "novidade",
+        text: "Na ficha do agente, o administrador pode pedir uma proposta ao próprio agente: ele escreve o que faz e quando chamá-lo, e você confere antes de salvar. A ficha também mostra quem mudou o quê e quando.",
+      },
+      {
+        kind: "novidade",
         text: "A memória do seu Guardi mostra quanto já foi usado, e agora dá para editar cada anotação, baixar uma cópia e restaurar depois. Fica em Configurações → Perfil.",
       },
       {

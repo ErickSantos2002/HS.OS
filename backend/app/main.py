@@ -25,6 +25,7 @@ from app.database import close_db, init_db
 from app.gateway.client import encerrar_cliente
 from app.routers.agent_export import router as agent_export_router
 from app.routers.agents import router as agents_router
+from app.routers.ficha import router as ficha_router
 from app.routers.bots_pessoais import router as bots_pessoais_router
 from app.routers.email import router as email_router
 from app.routers.acoes import router as acoes_router
@@ -262,6 +263,7 @@ async def registrar_validacao(request: Request, exc: RequestValidationError):
 # Antes do de agentes: `/agents/bots-pessoais` não pode ser lido como `/agents/{id}`.
 app.include_router(bots_pessoais_router)
 app.include_router(agents_router)
+app.include_router(ficha_router)
 app.include_router(email_router)
 app.include_router(acoes_router)
 app.include_router(meu_bot_router)

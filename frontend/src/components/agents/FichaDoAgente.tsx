@@ -3,15 +3,18 @@
  * FichaPerfil de 20/11). O que ele faz, quando chamá-lo e quando não: é o que
  * quem chega novo precisa saber antes de mandar a primeira mensagem.
  * Colunas da 056; edição pelo PATCH /agents/{id} (o painel é só do admin).
- * Histórico de mudanças e propostas do próprio agente ficaram para depois.
+ * O próprio agente pode propor o texto (#2886): a proposta preenche o
+ * formulário e quem salva é a pessoa. O histórico fica em HistoricoDoAgente.
  */
-import { useEffect, useState } from "react";
-import { Loader2, Pencil, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, Pencil, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { api, ErroApi } from "@/lib/api";
+import { pedirProposta } from "@/lib/ficha-do-agente";
+import HistoricoDoAgente from "@/components/agents/HistoricoDoAgente";
 
 interface Ficha {
   description: string | null;
@@ -46,6 +49,12 @@ export default function FichaDoAgente({ agentId }: { agentId: string }) {
   const [carregando, setCarregando] = useState(true);
   const [editando, setEditando] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [propondo, setPropondo] = useState(false);
+  const [daProposta, setDaProposta] = useState(false);
+  const [salvas, setSalvas] = useState(0);
+  // Trocar de agente ou fechar o painel no meio não pode preencher a ficha do outro.
+  const pedidoAtual = useRef<AbortController | null>(null);
+  useEffect(() => () => { pedidoAtual.current?.abort(); setPropondo(false); setEditando(false); }, [agentId]);
 
   useEffect(() => {
     let vivo = true;
@@ -57,13 +66,32 @@ export default function FichaDoAgente({ agentId }: { agentId: string }) {
     return () => { vivo = false; };
   }, [agentId]);
 
+  const editar = (r: Ficha, proposta: boolean) => { setRascunho(r); setDaProposta(proposta); setEditando(true); };
+
+  const propor = async () => {
+    const controle = new AbortController();
+    pedidoAtual.current = controle;
+    setPropondo(true);
+    try {
+      const p = await pedirProposta(agentId, controle.signal);
+      if (controle.signal.aborted) return;
+      if (p) editar({ ...ficha, ...p }, true);
+      else toast.error("O agente não conseguiu escrever a proposta. Tente de novo.");
+    } catch (e) {
+      if (!controle.signal.aborted) toast.error(e instanceof ErroApi ? e.message : "Não consegui pedir a proposta.");
+    } finally {
+      if (!controle.signal.aborted) setPropondo(false);
+    }
+  };
+
   const salvar = async () => {
     setSalvando(true);
     try {
       const corpo = corpoDaFicha(rascunho);
-      await api(`/agents/${encodeURIComponent(agentId)}`, { method: "PATCH", body: corpo });
+      await api(`/agents/${encodeURIComponent(agentId)}`, { method: "PATCH", body: { ...corpo, da_proposta: daProposta } });
       setFicha({ ...rascunho, ...corpo });
       setEditando(false);
+      setSalvas((n) => n + 1);
       toast.success("Ficha salva.");
     } catch (e) {
       toast.error(e instanceof ErroApi ? e.message : "Não consegui salvar a ficha.");
@@ -78,14 +106,24 @@ export default function FichaDoAgente({ agentId }: { agentId: string }) {
 
   return (
     <section className="glass-card rounded-2xl p-4 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-display font-bold text-foreground">Ficha</h3>
         {!editando && (
-          <Button size="sm" variant="ghost" onClick={() => { setRascunho(ficha); setEditando(true); }}>
-            <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar
-          </Button>
+          <div className="flex flex-wrap gap-1">
+            <Button size="sm" variant="ghost" disabled={propondo} onClick={() => void propor()}>
+              {propondo ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1.5 h-3.5 w-3.5" />}
+              {propondo ? "O agente está escrevendo…" : "Pedir proposta ao agente"}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={propondo} onClick={() => editar(ficha, false)}>
+              <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar
+            </Button>
+          </div>
         )}
       </div>
+
+      {editando && daProposta && (
+        <p className="text-xs text-muted-foreground">Proposta escrita pelo próprio agente. Confira e ajuste: nada foi salvo ainda.</p>
+      )}
 
       {ficha.description && !editando && <p className="text-sm text-foreground/90">{ficha.description}</p>}
 
@@ -118,7 +156,7 @@ export default function FichaDoAgente({ agentId }: { agentId: string }) {
           </div>
         </div>
       ) : vazia ? (
-        <p className="text-xs text-muted-foreground">Ainda sem ficha. Escreva o que este agente faz e quando chamá-lo — é o que ajuda quem chega novo.</p>
+        <p className="text-xs text-muted-foreground">Ainda sem ficha. Escreva o que este agente faz e quando chamá-lo, ou peça uma proposta a ele.</p>
       ) : (
         <div className="space-y-4">
           {ficha.responsabilidades.length > 0 && (
@@ -132,6 +170,7 @@ export default function FichaDoAgente({ agentId }: { agentId: string }) {
           {ficha.quando_nao_chamar && <Bloco titulo="Quando não chamar"><p className="whitespace-pre-line text-sm text-foreground/90">{ficha.quando_nao_chamar}</p></Bloco>}
         </div>
       )}
+      <HistoricoDoAgente agentId={agentId} versao={salvas} />
     </section>
   );
 }

@@ -30,6 +30,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
+from app import ficha_agente
 from app.gateway import agentes_config
 from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
 from app.coletor_uso import SEM_DOBRA
@@ -581,6 +582,8 @@ class PerfilAgentePatch(BaseModel):
     responsabilidades: list[Annotated[str, Field(max_length=300)]] | None = Field(default=None, max_length=20)
     quando_chamar: str | None = Field(default=None, max_length=2000)
     quando_nao_chamar: str | None = Field(default=None, max_length=2000)
+    # Não é coluna: diz ao histórico que o texto veio da proposta do agente (#2886).
+    da_proposta: bool = False
 
 
 _ACESSOS = {"all", "admins_only", "specific_users"}
@@ -974,9 +977,10 @@ async def _mensagem_de_acesso(
 async def atualizar(
     agent_id: str,
     dados: PerfilAgentePatch,
-    _: Usuario = Depends(exige_papel("administrador")),
+    usuario: Usuario = Depends(exige_papel("administrador")),
 ):
     campos = dados.model_dump(exclude_unset=True)
+    da_proposta = campos.pop("da_proposta", False)
     if "responsabilidades" in campos:
         # A coluna é NOT NULL; `null` vindo da tela quer dizer "nenhuma".
         campos["responsabilidades"] = [r.strip() for r in (campos["responsabilidades"] or []) if r.strip()]
@@ -1056,6 +1060,7 @@ async def atualizar(
             )
 
     async with sessao(role="service_role") as conn:
+        antes = dict(await conn.fetchrow(ficha_agente.SQL_ANTES, agent_id) or {})
         if campos:
             atribuicoes = ", ".join(f"{c} = ${i}" for i, c in enumerate(campos, start=1))
             await conn.execute(
@@ -1078,6 +1083,9 @@ async def atualizar(
                 "UPDATE public.agent_profiles SET is_leader = $2, updated_at = now() "
                 "WHERE agent_id = $1", agent_id, virou_lider
             )
+        await ficha_agente.registrar(
+            conn, agent_id, usuario.id, antes,
+            campos if virou_lider is None else {**campos, "is_leader": virou_lider}, da_proposta)
 
         linha = await conn.fetchrow(
             """
