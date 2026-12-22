@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.53.0",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Analytics: o consumo dos agentes agora é medido por inteiro, com o que veio do cache, e o custo segue a tabela pública do provedor, inclusive o horário de pico. Os últimos 40 dias são recalculados.",
+      },
+      {
+        kind: "melhoria",
+        text: "O custo de IA aparece em reais em todas as telas. A cotação do dólar é definida pelo administrador em Configurações → Servidor.",
+      },
+    ],
+  },
+  {
     version: "2.52.0",
     date: "2026-12-22",
     changes: [

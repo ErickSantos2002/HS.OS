@@ -718,3 +718,15 @@ gateway espera isso ou reinicia a API. Para saber se voltou, procure `Gateway le
 no log da API — traz método, tempo e tamanho. O túnel usa `Compression=yes`
 (`scripts/tunel-openclaw.sh`), em produção desde 22/12/2026: os 12,7 MB viram 6,9 na
 rede. O `gzip` da mesma resposta dá ~1,1 MB; não conte com essa taxa no SSH.
+
+## Consumo e custo de IA (#2820, 22/12/2026)
+
+- **A fonte é o `sessions.usage`**, não o `sessions.list`: o `totalTokens` da lista é o contexto do
+  último turno e parece acumulado. O `sessions.usage` só responde por agente (sem `agentId`, vem a
+  `nina`), traz quartos de hora UTC com cache separado, e `cacheStatus.status` ≠ `fresh` quer dizer
+  retrato incompleto.
+- Conversa limpa volta sob a chave `agent:<id>:<sessionId>`: a identidade é o `sessionId`.
+- **Preço mora em `backend/app/precos.py`** (tabela pública, com pico em UTC). O `cost` da config do
+  gateway é ignorado para modelo que está na tabela. Mudou o preço do provedor, muda-se lá.
+- Quem somar `usage_events` usa `coletor_uso.SEM_DOBRA`: a medida antiga (`session_delta`) e a nova
+  (`trajectory`) convivem na tabela.

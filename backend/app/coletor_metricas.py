@@ -32,6 +32,7 @@ import logging
 import os
 from datetime import datetime, timezone
 
+from app.coletor_uso import SEM_DOBRA
 from app.database import sessao
 from app.gateway import config as cfg
 from app.gateway.client import ErroGateway, obter_cliente
@@ -230,9 +231,9 @@ def _uso_do_dia(dia, total: dict, mensagens: int | None,
 async def _consumo_do_dia(conn, dia) -> tuple[dict, dict]:
     """`(por_agente, total)` do dia, da `usage_events`."""
     linhas = await conn.fetch(
-        """SELECT agent_id, sum(total_tokens) tokens, sum(cost_usd) custo
-             FROM public.usage_events
-            WHERE ts >= $1::date AND ts < $1::date + 1
+        f"""SELECT agent_id, sum(total_tokens) tokens, sum(cost_usd) custo
+             FROM public.usage_events u
+            WHERE ts >= $1::date AND ts < $1::date + 1 AND {SEM_DOBRA}
             GROUP BY agent_id""",
         dia,
     )
@@ -253,21 +254,18 @@ async def _mensagens_e_cache(conn, dia) -> tuple[int, dict | None]:
     As mensagens saem de `conversations`, que é onde a conversa de fato mora —
     não do gateway, que só conhece a sessão viva.
 
-    ⚠️ **O cache volta `None` enquanto ninguém escrever `cached_tokens`.** A
-    coluna existe e está em `0` nas linhas todas porque é o default: o
-    `coletor_uso.py` não menciona o campo. Dividir por ele daria "0% de acerto
-    de cache", que é uma afirmação medida sobre um dado que não existe — o erro
-    que este módulo acabou de cometer com `messages_total`. No dia em que
-    alguma linha trouxer valor, a taxa aparece sozinha.
+    ⚠️ **O cache volta `None` quando nenhuma linha do dia traz `cached_tokens`.**
+    As linhas anteriores a 22/12/2026 (`session_delta`) têm `0` por default, e
+    dividir por ele daria "0% de acerto de cache" sobre um dado que não existe.
     """
     mensagens = await conn.fetchval(
         "SELECT count(*) FROM public.conversations "
         "WHERE created_at >= $1::date AND created_at < $1::date + 1", dia)
     linha = await conn.fetchrow(
-        """SELECT sum(input_tokens) entrada, sum(cached_tokens) cacheado,
+        f"""SELECT sum(input_tokens) entrada, sum(cached_tokens) cacheado,
                   count(*) FILTER (WHERE cached_tokens > 0) com_dado
-             FROM public.usage_events
-            WHERE ts >= $1::date AND ts < $1::date + 1""", dia)
+             FROM public.usage_events u
+            WHERE ts >= $1::date AND ts < $1::date + 1 AND {SEM_DOBRA}""", dia)
     cache = None
     if linha and (linha["com_dado"] or 0) > 0:
         cache = {"entrada": int(linha["entrada"] or 0),

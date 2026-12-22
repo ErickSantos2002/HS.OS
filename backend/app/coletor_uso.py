@@ -1,41 +1,52 @@
-"""Copia o consumo do gateway para `usage_events`, para o histórico sobreviver.
+"""Copia o consumo medido pelo gateway para `usage_events`.
 
-**Por que existe.** O `GET /agents/{id}/consumo` sabe cair para o `sessions.list`
-quando a tabela está vazia, e isso fez o painel parar de mostrar US$ 0,00 em
-14/08/2026. Mas o gateway só guarda o estado **vivo**: sessão podada leva o
-consumo junto, e "quanto gastamos em julho" não tem de onde sair. Este módulo é
-o que transforma o estado vivo em série temporal.
+**Fonte: `sessions.usage`**, que devolve o consumo de cada conversa em quartos
+de hora (UTC), com o cache separado. Uma linha por conversa e quarto de hora.
 
-Quando ele começa a escrever, o `/consumo` volta a preferir a tabela sozinho —
-a precedência já está lá e não precisa mudar nada na tela.
+⚠️ **Não volte para o `totalTokens` do `sessions.list`.** Ele parece acumulado e
+é o contexto do último turno: somando as diferenças dele, o painel perdeu 12% da
+entrada e 134 M de tokens de cache em uma semana de dezembro/2026.
 
-⚠️ **`totalTokens` da sessão é CUMULATIVO.** Gravar o valor cheio a cada ciclo
-somaria a mesma conversa muitas vezes. O que entra é a **diferença** entre o que
-o gateway diz agora e o que já registramos para aquela sessão.
+⚠️ **A identidade é o `sessionId`, não a chave.** O "Limpar" arquiva a conversa
+sob uma chave nova e mantém o `sessionId`; pela chave, ela contaria duas vezes.
 
-⚠️ **Custo vem zerado para provedor customizado.** O gateway não precifica o
-DeepSeek — as sessões dele voltam com `estimatedCostUsd: 0` enquanto as da
-Anthropic vêm com valor. Os tokens ficam certos; o dinheiro fica subestimado até
-alguém declarar `cost` por modelo em `models.providers`. Está anotado em
-`docs/CONTINUAR-AQUI.md`; não é defeito deste módulo, e ele não inventa preço.
+As linhas antigas (`source='session_delta'`) continuam na tabela, e quem soma
+consumo **tem que** usar `SEM_DOBRA`. O preço é de `app/precos.py`.
 """
 
-import uuid
 import asyncio
 import logging
 import os
-from datetime import datetime, timezone
+import time
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 
+from app import precos
 from app.database import sessao
 from app.gateway import config as cfg
-from app.gateway.client import ErroGateway, obter_cliente
+from app.gateway.client import ErroGateway, agents_list_em_cache, obter_cliente
 
 logger = logging.getLogger(__name__)
 
-# Um número qualquer, mas estável: é a chave do advisory lock que impede dois
-# coletores de rodarem juntos. Com duas réplicas do backend, os dois leriam o
-# mesmo "já registrado" e gravariam a mesma diferença duas vezes.
-_TRAVA = 815_140_017
+# Quanto do passado é reconstruído para um agente nunca medido por aqui.
+_DIAS_DO_PASSADO = 40
+
+# De quanto em quanto tempo todos os agentes são lidos, e não só os que andaram:
+# pega a conversa que nasceu e foi arquivada entre dois ciclos.
+_VARREDURA_S = 3600
+
+# Condição para somar `usage_events u` sem contar duas vezes: a medida antiga só
+# vale no dia (UTC) em que o agente não tem nenhuma medida nova.
+SEM_DOBRA = """(u.source <> 'session_delta' OR NOT EXISTS (
+                SELECT 1 FROM public.usage_events n
+                 WHERE n.agent_id = u.agent_id AND n.source = 'trajectory'
+                   AND n.ts >= date_trunc('day', u.ts, 'UTC')
+                   AND n.ts <  date_trunc('day', u.ts, 'UTC') + interval '1 day'))"""
+
+# agente → última atividade já coletada; e quando foi a última varredura.
+_visto: dict[str, float] = {}
+_varrido_em: float | None = None
 
 
 def intervalo() -> int:
@@ -58,148 +69,164 @@ def _dono_da_sessao(sufixo: str) -> str | None:
         return None
 
 
-def _delta(total: int, ultimo_acumulado: int | None) -> int:
-    """Quanto do consumo desta sessão ainda não foi registrado.
+def _que_andaram(sessoes: list, visto: dict) -> dict[str, float]:
+    """agente → última atividade, só de quem se mexeu desde a última leitura."""
+    ultimo: dict[str, float] = {}
+    for s in sessoes:
+        partes = (s.get("key") or "").split(":")
+        quando = s.get("updatedAt")
+        if len(partes) < 3 or partes[0] != "agent" or not isinstance(quando, (int, float)):
+            continue
+        ultimo[partes[1]] = max(quando, ultimo.get(partes[1], 0))
+    return {a: q for a, q in ultimo.items() if q > visto.get(a, 0)}
 
-    ⚠️ **A comparação é com o ÚLTIMO retrato, não com a soma do que gravamos.**
-    Essa foi a causa de o coletor parar em 24/08/2026. O `session_key` é fixo por
-    (agente, usuário) — `agent:iris:hsos-<uuid>` — e o botão "Limpar" apaga a
-    sessão no gateway, que recomeça do zero com a mesma chave. Comparando com a
-    soma histórica, o acumulado antigo virava marca d'água: `delta` negativo,
-    `continue`, e nunca mais uma linha para aquele agente. Cada agente do CEO
-    parou no primeiro reset dele e não voltou — 24 resets só na semana de 24/08.
 
-    Total menor que o último retrato é a assinatura da sessão recriada, e aí o
-    que o gateway mostra agora é todo novo. Comparar com o último retrato (e não
-    com a soma) é o que impede a marca d'água de voltar no ciclo seguinte.
-    """
-    if ultimo_acumulado is None or total < ultimo_acumulado:
-        return total
-    return total - ultimo_acumulado
+def _desde(ultima: date | None, hoje: date) -> date:
+    """O primeiro dia a buscar. Um dia de folga cobre a virada do dia."""
+    if ultima is None:
+        return hoje - timedelta(days=_DIAS_DO_PASSADO)
+    return min(ultima, hoje) - timedelta(days=1)
+
+
+def _modelo_do_dia(uso: dict, dia: str, padrao: str | None) -> str | None:
+    """O modelo que mais consumiu no dia: o quarto de hora não diz qual foi."""
+    do_dia = [m for m in uso.get("dailyModelUsage") or []
+              if m.get("date") == dia and m.get("tokens")]
+    if do_dia:
+        return max(do_dia, key=lambda m: m["tokens"]).get("model") or padrao
+    return padrao
+
+
+def _especie(sufixo: str, user_id: str | None) -> str:
+    # `kind` tem CHECK no banco. `subagent` antes de `cron`: subagente disparado
+    # por cron tem as duas marcas e conta como subagente.
+    if user_id:
+        return "dm"
+    marcado = f":{sufixo}:"
+    for especie in ("subagent", "cron", "channel"):
+        if f":{especie}:" in marcado:
+            return especie
+    return "unknown"
+
+
+def _linhas(agente: str, s: dict) -> list[dict]:
+    """As linhas de uma conversa do `sessions.usage`."""
+    uso, sid = s.get("usage") or {}, s.get("sessionId")
+    if not sid:
+        return []
+    chave = s.get("key") or ""
+    sufixo = ":".join(chave.split(":")[2:])
+    user_id = _dono_da_sessao(sufixo)
+    linhas = []
+    for q in uso.get("utcQuarterHourTokenUsage") or []:
+        nova, cache, saida = (int(q.get(c) or 0) for c in ("input", "cacheRead", "output"))
+        # Escrita de cache é cobrada como entrada nova.
+        nova += int(q.get("cacheWrite") or 0)
+        total = nova + cache + saida
+        if total <= 0:
+            continue
+        ts = (datetime.fromisoformat(q["date"]).replace(tzinfo=timezone.utc)
+              + timedelta(minutes=15 * int(q["quarterIndex"])))
+        modelo = _modelo_do_dia(uso, q["date"], s.get("model"))
+        custo = precos.custo_usd(modelo, ts, nova, cache, saida)
+        if custo is None and q.get("totalCost"):
+            custo = round(Decimal(str(q["totalCost"])), 6)
+        linhas.append({
+            "external_id": f"uso:{sid}:{q['date']}:{q['quarterIndex']}",
+            "ts": ts, "agente": agente, "modelo": modelo,
+            "especie": _especie(sufixo, user_id), "chave": chave,
+            "label": "Conversa encerrada" if sufixo == sid else sufixo,
+            "user_id": user_id,
+            # A entrada INCLUI o cache, como em `/uso/importar`: a taxa de cache
+            # da tela é cache ÷ entrada.
+            "entrada": nova + cache, "saida": saida, "cache": cache,
+            "total": total, "custo": custo,
+        })
+    return linhas
+
+
+# No conflito, só os números mudam: a conversa arquivada volta sem a pessoa na
+# chave, e regravar tudo apagaria de quem ela era. Retrato menor é cache velho
+# do gateway, não consumo devolvido.
+_GRAVAR = """
+    INSERT INTO public.usage_events
+           (external_id, ts, agent_id, model, kind, session_key, label, user_id,
+            input_tokens, output_tokens, cached_tokens, total_tokens, cost_usd, source)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8::uuid, $9, $10, $11, $12, $13, 'trajectory')
+    ON CONFLICT (external_id) DO UPDATE SET
+           model = EXCLUDED.model, input_tokens = EXCLUDED.input_tokens,
+           output_tokens = EXCLUDED.output_tokens, cached_tokens = EXCLUDED.cached_tokens,
+           total_tokens = EXCLUDED.total_tokens, cost_usd = EXCLUDED.cost_usd
+     WHERE EXCLUDED.total_tokens >= usage_events.total_tokens
+"""
+
+
+async def _coletar_agente(cliente, agente: str, ultima: date | None) -> tuple[int, bool]:
+    """Lê e grava um agente. Devolve `(linhas, retrato completo?)`."""
+    hoje = datetime.now(timezone.utc).date()
+    r = await cliente.chamar("sessions.usage", {
+        "agentId": agente, "limit": 1000,
+        "startDate": _desde(ultima, hoje).isoformat(),
+        # Um dia à frente: o gateway pode ler a data no fuso dele.
+        "endDate": (hoje + timedelta(days=1)).isoformat(),
+    })
+    completo = (r.get("cacheStatus") or {}).get("status", "fresh") == "fresh"
+    if ultima is None and not completo:
+        # Meio histórico gravado faria o próximo ciclo buscar só de ontem para
+        # cá, e o buraco ficaria para sempre.
+        return 0, False
+    linhas = [tuple(l.values()) for s in r.get("sessions") or [] for l in _linhas(agente, s)]
+    if linhas:
+        async with sessao(role="service_role") as conn:
+            await conn.executemany(_GRAVAR, linhas)
+    return len(linhas), completo
+
+
+async def _coletar(cliente) -> dict:
+    global _varrido_em
+    sessoes = (await cliente.chamar("sessions.list", {"limit": 1000})).get("sessions") or []
+    andaram = _que_andaram(sessoes, _visto)
+    varrer = _varrido_em is None or time.monotonic() - _varrido_em >= _VARREDURA_S
+    if varrer:
+        for a in (await agents_list_em_cache(cliente)).get("agents") or []:
+            if a.get("id"):
+                andaram.setdefault(a["id"], _visto.get(a["id"], 0))
+    if not andaram:
+        return {"ok": True, "agentes": 0, "eventos": 0}
+
+    async with sessao(role="service_role") as conn:
+        ultimas = {l["agent_id"]: l["dia"] for l in await conn.fetch(
+            "SELECT agent_id, (max(ts) AT TIME ZONE 'UTC')::date AS dia "
+            "  FROM public.usage_events WHERE source = 'trajectory' GROUP BY agent_id")}
+
+    gravados = 0
+    for agente, quando in andaram.items():
+        try:
+            n, completo = await _coletar_agente(cliente, agente, ultimas.get(agente))
+        except Exception as e:  # noqa: BLE001 — um agente ruim não derruba os outros
+            logger.warning("Coletor: consumo de %s falhou: %s", agente, e)
+            continue
+        gravados += n
+        if completo:
+            _visto[agente] = quando
+    if varrer:
+        _varrido_em = time.monotonic()
+    if gravados:
+        logger.info("Coletor: %d linha(s) de %d agente(s).", gravados, len(andaram))
+    return {"ok": True, "agentes": len(andaram), "eventos": gravados}
 
 
 async def coletar_uma_vez() -> dict:
-    """Uma passada: lê o gateway, grava o que faltava. Devolve o que fez."""
+    """Uma passada: lê o gateway e grava. Devolve o que fez."""
     try:
         c = await cfg.carregar()
         if not c.configurado:
             return {"ok": False, "motivo": "gateway não configurado"}
-        r = await obter_cliente(c.url, c.token).chamar("sessions.list", {"limit": 1000})
+        # Sem trava entre réplicas: regravar o mesmo quarto de hora não soma.
+        return await _coletar(obter_cliente(c.url, c.token))
     except (ErroGateway, OSError) as e:
-        logger.warning("Coletor: sessions.list falhou: %s", e)
+        logger.warning("Coletor: o gateway não respondeu: %s", e)
         return {"ok": False, "motivo": str(e)}
-
-    vistas, gravados, tokens_novos = 0, 0, 0
-
-    async with sessao(role="service_role") as conn:
-        # Sem a trava, duas réplicas gravam a mesma diferença. `pg_try_advisory_lock`
-        # não espera: quem não pegou simplesmente pula este ciclo.
-        if not await conn.fetchval("SELECT pg_try_advisory_lock($1)", _TRAVA):
-            logger.info("Coletor: outro processo está coletando; pulando.")
-            return {"ok": True, "pulado": True}
-        try:
-            for s in r.get("sessions", []):
-                partes = (s.get("key") or "").split(":")
-                if len(partes) < 3 or partes[0] != "agent":
-                    continue
-                agente = partes[1]
-                total = s.get("totalTokens") or 0
-                if not total:
-                    continue
-                vistas += 1
-
-                chave = s.get("key")
-                # O que já registramos desta sessão. Deriva da própria tabela em
-                # vez de um estado à parte: se alguém apagar linhas, o coletor
-                # se corrige sozinho no ciclo seguinte.
-                # O último retrato desta sessão, não a soma do histórico — ver
-                # `_delta`. `ORDER BY id` e não `ts`: o `ts` vem do `endedAt` do
-                # gateway e pode voltar no tempo; o `id` é a ordem em que
-                # gravamos, que é a que interessa aqui.
-                ultimo = await conn.fetchval(
-                    "SELECT (meta->>'acumulado')::bigint FROM public.usage_events "
-                    " WHERE session_key = $1 AND source = 'session_delta' "
-                    " ORDER BY id DESC LIMIT 1",
-                    chave,
-                )
-                delta = _delta(int(total), None if ultimo is None else int(ultimo))
-                if delta <= 0:
-                    continue
-
-                # A mesma proporção dos tokens, aplicada ao custo e às parcelas.
-                # Não dá para saber a repartição exata do trecho novo — o
-                # gateway só dá o acumulado — e proporcional é a aproximação
-                # honesta. O total, que é o que se soma, fica exato.
-                fatia = delta / total
-                custo = float(s.get("estimatedCostUsd") or 0) * fatia
-                entrada = round((s.get("inputTokens") or 0) * fatia)
-                saida_tok = round((s.get("outputTokens") or 0) * fatia)
-
-                quando = s.get("endedAt") or s.get("updatedAt")
-                ts = (datetime.fromtimestamp(quando / 1000, tz=timezone.utc)
-                      if isinstance(quando, (int, float)) else datetime.now(timezone.utc))
-
-                sufixo = ":".join(partes[2:])
-                user_id = _dono_da_sessao(sufixo)
-
-                # ⚠️ `kind` e `source` têm CHECK no banco, e o schema já previa
-                # este coletor: `source='session_delta'` é literalmente o nome
-                # do que gravamos — a diferença entre dois retratos da sessão.
-                # `kind` aceita dm/channel/cron/subagent/command/unknown; a
-                # primeira versão mandou 'chat' e 'gateway' e o INSERT morreu.
-                if user_id:
-                    especie = "dm"
-                elif (s.get("kind") or "") in ("cron", "subagent", "command", "channel"):
-                    especie = s["kind"]
-                elif (s.get("kind") or "") == "group":
-                    especie = "channel"
-                else:
-                    especie = "unknown"
-
-                await conn.execute(
-                    """
-                    INSERT INTO public.usage_events
-                           (ts, agent_id, model, kind, session_key, label, user_id,
-                            input_tokens, output_tokens, total_tokens, cost_usd,
-                            source, external_id, meta)
-                    VALUES ($1, $2, $3, $13, $4, $5, $6::uuid,
-                            $7, $8, $9, $10, 'session_delta', $11, $12::jsonb)
-                    ON CONFLICT (external_id) DO NOTHING
-                    """,
-                    ts, agente, s.get("model"), chave, sufixo, user_id,
-                    entrada, saida_tok, delta, custo,
-                    # ⚠️ O `external_id` carrega o acumulado, não o delta: é ele
-                    # que impede o mesmo retrato de entrar duas vezes se o ciclo
-                    # repetir sem a sessão ter andado.
-                    #
-                    # ⚠️ **Limitação conhecida, aceita:** depois de um reset a
-                    # sessão nova pode passar exatamente por um acumulado que a
-                    # antiga já registrou, e aí este `ON CONFLICT` engole o
-                    # retrato. Os tokens não somem — o ciclo seguinte compara com
-                    # o retrato anterior e traz a diferença junto; só se perdem
-                    # se a sessão terminar exatamente naquele número. Resolver de
-                    # verdade pede um identificador de instância da sessão, que o
-                    # `sessions.list` talvez traga (`startedAt`); não foi
-                    # verificado contra o gateway e não se inventa campo.
-                    f"{chave}#{total}",
-                    f'{{"acumulado": {total}, "status": "{s.get("status")}"}}',
-                    especie,
-                )
-                gravados += 1
-                tokens_novos += delta
-        finally:
-            # Se o ciclo morreu no meio, a transação está abortada e qualquer
-            # comando aqui morre junto — engolindo o erro REAL. A trava é de
-            # sessão: cai sozinha quando a conexão volta ao pool.
-            try:
-                await conn.execute("SELECT pg_advisory_unlock($1)", _TRAVA)
-            except Exception:  # noqa: BLE001
-                logger.debug("Coletor: não deu para soltar a trava; ela cai com a conexão.")
-
-    if gravados:
-        logger.info("Coletor: %d evento(s), %d tokens novos de %d sessão(ões).",
-                    gravados, tokens_novos, vistas)
-    return {"ok": True, "sessoes": vistas, "eventos": gravados, "tokens": tokens_novos}
 
 
 async def rodar(parar: asyncio.Event) -> None:

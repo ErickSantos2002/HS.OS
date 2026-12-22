@@ -11,11 +11,12 @@ import json
 import logging
 import re
 from datetime import datetime
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
+from app import precos
+from app.coletor_uso import SEM_DOBRA
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
 from app.gateway import config as cfg
@@ -87,14 +88,6 @@ async def importar(
         )
 
     async with sessao(role="service_role") as conn:
-        precos = {
-            p["model"]: p
-            for p in await conn.fetch(
-                "SELECT model, input_per_1m, output_per_1m, cached_input_per_1m "
-                "FROM public.model_pricing"
-            )
-        }
-
         inseridos = ignorados = 0
         for e in lote.events:
             cache = max(0, e.cache_read)
@@ -107,28 +100,12 @@ async def importar(
                 ignorados += 1
                 continue
 
-            custo = None
-            p = precos.get(e.model) if e.model else None
-            if p:
-                # Token de cache custa menos que token novo. Cobrar tudo pelo
-                # preço de entrada inflaria o custo de conversa longa, que é
-                # justamente onde o cache mais pega.
-                preco_cache = (
-                    p["input_per_1m"] if p["cached_input_per_1m"] is None
-                    else p["cached_input_per_1m"]
-                )
-                custo = (
-                    Decimal(novos) * p["input_per_1m"]
-                    + Decimal(cache) * preco_cache
-                    + Decimal(saida) * p["output_per_1m"]
-                ) / Decimal(1_000_000)
-                custo = round(custo, 6)
-
             try:
                 instante = datetime.fromisoformat(e.ts)
             except ValueError:
                 ignorados += 1
                 continue
+            custo = precos.custo_usd(e.model, instante, novos, cache, saida)
 
             marca = await conn.execute(
                 """
@@ -258,12 +235,12 @@ async def eventos(
     """
     async with sessao(role="authenticated", user_id=usuario.id) as conn:
         linhas = await conn.fetch(
-            """
+            f"""
             SELECT agent_id, model, kind, label, total_tokens, input_tokens,
                    output_tokens, cached_tokens, cost_usd,
                    to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') || 'Z' AS ts
-              FROM public.usage_events
-             WHERE ts >= COALESCE(NULLIF($1,'')::text::timestamptz,
+              FROM public.usage_events u
+             WHERE {SEM_DOBRA} AND ts >= COALESCE(NULLIF($1,'')::text::timestamptz,
                                   now() - make_interval(days => $3))
                AND ts <  COALESCE(NULLIF($2,'')::text::timestamptz, now())
              ORDER BY ts

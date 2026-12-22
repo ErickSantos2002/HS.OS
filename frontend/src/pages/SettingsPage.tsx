@@ -16,10 +16,10 @@ import {
 import { useBranding } from "@/hooks/use-branding";
 import { useAuthContext } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
-import { Settings, Wifi, WifiOff, Loader2, Save, Upload, RotateCcw, Paintbrush, Image, Building2, User, Lock, AlertTriangle, Link2, FileText, UserCog, BookOpen, Bell, Download, Palette, KeyRound, Activity, Zap, DollarSign, Server, Clock, CheckCircle, XCircle, Timer, MessageSquareHeart } from "lucide-react";
+import { Settings, Wifi, WifiOff, Loader2, Save, Upload, RotateCcw, Paintbrush, Image, Building2, User, Lock, AlertTriangle, Link2, FileText, UserCog, BookOpen, Bell, Download, Palette, KeyRound, Activity, Zap, Server, Clock, CheckCircle, XCircle, Timer, MessageSquareHeart } from "lucide-react";
 import { generateDesignSystemYaml } from "@/lib/design-system-yaml";
 import { ResultadosFeedback } from "@/components/feedback/ResultadosFeedback";
-import { getPricingFor } from "@/lib/model-pricing";
+import CotacaoDoDolar from "@/components/settings/CotacaoDoDolar";
 import { useGatewayStatus } from "@/hooks/useGatewayStatus";
 
 import PublishedArtifactsTab from "@/components/settings/PublishedArtifactsTab";
@@ -1287,11 +1287,6 @@ export default function SettingsPage() {
 
         const activeSessions: number | null = m?.total_sessions ?? null;
         const tokensToday: number = m?.total_tokens_today ?? 0;
-        const modelUsage: Record<string, { input: number; output: number }> = m?.model_usage ?? {};
-        const costToday = Object.entries(modelUsage).reduce((sum, [model, u]) => {
-          const p = getPricingFor(model === "unknown" ? null : model);
-          return sum + u.input * p.input + u.output * p.output;
-        }, 0);
         const gwVersion: string | null = m?.gateway_version ?? latest?.gateway_version ?? latest?.version ?? null;
         const gwLatency: number | null = m?.latency_ms ?? latest?.latency_ms ?? null;
 
@@ -1303,7 +1298,6 @@ export default function SettingsPage() {
         const metrics = [
           { label: "Sessões ativas", value: activeSessions != null ? activeSessions.toLocaleString("pt-BR") : "—", icon: Activity },
           { label: "Tokens hoje", value: tokensToday > 0 ? fmtTokens(tokensToday) : "—", icon: Zap },
-          { label: "Custo estimado", value: costToday > 0 ? `$ ${costToday.toFixed(4)}` : "—", icon: DollarSign },
           { label: "Versão do gateway", value: gwVersion ? gwVersion.replace(/^OpenClaw\s+/i, "") : "—", icon: Server },
           { label: "Latência", value: typeof gwLatency === "number" ? `${gwLatency} ms` : "—", icon: Timer },
           { label: "Uptime", value: typeof latest?.uptime_seconds === "number" ? `${Math.floor(latest.uptime_seconds / 3600)}h` : "—", icon: Clock },
@@ -1344,6 +1338,8 @@ export default function SettingsPage() {
                 ))}
               </div>
             )}
+
+            {isAdmin && <CotacaoDoDolar />}
 
             {/* CONFIGURAÇÃO DA CONEXÃO */}
             <div className="glass-card-glow glow-accent">

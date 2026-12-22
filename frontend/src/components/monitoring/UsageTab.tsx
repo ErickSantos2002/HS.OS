@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/table";
 import { BarChart2, AlertTriangle, TrendingUp, Coins, Crown, CalendarDays } from "lucide-react";
 import {
-  getPricingFor, getModelLabel, formatTokensShort,
+  getModelLabel, formatTokensShort,
 } from "@/lib/model-pricing";
+import { emReais, useCotacao } from "@/lib/custo";
 import { useAgentCatalog } from "@/hooks/use-agent-catalog";
 import { getAgentColor, getAgentDisplayNameById, getOfficialAgentIds } from "@/lib/active-agents";
 
@@ -31,8 +32,8 @@ interface DayAgent {
   tokens: number;
   input: number;
   output: number;
-  /** Custo já calculado no banco (preço do modelo real ou derivado do gateway). */
-  cost?: number;
+  /** Custo em US$, já calculado no servidor. */
+  cost: number;
   model: string | null;
 }
 
@@ -44,6 +45,7 @@ interface UsageTabProps {
 
 export function UsageTab(_props: UsageTabProps) {
   const navigate = useNavigate();
+  const cotacao = useCotacao();
   useAgentCatalog();
   const [rangeId, setRangeId] = useState("7");
   const [rows, setRows] = useState<DayAgent[] | null>(null);
@@ -126,11 +128,7 @@ export function UsageTab(_props: UsageTabProps) {
     const perDay: Record<string, number> = {};
     for (const r of rows) {
       totalTokens += r.tokens;
-      // Custo do banco (preço do modelo real, ou derivado da conta do
-      // gateway). A tabela local de preços vira fallback — eventos da
-      // varredura não têm divisão entrada/saída e dariam custo zero por ela.
-      const p = getPricingFor(r.model);
-      totalCost += r.cost ?? (r.input * p.input + r.output * p.output);
+      totalCost += r.cost;
       perAgent[r.agentId] = (perAgent[r.agentId] || 0) + r.tokens;
       perDay[r.day] = (perDay[r.day] || 0) + r.tokens;
     }
@@ -168,8 +166,7 @@ export function UsageTab(_props: UsageTabProps) {
       m.tokens += r.tokens;
       m.input  += r.input;
       m.output += r.output;
-      const p = getPricingFor(r.model);
-      m.cost   += r.cost ?? (r.input * p.input + r.output * p.output);
+      m.cost   += r.cost;
       if (r.tokens > 0) m.activeDays.add(r.day);
       if (r.model) m.model = r.model;
     }
@@ -231,7 +228,7 @@ export function UsageTab(_props: UsageTabProps) {
             Nenhum dado de uso nos últimos {days} dias.
           </p>
           <p className="text-[11px] text-muted-foreground/70 mt-1">
-            Snapshots são coletados automaticamente a cada 15 minutos.
+            O consumo é medido a cada 5 minutos.
           </p>
         </div>
       ) : (
@@ -247,8 +244,8 @@ export function UsageTab(_props: UsageTabProps) {
             <SummaryCard
               icon={<TrendingUp className="h-4 w-4" />}
               label="Custo estimado"
-              value={summary!.totalCost < 0.01 ? "$0.00" : `$${summary!.totalCost.toFixed(2)}`}
-              sub={`≈ R$ ${(summary!.totalCost * 5.8).toFixed(2)}`}
+              value={emReais(summary!.totalCost, cotacao)}
+              sub={`US$ ${summary!.totalCost.toFixed(2)}`}
             />
             <SummaryCard
               icon={<Crown className="h-4 w-4" />}
@@ -316,7 +313,7 @@ export function UsageTab(_props: UsageTabProps) {
                 </TableHeader>
                 <TableBody>
                   {tableData.map((a) => {
-                    const cost = a.cost < 0.01 ? "$0.00" : `$${a.cost.toFixed(2)}`;
+                    const cost = emReais(a.cost, cotacao);
                     return (
                       <TableRow
                         key={a.agentId}

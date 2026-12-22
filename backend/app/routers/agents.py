@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field
 
 from app.gateway import agentes_config
 from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
+from app.coletor_uso import SEM_DOBRA
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
 from app.gateway import config as cfg
@@ -3093,7 +3094,7 @@ async def consumo_do_agente(
     """
     async with sessao(role="authenticated", user_id=usuario.id) as conn:
         linhas = await conn.fetch(
-            """
+            f"""
             SELECT total_tokens, input_tokens, output_tokens, cached_tokens,
                    -- ⚠️ `numeric` vira Decimal no asyncpg e **string** no JSON.
                    -- Pelo gateway este campo volta número; o mesmo campo mudar
@@ -3102,8 +3103,8 @@ async def consumo_do_agente(
                    -- depois pode não usar.
                    cost_usd::float8 AS cost_usd, model,
                    to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') || 'Z' AS ts
-              FROM public.usage_events
-             WHERE agent_id = $1
+              FROM public.usage_events u
+             WHERE agent_id = $1 AND {SEM_DOBRA}
                AND ts >= COALESCE(NULLIF($2,'')::text::timestamptz, now() - interval '2 days')
              ORDER BY ts
              LIMIT $3

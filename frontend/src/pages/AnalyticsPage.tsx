@@ -19,6 +19,7 @@ import { BarChart3, Coins, Trophy, Layers, ArrowDown, ArrowUp, Users, Cpu, ListT
 import { useUsage, agregar, explicarDia, KIND_LABEL } from "@/hooks/use-usage";
 import PeriodoToolbar, { type Preset } from "@/components/analytics/PeriodoToolbar";
 import Erros from "@/components/analytics/Erros";
+import { emReais, useCotacao } from "@/lib/custo";
 
 type Range = Preset;
 
@@ -31,8 +32,7 @@ function hojeISO(offsetDias = 0) {
 
 // COST_PER_TOKEN removido: era UM preço fixo para TODOS os modelos, cravado
 // no código. Foi ele que produziu US$19/dia na tela contra US$61/mês na
-// fatura. Agora o custo vem por evento, calculado com o preço do modelo de
-// verdade (tabela model_pricing) ou derivado da conta do próprio gateway.
+// fatura. Agora o custo vem pronto do servidor (`backend/app/precos.py`).
 
 const PALETTE = [
   "hsl(231, 100%, 62%)",
@@ -49,15 +49,6 @@ function formatNumber(n: number) {
   return new Intl.NumberFormat("pt-BR").format(Math.round(n));
 }
 
-function formatCurrency(n: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  }).format(n);
-}
-
 type UserActivityRow = {
   user_id: string;
   agent_id: string;
@@ -68,6 +59,8 @@ type UserActivityRow = {
 type ProfileLite = { id: string; full_name: string | null; email: string };
 
 export default function AnalyticsPage() {
+  const cotacao = useCotacao();
+  const formatCurrency = (usd: number) => emReais(usd, cotacao);
   // Aba no endereço (?aba=erros): o link do resumo semanal cai direto nela.
   const [params, setParams] = useSearchParams();
   const aba = params.get("aba") === "erros" ? "erros" : "uso";
@@ -246,7 +239,7 @@ export default function AnalyticsPage() {
             ? `${formatNumber(visao.tokensSemCusto)} tokens sem preço conhecido`
             : (!dia && uso.variacaoCusto != null
                 ? `${uso.variacaoCusto >= 0 ? "+" : ""}${uso.variacaoCusto.toFixed(0)}% vs período anterior`
-                : "preço por modelo")}
+                : `US$ ${totals.estimatedCost.toFixed(2)}`)}
         />
         <SummaryCard
           icon={<Trophy className="h-4 w-4" />}
@@ -269,7 +262,7 @@ export default function AnalyticsPage() {
             Sem dados ainda
           </h3>
           <p className="text-sm text-muted-foreground mt-1">
-            A medição registra cada resposta do agente e varre as sessões a cada 15 minutos.
+            O consumo é medido a cada 5 minutos.
           </p>
         </div>
       ) : (
@@ -488,7 +481,7 @@ export default function AnalyticsPage() {
                       </button>
                     </th>
                     <th className="py-2 pr-4 font-medium">Custo</th>
-                    <th className="py-2 pr-4 font-medium">Eventos</th>
+                    <th className="py-2 pr-4 font-medium" title="Quartos de hora com consumo">Períodos</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -514,9 +507,9 @@ export default function AnalyticsPage() {
             </div>
           </ChartCard>
 
-          {/* Outliers: uma única chamada muito grande costuma ser conversa
+          {/* Outliers: um quarto de hora muito grande costuma ser conversa
               longa demais ou rotina mal dimensionada */}
-          <ChartCard title="Chamadas mais pesadas" subtitle="Onde procurar desperdício">
+          <ChartCard title="Momentos mais pesados" subtitle="Os 15 minutos de maior consumo de uma conversa">
             <div className="space-y-1.5">
               {uso.maiores.slice(0, 8).map((r, i) => (
                 <div key={`${r.ts}-${i}`} className="flex items-center gap-3 text-sm">

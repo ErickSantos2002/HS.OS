@@ -31,8 +31,9 @@ import { useAgentResults, type AgentResult } from "@/hooks/use-agent-results";
 import { useAgentCrons, type AgentCron } from "@/hooks/use-agent-crons";
 import AgentGuardrails from "./AgentGuardrails";
 import {
-  getPricingFor, getModelLabel, getContextWindowFor, formatPricingNote, formatTokensShort,
+  getModelLabel, getContextWindowFor, formatTokensShort,
 } from "@/lib/model-pricing";
+import { emReais, useCotacao } from "@/lib/custo";
 
 interface Props {
   agent?: GatewayAgent;
@@ -336,6 +337,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
   const [editando, setEditando] = useState<EditableAgent | null>(null);
 
   const profile = useAgentProfile(shortId);
+  const cotacao = useCotacao();
   const stats = useAgentStats(shortId);
   const meta = useAgentMeta(shortId);
   const tasks = useTasksTodayCount(shortId);
@@ -568,7 +570,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
           ) : (
             <DeltaStatCard
               label="Custo hoje"
-              value={`$${(stats.data?.costToday ?? 0).toFixed(2)}`}
+              value={emReais(stats.data?.costToday ?? 0, cotacao)}
               icon={DollarSign}
               gradient="bg-gradient-to-br from-primary/30 to-primary/10"
               pct={pctChange(stats.data?.costToday ?? 0, stats.data?.costYesterday ?? 0)}
@@ -1574,6 +1576,7 @@ function periodSince(p: UsagePeriod): string | null {
 }
 
 function UsageCostCard({ agentId }: { agentId: string }) {
+  const cotacao = useCotacao();
   const [period, setPeriod] = useState<UsagePeriod>("today");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1681,9 +1684,9 @@ function UsageCostCard({ agentId }: { agentId: string }) {
         <>
           <div className="grid grid-cols-2 gap-2">
             <UsageStat label="Tokens consumidos" value={formatTokensShort(data.tokens)} icon={Zap} />
-            <UsageStat label="Custo estimado" value={`$${data.cost.toFixed(2)}`} icon={DollarSign} />
+            <UsageStat label="Custo estimado" value={emReais(data.cost, cotacao)} icon={DollarSign} />
             <UsageStat label="Modelo em uso" value={getModelLabel(data.model)} icon={Bot} mono />
-            <UsageStat label="Cache economizado" value={formatTokensShort(data.cacheRead)} icon={CheckCircle2} />
+            <UsageStat label="Lido do cache" value={formatTokensShort(data.cacheRead)} icon={CheckCircle2} />
           </div>
           <p className="text-[10px] text-muted-foreground">
             Input: <span className="font-mono text-foreground">{formatTokensShort(data.input)}</span>
@@ -1694,7 +1697,7 @@ function UsageCostCard({ agentId }: { agentId: string }) {
       )}
 
       <p className="text-[10px] text-muted-foreground italic">
-        {formatPricingNote(data.model)}
+        {`US$ ${data.cost.toFixed(2)} pela tabela pública do provedor, a R$ ${cotacao.toFixed(2).replace(".", ",")} por dólar.`}
       </p>
     </section>
   );
