@@ -269,7 +269,7 @@ API pública, a etapa `bundle-tools` do log (`prep stages: … bundle-tools:NNNN
 toda mensagem** e a rajada dava 130 `Request timed out`/dia. Desde 25/11 os 78 `hsos-*` apontam para
 a **`mcp-ponte`** (`127.0.0.1:18791`, `vps-gateway/mcp-ponte/`): `initialize` e `tools/list` saem de
 cache (vencido aos 5 min, servido na hora e atualizado em segundo plano), `tools/call` vai à API.
-**Ferramenta nova num deploy aparece com uma execução de atraso** — com pressa, `curl -X POST 127.0.0.1:18791/esquecer` na VPS. Servidor novo `hsos-*` herda a ponte porque
+**Ferramenta nova num deploy aparece com uma execução de atraso** — depois de deploy que mexe em ferramenta, `curl -X POST 127.0.0.1:18791/esquecer` na VPS (22/12/2026: sem isso, até sessão nova nasceu com o esquema antigo, e fica com ele). Servidor novo `hsos-*` herda a ponte porque
 os scripts de publicação copiam a base do `hsos-relatorios`; quem montar URL na mão, use a ponte.
 ⚠️ **Conversa aberta não vê ferramenta nova nem parâmetro novo, mesmo com a ponte renovada**
 (22/12/2026). Na 2026.10.34 o catálogo vive com o runtime da sessão, e o descarte por inatividade é
