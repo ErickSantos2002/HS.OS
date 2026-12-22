@@ -342,10 +342,10 @@ export const MessageBubble = memo(function MessageBubble({
   }, [isMarkedUnread, onMarkRead]);
 
   const bubbleClass = isAgent
-    ? "rounded-2xl border border-[hsl(var(--agent-accent)/0.55)] bg-[hsl(var(--agent-accent)/0.06)] px-3.5 py-2 text-foreground/90 backdrop-blur-sm shadow-[0_0_28px_-12px_hsl(var(--agent-accent)/0.55),inset_0_0_0_1px_hsl(var(--agent-accent)/0.12)]"
+    ? "rounded-2xl border border-[hsl(var(--agent-accent)/0.55)] bg-[hsl(var(--agent-accent)/0.06)] px-3.5 py-2 text-foreground/90"
     : isOwn
-      ? "rounded-2xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-foreground backdrop-blur-sm shadow-[0_0_0_1px_hsl(var(--primary)/0.08)]"
-      : "rounded-2xl border border-border/60 bg-card/60 px-3.5 py-2 text-foreground backdrop-blur-sm";
+      ? "rounded-2xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-foreground"
+      : "rounded-2xl border border-border/60 bg-card px-3.5 py-2 text-foreground";
 
   // Estilo WhatsApp (13/10/2026): ao passar o mouse aparece só o reagir, ao
   // lado da bolha; o resto fica no menu da seta. Antes era uma barra de seis
@@ -1872,7 +1872,7 @@ export default function ChannelChat({
       onDrop={handleDrop}
     >
       {dragOver && (
-        <div className="absolute inset-0 z-20 bg-primary/10 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
+        <div className="absolute inset-0 z-20 bg-primary/10 flex items-center justify-center pointer-events-none">
           <div className="glass-card px-6 py-4 flex items-center gap-3 shadow-lg">
             <Paperclip className="h-6 w-6 text-primary" />
             <span className="text-sm font-medium text-foreground">Solte arquivos ou imagens para anexar</span>
@@ -1928,7 +1928,7 @@ export default function ChannelChat({
           )}
           {!isPessoal && <BotaoSilenciarCanal channelId={channel.id} />}
           <button
-            className="flex items-center gap-1.5 rounded-full border border-border/50 bg-card/60 backdrop-blur-sm px-2 py-1 hover:border-primary/40 hover:text-foreground transition-colors text-xs font-medium"
+            className="flex items-center gap-1.5 rounded-full border border-border/50 bg-card px-2 py-1 hover:border-primary/40 hover:text-foreground transition-colors text-xs font-medium"
             onClick={() => setFilesOpen(true)}
             title="Arquivos compartilhados"
             aria-label="Arquivos compartilhados"
@@ -1938,7 +1938,7 @@ export default function ChannelChat({
           </button>
           {!isPessoal && (
           <button
-            className="flex items-center gap-2 rounded-full border border-border/50 bg-card/60 backdrop-blur-sm pl-1 pr-2.5 py-1 hover:border-primary/40 hover:text-foreground transition-colors"
+            className="flex items-center gap-2 rounded-full border border-border/50 bg-card pl-1 pr-2.5 py-1 hover:border-primary/40 hover:text-foreground transition-colors"
             onClick={() => setMembersOpen(true)}
             title="Ver participantes"
           >
@@ -2083,7 +2083,7 @@ export default function ChannelChat({
               lastSeenMessageCountRef.current = messages.length;
             }
           }}
-          className={`absolute left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-border/60 bg-background/95 px-3 py-2 text-muted-foreground shadow-lg backdrop-blur-sm transition-all hover:bg-secondary hover:text-foreground hover:shadow-xl bottom-28`}
+          className={`absolute left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-border/60 bg-background px-3 py-2 text-muted-foreground shadow-lg transition-all hover:bg-secondary hover:text-foreground hover:shadow-xl bottom-28`}
           title="Ir para mensagens recentes"
         >
           {unreadBelowCount > 0 && (
@@ -2097,10 +2097,10 @@ export default function ChannelChat({
 
 
       <div
-        className="mobile-chat-composer relative shrink-0 border-t border-border/40 p-3 bg-background/95 backdrop-blur-sm"
+        className="mobile-chat-composer relative shrink-0 border-t border-border/40 p-3 bg-background"
       >
         {typingLabel && !isPessoal && pendingAgentIds.length === 0 && (
-          <div className="pointer-events-none absolute -top-7 left-4 flex items-center gap-2 rounded-full bg-background/90 px-3 py-1 text-xs italic text-muted-foreground shadow-sm backdrop-blur-sm border border-border/40">
+          <div className="pointer-events-none absolute -top-7 left-4 flex items-center gap-2 rounded-full bg-background px-3 py-1 text-xs italic text-muted-foreground shadow-sm border border-border/40">
             <span className="truncate">{typingLabel.replace(/[…]+\s*$/, '').replace(/\.{3,}\s*$/, '')}</span>
             <TypingDots />
           </div>

@@ -369,12 +369,11 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
 
   const containerCls = fullWidth
     ? "w-full flex flex-col rounded-2xl overflow-hidden"
-    : "absolute inset-y-0 right-0 w-[420px] z-30 animate-slide-in-right backdrop-blur-2xl border-l border-border flex flex-col rounded-l-2xl overflow-hidden";
+    : "absolute inset-y-0 right-0 w-[420px] z-30 animate-slide-in-right bg-card border-l border-border flex flex-col rounded-l-2xl overflow-hidden";
 
   return (
     <div
       className={containerCls}
-      style={fullWidth ? undefined : { background: "hsl(0 0% 6% / 0.95)" }}
     >
       {/* Top bar */}
       {!fullWidth && (
@@ -437,7 +436,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
                 <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{profile.data.role}</p>
               ) : null}
               <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-[hsl(260_70%_55%/0.15)] text-[hsl(260_85%_75%)] border border-[hsl(260_70%_55%/0.35)]">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-[var(--tint-primary)] text-[color:var(--on-tint-primary)]">
                   {getModelLabel(detectedModel ?? getModelForAgent(shortId))}
                 </span>
                 <span className="text-[10px] text-muted-foreground">
@@ -1644,7 +1643,7 @@ function UsageCostCard({ agentId }: { agentId: string }) {
           <DollarSign className="h-3.5 w-3.5 text-primary" />
           <h5 className="text-xs font-display font-bold text-foreground">Uso & Custo</h5>
           {data.model && (
-            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-[hsl(260_70%_55%/0.15)] text-[hsl(260_85%_75%)] border border-[hsl(260_70%_55%/0.35)]">
+            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-[var(--tint-primary)] text-[color:var(--on-tint-primary)]">
               {getModelLabel(data.model)}
             </span>
           )}

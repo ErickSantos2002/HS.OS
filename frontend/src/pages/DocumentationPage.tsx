@@ -186,7 +186,7 @@ export default function DocumentationPage({ embedded }: { embedded?: boolean } =
             </div>
             <div className="flex items-center gap-2">
               <Button
-                variant="glass"
+                variant="outline"
                 size="sm"
                 onClick={handleExportPdf}
                 disabled={exporting}
@@ -196,7 +196,7 @@ export default function DocumentationPage({ embedded }: { embedded?: boolean } =
                 {exporting ? "Gerando…" : "Baixar PDF"}
               </Button>
               <Button
-                variant="glass"
+                variant="outline"
                 size="sm"
                 className="shrink-0"
                 onClick={() => {

@@ -155,7 +155,7 @@ export const AgentActivityBucketCard = React.memo(function AgentActivityBucketCa
     >
       <div
         className={cn(
-          "relative overflow-hidden rounded-xl border border-border/40 bg-card/50 shadow-[0_0_24px_-12px_hsl(var(--primary)/0.25),inset_0_0_0_1px_hsl(var(--primary)/0.06)] backdrop-blur-xl transition-all",
+          "relative overflow-hidden rounded-xl border border-border/40 bg-card transition-all",
           aggregateRunning &&
             "shadow-[0_0_32px_-8px_hsl(var(--primary)/0.35),inset_0_0_0_1px_hsl(var(--primary)/0.08)]"
         )}

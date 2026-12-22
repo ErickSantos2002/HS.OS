@@ -421,7 +421,7 @@ const StreamingIndicator = React.memo(function StreamingIndicator({
         ) : streamingText === "[retrying]" ? (
           <div className="typing-pill text-muted-foreground"><RefreshCw className="h-3.5 w-3.5 animate-spin" /><span className="text-xs">Tentando novamente...</span></div>
         ) : streamingText ? (
-          <div className={`min-w-0 max-w-[70%] bg-card/60 backdrop-blur-md border border-border/20 rounded-2xl px-3.5 py-2.5 text-sm text-foreground shadow-sm`}>
+          <div className={`min-w-0 max-w-[70%] bg-card border border-border/20 rounded-2xl px-3.5 py-2.5 text-sm text-foreground shadow-sm`}>
             <div className="min-w-0 text-inherit">
               <StreamingMarkdownContent text={streamingText} className="text-inherit" />
               <span className="inline-block w-[2px] h-[1em] bg-foreground ml-0.5 animate-pulse align-text-bottom" />
@@ -496,13 +496,13 @@ export const AgentMessageList = React.memo(function AgentMessageList({
         const time = new Date(msg.timestamp).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
         const duracao = tempoDeResposta(messages, index);
         const bubbleClass = msg.isError
-          ? "rounded-2xl border border-destructive/30 bg-destructive/10 px-3.5 py-2 text-foreground backdrop-blur-md"
+          ? "rounded-2xl border border-destructive/30 bg-destructive/10 px-3.5 py-2 text-foreground"
           : isOwn
-          ? "rounded-2xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-foreground backdrop-blur-sm shadow-[0_0_0_1px_hsl(var(--primary)/0.08)]"
+          ? "rounded-2xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-foreground"
           : acento
           // Cor oficial do agente (PK-45, 4.4); sem cor gravada, o azul de sempre.
-          ? "rounded-2xl border border-[hsl(var(--agent-accent)/0.45)] bg-card/60 px-3.5 py-2 text-foreground/90 backdrop-blur-sm shadow-[0_0_24px_-12px_hsl(var(--agent-accent)/0.5),inset_0_0_0_1px_hsl(var(--agent-accent)/0.1)]"
-          : "rounded-2xl border border-primary/30 bg-card/60 px-3.5 py-2 text-foreground/90 backdrop-blur-sm shadow-[0_0_24px_-12px_hsl(var(--primary)/0.45),inset_0_0_0_1px_hsl(var(--primary)/0.08)]";
+          ? "rounded-2xl border border-[hsl(var(--agent-accent)/0.45)] bg-card px-3.5 py-2 text-foreground/90"
+          : "rounded-2xl border border-primary/30 bg-card px-3.5 py-2 text-foreground/90";
 
         const acoes = acoesDaMensagemDoAgente(msg, effectiveAgentId);
 
@@ -2217,7 +2217,7 @@ export default function ChatPage() {
 
         {/* Input area */}
         <div
-          className={`mobile-chat-composer relative border-t border-border/30 bg-card/70 backdrop-blur-xl p-3 md:p-4`}
+          className={`mobile-chat-composer relative border-t border-border/30 bg-card p-3 md:p-4`}
         >
           <AvaliacaoGuardi ehGuardi={!!effectiveAgentId && ehMeuGuardi(selectedAgent, user?.id)} />
           {comando && (
@@ -2402,7 +2402,7 @@ export default function ChatPage() {
   return (
     <div className="flex h-full min-h-0 min-w-0 overflow-hidden gap-3 p-3">
       {/* ═══ Unified Sidebar ═══ */}
-      <div className="w-[260px] flex flex-col shrink-0 bg-card/60 backdrop-blur-xl overflow-hidden rounded-2xl border border-border/40 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.35)]">
+      <div className="w-[260px] flex flex-col shrink-0 bg-card overflow-hidden rounded-xl border border-border/40">
         <div className="p-3 border-b border-border/30 space-y-2 bg-gradient-to-b from-primary/5 to-transparent">
           <div className="flex items-center justify-between">
             <h2 className="text-[10px] font-display font-semibold uppercase tracking-wider text-muted-foreground">Chat</h2>
@@ -2460,7 +2460,7 @@ export default function ChatPage() {
                   return (
                     <MenuDaConversa key="pessoal" alvo={{ canalId: canalPessoal.id, agentId: null }}>
                     <button onClick={() => setSelection({ type: "channel", channel: canalPessoal })}
-                      className={`w-full max-w-full text-left px-2 py-2 rounded-xl mb-0.5 transition-all duration-200 overflow-hidden box-border ${ativo ? "bg-primary/12 backdrop-blur-md ring-1 ring-primary/20" : "hover:bg-card/60 hover:backdrop-blur-md"}`}>
+                      className={`w-full max-w-full text-left px-2 py-2 rounded-xl mb-0.5 transition-all duration-200 overflow-hidden box-border ${ativo ? "bg-primary/12 ring-1 ring-primary/20" : "hover:bg-secondary"}`}>
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="h-9 w-9 shrink-0 rounded-lg bg-secondary flex items-center justify-center overflow-hidden">
                           {profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" /> : <span className="text-[11px] font-bold text-foreground">{nomePessoal.charAt(0).toUpperCase()}</span>}
@@ -2501,7 +2501,7 @@ export default function ChatPage() {
                     return (
                       <MenuDaConversa key={`agent-${agent.id}`} alvo={{ canalId: null, agentId: agent.id }}>
                         <button onClick={() => setSelection({ type: "agent", id: agent.id })}
-                          className={`w-full max-w-full text-left px-2 py-2 rounded-xl mb-0.5 transition-all duration-200 overflow-hidden box-border ${isActive ? "bg-primary/12 backdrop-blur-md shadow-[0_0_12px_-4px_hsl(var(--primary)/0.3)] ring-1 ring-primary/20" : "hover:bg-card/60 hover:backdrop-blur-md"}`}>
+                          className={`w-full max-w-full text-left px-2 py-2 rounded-xl mb-0.5 transition-all duration-200 overflow-hidden box-border ${isActive ? "bg-primary/12 ring-1 ring-primary/20" : "hover:bg-secondary"}`}>
                           <div className="flex items-start gap-2 min-w-0">
                             <div className="relative h-9 w-9 shrink-0 mt-0.5">
                               <AgentListAvatar sizeClass="h-9 w-9" agentId={agent.id} />
@@ -2538,7 +2538,7 @@ export default function ChatPage() {
                       <MenuDaConversa key={`person-${person.id}`} alvo={{ canalId: existingChannelId ?? null, agentId: null }} limpar={{ nome: person.full_name || person.email }}>
                         <button onClick={() => { if (existingChannel) setSelection({ type: "channel", channel: existingChannel }); else handleOpenPersonDm(person); }}
                           disabled={openingDm === person.id}
-                          className={`w-full max-w-full text-left px-2 py-2 rounded-xl mb-0.5 transition-all duration-200 overflow-hidden box-border disabled:opacity-50 ${isActive ? "bg-primary/12 backdrop-blur-md ring-1 ring-primary/20" : "hover:bg-card/60 hover:backdrop-blur-md"}`}>
+                          className={`w-full max-w-full text-left px-2 py-2 rounded-xl mb-0.5 transition-all duration-200 overflow-hidden box-border disabled:opacity-50 ${isActive ? "bg-primary/12 ring-1 ring-primary/20" : "hover:bg-secondary"}`}>
                           <div className="flex items-start gap-2 min-w-0">
                             <div className="relative h-9 w-9 shrink-0 mt-0.5">
                               <div className="h-9 w-9 rounded-lg bg-secondary flex items-center justify-center overflow-hidden">
@@ -2593,27 +2593,27 @@ export default function ChatPage() {
 
       {/* ═══ Right pane ═══ */}
       {selection?.type === "channel" ? (
-        <div className="flex flex-1 min-w-0 h-full overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl shadow-[0_8px_30px_-12px_rgba(0,0,0,0.35)]">
+        <div className="flex flex-1 min-w-0 h-full overflow-hidden rounded-xl border border-border/40 bg-card">
           <ChannelChat channel={selection.channel} onChannelUpdated={refetchChannels} onChannelDeleted={() => { navigate("/chat"); refetchChannels(); }} dmPeerName={selection.channel.type === "dm" ? dmPeers[selection.channel.id]?.peerName : undefined} />
         </div>
       ) : selection?.type === "agent" ? (
         <div className="flex flex-1 min-w-0 h-full overflow-hidden gap-3">
-          <div className={`flex flex-col min-w-0 h-full overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl shadow-[0_8px_30px_-12px_rgba(0,0,0,0.35)] ${activeArtifact || activeLiveArtifactId ? "w-1/2" : "flex-1"}`}>
+          <div className={`flex flex-col min-w-0 h-full overflow-hidden rounded-xl border border-border/40 bg-card ${activeArtifact || activeLiveArtifactId ? "w-1/2" : "flex-1"}`}>
             {renderAgentChat()}
           </div>
           {activeArtifact && (
-            <div className="w-1/2 min-w-0 h-full overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl shadow-[0_8px_30px_-12px_rgba(0,0,0,0.35)]">
+            <div className="w-1/2 min-w-0 h-full overflow-hidden rounded-xl border border-border/40 bg-card">
               <ArtifactPanel type={activeArtifact.type} code={activeArtifact.code} onClose={() => setActiveArtifact(null)} />
             </div>
           )}
           {activeLiveArtifactId && !activeArtifact && (
-            <div className="w-1/2 min-w-0 h-full overflow-hidden rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl shadow-[0_8px_30px_-12px_rgba(0,0,0,0.35)]">
+            <div className="w-1/2 min-w-0 h-full overflow-hidden rounded-xl border border-border/40 bg-card">
               <LiveArtifactViewer artifactId={activeLiveArtifactId} onClose={() => setActiveLiveArtifactId(null)} />
             </div>
           )}
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground rounded-2xl border border-border/40 bg-card/40 backdrop-blur-xl">
+        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground rounded-xl border border-border/40 bg-card">
           <MessageCircle className="h-8 w-8 text-muted-foreground/50" />
           <p className="text-sm font-medium text-foreground/80">Nenhuma conversa aberta</p>
           <p className="text-xs max-w-xs">

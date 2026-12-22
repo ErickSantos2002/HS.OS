@@ -155,7 +155,7 @@ export default function SessionsPage() {
       <div className="aurora-glow rounded-2xl px-5 py-4">
         <div className="relative z-10 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-[hsl(260,70%,55%)] flex items-center justify-center shadow-lg shadow-primary/20">
+            <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
               <MessageSquare className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
@@ -196,9 +196,9 @@ export default function SessionsPage() {
           <button
             key={k}
             onClick={() => setSelectedKind(k)}
-            className={`px-3 py-1.5 text-xs rounded-full transition-all ${
+            className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
               selectedKind === k
-                ? "bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground shadow-lg shadow-primary/20"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground hover:bg-secondary/30"
             }`}
           >
@@ -211,9 +211,9 @@ export default function SessionsPage() {
       <div className="glass-input flex gap-1 p-1 w-fit">
         <button
           onClick={() => setSelectedAgent("all")}
-          className={`px-3 py-1.5 text-xs rounded-full transition-all ${
+          className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
             selectedAgent === "all"
-              ? "bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground shadow-lg shadow-primary/20"
+              ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:text-foreground hover:bg-secondary/30"
           }`}
         >
@@ -223,9 +223,9 @@ export default function SessionsPage() {
           <button
             key={a.id}
             onClick={() => setSelectedAgent(a.id)}
-            className={`px-3 py-1.5 text-xs rounded-full transition-all ${
+            className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
               selectedAgent === a.id
-                ? "bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground shadow-lg shadow-primary/20"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground hover:bg-secondary/30"
             }`}
           >
@@ -261,7 +261,7 @@ export default function SessionsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border/50 sticky top-0 bg-card/50 backdrop-blur-sm">
+                  <tr className="border-b border-border/50 sticky top-0 bg-card">
                     <th className="px-4 py-2.5 text-left text-xs text-muted-foreground uppercase tracking-wider font-medium">ID</th>
                     <th className="px-4 py-2.5 text-left text-xs text-muted-foreground uppercase tracking-wider font-medium">Agente</th>
                     <th className="px-4 py-2.5 text-left text-xs text-muted-foreground uppercase tracking-wider font-medium">Plataforma</th>
@@ -309,7 +309,7 @@ export default function SessionsPage() {
 
       {/* Session messages dialog */}
       <Dialog open={!!viewingSession} onOpenChange={(open) => !open && setViewingSession(null)}>
-        <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-2xl rounded-2xl p-0 gap-0">
+        <DialogContent className="glass-card border-border/30 bg-card max-w-2xl rounded-xl p-0 gap-0">
           <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
             <DialogTitle className="font-display flex items-center gap-2 text-sm">
               <MessageSquare className="h-4 w-4 text-primary" />
@@ -332,10 +332,10 @@ export default function SessionsPage() {
                         <Bot className="h-3 w-3 text-foreground" />
                       </div>
                     )}
-                    <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
+                    <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${
                       msg.role === "user"
-                        ? "bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground"
-                        : "bg-secondary/30 text-foreground border border-border/30 backdrop-blur-md"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-secondary/30 text-foreground border border-border/30"
                     }`}>
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                       {msg.timestamp && (

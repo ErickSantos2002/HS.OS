@@ -63,7 +63,7 @@ export default function LiveArtifactCard({
   };
 
   return (
-    <div className="mt-2 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-card/60 to-accent/5 backdrop-blur-xl px-4 py-3">
+    <div className="mt-2 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-card/60 to-accent/5 px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">

@@ -5,7 +5,7 @@ import { normalizeAgentId } from "@/lib/active-agents";
 import { getAgentDisplayName } from "@/lib/channel-agents";
 
 const CORES = ["#1885c8", "#0f8f84", "#5a54c7", "#c2721a", "#b84a6a", "#7c5cc4", "#2f8a52", "#c0533a", "#3a6fb0"];
-const CORES_DE_NOME = ["--n1", "--n2", "--n3", "--n4", "--n5"];
+const CORES_DE_NOME = ["--cel-n1", "--cel-n2", "--cel-n3", "--cel-n4", "--cel-n5"];
 
 function hash(texto: string): number {
   let h = 0;
@@ -18,7 +18,7 @@ export function corDoAvatar(chave: string): string {
   return CORES[hash(chave) % CORES.length];
 }
 
-/** Cor do nome do autor no canal (`--n1`…`--n5`, ajustadas ao tema). */
+/** Cor do nome do autor no canal (`--cel-n1`…`--cel-n5`, ajustadas ao tema). */
 export function corDoNome(chave: string): string {
   return `var(${CORES_DE_NOME[hash(chave) % CORES_DE_NOME.length]})`;
 }

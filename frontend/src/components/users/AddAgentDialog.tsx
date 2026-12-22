@@ -594,7 +594,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-lg rounded-2xl p-0 gap-0">
+      <DialogContent className="glass-card border-border/30 bg-card max-w-lg rounded-xl p-0 gap-0">
         <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
           <DialogTitle className="font-display font-bold text-foreground relative z-10 flex items-center gap-2">
             <span className="text-xl">{emoji}</span>
@@ -1357,7 +1357,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   title={step === 2 && modelsAreFallback
                     ? "Esperando o gateway confirmar os modelos disponíveis"
                     : undefined}
-                  className="inline-flex items-center gap-1 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1 px-5 py-2.5 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Próximo
                   <ChevronRight className="h-4 w-4" />
@@ -1422,7 +1422,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
               <button
                 type="button"
                 onClick={retry}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors"
               >
                 Tentar novamente
               </button>

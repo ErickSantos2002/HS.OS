@@ -30,7 +30,7 @@ function carregarMermaid() {
 // próprio, que estoura em qualquer coisa que dependa da cascata do CSS. Quem
 // resolve é o navegador, pela mesma sonda dos gráficos (que também cai no
 // padrão quando a variável não existe).
-const lerCor = (expressao: string) => corResolvida(expressao, "#3D61FF");
+const lerCor = (expressao: string) => corResolvida(expressao, "#1a71a8");
 
 /** Lida a cada render para o diagrama acompanhar a troca de tema. */
 function paleta() {

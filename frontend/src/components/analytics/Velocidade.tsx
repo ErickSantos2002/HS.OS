@@ -12,7 +12,7 @@ interface Medida { respostas: number; mediana_ms: number | null; p90_ms: number 
 interface Linha extends Medida { chave: string; nome: string; tokens_lidos: number | null; tokens_escritos: number | null }
 interface Relatorio { ativo: boolean; geral: Medida; agentes: Linha[]; modelos: Linha[] }
 
-const CARTAO = "rounded-2xl border border-white/10 bg-background/60 backdrop-blur-2xl p-5 shadow-2xl";
+const CARTAO = "rounded-xl border border-border bg-card p-5";
 const TH = "px-2 py-1.5 text-right font-normal first:text-left";
 const TD = "px-2 py-1.5 text-right tabular-nums first:text-left";
 

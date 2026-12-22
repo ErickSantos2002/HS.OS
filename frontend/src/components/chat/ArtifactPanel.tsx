@@ -132,7 +132,7 @@ export default function ArtifactPanel({ type, code, onClose, className }: Artifa
         <ChevronDown className="h-3 w-3" />
       </button>
       {downloadOpen && (
-        <div className="absolute right-0 top-full mt-1 z-50 min-w-[120px] rounded-lg border border-border/50 bg-card/95 backdrop-blur-xl shadow-lg py-1">
+        <div className="absolute right-0 top-full mt-1 z-50 min-w-[120px] rounded-lg border border-border/50 bg-card shadow-lg py-1">
           <button
             onClick={() => { setDownloadOpen(false); handleExportPdf(); }}
             disabled={exporting !== null}
@@ -172,9 +172,9 @@ export default function ArtifactPanel({ type, code, onClose, className }: Artifa
 
   return (
     <>
-      <div className={cn("flex flex-col h-full border-l border-border/30 bg-card/70 backdrop-blur-xl", className)}>
+      <div className={cn("flex flex-col h-full border-l border-border/30 bg-card", className)}>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border/30 bg-gradient-to-r from-primary/8 via-card/80 to-accent/8 backdrop-blur-xl px-4 py-2 shrink-0 overflow-x-auto scrollbar-none">
+        <div className="flex items-center justify-between border-b border-border/30 bg-gradient-to-r from-primary/8 via-card/80 to-accent/8 px-4 py-2 shrink-0 overflow-x-auto scrollbar-none">
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setTab("preview")}

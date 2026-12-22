@@ -47,7 +47,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const displayName = profile?.full_name || user?.email || "";
 
   return (
-    <SidebarProvider defaultOpen={false} style={{ "--sidebar-width-icon": "4rem" } as React.CSSProperties}>
+    <SidebarProvider defaultOpen={false} style={{ "--sidebar-width-icon": "4.5rem" } as React.CSSProperties}>
       <NotificationsProvider>
         <div className="h-[100dvh] flex w-full bg-background overflow-hidden">
           {/* Sidebar: hidden on mobile, icon-only could be set for tablet via CSS */}
@@ -55,7 +55,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex-1 flex flex-col min-w-0 min-h-0">
             {/* Header: simplified on mobile, respects iOS status bar via safe-area */}
-            <header className="relative z-40 flex items-center border-b border-border px-4 shrink-0 bg-card/30 backdrop-blur-sm gap-4 md:gap-4 mobile-safe-top h-12 md:h-12">
+            <header className="relative z-40 flex items-center border-b border-border px-4 shrink-0 bg-card gap-4 md:gap-4 mobile-safe-top h-12 md:h-14">
               {!isMobile && (
                 <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
               )}

@@ -20,7 +20,7 @@ import { classificarMovimento, deslocamentoDaBolha, ondasDe, soltarResponde } fr
 
 export function Visto({ estado }: { estado: EstadoDoVisto }) {
   if (estado === "pendente") return <Clock aria-label="Enviando" />;
-  if (estado === "falhou") return <AlertCircle aria-label="Falhou" style={{ color: "var(--danger)" }} />;
+  if (estado === "falhou") return <AlertCircle aria-label="Falhou" style={{ color: "var(--cel-danger)" }} />;
   if (estado === "enviada") return <Check aria-label="Enviada" />;
   return <CheckCheck aria-label={estado === "lida" ? "Lida" : "Entregue"} className={estado === "lida" ? "lido" : undefined} />;
 }

@@ -57,7 +57,7 @@ export default function PeriodoToolbar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* Período */}
-      <div className="flex items-center gap-1 p-1 bg-background/60 backdrop-blur-2xl border border-white/10 rounded-2xl">
+      <div className="flex items-center gap-1 p-1 bg-card border border-border rounded-xl">
         {([7, 30, 90] as const).map((d) => (
           <button key={d} onClick={() => onPreset(d)} className={botao(preset === d)}>
             {d} dias
@@ -104,7 +104,7 @@ export default function PeriodoToolbar({
                 "inline-flex items-center gap-1.5 h-11 px-3.5 rounded-2xl text-[13px] font-medium transition-all border",
                 dia
                   ? "bg-primary/10 text-primary border-primary/30"
-                  : "bg-background/60 backdrop-blur-2xl border-white/10 text-muted-foreground hover:text-foreground",
+                  : "bg-card border-border text-muted-foreground hover:text-foreground",
               )}
               title="Investigar um dia específico"
             >
@@ -151,7 +151,7 @@ export default function PeriodoToolbar({
       {dia && (
         <button
           onClick={() => onDia(null)}
-          className="inline-flex items-center justify-center h-11 w-11 rounded-2xl border border-white/10 bg-background/60 backdrop-blur-2xl text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center justify-center h-11 w-11 rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
           title="Voltar ao período completo"
         >
           <X className="h-4 w-4" />

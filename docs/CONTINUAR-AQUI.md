@@ -8,7 +8,12 @@ claro por padrão, vidro/aurora/gradiente da dn.ia redesenhados no CSS global,
 `npm run guarda:visual` (partida 503). Retratos antes/depois em
 `~/projetos/hsos-visual/trabalho/`.
 
-**A seguir — Fase 1** (casca, login, primitivos, gráficos): o que ficou de fora
+**Fase 1 feita em 22/12/2026, na branch `visual-fase-1`, esperando a aprovação
+da prévia pelo Erick** (retratos: `RETRATOS_DIR=... npx playwright test
+e2e/retratos.spec.ts`). Guarda visual: 510 → 469. Sobra para a Fase 2: cores
+cruas dentro das telas (`lib`, `pages`, `components/chat`, wiki, usuários).
+
+**A Fase 1** (casca, login, primitivos, gráficos) era o que ficou de fora
 da Fase 0 por estar escrito dentro dos componentes —
 - `backdrop-blur` em 56 `.tsx`, o botão azul→violeta do aviso de notificações,
   a sombra pesada do painel de DMs;

@@ -34,7 +34,7 @@ export function FolhaDeAcoes({
             <button key={e} type="button" aria-label={`Reagir ${e}`} onClick={() => { aoFechar(); aoReagir(e); }}>{e}</button>
           ))}
           {aoMaisEmojis && (
-            <button type="button" aria-label="Mais emojis" style={{ color: "var(--muted)" }} onClick={() => { aoFechar(); aoMaisEmojis(); }}>
+            <button type="button" aria-label="Mais emojis" style={{ color: "var(--cel-muted)" }} onClick={() => { aoFechar(); aoMaisEmojis(); }}>
               <Smile />
             </button>
           )}

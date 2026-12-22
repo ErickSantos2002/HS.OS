@@ -36,14 +36,14 @@ function hojeISO(offsetDias = 0) {
 // fatura. Agora o custo vem pronto do servidor (`backend/app/precos.py`).
 
 const PALETTE = [
-  "hsl(231, 100%, 62%)",
-  "hsl(280, 80%, 65%)",
-  "hsl(170, 70%, 50%)",
-  "hsl(35, 95%, 60%)",
-  "hsl(0, 80%, 65%)",
-  "hsl(200, 90%, 60%)",
-  "hsl(140, 60%, 55%)",
-  "hsl(310, 70%, 65%)",
+  "var(--color-primary-500)",
+  "var(--color-success-500)",
+  "var(--color-warning-500)",
+  "var(--color-info-600)",
+  "var(--color-danger-500)",
+  "var(--color-primary-300)",
+  "var(--color-slate-400)",
+  "var(--color-success-700)",
 ];
 
 function formatNumber(n: number) {
@@ -260,7 +260,7 @@ export default function AnalyticsPage() {
       </div>
 
       {isEmpty ? (
-        <div className="rounded-2xl border border-white/10 bg-background/60 backdrop-blur-2xl p-12 text-center">
+        <div className="rounded-xl border border-border bg-card p-12 text-center">
           <BarChart3 className="h-10 w-10 text-muted-foreground/50 mx-auto mb-4" />
           <h3 className="text-base font-display font-semibold text-foreground">
             Sem dados ainda
@@ -616,7 +616,7 @@ function SummaryCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-background/60 backdrop-blur-2xl p-4 shadow-2xl">
+    <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-center gap-2 text-muted-foreground text-xs uppercase tracking-wider">
         <span className="text-primary">{icon}</span>
         {label}
@@ -637,7 +637,7 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-background/60 backdrop-blur-2xl p-5 shadow-2xl">
+    <div className="rounded-xl border border-border bg-card p-5">
       <div className="mb-4">
         <h3 className="text-sm font-display font-semibold text-foreground">{title}</h3>
         {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}

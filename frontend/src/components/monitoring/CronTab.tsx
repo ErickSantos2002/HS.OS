@@ -88,7 +88,7 @@ export function CronTab({ data, isLoading }: CronTabProps) {
 
       {/* Warning if few crons */}
       {cronList.length < 10 && (
-        <Alert className="rounded-2xl border-warning/30 bg-warning/5 backdrop-blur-sm">
+        <Alert className="rounded-xl border-warning/30 bg-warning/5">
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription className="text-xs">
             Apenas {cronList.length} cron jobs listados. O coletor da VPS pode não estar enviando todos os crons. 

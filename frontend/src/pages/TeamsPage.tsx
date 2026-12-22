@@ -44,12 +44,12 @@ function TeamNode({ data }: NodeProps) {
       onClick={(e) => { e.stopPropagation(); d.onSelect(); }}
       className="cursor-pointer rounded-2xl px-6 py-5 transition-all duration-200"
       style={{
-        background: "hsl(0 0% 7%)",
+        background: "var(--surface)",
         border: `2px solid ${d.color}60`,
         minWidth: 220,
         boxShadow: d.selected
-          ? `0 0 30px ${d.color}30, 0 8px 32px rgba(0,0,0,0.5)`
-          : `0 4px 24px rgba(0,0,0,0.4)`,
+          ? `0 0 30px ${d.color}30, var(--shadow-lg)`
+          : "var(--shadow-md)",
       }}
     >
       <Handle type="source" position={Position.Bottom} className="!bg-transparent !border-0 !w-0 !h-0" />
@@ -83,9 +83,9 @@ function AgentNode({ data }: NodeProps) {
     <div
       className="rounded-xl px-5 py-2.5 transition-all duration-200"
       style={{
-        background: "hsl(0 0% 7%)",
+        background: "var(--surface)",
         border: `2px solid ${d.teamColor}50`,
-        boxShadow: `0 2px 12px rgba(0,0,0,0.3)`,
+        boxShadow: "var(--shadow-sm)",
       }}
     >
       <Handle type="target" position={Position.Top} className="!bg-transparent !border-0 !w-0 !h-0" />
@@ -316,7 +316,7 @@ export default function TeamsPage() {
       {/* Header — aurora glow */}
       <div className="aurora-glow flex items-center justify-between p-4 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 relative z-10">
-          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-[hsl(260,70%,55%)] flex items-center justify-center shadow-lg shadow-primary/20">
+          <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
             <Users className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
@@ -335,7 +335,7 @@ export default function TeamsPage() {
           {isDirty && podeSalvarLayout && (
             <button
               onClick={handleSaveLayout}
-              className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-90 transition-all animate-pulse"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors animate-pulse"
               title="Salvar posições atuais"
             >
               <Save className="h-4 w-4" /> Salvar Layout
@@ -359,7 +359,7 @@ export default function TeamsPage() {
           )}
           <button
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-2 px-4 py-2 text-sm rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-90 transition-all"
+            className="flex items-center gap-2 px-4 py-2 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors"
           >
             <Plus className="h-4 w-4" /> Novo Time
           </button>
@@ -435,7 +435,7 @@ export default function TeamsPage() {
 
       {/* Create Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-md rounded-2xl p-0 gap-0">
+        <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
           <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
             <DialogTitle className="font-display text-lg font-bold text-foreground">Criar Time</DialogTitle>
           </DialogHeader>
@@ -472,7 +472,7 @@ export default function TeamsPage() {
                 ))}
               </div>
             </div>
-            <button onClick={handleCreate} disabled={!form.name.trim()} className="w-full py-3 rounded-full bg-gradient-to-r from-primary to-[hsl(260,70%,55%)] text-primary-foreground font-display font-bold text-sm shadow-lg shadow-primary/20 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
+            <button onClick={handleCreate} disabled={!form.name.trim()} className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2">
               <Save className="h-4 w-4" /> Criar
             </button>
           </div>
@@ -481,7 +481,7 @@ export default function TeamsPage() {
 
       {/* Manage Agents Dialog */}
       <Dialog open={!!managingTeam} onOpenChange={(open) => !open && setManagingTeam(null)}>
-        <DialogContent className="glass-card border-border/30 bg-card/95 backdrop-blur-xl max-w-md rounded-2xl p-0 gap-0">
+        <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
           <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
             <DialogTitle className="font-display flex items-center gap-2 text-foreground relative z-10">
               {managingTeam && <TeamIcon name={managingTeam.emoji} className="h-5 w-5" style={{ color: managingTeam.color }} />}

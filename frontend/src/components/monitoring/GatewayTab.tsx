@@ -256,7 +256,7 @@ export function GatewayTab({
           {healthHistory.length > 0 ? (
             <div className="space-y-4">
               {/* Dot grid visualization */}
-              <div className="bg-card/40 backdrop-blur-sm rounded-xl p-4 border border-border/30">
+              <div className="bg-card rounded-xl p-4 border border-border/30">
                 <div className="flex flex-wrap gap-1.5">
                   {healthHistory.slice(0, 60).reverse().map((h, i) => (
                     <div

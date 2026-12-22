@@ -216,7 +216,7 @@ export function AppSidebar() {
             to={item.url}
             end={path === "/"}
             className={classes}
-            activeClassName={collapsed ? "bg-primary/10 text-primary font-semibold" : "bg-primary/10 text-primary !border-primary font-semibold"}
+            activeClassName={collapsed ? "bg-[var(--action-tint)] text-primary font-semibold" : "bg-[var(--action-tint)] text-primary !border-primary font-semibold"}
           >
             <span className="relative">
               <item.icon className="h-4 w-4 shrink-0" />
@@ -281,7 +281,7 @@ export function AppSidebar() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <SidebarMenuButton
-                      className={`${collapsed ? "!w-full !max-w-none mx-auto justify-center px-0" : "px-3 border-l-2 border-transparent"} flex items-center gap-3 py-2 rounded-lg ${maisAceso ? "bg-primary/10 text-primary font-semibold" : "text-muted-foreground"} hover:text-foreground hover:bg-secondary`}
+                      className={`${collapsed ? "!w-full !max-w-none mx-auto justify-center px-0" : "px-3 border-l-2 border-transparent"} flex items-center gap-3 py-2 rounded-lg ${maisAceso ? "bg-[var(--action-tint)] text-primary font-semibold" : "text-muted-foreground"} hover:text-foreground hover:bg-secondary`}
                       title={collapsed ? "Mais" : undefined}
                     >
                       <MoreHorizontal className="h-4 w-4 shrink-0" />
@@ -292,7 +292,7 @@ export function AppSidebar() {
                     {menu.mais.map((g, gi) => (
                       <div key={g.label ?? gi}>
                         {gi > 0 && <DropdownMenuSeparator />}
-                        {g.label && <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/70">{g.label}</DropdownMenuLabel>}
+                        {g.label && <DropdownMenuLabel className="text-xs text-muted-foreground/70">{g.label}</DropdownMenuLabel>}
                         {g.items.map((it) => (
                           <DropdownMenuItem key={it.url} onClick={() => navigate(it.url)} className="gap-2">
                             <it.icon className="h-4 w-4" />
@@ -316,7 +316,7 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="right" align="start" className="w-72">
-                    <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                    <DropdownMenuLabel className="text-xs text-muted-foreground/70">
                       Outros sistemas — abrem em aba nova
                     </DropdownMenuLabel>
                     {SUITE_HS.map((sis) => (
@@ -369,7 +369,7 @@ export function AppSidebar() {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-60">
-            <div className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground font-display">
+            <div className="px-2 py-1.5 text-xs text-muted-foreground font-display">
               Status
             </div>
             <div className="max-h-60 overflow-y-auto px-1">
@@ -379,7 +379,7 @@ export function AppSidebar() {
                   <button
                     key={preset.id}
                     onClick={() => void setUserStatus(preset)}
-                    className={`w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-secondary"}`}
+                    className={`w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${active ? "bg-[var(--action-tint)] text-primary" : "text-foreground hover:bg-secondary"}`}
                   >
                     <span className="text-base leading-none w-5 text-center" aria-hidden>
                       {preset.emoji}
@@ -417,7 +417,6 @@ export function AppSidebar() {
             <div className="glass-card px-3 py-2 flex items-center gap-2">
               <div className="relative">
                 <div className="h-2 w-2 rounded-full bg-success" />
-                <div className="absolute inset-0 h-2 w-2 rounded-full bg-success animate-ping opacity-40" />
               </div>
               <span className="text-[10px] text-muted-foreground font-mono">Gateway Online</span>
             </div>

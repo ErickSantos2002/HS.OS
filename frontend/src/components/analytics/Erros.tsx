@@ -18,7 +18,7 @@ import {
   taxaCurta, taxaDeErro, type FiltrosDeErro, type RelatorioDeErros,
 } from "@/lib/erros";
 
-const CARTAO = "rounded-2xl border border-white/10 bg-background/60 backdrop-blur-2xl p-5 shadow-2xl";
+const CARTAO = "rounded-xl border border-border bg-card p-5";
 const TH = "px-2 py-1.5 text-left font-normal";
 const SELECT =
   "h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring";

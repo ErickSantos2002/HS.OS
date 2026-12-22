@@ -71,7 +71,7 @@ export default function MonitoringPage() {
               size="sm"
               onClick={() => refetch()}
               disabled={isLoading}
-              className="gap-1.5 rounded-full text-xs backdrop-blur-sm border-border/60 hover:border-primary/40"
+              className="gap-1.5 rounded-full text-xs border-border/60 hover:border-primary/40"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
               Atualizar
@@ -83,7 +83,7 @@ export default function MonitoringPage() {
       {/* Sem coleta ≠ gateway fora do ar. Cada caso manda a pessoa para um
           lugar diferente, então o aviso precisa dizer qual dos dois é. */}
       {semColeta && !isLoading && (
-        <Alert className="rounded-2xl border-border/60 bg-secondary/30 backdrop-blur-sm">
+        <Alert className="rounded-xl border-border/60 bg-secondary/30">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Nenhuma coleta recebida</AlertTitle>
           <AlertDescription>
@@ -96,7 +96,7 @@ export default function MonitoringPage() {
       )}
 
       {gatewayOnline === false && !isLoading && (
-        <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/5 backdrop-blur-sm">
+        <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/5">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>⚠️ Gateway offline</AlertTitle>
           <AlertDescription className="flex items-center gap-2">
@@ -110,7 +110,7 @@ export default function MonitoringPage() {
 
       {/* Collector health alert */}
       {!isLoading && collectorAgeMin > 20 && collectorAgeMin <= 60 && (
-        <Alert className="rounded-2xl border-warning/30 bg-warning/5 backdrop-blur-sm">
+        <Alert className="rounded-xl border-warning/30 bg-warning/5">
           <AlertTriangle className="h-4 w-4 text-warning" />
           <AlertTitle className="text-warning">Coletor pode estar com problema</AlertTitle>
           <AlertDescription className="text-xs">
@@ -119,7 +119,7 @@ export default function MonitoringPage() {
         </Alert>
       )}
       {!isLoading && collectorAgeMin > 60 && (
-        <Alert variant="destructive" className="rounded-2xl border-destructive/30 bg-destructive/5 backdrop-blur-sm">
+        <Alert variant="destructive" className="rounded-xl border-destructive/30 bg-destructive/5">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>🔴 Coletor parado</AlertTitle>
           <AlertDescription className="text-xs">

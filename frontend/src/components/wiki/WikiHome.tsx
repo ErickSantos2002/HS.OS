@@ -101,7 +101,7 @@ export function WikiHome({
     const color = activeSpace.color ?? "#3D61FF";
     return (
       <div className="flex h-full w-full items-center justify-center overflow-y-auto p-6">
-        <div className="relative w-full max-w-3xl rounded-2xl border border-border bg-card/60 backdrop-blur-sm shadow-xl">
+        <div className="relative w-full max-w-3xl rounded-xl border border-border bg-card">
           {onClose && (
             <button
               onClick={onClose}
@@ -213,7 +213,7 @@ export function WikiHome({
   // ─── View: Spaces grid ──────────────────────────────────────
   return (
     <div className="flex h-full w-full items-center justify-center overflow-y-auto p-6">
-      <div className="relative w-full max-w-3xl rounded-2xl border border-border bg-card/60 backdrop-blur-sm shadow-xl">
+      <div className="relative w-full max-w-3xl rounded-xl border border-border bg-card">
         {onClose && (
           <button
             onClick={onClose}

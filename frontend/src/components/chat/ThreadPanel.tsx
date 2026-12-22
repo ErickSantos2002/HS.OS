@@ -661,7 +661,7 @@ export default function ThreadPanel({
         </div>
       ) : (
       <div
-        className="mobile-chat-composer border-t border-border/60 bg-background/95 px-4 py-3 backdrop-blur-sm"
+        className="mobile-chat-composer border-t border-border/60 bg-background px-4 py-3"
         onDragOver={(e) => {
           e.preventDefault();
         }}
