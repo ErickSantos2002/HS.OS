@@ -31,10 +31,15 @@ class InscricaoIn(BaseModel):
     p256dh: str = Field(min_length=1)
     auth: str = Field(min_length=1)
     user_agent: str | None = None
+    # O app deste aparelho entende o push que só apaga avisos (067). O antigo
+    # não manda isto, e fica de fora: mostraria uma notificação em branco.
+    sabe_fechar: bool = False
 
 
 class VendoIn(BaseModel):
-    endpoint: str = Field(min_length=1, max_length=2000)
+    # Um id por aba. O app anterior a 22/12/2026 manda `endpoint` no lugar.
+    aparelho: str | None = Field(default=None, min_length=1, max_length=100)
+    endpoint: str | None = Field(default=None, min_length=1, max_length=2000)
     # Os apelidos da mesma conversa (`agente:nina`, `agente:openclaw:nina`).
     # Vazia = saiu da conversa, ou o app foi para o fundo.
     conversas: list[Annotated[str, Field(max_length=200)]] = Field(default_factory=list, max_length=10)
@@ -81,24 +86,47 @@ async def inscrever(dados: InscricaoIn, usuario: Usuario = Depends(usuario_atual
             """,
             usuario.id, dados.endpoint, dados.p256dh, dados.auth, dados.user_agent,
         )
+    try:
+        # À parte: sem a 067, a inscrição acima não pode falhar junto.
+        async with sessao(role="service_role") as conn:
+            await conn.execute(
+                "UPDATE public.push_subscriptions SET sabe_fechar = $3 "
+                " WHERE endpoint = $1 AND user_id = $2::uuid AND sabe_fechar IS DISTINCT FROM $3",
+                dados.endpoint, usuario.id, dados.sabe_fechar)
+    except asyncpg.UndefinedColumnError:
+        pass
 
 
 @router.put("/vendo", status_code=status.HTTP_204_NO_CONTENT)
 async def vendo(dados: VendoIn, usuario: Usuario = Depends(usuario_atual)):
-    """"Estou com esta conversa na tela", dito pelo iPhone (PK-28).
+    """"Estou com esta conversa na tela", dito por qualquer aba (PK-28, PK-50).
 
-    Vale 40 s e a tela repete a cada 25: se o iOS congelar o app sem avisar, a
-    pessoa volta a ser notificada logo em seguida.
+    Cala os avisos da conversa em **todos** os aparelhos da pessoa e apaga os
+    que já tinham chegado. Vale 40 s e a tela repete a cada 25: se o aparelho
+    congelar sem avisar, a pessoa volta a ser notificada logo em seguida.
     """
+    aparelho = dados.aparelho or dados.endpoint
+    if not aparelho:
+        return
     try:
         async with sessao(role="service_role") as conn:
-            await conn.execute(
-                "UPDATE public.push_subscriptions SET vendo_conversas = $3::text[], "
-                "       vendo_ate = CASE WHEN cardinality($3::text[]) > 0 THEN now() + interval '40 seconds' END "
-                " WHERE endpoint = $1 AND user_id = $2::uuid",
-                dados.endpoint, usuario.id, dados.conversas)
-    except asyncpg.UndefinedColumnError:
-        pass   # sem a 061 o push segue como era
+            if dados.conversas:
+                await conn.execute(
+                    "INSERT INTO public.push_vendo (user_id, aparelho, conversas, ate) "
+                    "VALUES ($1::uuid, $2, $3::text[], now() + interval '40 seconds') "
+                    "ON CONFLICT (user_id, aparelho) DO UPDATE "
+                    "   SET conversas = EXCLUDED.conversas, ate = EXCLUDED.ate",
+                    usuario.id, aparelho, dados.conversas)
+            else:
+                # Leva junto as abas que morreram sem dizer "saí".
+                await conn.execute(
+                    "DELETE FROM public.push_vendo "
+                    " WHERE user_id = $1::uuid AND (aparelho = $2 OR ate < now())",
+                    usuario.id, aparelho)
+    except asyncpg.UndefinedTableError:
+        return   # sem a 067 o push segue como era
+    if dados.conversas:
+        push_envio.disparar(push_envio.fechar_avisos(usuario.id, dados.conversas))
 
 
 @router.post("/enviar")

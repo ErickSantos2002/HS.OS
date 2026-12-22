@@ -138,28 +138,79 @@ def disparar(coro) -> None:
     tarefa.add_done_callback(_TAREFAS.discard)
 
 
-# O iPhone diz qual conversa está na tela (`PUT /push/vendo`, migração 061).
+# Alguma tela da pessoa, em qualquer aparelho, está nesta conversa agora
+# (`PUT /push/vendo`, migração 067).
 _SQL_VENDO = """
-    SELECT id::text AS id FROM public.push_subscriptions
-     WHERE user_id = $1::uuid AND vendo_ate > now() AND $2 = ANY(vendo_conversas)
+    SELECT true AS olhando FROM public.push_vendo
+     WHERE user_id = $1::uuid AND ate > now() AND $2 = ANY(conversas) LIMIT 1
 """
 
 
-async def _aparelhos_olhando(user_id: str, conversa: str | None) -> set[str]:
-    """Os aparelhos com esta conversa na tela agora (PK-28).
+async def _esta_olhando(user_id: str, conversa: str | None) -> bool:
+    """A pessoa está lendo esta conversa em algum aparelho (PK-50).
 
-    ⚠️ Só o servidor pode calar o iPhone: lá, push que chega sem notificação
-    visível faz o Safari revogar a inscrição. Na dúvida (sem a 061, banco com
-    erro), ninguém está olhando e o push sai: tocar à toa é melhor que calar.
+    ⚠️ **Vale para todos os aparelhos dela.** Até 22/12/2026 cada aparelho só
+    calava a si mesmo, e quem conversava no computador recebia no celular cada
+    mensagem que já estava lendo. Na dúvida (sem a 067, banco com erro),
+    ninguém está olhando e o push sai: tocar à toa é melhor que calar.
     """
     if not conversa:
-        return set()      # lembrete não leva `conversa`: toca sempre
+        return False      # lembrete não leva `conversa`: toca sempre
     try:
         async with sessao(role="service_role") as conn:
-            return {r["id"] for r in await conn.fetch(_SQL_VENDO, user_id, conversa)}
+            return bool(await conn.fetchrow(_SQL_VENDO, user_id, conversa))
     except asyncpg.PostgresError as e:
-        logger.warning("Não soube quem está olhando (061 aplicada?): %s", e)
-        return set()
+        logger.warning("Não soube quem está olhando (067 aplicada?): %s", e)
+        return False
+
+
+async def _lembrar_do_aviso(user_id: str, conversa: str | None) -> None:
+    """Anota que há aviso desta conversa na bandeja, para apagar quando for lida."""
+    if not conversa:
+        return
+    try:
+        async with sessao(role="service_role") as conn:
+            await conn.execute(
+                "INSERT INTO public.push_abertos (user_id, conversa) VALUES ($1::uuid, $2) "
+                "ON CONFLICT (user_id, conversa) DO UPDATE SET enviado_em = now()", user_id, conversa)
+    except asyncpg.PostgresError as e:
+        logger.warning("Aviso não anotado (067 aplicada?): %s", e)
+
+
+# ⚠️ Push que não mostra nada é tolerado, não livre: a Apple revoga a inscrição
+# e o Chrome, passada a cota (~6 por dia), mostra um aviso genérico dele. Por
+# isso Apple fica fora e há teto por aparelho; `sabe_fechar` deixa de fora o app
+# antigo, que mostraria uma notificação em branco. O UPDATE já reserva a vez.
+_FECHOS_POR_DIA = 6
+_SQL_QUEM_FECHA = f"""
+    UPDATE public.push_subscriptions
+       SET fechos = CASE WHEN fechos_dia = current_date THEN fechos + 1 ELSE 1 END,
+           fechos_dia = current_date
+     WHERE user_id = $1::uuid AND sabe_fechar
+       AND split_part(endpoint, '/', 3) NOT LIKE '%push.apple.com'
+       AND (fechos_dia IS DISTINCT FROM current_date OR fechos < {_FECHOS_POR_DIA})
+    RETURNING id::text AS id, endpoint, p256dh, auth
+"""
+
+
+async def fechar_avisos(user_id: str, conversas: list[str]) -> None:
+    """A pessoa abriu a conversa: tira da bandeja dos aparelhos o aviso dela.
+
+    Só gasta push se houve aviso desde a última leitura. Nunca levanta.
+    """
+    publica, privada, assunto = chaves()
+    if not (publica and privada and conversas):
+        return
+    try:
+        async with sessao(role="service_role") as conn:
+            lidas = [r["conversa"] for r in await conn.fetch(
+                "DELETE FROM public.push_abertos WHERE user_id = $1::uuid AND conversa = ANY($2::text[]) "
+                "RETURNING conversa", user_id, conversas)]
+            aparelhos = await conn.fetch(_SQL_QUEM_FECHA, user_id) if lidas else []
+        if aparelhos:
+            await _mandar(aparelhos, {"tipo": "fechar", "conversas": lidas}, privada, assunto)
+    except Exception as e:  # noqa: BLE001 — push é acessório
+        logger.warning("Fechar avisos de %s falhou: %s", user_id, e)
 
 
 async def _em_silencio(user_id: str, conversa: str | None) -> bool:
@@ -174,6 +225,49 @@ async def _em_silencio(user_id: str, conversa: str | None) -> bool:
     except asyncpg.PostgresError:
         return False      # sem a 063, ou banco com erro: avisa
     return bool(r) and em_silencio(r["silencio_de"], r["silencio_ate"], datetime.now(timezone.utc))
+
+
+async def _mandar(inscricoes, payload: dict, privada: str, assunto: str) -> tuple[int, int]:
+    """O envio em si, aparelho por aparelho: `(enviados, inscrições mortas)`."""
+    corpo = json.dumps(payload, ensure_ascii=False)
+    mortas: list[str] = []
+    enviados = 0
+    for i in inscricoes:
+        # ⚠️ SSRF: linha gravada antes da allowlist pode apontar para a
+        # rede interna. Não chama, e apaga.
+        if not endpoint_de_push_valido(i["endpoint"]):
+            logger.warning("Inscrição %s com endpoint fora da lista; apagando.", i["id"])
+            mortas.append(i["id"])
+            continue
+        try:
+            await asyncio.to_thread(
+                webpush,
+                subscription_info={"endpoint": i["endpoint"],
+                                   "keys": {"p256dh": i["p256dh"], "auth": i["auth"]}},
+                data=corpo,
+                vapid_private_key=privada,
+                vapid_claims={"sub": assunto},
+                # ⚠️ Os padrões do pywebpush são `ttl=0` (FCM e Apple
+                # descartam se o aparelho estiver dormindo — o caso de uso
+                # inteiro) e sem timeout (thread presa para sempre).
+                ttl=_TTL_S,
+                timeout=_TIMEOUT_S,
+                headers={"Urgency": "high"},
+            )
+            enviados += 1
+        except WebPushException as e:
+            if getattr(e.response, "status_code", None) in (404, 410):
+                mortas.append(i["id"])
+            else:
+                logger.warning("Push falhou para %s: %s", i["endpoint"][:40], e)
+        except Exception as e:  # noqa: BLE001 — push é acessório
+            logger.warning("Push falhou para %s: %s", i["endpoint"][:40], e)
+    if mortas:
+        async with sessao(role="service_role") as conn:
+            await conn.execute(
+                "DELETE FROM public.push_subscriptions WHERE id = ANY($1::uuid[])", mortas)
+        logger.info("%d inscrição(ões) morta(s) removida(s)", len(mortas))
+    return enviados, len(mortas)
 
 
 async def enviar_para(user_id: str, payload: dict) -> dict:
@@ -199,46 +293,11 @@ async def enviar_para(user_id: str, payload: dict) -> dict:
         resultado["inscricoes"] = len(inscricoes)
         if inscricoes and await _em_silencio(user_id, payload.get("conversa")):
             return resultado
-        olhando = await _aparelhos_olhando(user_id, payload.get("conversa")) if inscricoes else set()
-        inscricoes = [i for i in inscricoes if i["id"] not in olhando]
-        corpo = json.dumps(payload, ensure_ascii=False)
-        mortas: list[str] = []
-        for i in inscricoes:
-            # ⚠️ SSRF: linha gravada antes da allowlist pode apontar para a
-            # rede interna. Não chama, e apaga.
-            if not endpoint_de_push_valido(i["endpoint"]):
-                logger.warning("Inscrição %s com endpoint fora da lista; apagando.", i["id"])
-                mortas.append(i["id"])
-                continue
-            try:
-                await asyncio.to_thread(
-                    webpush,
-                    subscription_info={"endpoint": i["endpoint"],
-                                       "keys": {"p256dh": i["p256dh"], "auth": i["auth"]}},
-                    data=corpo,
-                    vapid_private_key=privada,
-                    vapid_claims={"sub": assunto},
-                    # ⚠️ Os padrões do pywebpush são `ttl=0` (FCM e Apple
-                    # descartam se o aparelho estiver dormindo — o caso de uso
-                    # inteiro) e sem timeout (thread presa para sempre).
-                    ttl=_TTL_S,
-                    timeout=_TIMEOUT_S,
-                    headers={"Urgency": "high"},
-                )
-                resultado["enviados"] += 1
-            except WebPushException as e:
-                if getattr(e.response, "status_code", None) in (404, 410):
-                    mortas.append(i["id"])
-                else:
-                    logger.warning("Push falhou para %s: %s", i["endpoint"][:40], e)
-            except Exception as e:  # noqa: BLE001 — push é acessório
-                logger.warning("Push falhou para %s: %s", i["endpoint"][:40], e)
-        if mortas:
-            async with sessao(role="service_role") as conn:
-                await conn.execute(
-                    "DELETE FROM public.push_subscriptions WHERE id = ANY($1::uuid[])", mortas)
-            resultado["removidas"] = len(mortas)
-            logger.info("%d inscrição(ões) morta(s) removida(s)", len(mortas))
+        if not inscricoes or await _esta_olhando(user_id, payload.get("conversa")):
+            return resultado
+        await _lembrar_do_aviso(user_id, payload.get("conversa"))
+        resultado["enviados"], resultado["removidas"] = await _mandar(
+            inscricoes, payload, privada, assunto)
     except Exception as e:  # noqa: BLE001
         logger.warning("Push para %s falhou: %s", user_id, e)
     return resultado

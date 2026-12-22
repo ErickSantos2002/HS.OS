@@ -138,3 +138,40 @@ def test_inscricao_de_servico_de_push_e_gravada(monkeypatch):
         push.InscricaoIn(endpoint="https://fcm.googleapis.com/fcm/send/x", p256dh="k", auth="a"),
         _eu()))
     assert "INSERT INTO public.push_subscriptions" in conn.chamadas[0][0]
+
+
+# ── "estou vendo" (PK-50) ───────────────────────────────────────────────────
+
+def _vendo(monkeypatch, dados):
+    conn, fechou = Conn(), []
+
+    async def fechar(uid, conversas):
+        fechou.append((uid, conversas))
+    monkeypatch.setattr(push, "sessao", _sessao(conn))
+    monkeypatch.setattr(push_envio, "fechar_avisos", fechar)
+
+    async def roda():
+        await push.vendo(push.VendoIn(**dados), _eu())
+        await asyncio.gather(*push_envio._TAREFAS)
+    asyncio.run(roda())
+    return conn, fechou
+
+
+def test_vendo_vale_para_computador_sem_inscricao_de_push(monkeypatch):
+    """Era um UPDATE na inscrição de push: computador sem notificação ligada
+    não tinha linha, e o servidor nunca sabia que a pessoa estava lendo ali."""
+    conn, fechou = _vendo(monkeypatch, {"aparelho": "aba-1", "conversas": ["canal:1"]})
+    sql, args = conn.chamadas[0]
+    assert "INSERT INTO public.push_vendo" in sql and args == (EU, "aba-1", ["canal:1"])
+    assert fechou == [(EU, ["canal:1"])]
+
+
+def test_sair_da_conversa_volta_a_tocar_na_hora(monkeypatch):
+    conn, fechou = _vendo(monkeypatch, {"aparelho": "aba-1", "conversas": []})
+    assert "DELETE FROM public.push_vendo" in conn.chamadas[0][0] and fechou == []
+
+
+def test_vendo_do_app_antigo_ainda_vale(monkeypatch):
+    """O iPhone com a versão guardada manda `endpoint` até a pessoa atualizar."""
+    conn, _ = _vendo(monkeypatch, {"endpoint": "https://web.push.apple.com/x", "conversas": ["canal:1"]})
+    assert conn.chamadas[0][1][1] == "https://web.push.apple.com/x"

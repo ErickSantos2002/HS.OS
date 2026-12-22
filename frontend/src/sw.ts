@@ -14,6 +14,7 @@ import {
   respeitaQuemOlha,
   tokenDaAcao,
 } from "./lib/notificacao-de-lembrete";
+import { ehFechar, fecharAvisos } from "./lib/fechar-avisos";
 
 const BASE_API = import.meta.env.VITE_API_URL || "/api";
 
@@ -166,6 +167,13 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil(
     (async () => {
+      // ---- Lida em outro aparelho: só tira o aviso da bandeja ----
+      if (ehFechar(payload)) {
+        await fecharAvisos(self.registration, payload.conversas);
+        await atualizarBadge();
+        return;
+      }
+
       // ---- Lembrete (spec 2026-11-13): fica na tela até Adiar ou Feito ----
       // ⚠️ Não passa pelo `alguemOlhando`: lembrete toca mesmo com a conversa
       // aberta — quem está olhando também recebe a janela do app.

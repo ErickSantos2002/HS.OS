@@ -355,29 +355,41 @@ def test_lembrete_apagado_vira_push_comum(monkeypatch):
     assert payload["tag"] == "agente:sandra-bot" and "tipo" not in payload
 
 
-# ── quem está olhando (PK-28) ───────────────────────────────────────────────
+# ── quem está olhando (PK-28 e PK-50) ───────────────────────────────────────
 
-def _dois_aparelhos(monkeypatch, vendo):
+CELULAR = {"id": "celular", "endpoint": FCM + "cel", "p256dh": "k", "auth": "a"}
+PC = {"id": "pc", "endpoint": FCM + "pc", "p256dh": "k", "auth": "a"}
+
+
+def _dois_aparelhos(monkeypatch, vendo, extra=None):
     foram = []
-    conn = Conn({"vendo_ate > now()": vendo,
-                 "FROM public.push_subscriptions": [
-                     {"id": "iphone", "endpoint": "https://web.push.apple.com/a", "p256dh": "k", "auth": "a"},
-                     {"id": "pc", "endpoint": FCM + "1", "p256dh": "k", "auth": "a"}]})
-    monkeypatch.setattr(p, "webpush", lambda subscription_info, **_: foram.append(subscription_info["endpoint"]))
+    conn = Conn({**(extra or {}), "FROM public.push_vendo": vendo,
+                 "FROM public.push_subscriptions": [CELULAR, PC]})
+    monkeypatch.setattr(p, "webpush", lambda subscription_info, data, **_: foram.append(
+        (subscription_info["endpoint"], json.loads(data))))
     monkeypatch.setattr(p, "sessao", _sessao_com(conn))
-    return foram
+    return foram, conn
 
 
-def test_nao_manda_para_o_aparelho_que_esta_olhando(monkeypatch):
-    """No iPhone o service worker não pode calar: a pessoa lia a resposta na
-    tela e o celular tocava avisando dela."""
-    foram = _dois_aparelhos(monkeypatch, [{"id": "iphone"}])
-    asyncio.run(p.enviar_para(UID, {"conversa": "agente:nina"}))
-    assert foram == [FCM + "1"]
+def test_lendo_no_computador_o_celular_nao_toca(monkeypatch):
+    """O "estou vendo" valia só para o próprio aparelho: a pessoa conversava no
+    computador e o celular tocava a cada mensagem que ela já estava lendo."""
+    foram, conn = _dois_aparelhos(monkeypatch, {"olhando": True})
+    asyncio.run(p.enviar_para(UID, {"conversa": "canal:1"}))
+    assert foram == []
+    sql, args = next(e for e in conn.executado if "push_vendo" in e[0])
+    assert "ate > now()" in sql and args == (UID, "canal:1")
+
+
+def test_ninguem_olhando_toca_em_todos_e_lembra_do_aviso(monkeypatch):
+    foram, conn = _dois_aparelhos(monkeypatch, None)
+    asyncio.run(p.enviar_para(UID, {"conversa": "canal:1"}))
+    assert [e for e, _ in foram] == [CELULAR["endpoint"], PC["endpoint"]]
+    assert any("INTO public.push_abertos" in s and a == (UID, "canal:1") for s, a in conn.executado)
 
 
 def test_lembrete_toca_mesmo_olhando(monkeypatch):
-    foram = _dois_aparelhos(monkeypatch, [{"id": "iphone"}])
+    foram, _ = _dois_aparelhos(monkeypatch, {"olhando": True})
     asyncio.run(p.enviar_para(UID, {"title": "Lembrete"}))
     assert len(foram) == 2
 
@@ -386,7 +398,28 @@ def test_sem_a_migracao_o_push_sai(monkeypatch):
     import asyncpg
 
     def falta(*a):
-        raise asyncpg.UndefinedColumnError("vendo_ate")
-    foram = _dois_aparelhos(monkeypatch, falta)
+        raise asyncpg.UndefinedTableError("push_vendo")
+    foram, _ = _dois_aparelhos(monkeypatch, falta, {"INTO public.push_abertos": falta})
     asyncio.run(p.enviar_para(UID, {"conversa": "agente:nina"}))
     assert len(foram) == 2
+
+
+# ── apagar do celular o aviso já lido no computador ─────────────────────────
+
+def test_abrir_a_conversa_apaga_o_aviso_dos_outros_aparelhos(monkeypatch):
+    """Sem isto a notificação ficava na bandeja depois de lida no computador."""
+    foram, conn = _dois_aparelhos(monkeypatch, None, {
+        "DELETE FROM public.push_abertos": [{"conversa": "canal:1"}],
+        "UPDATE public.push_subscriptions": [CELULAR]})
+    asyncio.run(p.fechar_avisos(UID, ["canal:1"]))
+    assert foram == [(CELULAR["endpoint"], {"tipo": "fechar", "conversas": ["canal:1"]})]
+    sql = next(s for s, _ in conn.executado if "UPDATE public.push_subscriptions" in s)
+    # ⚠️ Push sem notificação revoga a inscrição na Apple; versão antiga do app
+    # mostraria um aviso em branco; e o Chrome tem cota diária de push calado.
+    assert "push.apple.com" in sql and "sabe_fechar" in sql and "fechos <" in sql
+
+
+def test_sem_aviso_na_bandeja_nao_gasta_push(monkeypatch):
+    foram, conn = _dois_aparelhos(monkeypatch, None, {"DELETE FROM public.push_abertos": []})
+    asyncio.run(p.fechar_avisos(UID, ["canal:1"]))
+    assert foram == [] and not any("UPDATE" in s for s, _ in conn.executado)

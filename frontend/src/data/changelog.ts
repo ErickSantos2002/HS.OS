@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.55.1",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Com a conversa aberta no computador, o celular não toca mais a cada mensagem que você já está lendo. E, ao abrir uma conversa, o aviso dela some dos seus outros aparelhos (no iPhone, a Apple não permite apagar o aviso que já chegou).",
+      },
+    ],
+  },
+  {
     version: "2.55.0",
     date: "2026-12-22",
     changes: [

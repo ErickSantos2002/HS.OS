@@ -2,8 +2,7 @@
  * Qual conversa está na tela — para o push não tocar para quem está olhando
  * (spec 2026-11-03, Frente B).
  *
- * O servidor não sabe o que está visível, então quem decide é o service
- * worker: ao receber um push, ele pergunta às abas visíveis e com foco
+ * O service worker é a segunda barreira, neste aparelho: ao receber um push, ele pergunta às abas visíveis e com foco
  * "você está nesta conversa?" (`esta-na-conversa`, com um `MessagePort` de
  * resposta). Esta é a ponta que responde.
  *
@@ -14,8 +13,8 @@
  *
  * ⚠️ No iOS o SW mostra sempre (push sem notificação visível faz o Safari
  * revogar a inscrição) e avisa as abas com `push-mostrado`; a aba que estiver
- * olhando fecha a notificação logo em seguida. Para nem tocar, o iPhone também
- * diz ao servidor o que está na tela (`lib/vendo-agora.ts`, PK-28).
+ * olhando fecha a notificação logo em seguida. Para nem tocar, em nenhum aparelho da
+ * pessoa, a aba também diz ao servidor o que está na tela (`lib/vendo-agora.ts`).
  *
  * Quem alimenta são `setActiveChannel`/`setActiveAgent` do `use-notifications`,
  * que o `ChatPage` já chama na troca de conversa.
@@ -104,6 +103,7 @@ function instalar(): void {
     avisarServidor(conversasNaTela);
   });
   window.addEventListener("focus", () => avisarServidor(conversasNaTela));
+  window.addEventListener("blur", () => avisarServidor(conversasNaTela));
   window.addEventListener("pagehide", () => avisarServidor(() => []));
 }
 

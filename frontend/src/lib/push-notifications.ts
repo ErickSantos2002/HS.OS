@@ -115,7 +115,7 @@ export async function subscribeToPushNotifications(
     try {
       await api("/push/inscricao", {
         method: "PUT",
-        body: { endpoint, p256dh, auth, user_agent: navigator.userAgent },
+        body: { endpoint, p256dh, auth, user_agent: navigator.userAgent, sabe_fechar: true },
       });
     } catch (e) {
       error = e as Error;

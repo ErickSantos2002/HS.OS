@@ -29,10 +29,15 @@ POST nele, e sem isso era SSRF para o túnel do gateway. ⚠️ `webpush` com
 `ttl=86400` e `Urgency: high`: o padrão `ttl=0` descarta push de celular
 dormindo, que é o caso inteiro. Chaves VAPID no EasyPanel; sem elas o backend
 sobe e loga `push desligado: VAPID ausente`. **Quem está olhando não é
-avisado:** fora da Apple o service worker pergunta à aba; no iPhone ele é
-obrigado a mostrar, então a tela diz ao servidor o que está aberto
-(`PUT /push/vendo`, `lib/vendo-agora.ts`, migração `061`, vale 40 s) e o
-servidor não manda. Lembrete toca sempre.
+avisado, em nenhum aparelho seu** (PK-50, 22/12/2026): toda aba diz ao servidor
+o que está na tela (`PUT /push/vendo`, `lib/vendo-agora.ts`, tabela `push_vendo`
+da `067`, vale 40 s; 3 min sem mexer em nada = não está olhando) e o servidor
+não manda. O SW perguntar à aba é a segunda barreira, só neste aparelho. Abrir a
+conversa **apaga** o aviso já entregue nos outros aparelhos (`fechar_avisos`,
+push `{"tipo": "fechar"}`). ⚠️ Esse push não mostra nada, e isso tem preço: a
+Apple revoga a inscrição (iPhone fica de fora) e o Chrome tolera ~6 por dia
+antes de mostrar um aviso genérico dele (teto `_FECHOS_POR_DIA` por aparelho).
+Lembrete toca sempre.
 
 `channel_members.silenciado` (`025`) corta push, som e notificação local; o
 sininho e as não lidas continuam.
