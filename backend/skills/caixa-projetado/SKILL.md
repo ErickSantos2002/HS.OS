@@ -26,7 +26,8 @@ Para "o que vence esta semana" ou "quanto está vencido", título a título, a s
 quase sempre é conta paga sem baixa no Tiny. Ele fica em `saida_vencida_antiga`
 (semana 0; a parte de parcelas em `saida_vencida_antiga_parcelas`), e o cenário em
 que nada foi pago é `fluxo_acumulado_conservador_com_vencido`. Ao dar o caixa, diga
-o valor que ficou de fora e por quê, em uma linha.
+o valor que ficou de fora e por quê, em uma linha. Ele **já vem sem** o que a conciliação
+achou pago no banco: não subtraia `saida_ja_paga_no_banco` dele.
 
 ## O que você precisa saber antes de responder
 
@@ -48,6 +49,10 @@ o valor que ficou de fora e por quê, em uma linha.
 3. ⚠️ **A importação fica FORA, salvo se já estiver lançada** (`saida_importacao`). Ela é
    grande e irregular — às vezes maior que um mês inteiro de despesa operacional. Toda resposta diz isso
    e pergunta se há importação prevista no período.
+   Com saldo, a Consulta 2 traz o **cenário** (22/12/2026): `saldo_minimo_com_importacao_media`
+   é o menor saldo pessimista se ela vier no ritmo médio do último ano, e
+   `folga_acima_do_piso` é quanto dá para pagar **já** sem furar o piso. É cenário, não
+   previsão: a média esconde trimestres muito maiores (`importacao_pior_trimestre`).
 4. ⚠️ **O erro é grande.** Testada em datas passadas, a projeção errou o fluxo de 13
    semanas entre −77% e +100%. Ela serve para mostrar **a direção e onde está o aperto**,
    não para cravar um número. Por isso a resposta se apoia no `fluxo_acumulado_conservador`
@@ -98,11 +103,21 @@ abaixo AS (
    WHERE s.saldo_hoje + c.fluxo_acumulado_conservador < b.piso_sugerido),
 imp AS (
   SELECT round(avg(importacao)) AS importacao_media_mes,
-         count(*) FILTER (WHERE importacao > 0) AS meses_com_importacao
-    FROM gold.dre_mensal
-   WHERE mes_lancado
-     AND mes >= date_trunc('month', current_date) - interval '12 months'
-     AND mes <  date_trunc('month', current_date))
+         count(*) FILTER (WHERE importacao > 0) AS meses_com_importacao,
+         round(max(tres_meses)) AS importacao_pior_trimestre
+    FROM (SELECT importacao, sum(importacao) OVER (ORDER BY mes ROWS 2 PRECEDING) AS tres_meses
+            FROM gold.dre_mensal
+           WHERE mes_lancado
+             AND mes >= date_trunc('month', current_date) - interval '12 months'
+             AND mes <  date_trunc('month', current_date)) m),
+-- cenário: a média mensal de importação espalhada nas semanas, menos a já lançada
+cenario AS (
+  SELECT min(s.saldo_hoje + c.fluxo_acumulado_conservador
+             - greatest(0, imp.importacao_media_mes * 12 / 52 * (c.semana + 1)
+                           - c.importacao_acumulada)) AS saldo_minimo
+    FROM (SELECT semana, fluxo_acumulado_conservador,
+                 sum(saida_importacao) OVER (ORDER BY semana) AS importacao_acumulada
+            FROM c) c CROSS JOIN s CROSS JOIN imp)
 SELECT (SELECT data_referencia FROM c LIMIT 1)                          AS data_referencia,
        round(s.saldo_hoje)                                              AS saldo_hoje,
        CASE WHEN s.informado THEN 'informado' WHEN s.saldo_hoje IS NOT NULL
@@ -142,8 +157,11 @@ SELECT (SELECT data_referencia FROM c LIMIT 1)                          AS data_
        (SELECT count(*) FILTER (WHERE confianca = 'alta')  FROM c)      AS semanas_confianca_alta,
        (SELECT count(*) FILTER (WHERE confianca = 'baixa') FROM c)      AS semanas_confianca_baixa,
        round((SELECT sum(saida_importacao) FROM c))                     AS importacao_lancada_no_periodo,
-       imp.importacao_media_mes, imp.meses_com_importacao
-  FROM s CROSS JOIN pior CROSS JOIN base b CROSS JOIN abaixo a CROSS JOIN imp;
+       imp.importacao_media_mes, imp.meses_com_importacao, imp.importacao_pior_trimestre,
+       round(cenario.saldo_minimo)                                      AS saldo_minimo_com_importacao_media,
+       round(s.saldo_hoje + pior.fluxo_acumulado_conservador - b.piso_sugerido)
+                                                                        AS folga_acima_do_piso
+  FROM s CROSS JOIN pior CROSS JOIN base b CROSS JOIN abaixo a CROSS JOIN imp CROSS JOIN cenario;
 ```
 
 `saldo_lido_em` já sai no horário de Brasília. O `veredito` compara o saldo pessimista
@@ -185,7 +203,8 @@ usado (banco ou informado), não lida da tabela.
 - **Sempre, as três ressalvas, curtas:** (1) com saldo: *"saldo do banco de DD/MM
   HH:MM"* (`saldo_lido_em`); sem saldo: é fluxo, não saldo; (2) a importação
   só entra se lançada — cite `importacao_media_mes` e `meses_com_importacao` do último
-  ano e pergunte se há importação prevista; (3) o erro típico é grande, então o número
+  ano, diga o `saldo_minimo_com_importacao_media` como cenário (e que fura o piso, se
+  furar) e pergunte se há importação prevista; (3) o erro típico é grande, então o número
   é direção, não valor exato.
 - **Pagamento ou investimento pontual** ("dá para pagar R$ 200 mil em dezembro?"):
   subtraia o valor do `acumulado_pessimista` a partir da semana do pagamento **pela
