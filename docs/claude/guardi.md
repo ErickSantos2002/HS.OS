@@ -393,9 +393,11 @@ Regras puras em `app/chamadoshs.py`, cliente em `app/sistemas/chamadoshs.py`.
 ### Guardi na internet — 18/11/2026
 
 Spec `docs/superpowers/specs/2026-11-18-guardi-internet-design.md`. **Só
-`web_search`** (Brave), com `internet` em `sistemas_ligados`
+`web_search`** (Parallel gratuito, sem chave, desde 04/12/2026), com `internet` em `sistemas_ligados`
 (`--ligar-sistema <bot> internet` / `--ligar-internet-todos`, depois
-`publicar-bots-mcp.py --aplicar`). Piloto no `erick-bot`.
+`publicar-bots-mcp.py --aplicar`). Piloto no `erick-bot`; **em todos os 22 Guardis
+ativos desde 22/12/2026** (#2802). Guardi criado depois nasce sem: é preciso a flag.
+O provedor não diz por quanto tempo guarda a pesquisa nem qual é o limite de uso.
 
 - ⚠️ **`web_fetch` e `x_search` são negados a TODO agente**, sempre
   (`FERRAMENTAS_WEB` em `integracoes.py`, `TRAVAS_DO_BOT`). O Guardi tem
@@ -406,8 +408,8 @@ Spec `docs/superpowers/specs/2026-11-18-guardi-internet-design.md`. **Só
   `escopo_mcp_do_agente` (todo perfil que não é `minimal`) e o `conferir` do
   `publicar-bots-mcp.py` recusa especialista sem as três no `deny`.
   **Publicar os denies ANTES de ligar a busca no gateway.**
-- A chave é `BRAVE_API_KEY` no `~/.openclaw/.env` da VPS. A consulta vai ao
-  Brave: o `AGENTS.md` proíbe pôr dado do dono ou da HS na pesquisa.
+- `web_fetch` só no Radar, que tem escopo próprio (`app/agentes/radar.py`). A consulta
+  vai ao provedor: o `AGENTS.md` proíbe pôr dado do dono ou da HS na pesquisa.
 
 ### "Capacidade" do Guardi — 13/11/2026
 

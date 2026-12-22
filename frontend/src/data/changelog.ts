@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.54.0",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "novidade",
+        text: "O Guardi agora pesquisa na internet: pergunte sobre feriado, norma, notícia ou preço de mercado e ele responde com a fonte. O texto da pesquisa sai da empresa, então não peça para pesquisar dado de cliente, valor de proposta ou informação interna.",
+      },
+    ],
+  },
+  {
     version: "2.53.1",
     date: "2026-12-22",
     changes: [
