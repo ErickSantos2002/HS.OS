@@ -99,3 +99,12 @@ use o `logado()` precisa fazer o mesmo.
   gráficos. `npm run guarda:visual` mede cor fora de token — partida: **503**;
   área migrada tem de baixar o número. Spec e fases em
   `docs/superpowers/specs/2026-12-09-visual-design-system-design.md`.
+
+## Base de Conhecimento: a lixeira (#2888)
+
+Excluir documento ou espaço copia os documentos para `wiki_lixeira` (migração
+`062`) na mesma transação do `DELETE`, e a rota `/wiki/lixeira` restaura por 30
+dias com o **mesmo id** (link antigo volta a abrir); o espaço é recriado se
+sumiu. É tabela à parte de propósito: TV, guardião de briefings e ferramentas
+dos agentes leem `wiki_documents` sem precisar filtrar. Vê e restaura quem
+apagou, quem criou e o administrador. ⚠️ Sem a `062`, excluir responde 503.

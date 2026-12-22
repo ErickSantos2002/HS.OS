@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useAuthContext } from "@/contexts/auth-context";
 
 export interface WikiDocument {
@@ -98,6 +99,39 @@ export function useDeleteWikiDocument() {
     },
     onSuccess: (doc) => {
       qc.invalidateQueries({ queryKey: ["wiki-documents", doc.space_id] });
+      qc.invalidateQueries({ queryKey: ["wiki-lixeira"] });
     },
+    onError: (e: Error) => toast.error("Não foi possível excluir", { description: e.message }),
+  });
+}
+
+export interface ItemDaLixeira {
+  id: string;
+  title: string | null;
+  espaco: string | null;
+  apagado_por: string | null;
+  apagado_em: string;
+  some_em: string;
+}
+
+export function useLixeiraDaWiki(aberta: boolean) {
+  return useQuery({
+    queryKey: ["wiki-lixeira"],
+    queryFn: () => api<ItemDaLixeira[]>("/wiki/lixeira"),
+    enabled: aberta,
+  });
+}
+
+export function useRestaurarDocumento() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<WikiDocument>(`/wiki/lixeira/${id}/restaurar`, { method: "POST" }),
+    onSuccess: () => {
+      // O espaço também pode ter voltado.
+      for (const chave of ["wiki-lixeira", "wiki-spaces", "wiki-documents", "wiki-document"]) {
+        qc.invalidateQueries({ queryKey: [chave] });
+      }
+    },
+    onError: (e: Error) => toast.error("Não foi possível restaurar", { description: e.message }),
   });
 }

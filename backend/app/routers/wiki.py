@@ -10,7 +10,10 @@ O `created_by` e o `updated_by` saem do token, nunca do corpo. A tela mandava
 
 import json
 import logging
+from contextlib import asynccontextmanager
+from uuid import UUID
 
+import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
@@ -24,6 +27,86 @@ router = APIRouter(prefix="/wiki", tags=["wiki"])
 
 def _cru(linha) -> dict:
     return json.loads(json.dumps(dict(linha), default=str))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Lixeira (062)
+# ─────────────────────────────────────────────────────────────────────────────
+
+DIAS_NA_LIXEIRA = 30
+
+# $2 = quem apagou. O `ON CONFLICT` cobre documento restaurado e apagado de novo.
+_SQL_COPIAR = """
+    INSERT INTO public.wiki_lixeira (id, documento, espaco, apagado_por)
+    SELECT d.id, to_jsonb(d), to_jsonb(s), $2::uuid
+      FROM public.wiki_documents d JOIN public.wiki_spaces s ON s.id = d.space_id
+"""
+
+
+@asynccontextmanager
+async def _com_lixeira(contexto):
+    """Sem a 062, recusa. Apagar de vez quem espera uma lixeira é o pior caso."""
+    try:
+        async with contexto as conn:
+            yield conn
+    except asyncpg.UndefinedTableError as e:
+        logger.error("wiki_lixeira não existe — aplique a migração 062: %s", e)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                            "A lixeira da base ainda não foi ativada. Nada foi apagado.") from e
+
+
+@router.get("/lixeira")
+async def listar_lixeira(usuario: Usuario = Depends(usuario_atual)):
+    """O que dá para restaurar: o que eu apaguei, o que era meu, ou tudo se
+    administrador. Aproveita para jogar fora o que passou dos 30 dias."""
+    async with _com_lixeira(sessao(role="service_role")) as conn:
+        await conn.execute(
+            "DELETE FROM public.wiki_lixeira WHERE apagado_em < now() - make_interval(days => $1)",
+            DIAS_NA_LIXEIRA)
+        linhas = await conn.fetch(
+            """
+            SELECT l.id::text AS id, l.documento->>'title' AS title, l.espaco->>'name' AS espaco,
+                   l.apagado_em, p.full_name AS apagado_por,
+                   l.apagado_em + make_interval(days => $3) AS some_em
+              FROM public.wiki_lixeira l LEFT JOIN public.profiles p ON p.id = l.apagado_por
+             WHERE $2 OR l.apagado_por = $1::uuid OR l.documento->>'created_by' = $1::text
+             ORDER BY l.apagado_em DESC LIMIT 200
+            """,
+            usuario.id, usuario.papel == "administrador", DIAS_NA_LIXEIRA)
+    return [_cru(l) for l in linhas]
+
+
+@router.post("/lixeira/{documento_id}/restaurar")
+async def restaurar_documento(documento_id: UUID, usuario: Usuario = Depends(usuario_atual)):
+    """Volta com o mesmo id, então link antigo volta a abrir. Se o espaço também
+    foi apagado, ele é recriado (na raiz, se o espaço-pai não existir mais)."""
+    async with _com_lixeira(sessao(role="service_role")) as conn:
+        item = await conn.fetchrow(
+            """
+            DELETE FROM public.wiki_lixeira
+             WHERE id = $1::uuid
+               AND ($3 OR apagado_por = $2::uuid OR documento->>'created_by' = $2::text)
+            RETURNING documento::text AS documento, espaco::text AS espaco
+            """,
+            str(documento_id), usuario.id, usuario.papel == "administrador")
+        if item is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Documento não encontrado na lixeira.")
+        await conn.execute(
+            """
+            INSERT INTO public.wiki_spaces
+            SELECT (jsonb_populate_record(NULL::public.wiki_spaces,
+                    $1::text::jsonb || jsonb_build_object('parent_id',
+                        (SELECT p.id FROM public.wiki_spaces p
+                          WHERE p.id::text = $1::text::jsonb->>'parent_id')))).*
+            ON CONFLICT (id) DO NOTHING
+            """, item["espaco"])
+        linha = await conn.fetchrow(
+            """
+            INSERT INTO public.wiki_documents
+            SELECT (jsonb_populate_record(NULL::public.wiki_documents, $1::text::jsonb)).*
+            RETURNING *
+            """, item["documento"])
+    return _cru(linha)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -101,17 +184,25 @@ async def editar_espaco(
 
 @router.delete("/espacos/{espaco_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def excluir_espaco(espaco_id: str, usuario: Usuario = Depends(usuario_atual)):
-    """Apaga o espaço. Os documentos dele vão junto, por FK.
+    """Apaga o espaço e os sub-espaços. Os documentos deles vão para a lixeira.
 
-    ⚠️ É destrutivo e não tem desfazer. A confirmação é da tela — aqui não há
-    como distinguir "apagar de propósito" de "apagar por engano".
+    ⚠️ Os documentos somem por FK, então a cópia sai ANTES, na mesma transação:
+    se o espaço não puder ser apagado, o 404 desfaz a cópia também.
     """
-    async with sessao(role="authenticated", user_id=usuario.id) as conn:
+    async with _com_lixeira(sessao(role="authenticated", user_id=usuario.id)) as conn:
+        await conn.execute(
+            """
+            WITH RECURSIVE arvore AS (
+                SELECT id FROM public.wiki_spaces WHERE id = $1::uuid
+                UNION SELECT s.id FROM public.wiki_spaces s JOIN arvore a ON s.parent_id = a.id
+            )
+            """ + _SQL_COPIAR + " WHERE d.space_id IN (SELECT id FROM arvore)",
+            espaco_id, usuario.id)
         marca = await conn.execute(
             "DELETE FROM public.wiki_spaces WHERE id = $1::uuid", espaco_id
         )
-    if marca.rsplit(" ", 1)[-1] == "0":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Espaço não encontrado.")
+        if marca.rsplit(" ", 1)[-1] == "0":
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Espaço não encontrado.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -201,9 +292,13 @@ async def editar_documento(
 
 @router.delete("/documentos/{documento_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def excluir_documento(documento_id: str, usuario: Usuario = Depends(usuario_atual)):
-    async with sessao(role="authenticated", user_id=usuario.id) as conn:
+    """Vai para a lixeira por 30 dias. Quem pode apagar é a política do banco:
+    se o DELETE não alcançar a linha, o 404 desfaz a cópia."""
+    async with _com_lixeira(sessao(role="authenticated", user_id=usuario.id)) as conn:
+        await conn.execute(_SQL_COPIAR + " WHERE d.id = $1::uuid", documento_id, usuario.id)
         marca = await conn.execute(
             "DELETE FROM public.wiki_documents WHERE id = $1::uuid", documento_id
         )
-    if marca.rsplit(" ", 1)[-1] == "0":
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Documento não encontrado.")
+        if marca.rsplit(" ", 1)[-1] == "0":
+            raise HTTPException(status.HTTP_404_NOT_FOUND,
+                                "Documento não encontrado, ou só quem criou pode apagar.")

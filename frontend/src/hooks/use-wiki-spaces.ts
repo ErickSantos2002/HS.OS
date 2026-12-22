@@ -69,6 +69,7 @@ export function useDeleteWikiSpace() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["wiki-spaces"] });
       qc.invalidateQueries({ queryKey: ["wiki-documents"] });
+      qc.invalidateQueries({ queryKey: ["wiki-lixeira"] });
     },
   });
 }

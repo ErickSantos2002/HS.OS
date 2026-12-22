@@ -243,12 +243,12 @@ export function DocumentEditor({ document, space, onDeleted }: Props) {
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Deletar documento?</AlertDialogTitle>
-                  <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
+                  <AlertDialogTitle>Excluir documento?</AlertDialogTitle>
+                  <AlertDialogDescription>Ele vai para a lixeira e pode ser restaurado por 30 dias.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete}>Deletar</AlertDialogAction>
+                  <AlertDialogAction onClick={handleDelete}>Excluir</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>

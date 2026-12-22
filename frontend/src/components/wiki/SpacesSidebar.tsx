@@ -11,6 +11,7 @@ import {
 import { useWikiSpaces, useDeleteWikiSpace, useUpdateWikiSpace, type WikiSpace } from "@/hooks/use-wiki-spaces";
 import { useWikiDocuments, useCreateWikiDocument, useDeleteWikiDocument, useUpdateWikiDocument, type WikiDocument } from "@/hooks/use-wiki-documents";
 import { SpaceIcon } from "./SpaceIcon";
+import { LixeiraDaWiki } from "./LixeiraDaWiki";
 import { toast } from "sonner";
 
 async function copyToClipboard(text: string): Promise<boolean> {
@@ -220,6 +221,7 @@ export function SpacesSidebar({
           </div>
         )}
       </div>
+      <LixeiraDaWiki onRestaurado={onSelectDoc} />
     </aside>
   );
 }
@@ -526,15 +528,15 @@ function SpaceItem({
       <AlertDialog open={!!confirmDoc} onOpenChange={(o) => !o && setConfirmDoc(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Deletar documento?</AlertDialogTitle>
+            <AlertDialogTitle>Excluir documento?</AlertDialogTitle>
             <AlertDialogDescription>
-              "{confirmDoc?.title || "Sem título"}" será removido permanentemente. Esta ação não pode ser desfeita.
+              "{confirmDoc?.title || "Sem título"}" vai para a lixeira e pode ser restaurado por 30 dias.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Deletar
+              Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -543,15 +545,15 @@ function SpaceItem({
       <AlertDialog open={confirmSpace} onOpenChange={setConfirmSpace}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Deletar espaço?</AlertDialogTitle>
+            <AlertDialogTitle>Excluir espaço?</AlertDialogTitle>
             <AlertDialogDescription>
-              "{space.name}" e todos os seus sub-espaços e documentos serão removidos permanentemente. Esta ação não pode ser desfeita.
+              "{space.name}" e os sub-espaços dele somem da base. Os documentos vão para a lixeira e podem ser restaurados por 30 dias.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmDeleteSpace} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Deletar
+              Excluir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
