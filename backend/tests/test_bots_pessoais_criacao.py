@@ -37,6 +37,7 @@ class Falso:
         self.falhar_patch = falhar_patch
         self.log, self.patches, self.desfeitos = [], [], []
         self.gravados: dict[str, str] = {}
+        self.no_disco: dict[str, str] = {}
         self.versao_nova = False
 
     async def perfil(self, user_id):
@@ -56,6 +57,8 @@ class Falso:
         self.log.append(metodo)
         if metodo == "agents.files.set":
             self.gravados[params["name"]] = params["content"]
+        if metodo == "agents.files.get":
+            return {"file": {"content": self.no_disco.get(params["name"], "")}}
         if metodo == "agents.files.list":
             nomes = ["AGENTS.md", "SOUL.md", "USER.md", "MEMORY.md"] if self.versao_nova else [
                 "AGENTS.md", "SOUL.md", "TOOLS.md", "IDENTITY.md", "USER.md", "HEARTBEAT.md", "MEMORY.md"]
@@ -74,6 +77,10 @@ class Falso:
         self.patches.append(patch)
         self.conf = {**self.conf, **copy.deepcopy(patch)}
         assert conferir(self.conf)
+
+    async def reativar(self, agent_id):
+        self.log.append("REATIVAR")
+        self.linhas[agent_id]["status"] = "active"
 
     async def desfazer(self, agent_id):
         self.desfeitos.append(agent_id)
@@ -262,3 +269,46 @@ def test_na_2026_10_o_tools_vai_dentro_do_agents():
     # PK-17: a frase da fase de casca não volta, nem fundida.
     assert "única ferramenta" not in f.gravados["AGENTS.md"]
     assert "Sem acesso a sistema" not in f.gravados["AGENTS.md"]
+
+
+# ── Guardi que volta com a conta reativada (PK-15, 22/12/2026) ───────────────
+
+def _desligado(**k):
+    f = Falso(linhas={"andre-bot": {"agent_id": "andre-bot", "dono_id": "u-andre",
+                                    "status": "inactive", "name": "Dedé"}}, **k)
+    f.no_disco = {"SOUL.md": "Sou um **Guardi**"}
+    return f
+
+
+def test_guardi_que_volta_mantem_memoria_e_acesso():
+    """O caminho da criação regravaria os sete arquivos (memória inclusive) e o
+    INSERT devolveria o acesso a `admins_only`: o dono voltaria sem o Guardi."""
+    f = _desligado()
+    r = asyncio.run(criar_bot("u-andre", f))
+    assert r["resultado"] == "adotado"
+    assert list(f.gravados) == ["IDENTITY.md"] and "Dedé" in f.gravados["IDENTITY.md"]
+    assert "INSERT" not in f.log and f.log[-1] == "REATIVAR"
+    assert f.linhas["andre-bot"]["status"] == "active"
+    assert bot_esta_fechado(_tools(f, "andre-bot"), SERVIDORES)
+
+
+def test_volta_que_falha_nao_apaga_a_memoria_nem_a_linha():
+    f = _desligado(falhar_patch=True)
+    pedidos = []
+    original = f.chamar
+
+    async def chamar(metodo, params):
+        pedidos.append((metodo, params))
+        return await original(metodo, params)
+
+    f.chamar = chamar
+    assert asyncio.run(criar_bot("u-andre", f))["resultado"] == "falhou"
+    assert f.desfeitos == [] and f.linhas["andre-bot"]["status"] == "inactive"
+    assert pedidos[-1] == ("agents.delete", {"agentId": "andre-bot", "deleteFiles": False})
+
+
+def test_volta_sem_workspace_recebe_o_template():
+    f = _desligado()
+    f.no_disco = {}
+    asyncio.run(criar_bot("u-andre", f))
+    assert "SOUL.md" in f.gravados and "MEMORY.md" in f.gravados

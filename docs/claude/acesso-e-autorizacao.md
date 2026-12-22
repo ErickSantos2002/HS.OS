@@ -97,6 +97,17 @@ no lugar uma linha dizendo onde a senha mora. Em Usuários há o botão **Senha*
 da coluna. Ou seja, ninguém fica preso numa tela de definir senha que agora recusaria — mas se
 alguém reativar aquele fluxo, precisa reativá-lo **para admin apenas**.
 
+#### Desativar ou excluir a pessoa leva o Guardi junto (PK-15, 22/12/2026)
+
+`app/guardi_ciclo.py`. **Desativar** barra o login primeiro (banco) e depois tira o Guardi
+do gateway; a falha do gateway volta em `guardi_aviso`, nunca segura o bloqueio.
+**Reativar** o traz de volta por `criar_bot`, sem regravar memória nem acesso.
+**Excluir** é tudo ou nada, com o gateway por último na transação.
+
+⚠️ **`agents.delete` apaga os arquivos por padrão** (`deleteFiles ?? true`, 2026.10.34).
+Guardi que sai com a conta passa por `tirar_do_gateway`, que manda `false`.
+⚠️ **`agents.create` tira o id do `name`**: crie com o id e ponha o nome por `agents.update`.
+
 ## Login com Microsoft (Entra ID)
 
 Além de e-mail e senha, há "Entrar com Microsoft": `GET /auth/microsoft` → callback

@@ -30,6 +30,24 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.49.3",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Desativar uma pessoa agora desliga também o Guardi dela. A memória fica guardada, e reativar a conta traz o Guardi de volta como estava.",
+      },
+      {
+        kind: "correcao",
+        text: "Excluir uma pessoa que tem Guardi funciona, e quando não é possível a tela explica o motivo.",
+      },
+      {
+        kind: "correcao",
+        text: "Agente criado com nome composto não fica mais perdido, e um agente que registra de novo uma integração não desfaz a configuração feita pelo administrador.",
+      },
+    ],
+  },
+  {
     version: "2.49.2",
     date: "2026-12-22",
     changes: [

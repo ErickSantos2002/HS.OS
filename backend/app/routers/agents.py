@@ -1972,6 +1972,46 @@ async def _fechar_agente_novo(agent_id: str, especialista: bool) -> None:
         ) from e
 
 
+async def _criar_no_gateway(cliente, dados: AgenteNovoIn) -> None:
+    """Cria com o ID no lugar do nome, confere, e só então põe o nome bonito.
+
+    ⚠️ **O gateway tira o id do `name`** (`normalizeAgentId`) e não aceita id. Com
+    o nome de exibição ali, "Inteligência de Mercado" com id `radar` nascia com
+    outro id lá, e o banco apontava para um agente que não existe (PK-15). É o
+    que o Guardi já fazia.
+    """
+    # ⚠️ **`model` e `emoji` vão aqui, e não só para o nosso banco.** Até
+    # 14/08/2026 mandávamos apenas nome e workspace: o agente nascia com
+    # `model: null` no gateway e não respondia nada, enquanto
+    # `agent_profiles.model` dizia `anthropic/claude-sonnet-4-6`. Os dois
+    # lados discordando, e o lado que executa era o vazio.
+    #
+    # Confirmado que o schema aceita os dois — sondado em 14/08. (E sondar
+    # custou caro: `agents.create` CRIA mesmo com workspace inexistente, ao
+    # contrário do que eu supunha. Não sonde escrita neste método.)
+    r = await cliente.chamar("agents.create", {
+        "name": dados.openclaw_id, "workspace": dados.workspace,
+        "model": dados.model, "emoji": dados.emoji,
+    })
+    criado = (r or {}).get("agentId")
+    if criado and criado != dados.openclaw_id:
+        try:
+            await cliente.chamar("agents.delete", {"agentId": criado})
+        except ErroGateway as e:
+            logger.error("Agente %s nasceu com id errado e ficou no gateway: %s", criado, e)
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"O gateway criou o agente como \"{criado}\", e não \"{dados.openclaw_id}\"; "
+            "desfiz e nada foi salvo.")
+    if dados.name != dados.openclaw_id:
+        try:
+            await cliente.chamar("agents.update",
+                                 {"agentId": dados.openclaw_id, "name": dados.name})
+        except ErroGateway as e:
+            # O nome que a tela mostra mora no banco: aqui é cosmético.
+            logger.warning("Nome de exibição de %s não foi ao gateway: %s", dados.openclaw_id, e)
+
+
 @router.post("", response_model=AgenteNovoOut, status_code=status.HTTP_201_CREATED)
 async def criar(
     dados: AgenteNovoIn,
@@ -2010,23 +2050,7 @@ async def criar(
     if not c.configurado:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Gateway não configurado.")
     try:
-        # ⚠️ **`model` e `emoji` vão aqui, e não só para o nosso banco.** Até
-        # 14/08/2026 mandávamos apenas nome e workspace: o agente nascia com
-        # `model: null` no gateway e não respondia nada, enquanto
-        # `agent_profiles.model` dizia `anthropic/claude-sonnet-4-6`. Os dois
-        # lados discordando, e o lado que executa era o vazio.
-        #
-        # Confirmado que o schema aceita os dois — sondado em 14/08. (E sondar
-        # custou caro: `agents.create` CRIA mesmo com workspace inexistente, ao
-        # contrário do que eu supunha. Não sonde escrita neste método.)
-        await obter_cliente(c.url, c.token).chamar(
-            "agents.create", {
-                "name": dados.name,
-                "workspace": dados.workspace,
-                "model": dados.model,
-                "emoji": dados.emoji,
-            }
-        )
+        await _criar_no_gateway(obter_cliente(c.url, c.token), dados)
     except ErroGateway as e:
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,

@@ -473,11 +473,16 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
   const handleToggleStatus = async (userId: string, currentStatus: string) => {
     const newStatus = currentStatus === "active" ? "inactive" : "active";
     try {
-      await api(`/profiles/${encodeURIComponent(userId)}`, {
+      const p = await api<{ guardi_aviso?: string | null }>(`/profiles/${encodeURIComponent(userId)}`, {
         method: "PATCH",
         body: { status: newStatus },
       });
-      toast({ title: newStatus === "inactive" ? "Usuário desativado" : "Usuário reativado" });
+      const titulo = newStatus === "inactive" ? "Usuário desativado" : "Usuário reativado";
+      if (p?.guardi_aviso) {
+        toast({ title: `${titulo}, com pendência`, description: p.guardi_aviso, variant: "destructive" });
+      } else {
+        toast({ title: titulo });
+      }
       fetchAll();
     } catch (e) {
       toast({

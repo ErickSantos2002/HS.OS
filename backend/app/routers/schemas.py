@@ -46,6 +46,8 @@ class PerfilOut(BaseModel):
     cargo: str | None = None
     # Resumo em áudio das respostas dos agentes (migração 019). Ligado por padrão.
     resumo_em_audio: bool = True
+    # Só no PATCH do administrador: o Guardi não acompanhou a mudança de status.
+    guardi_aviso: str | None = None
 
 
 class PerfilPatch(BaseModel):

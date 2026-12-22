@@ -431,6 +431,10 @@ async def registrar_integracao(
     regra da edge, mantida: credencial que chega **com valor vazio** preserva o
     valor que já estava — é assim que o agente atualiza rótulo sem reenviar o
     segredo.
+
+    ⚠️ No update, só entra o campo que VEIO no pedido (PK-15). Os padrões do
+    modelo (`is_configured=False`, `agents_using=[]`) valem para criar; gravá-los
+    por cima desligava o conector que o admin tinha configurado.
     """
     if dados.integration_type not in _TIPOS_INTEGRACAO:
         raise HTTPException(
@@ -461,21 +465,23 @@ async def registrar_integracao(
         mescladas = list(por_nome.values())
 
         if existente:
+            veio = [c for c in ("agents_using", "description", "icon", "is_configured",
+                                "integration_type") if c in dados.model_fields_set]
+            extras = "".join(
+                f"{c} = ${i}{'::text[]' if c == 'agents_using' else ''}, "
+                for i, c in enumerate(veio, start=8))
             await conn.execute(
-                """
+                f"""
                 UPDATE public.integrations SET
                     name = $2, category = $3, key_name = $4,
                     key_preview = COALESCE($5, key_preview),
-                    agents_using = $6::text[], description = $7, icon = $8,
-                    is_configured = $9, integration_type = $10,
-                    credentials = $11::text::jsonb, template_id = COALESCE($12, template_id),
-                    updated_at = now()
+                    credentials = $6::text::jsonb, template_id = COALESCE($7, template_id),
+                    {extras}updated_at = now()
                  WHERE id = $1
                 """,
-                existente["id"], dados.name, dados.category, dados.key_name,
-                dados.key_preview, dados.agents_using, dados.description, dados.icon,
-                dados.is_configured, dados.integration_type,
+                existente["id"], dados.name, dados.category, dados.key_name, dados.key_preview,
                 json.dumps(fechar_credenciais(mescladas)), dados.template_id,
+                *(getattr(dados, c) for c in veio),
             )
             acao = "atualizada"
         else:

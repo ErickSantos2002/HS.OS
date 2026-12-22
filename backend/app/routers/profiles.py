@@ -7,13 +7,16 @@ herdadas decidem o que cada um enxerga. A escrita é limitada ao próprio perfil
 import json
 import logging
 
+import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
 
+from app import guardi_ciclo
 from app.auth.schemas import LIMITE_SENHA_BYTES
 from app.auth.security import gerar_hash
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
+from app.gateway.client import ErroGateway
 from app.routers.schemas import PerfilOut, PerfilPatch
 
 logger = logging.getLogger(__name__)
@@ -217,7 +220,13 @@ async def atualizar_perfil(
             f"SELECT {_COLUNAS}, {_PAPEL} FROM public.profiles p WHERE p.id = $1::uuid",
             user_id,
         )
-    return PerfilOut(**dict(linha))
+    saida = PerfilOut(**dict(linha))
+    # Fora da transação e depois do login barrado: o gateway pode demorar ou
+    # falhar, e nenhum dos dois pode segurar o bloqueio da conta (PK-15).
+    if "status" in campos:
+        acao = guardi_ciclo.desligar if campos["status"] == "inactive" else guardi_ciclo.religar
+        saida.guardi_aviso = await acao(user_id)
+    return saida
 
 
 async def _registrar_acesso(conn, autor_id: str, acao: str, metadata: dict) -> None:
@@ -375,8 +384,13 @@ async def excluir_conta(
     isso com todas as letras — então as tabelas dependentes têm que sair antes,
     senão a FK barra a última linha.
 
-    A edge limpava `user_roles`, `channel_members` e `profiles`. Mantido igual:
-    se alguma outra FK barrar, o erro sobe em vez de a conta sumir pela metade.
+    A edge limpava `user_roles`, `channel_members` e `profiles`. Desde
+    22/12/2026 (PK-15) saem também o Guardi (`dono_id` é RESTRICT, e a exclusão
+    dava 500) e o que não tem FK e ficaria órfão: `notifications` e
+    `push_subscriptions`. Conversas e consumo ficam: são histórico da empresa.
+
+    ⚠️ O gateway é chamado DENTRO da transação, por último: vínculo no banco
+    recusa antes de tocar no Guardi, e gateway fora desfaz o banco.
     """
     if user_id == usuario.id:
         # Vinha da edge. Sem isto, um administrador sozinho apaga a si mesmo e a
@@ -386,30 +400,62 @@ async def excluir_conta(
         )
 
     async with sessao(role="service_role") as conn:
-        existe = await conn.fetchval(
-            "SELECT 1 FROM auth.users WHERE id = $1::uuid", user_id
+        alvo = await conn.fetchrow(
+            "SELECT u.email, p.full_name AS nome FROM auth.users u "
+            "  LEFT JOIN public.profiles p ON p.id = u.id WHERE u.id = $1::uuid", user_id
         )
-        if not existe:
+        if not alvo:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Usuário não encontrado.")
+        bot = await conn.fetchval(
+            "SELECT agent_id FROM public.agent_profiles WHERE dono_id = $1::uuid", user_id
+        )
 
-        async with conn.transaction():
-            await conn.execute(
-                "DELETE FROM public.user_roles WHERE user_id = $1::uuid", user_id
-            )
-            await conn.execute(
-                # ⚠️ `channel_members.user_id` é **text**, não uuid — um canal
-                # também tem agente como membro, e `agent_id` é texto. Comparar
-                # com `$1::uuid` dá "operator does not exist: text = uuid". O
-                # `.eq()` do Supabase mandava string e escondia a diferença.
-                "DELETE FROM public.channel_members WHERE user_id = $1", user_id
-            )
-            await conn.execute("DELETE FROM public.profiles WHERE id = $1::uuid", user_id)
-            await conn.execute("DELETE FROM auth.users WHERE id = $1::uuid", user_id)
-            await _registrar_acesso(
-                conn, usuario.id, "delete_user", {"deleted_user": user_id}
-            )
+        try:
+            await _apagar_conta(conn, user_id, dict(alvo), bot, usuario.id)
+        except asyncpg.ForeignKeyViolationError as e:
+            logger.warning("Conta %s não excluída, há vínculo: %s", user_id, e)
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Esta pessoa tem registros que não podem ser apagados, e nada foi "
+                "excluído. Use Desativar: barra o acesso e guarda o histórico.",
+            ) from e
+        except ErroGateway as e:
+            raise HTTPException(
+                status.HTTP_502_BAD_GATEWAY,
+                f"O gateway não desligou o Guardi desta pessoa e nada foi excluído: {e}",
+            ) from e
 
     logger.info("Conta %s excluída por %s", user_id, usuario.id)
+
+
+async def _apagar_conta(conn, user_id: str, alvo: dict, bot: str | None, autor: str) -> None:
+    async with conn.transaction():
+        await conn.execute(
+            "DELETE FROM public.user_roles WHERE user_id = $1::uuid", user_id
+        )
+        for tabela in ("notifications", "push_subscriptions"):
+            await conn.execute(
+                f"DELETE FROM public.{tabela} WHERE user_id = $1::uuid", user_id
+            )
+        if bot:
+            for tabela in ("agent_avatars", "agent_integrations", "agent_profiles"):
+                await conn.execute(f"DELETE FROM public.{tabela} WHERE agent_id = $1", bot)
+        await conn.execute(
+            # ⚠️ `channel_members.user_id` é **text**, não uuid — um canal
+            # também tem agente como membro, e `agent_id` é texto. Comparar
+            # com `$1::uuid` dá "operator does not exist: text = uuid". O
+            # `.eq()` do Supabase mandava string e escondia a diferença.
+            "DELETE FROM public.channel_members WHERE user_id = $1", user_id
+        )
+        await conn.execute("DELETE FROM public.profiles WHERE id = $1::uuid", user_id)
+        await conn.execute("DELETE FROM auth.users WHERE id = $1::uuid", user_id)
+        await _registrar_acesso(
+            # E-mail e nome: apagada a conta, o uuid não diz mais de quem era.
+            conn, autor, "delete_user",
+            {"deleted_user": user_id, "email": alvo["email"], "nome": alvo["nome"]},
+        )
+        if bot:
+            await guardi_ciclo.tirar_do_gateway(bot)
 
 
 @router.post("/me/presenca", status_code=status.HTTP_204_NO_CONTENT)

@@ -55,7 +55,21 @@ class _Sessao:
 def escritas(monkeypatch):
     lista = []
     monkeypatch.setattr(rota, "sessao", lambda **k: _Sessao(lista))
+    guardi.clear()
+
+    async def desligar(uid):
+        guardi.append(("desligar", uid, bool(_is_active_gravado(lista))))
+        return "o Guardi não saiu"
+
+    async def religar(uid):
+        guardi.append(("religar", uid, bool(_is_active_gravado(lista))))
+
+    monkeypatch.setattr(rota.guardi_ciclo, "desligar", desligar)
+    monkeypatch.setattr(rota.guardi_ciclo, "religar", religar)
     return lista
+
+
+guardi: list = []
 
 
 class _Admin:
@@ -88,3 +102,17 @@ def test_foto_de_outra_pessoa_vai_para_o_perfil_dela(escritas):
         "alvo-1", rota.PerfilAdminPatch(avatar_url="https://foto"), _Admin()))
     gravou = [a for sql, a in escritas if sql.startswith("UPDATE public.profiles SET avatar_url")]
     assert gravou == [("alvo-1", "https://foto")]
+
+
+def test_guardi_acompanha_a_conta_depois_do_login_barrado(escritas):
+    """Barrar o login não pode depender do gateway: vem antes, e a falha do
+    Guardi volta como aviso, não como erro (PK-15)."""
+    p = _patch("inactive")
+    assert guardi == [("desligar", "alvo-1", True)] and p.guardi_aviso == "o Guardi não saiu"
+    _patch("active")
+    assert guardi[-1][0] == "religar"
+
+
+def test_trocar_a_foto_nao_mexe_no_guardi(escritas):
+    asyncio.run(rota.atualizar_perfil("alvo-1", rota.PerfilAdminPatch(avatar_url="x"), _Admin()))
+    assert guardi == []
