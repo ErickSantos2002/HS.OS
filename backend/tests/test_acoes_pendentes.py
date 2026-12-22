@@ -197,6 +197,9 @@ class _ConnCriar:
         self.chamadas.append((sql, args))
         return "id-1"
 
+    async def fetchrow(self, sql, *args):
+        return None  # nenhum cartão de lote aberto
+
     async def execute(self, sql, *args):
         self.chamadas.append((sql, args))
 

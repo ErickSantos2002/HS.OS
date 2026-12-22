@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.52.0",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Pediu várias coisas de uma vez ao Guardi? Agora vem um cartão só, com a lista do que ele vai fazer. Desmarque o que não quiser, confirme o resto com um toque e veja o resultado de cada uma.",
+      },
+    ],
+  },
+  {
     version: "2.51.0",
     date: "2026-12-22",
     changes: [

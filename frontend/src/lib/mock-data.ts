@@ -30,6 +30,8 @@ export interface MediaAttachment {
   /** `acao_aprovacao` em par (26/11/2026): rótulo do botão desta ação e a alternativa. */
   rotulo?: string;
   par?: { id: string; rotulo?: string };
+  /** `acao_aprovacao` em lote (PK-51): posto por `agruparAcoes`, nunca vem do servidor. */
+  lote?: string[];
 }
 
 export interface ChatMessage {

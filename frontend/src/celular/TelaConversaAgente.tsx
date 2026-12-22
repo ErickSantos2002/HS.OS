@@ -43,6 +43,7 @@ import { useRespostaPorOpcao } from "@/lib/opcoes-do-agente";
 import { comandoEmAndamento, pedidoComSkill, textoSemOComando, type SkillDoMenu } from "@/lib/comando-do-chat";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji } from "./Folhas";
 import { BolhaPensandoDoAgente, ListaDoAgente, type AcoesDoAgente } from "./ListaDoAgente";
+import { agruparAcoes } from "@/lib/acoes";
 import { Ampliada, MidiaDoAgente } from "./Midia";
 import type { Painel, Tela } from "./pilha";
 import { Avatar, Folha, MenuSuspenso } from "./ui";
@@ -305,7 +306,7 @@ export function TelaConversaAgente({
         }}
         abrirConversa={anteriorDaBusca?.reset ?? null}
         destacarMensagem={anteriorDaBusca?.mensagem ?? null}
-        renderMidia={(lista) => lista.map((att, k) => <MidiaDoAgente key={k} att={att} semente={`ant:${k}`} aoAmpliar={setAmpliada} />)}
+        renderMidia={(lista) => agruparAcoes(lista).map((att, k) => <MidiaDoAgente key={k} att={att} semente={`ant:${k}`} aoAmpliar={setAmpliada} />)}
         onCitar={(texto) => {
           setRascunho(acrescentarCitacao(rascunho, texto));
           if (anteriorDaBusca) navigate(`${location.pathname}${semPedido(location.search, ["anterior", "message"])}`, { replace: true });

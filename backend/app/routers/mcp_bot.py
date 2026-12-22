@@ -660,7 +660,8 @@ def _preparado(ctx: dict, resumo: str, origem: str, extra: str | None = None,
     `como_dado_externo`; a instrução fixa ("não diga que foi feito") fica fora, para
     um título forjado não conseguir desdizê-la."""
     txt = (f"Preparado: {como_dado_externo(resumo, origem=origem)}\n"
-           f"Aguardando {ctx['primeiro']} confirmar no HS.OS — não diga que foi feito.")
+           f"Aguardando {ctx['primeiro']} confirmar no HS.OS — não diga que foi feito. "
+           "Várias ações no mesmo pedido entram juntas num cartão só, com uma confirmação.")
     if extra:
         txt += f"\n{rotulo_extra}:\n{como_dado_externo(extra, origem=origem)}"
     return txt

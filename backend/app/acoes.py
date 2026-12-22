@@ -977,6 +977,42 @@ async def criar_par(conn, dono: str, bot: str, sistema: str,
     return a, b
 
 
+TETO_LOTE = 30
+
+# A mensagem de cartão que ainda aceita mais ações: a última desta pessoa com este
+# agente, do MESMO pedido (nada veio da pessoa depois) e intocada. Os 10 min valem
+# para o que nasce sem mensagem da pessoa — a varredura de hoje não entra no
+# cartão da de ontem.
+SQL_LOTE_ABERTO = """
+SELECT c.id::text AS id, c.media::text AS media
+  FROM public.conversations c
+ WHERE c.id = (SELECT a.conversa_id FROM public.acoes_pendentes a
+                WHERE a.user_id = $1::uuid AND a.agent_id = $2 AND a.conversa_id IS NOT NULL
+                ORDER BY a.criado_em DESC LIMIT 1)
+   AND c.created_at > now() - interval '10 minutes'
+   AND NOT EXISTS (SELECT 1 FROM public.conversations u
+                    WHERE u.user_id = $1::uuid AND u.agent_id = $2 AND u.role = 'user'
+                      AND u.created_at > c.created_at)
+   AND NOT EXISTS (SELECT 1 FROM public.acoes_pendentes x
+                    WHERE x.conversa_id = c.id AND (x.status <> 'pendente' OR x.par_id IS NOT NULL))
+"""
+
+
+async def _lote_aberto(conn, dono: str, bot: str) -> tuple[str, list] | None:
+    """`(conversa_id, media)` do cartão em que a próxima ação entra, ou `None`.
+
+    ⚠️ A trava vem ANTES da busca: o gateway chama ferramentas em paralelo e,
+    sem ela, duas transações não veem uma à outra e cada uma abre o seu cartão."""
+    await conn.execute("SELECT pg_advisory_xact_lock(hashtext('acoes_lote'), hashtext($1))", f"{dono}|{bot}")
+    linha = await conn.fetchrow(SQL_LOTE_ABERTO, dono, bot)
+    if not linha:
+        return None
+    media = json.loads(linha["media"] or "[]")
+    if len(media) >= TETO_LOTE or any(i.get("silencioso") for i in media):
+        return None
+    return linha["id"], media
+
+
 async def criar_pendente(conn, dono: str, bot: str, sistema: str, acao: str, payload: dict,
                          resumo: str, criado_em: datetime | None = None,
                          silencioso: bool = False) -> str:
@@ -987,9 +1023,13 @@ async def criar_pendente(conn, dono: str, bot: str, sistema: str, acao: str, pay
     mensagens na mesma transação, onde `now()` é igual para todas e a ordem
     na conversa ficaria ao acaso (aviso de ausência, 26/11/2026).
     `silencioso` marca o cartão para o push não tocar (`cala_push`): quem já
-    mandou um recado que toca não precisa de mais duas vibrações."""
+    mandou um recado que toca não precisa de mais duas vibrações.
+
+    Cartão de lote (PK-51): a segunda ação do mesmo pedido entra na mensagem da
+    primeira em vez de abrir outra — ver `_lote_aberto`."""
     if (sistema, acao) not in EXECUTORES:
         raise ValueError(f"ação desconhecida: {sistema}/{acao}")
+    lote = None if silencioso or criado_em else await _lote_aberto(conn, dono, bot)
     aid = await conn.fetchval(
         "INSERT INTO public.acoes_pendentes (user_id, agent_id, sistema, acao, payload, resumo) "
         "VALUES ($1::uuid, $2, $3, $4, $5::text::jsonb, $6) RETURNING id::text",
@@ -999,7 +1039,13 @@ async def criar_pendente(conn, dono: str, bot: str, sistema: str, acao: str, pay
     if silencioso:
         item["silencioso"] = True
     media = json.dumps([item], ensure_ascii=False)
-    if criado_em is None:
+    if lote:
+        conv, anteriores = lote
+        itens = [*anteriores, item]
+        await conn.execute(
+            "UPDATE public.conversations SET content = $2, media = $3::text::jsonb WHERE id = $1::uuid",
+            conv, f"🔔 Aguardando sua confirmação: {len(itens)} ações", json.dumps(itens, ensure_ascii=False))
+    elif criado_em is None:
         conv = await conn.fetchval(
             "INSERT INTO public.conversations (agent_id, user_id, role, content, media) "
             "VALUES ($1, $2::uuid, 'agent', $3, $4::text::jsonb) RETURNING id::text",

@@ -130,6 +130,8 @@ import { useEscritorioPresenca } from "@/hooks/use-escritorio-presenca";
 import { InstalarApp } from "@/components/InstalarApp";
 import CartaoAprovacaoEmail from "@/components/chat/CartaoAprovacaoEmail";
 import CartaoAcao from "@/components/chat/CartaoAcao";
+import CartaoLote from "@/components/chat/CartaoLote";
+import { agruparAcoes } from "@/lib/acoes";
 import CartaoPedido from "@/components/chat/CartaoPedido";
 import CartaoRecado from "@/components/chat/CartaoRecado";
 import CartaoRecadoAprovacao from "@/components/chat/CartaoRecadoAprovacao";
@@ -571,8 +573,10 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                       )}
                       {/* Várias imagens: faixa que desliza, não um paredão (item 2.3). */}
                       {usaFaixa(msg.media) && <FaixaDeImagens media={msg.media!} />}
-                      {Array.isArray(msg.media) && msg.media.filter((att) => !(usaFaixa(msg.media) && ehImagemDaFaixa(att))).map((att, i) => att.type === "email_aprovacao" && att.id ? (
+                      {Array.isArray(msg.media) && agruparAcoes(msg.media).filter((att) => !(usaFaixa(msg.media) && ehImagemDaFaixa(att))).map((att, i) => att.type === "email_aprovacao" && att.id ? (
                         <CartaoAprovacaoEmail key={i} id={att.id} />
+                      ) : att.lote ? (
+                        <CartaoLote key={i} ids={att.lote} />
                       ) : att.type === "acao_aprovacao" && att.id ? (
                         <CartaoAcao key={i} id={att.id} rotulo={att.rotulo} par={att.par} />
                       ) : att.type === "lembrete" ? (

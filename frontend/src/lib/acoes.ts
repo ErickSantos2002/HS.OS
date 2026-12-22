@@ -4,6 +4,7 @@
  * payload — é exatamente o que o servidor executa ao confirmar.
  */
 import { api } from "@/lib/api";
+import type { MediaAttachment } from "@/lib/mock-data";
 
 export interface Acao {
   id: string;
@@ -21,6 +22,34 @@ export const confirmarAcao = (id: string) =>
   api<{ status: string; resultado?: string }>(`/acoes/${encodeURIComponent(id)}/confirmar`, { method: "POST" });
 export const cancelarAcao = (id: string) =>
   api<{ status: string }>(`/acoes/${encodeURIComponent(id)}/cancelar`, { method: "POST" });
+
+/** Cartão de lote (PK-51): várias ações do mesmo pedido, uma confirmação. */
+export const verLote = (ids: string[]) =>
+  api<{ itens: Acao[] }>(`/acoes/lote?ids=${ids.map(encodeURIComponent).join(",")}`);
+export const decidirLote = (confirmar: string[], cancelar: string[]) =>
+  api<{ itens: Acao[] }>("/acoes/lote/decidir", { method: "POST", body: { confirmar, cancelar } });
+
+/**
+ * O servidor guarda um item por ação na mesma mensagem; aqui eles viram UM anexo
+ * com `lote`. O par (Recusar | Aprovar) é uma escolha, não entra. Devolve a
+ * própria lista quando não há o que juntar.
+ */
+export function agruparAcoes(media: MediaAttachment[]): MediaAttachment[] {
+  const avulsa = (m: MediaAttachment) => m.type === "acao_aprovacao" && !!m.id && !m.par;
+  const ids = media.filter(avulsa).map((m) => m.id!);
+  if (ids.length < 2) return media;
+  return media.filter((m) => !avulsa(m) || m.id === ids[0]).map((m) => (avulsa(m) ? { ...m, lote: ids } : m));
+}
+
+/** "2 feitas · 1 não foi feita", na ordem que interessa a quem confirmou. */
+export function resumoDoLote(itens: Acao[]): string {
+  const nomes: [string, string, string][] = [
+    ["pendente", "aguardando", "aguardando"], ["feita", "feita", "feitas"],
+    ["erro", "não foi feita", "não foram feitas"], ["cancelada", "cancelada", "canceladas"], ["vencida", "vencida", "vencidas"],
+  ];
+  return nomes.map(([st, um, varias]) => [itens.filter((i) => i.status === st).length, um, varias] as const)
+    .filter(([n]) => n > 0).map(([n, um, varias]) => `${n} ${n === 1 ? um : varias}`).join(" · ");
+}
 
 /** Cartões que a pessoa acabou de recusar por escrito ("não precisa"). */
 export const EVENTO_ACOES_CANCELADAS = "hsos:acoes-canceladas";

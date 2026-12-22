@@ -396,7 +396,10 @@ export function useConversaAgente(agentId: string, opcoes: OpcoesDaConversaAgent
           const byId = new Map(existing.map((m) => [m.id, m]));
           let changed = false;
           for (const m of result.messages) {
-            if (!byId.has(m.id)) changed = true;
+            // O cartão de lote cresce na MESMA mensagem: com o aviso em tempo real
+            // perdido, só olhar id novo deixaria ações escondidas.
+            const antes = byId.get(m.id);
+            if (!antes || (antes.media?.length ?? 0) !== (m.media?.length ?? 0)) changed = true;
             byId.set(m.id, m);
           }
           if (!changed) return prev;

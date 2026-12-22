@@ -610,6 +610,14 @@ conversa de quem está na chave (hoje a Lidisay, `lidisay-bot`).
   última fala do agente; "não" a uma oferta a mais ("quer que eu também…?") não cancela; o par
   Recusar | Aprovar fica de fora. Confirmar por texto **não existe**, de propósito. Vale para
   `acoes_pendentes`; e-mail e recado têm cartão próprio e não entram.
+- **Cartão de lote (22/12, #2832, PK-51):** a segunda ação do mesmo pedido entra na mensagem da
+  primeira (`acoes._lote_aberto`, dentro do `criar_pendente`) — quem junta é o servidor, não o
+  modelo, então vale para toda ferramenta sem mexer em instrução. "Mesmo pedido" = última mensagem de
+  cartão com menos de 10 min, sem fala da pessoa depois e com tudo pendente; teto de 30. Par,
+  `silencioso` e `criado_em` ficam fora. Cada ação segue sendo UMA linha, com permissão, validade e
+  resultado próprios; `POST /acoes/lote/decidir` só chama o confirmar/cancelar de cada uma, em ordem,
+  e uma falha não segura as outras. O `media` guarda um item por ação (`agruparAcoes` junta na tela):
+  navegador com versão antiga mostra todos separados. ⚠️ `/acoes/lote` vem antes de `/acoes/{id}`.
 - **Número pronto na ferramenta (22/12):** com 50 tarefas o Guardi contou 52, duas vezes. Ferramenta
   que lista e pode ser perguntada como "quantos" devolve o total somado (`texto_minhas`).
 - **Cartão único em par (26/11, `045`):** as duas ações (aprovar/recusar) ligadas por

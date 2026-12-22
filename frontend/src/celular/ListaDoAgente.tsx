@@ -23,6 +23,7 @@ import type { ChatMessage } from "@/lib/mock-data";
 import { estadoNoAgente, type EstadoDoVisto } from "@/lib/vistos";
 import { Bolha, Pensando } from "./Bolha";
 import { horaCurta, mesmoDia, rotuloDoDia } from "./formato";
+import { agruparAcoes } from "@/lib/acoes";
 import { MidiaDoAgente } from "./Midia";
 import { ehVarreduraPedida } from "@/components/chat/LinhaVarredura";
 
@@ -126,7 +127,7 @@ const ItemDoAgente = memo(function ItemDoAgente({
           )}
         </div>
         {usaFaixa(m.media) && <FaixaDeImagens media={m.media!} />}
-        {Array.isArray(m.media) && m.media.map((att, k) => (usaFaixa(m.media) && ehImagemDaFaixa(att) ? null : (
+        {Array.isArray(m.media) && agruparAcoes(m.media).map((att, k) => (usaFaixa(m.media) && ehImagemDaFaixa(att) ? null : (
           <MidiaDoAgente key={k} att={att} semente={`${m.id}:${k}`} aoAmpliar={acoes.ampliar} />
         )))}
         {erro && (

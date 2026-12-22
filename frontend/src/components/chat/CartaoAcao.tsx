@@ -9,9 +9,10 @@
  * das duas (ex.: Recusar | Aprovar). Cada botão confirma a SUA ação, que
  * executa só o próprio payload gravado; o servidor cancela a outra.
  */
+import { CorpoDaAcao } from "@/components/chat/CorpoDaAcao";
 import { LinhaDecidida, decididoAoAbrir } from "@/components/chat/LinhaDecidida";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckSquare, ListTodo, Loader2, Square } from "lucide-react";
+import { ListTodo, Loader2 } from "lucide-react";
 import { ErroApi } from "@/lib/api";
 import { cartaoDaAcao, cancelarAcao, EVENTO_ACOES_CANCELADAS, confirmarAcao, estadoDoPar, nomeDoSistema, rotuloAcao, verAcao, type Acao } from "@/lib/acoes";
 
@@ -104,39 +105,7 @@ export default function CartaoAcao({ id, rotulo, par }: { id: string; rotulo?: s
         {c && (
           <>
             {c.titulo && <p className="font-display text-[15px] font-semibold leading-snug text-foreground break-words">{c.titulo}</p>}
-            {c.linhas.length > 0 && (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                {c.linhas.map(([k, val]) => (
-                  <div key={k} className="min-w-0">
-                    <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{k}</dt>
-                    <dd className="break-words text-foreground/90">{val}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            {c.texto && (
-              <div>
-                <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">{c.texto.rotulo}</div>
-                <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-secondary/30 p-2 text-xs text-foreground/90">{c.texto.valor}</p>
-              </div>
-            )}
-            {c.checklists.map((cl, n) => (
-              <div key={n}>
-                <div className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">
-                  {cl.titulo} · {cl.itens.length} {cl.itens.length === 1 ? "item" : "itens"}
-                </div>
-                <ul className="max-h-56 space-y-1 overflow-y-auto rounded-lg bg-secondary/30 p-2 text-xs">
-                  {cl.itens.map((it, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      {it.feito ? <CheckSquare className="mt-px h-3.5 w-3.5 shrink-0 text-success" /> : <Square className="mt-px h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-                      <span className="min-w-0 break-words text-foreground/90">
-                        {it.feito === false && <span className="text-muted-foreground">desmarcar: </span>}{it.texto}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <CorpoDaAcao c={c} />
             {escolhida?.resultado && <p className="text-xs text-muted-foreground">{escolhida.resultado}</p>}
             {escolhida?.status === "erro" && escolhida.erro && <p className="text-xs text-destructive">{escolhida.erro}</p>}
           </>

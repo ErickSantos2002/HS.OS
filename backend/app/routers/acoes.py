@@ -6,12 +6,14 @@ duplo; validade de 24 h.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel
 
 from app import acoes
 from app.agente_token import chave_publica_pem
@@ -56,6 +58,54 @@ async def _acao_do_dono(conn, acao_id: str, usuario: Usuario) -> dict:
 
 def _saida(a: dict) -> dict:
     return {k: a[k] for k in ("id", "status", "sistema", "acao", "resumo", "payload", "resultado", "erro")}
+
+
+# ── Cartão de lote (PK-51) ───────────────────────────────────────────────────
+# ⚠️ Antes de `/acoes/{acao_id}`, que engoliria "lote" como se fosse um id.
+
+class DecisaoDoLote(BaseModel):
+    confirmar: list[str] = []
+    cancelar: list[str] = []
+
+
+async def _ler_lote(ids: list[str], usuario: Usuario) -> dict:
+    """404 se UMA não for da pessoa: ninguém monta lote com ação alheia."""
+    if not 0 < len(ids) <= acoes.TETO_LOTE:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"O lote vai de 1 a {acoes.TETO_LOTE} ações.")
+    async with sessao(role="service_role") as conn:
+        return {"itens": [_saida(await _acao_do_dono(conn, i, usuario)) for i in ids]}
+
+
+async def _executar_lote(confirmar: list[str], cancelar: list[str], usuario: Usuario) -> None:
+    """Uma por vez, na ordem do cartão, cada uma na SUA transação: validade, trava,
+    permissão e registro são os mesmos do cartão avulso. A recusa de uma fica
+    gravada nela e não impede as seguintes."""
+    for ids, decidir in ((cancelar, cancelar_acao), (confirmar, confirmar_acao)):
+        for i in ids:
+            try:
+                await decidir(i, usuario)
+            except HTTPException as e:
+                logger.info("Lote: ação %s não passou (%s)", i, e.status_code)
+
+
+@router.get("/acoes/lote")
+async def ver_lote(ids: str, usuario: Usuario = Depends(usuario_atual)):
+    return await _ler_lote([i for i in ids.split(",") if i], usuario)
+
+
+@router.post("/acoes/lote/decidir")
+async def decidir_lote(corpo: DecisaoDoLote, usuario: Usuario = Depends(usuario_atual)):
+    """Confirma umas e cancela outras; devolve a situação REAL de cada uma.
+
+    `shield`: fechar o app no meio não pode cortar uma ação já em andamento no
+    outro sistema — ela teria acontecido e voltaria a 'pendente' aqui."""
+    confirmar, cancelar = list(dict.fromkeys(corpo.confirmar)), list(dict.fromkeys(corpo.cancelar))
+    if set(confirmar) & set(cancelar):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "A mesma ação veio para confirmar e cancelar.")
+    todas = confirmar + cancelar
+    await _ler_lote(todas, usuario)
+    await asyncio.shield(asyncio.ensure_future(_executar_lote(confirmar, cancelar, usuario)))
+    return await _ler_lote(todas, usuario)
 
 
 @router.get("/acoes/{acao_id}")
