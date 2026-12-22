@@ -221,7 +221,7 @@ sem sentido a partir do gateway. Enquanto a URL esteve errada, `nina` e `iris` c
 que a ferramenta não aparecia — e o `SOUL.md` das duas mandava usá-la ao detectar tentativa de
 subverter os limites. **Servidor MCP fora do ar não publica ferramenta e não dá erro.**
 
-#### `deny` por servidor (`servidor__*`) — 22/12/2026, código pronto, config ainda não migrada
+#### `deny` por servidor (`servidor__*`) — 22/12/2026, `erick-bot` migrado, faltam os outros 27
 
 O gateway copia a config inteira a cada resposta de agente. Num heap de 922 MB
 recém-reiniciado, os nomes do `deny` somavam 265 MB (~112 cópias da lista) e 62
@@ -246,6 +246,10 @@ de 3,0 GB de antes do reinício não se explica só por esses índices.
 - Migrar: `scripts/deny-por-servidor.py <agente>` (ensaio), `--aplicar`,
   `--conferir` (`tools.effective`), `--voltar`. Recusa se a troca mudar o que é
   negado. ⚠️ O backend novo tem que estar em produção **antes**.
+- `erick-bot` migrado em 22/12: 1.590 → 97 entradas, e as mesmas 75 ferramentas no
+  `tools.effective`. ⚠️ Logo depois do patch o inventário veio só com as embutidas
+  (`CONFIRA | 3 ferramentas`): a recarga esfria a sessão. Mande uma mensagem ao
+  agente e confira de novo antes de concluir que a regra cortou demais.
 - Ensaio com o escopo real dos 28 em 22/12: 43.061 → 2.760 entradas, zero
   diferença no que é negado; config de ~1,9 MB para ~0,2 MB (compacta).
 
