@@ -32,6 +32,7 @@ import ConectarEmail from "@/components/settings/ConectarEmail";
 import MeuBot from "@/components/settings/MeuBot";
 import SobreVoce from "@/components/settings/SobreVoce";
 import AssinaturaEmail from "@/components/settings/AssinaturaEmail";
+import BauDeAnotacoes from "@/components/settings/BauDeAnotacoes";
 import MemoriaDoBot from "@/components/settings/MemoriaDoBot";
 import { InstalarApp } from "@/components/InstalarApp";
 import MissionControlDossierPage from "@/pages/MissionControlDossierPage";
@@ -645,6 +646,7 @@ export default function SettingsPage() {
               <AssinaturaEmail />
 
               <MemoriaDoBot />
+              <BauDeAnotacoes />
 
               {/* Entrada fixa do convite para instalar; some quando já é app. */}
               <InstalarApp variante="entrada" />

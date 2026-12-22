@@ -703,3 +703,14 @@ Código em `app/hsgrowth_reunioes.py`.
 - A transcrição crua tem mediana de 46 mil caracteres (máximo 130 mil); sem horário nem código ela
   cai à metade e sai em partes de 11 mil. O cabeçalho manda ler todas antes de resumir.
 - Em 22/12/2026 havia 79 reuniões transcritas: 63 feitas no CRM (Daily) e 16 no Teams.
+
+## Baú de anotações e aviso de senha (22/12/2026, #2828)
+
+- **Memória × baú.** `MEMORY.md` é o que o Guardi precisa saber sempre (entra em todo turno, teto de
+  10 mil). O baú (`app/bau.py`, tabela `guardi_notas`, migração 065) é o que a pessoa quer achar
+  depois, e só é lido quando ela pergunta.
+- **É a mesma ferramenta `lembrar`** (`onde`=bau, `procurar`, `apagar_nota`), de propósito: nome novo
+  obrigaria a publicar o `toolFilter` dos 22 Guardis. ⚠️ Conversa aberta não vê parâmetro novo.
+- `app/parece_senha.py` recusa nos dois lugares e na edição pela tela, e manda para o FortiPAM. É
+  aviso, não cofre: a senha já está escrita na conversa.
+- Sem a 065 o Guardi diz que o baú não está ligado e a tela não mostra o quadro.

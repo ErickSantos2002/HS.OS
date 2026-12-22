@@ -69,6 +69,11 @@ export const restaurarMemoria = (conteudo: string) =>
   api<Memoria & { entraram: number }>("/bots/memoria/restaurar", { method: "POST", body: { conteudo } });
 export const apagarMemoria = () => api<Memoria>("/bots/memoria", { method: "DELETE" });
 
+/** Baú de anotações do Guardi (#2828). `ativo` é falso antes da migração 065. */
+export interface Notas { ativo: boolean; total: number; notas: { id: number; texto: string; criado_em: string }[] }
+export const verNotas = (q = "") => api<Notas>(`/bots/notas${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+export const apagarNota = (id: number) => api<Notas>(`/bots/notas/${id}`, { method: "DELETE" });
+
 const STATUS: Record<string, string> = {
   pendente: "Aguardando sua confirmação",
   feita: "✓ Feito",

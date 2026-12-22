@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "novidade",
+        text: "O Guardi ganhou um baú de anotações. Diga \"anota a placa do carro\" e depois pergunte por ela. As anotações ficam em Configurações → Perfil, e senha ele não guarda.",
+      },
+      {
+        kind: "novidade",
         text: "O Guardi lê a transcrição das suas reuniões do HSGrowth. Peça \"resume a reunião com a Vale\" e ele traz as decisões, os próximos passos e oferece criar as tarefas.",
       },
       {

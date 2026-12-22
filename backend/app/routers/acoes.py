@@ -11,6 +11,7 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 
+import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
@@ -188,7 +189,9 @@ async def cancelar_acao(acao_id: str, usuario: Usuario = Depends(usuario_atual))
 # ── Memória do PRÓPRIO bot (tela "Memória do bot") ───────────────────────────
 
 from app import memoria_guardi as mg  # noqa: E402
+from app import bau  # noqa: E402
 from app.bots_pessoais import _linha  # noqa: E402
+from app.parece_senha import parece_senha  # noqa: E402
 from app.routers.mcp_bot import TETO_FATO, _gravar_memoria, _ler_memoria  # noqa: E402
 
 async def _meu_bot_com_nome(usuario: Usuario) -> tuple[str, str]:
@@ -242,6 +245,8 @@ async def editar_linha_memoria(indice: int, dados: LinhaMemoriaIn, usuario: Usua
         texto = _linha(dados.nova, TETO_FATO)
         if not texto:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Escreva o que o Guardi deve lembrar.")
+        if parece_senha(texto):
+            raise HTTPException(status.HTTP_409_CONFLICT, "Isso parece uma senha. Guarde no FortiPAM, não na memória.")
         # A data fica: diz desde quando ele sabe. Se a pessoa mexeu nela, vale a dela.
         nova = texto if mg.data_de(texto) else mg.data_de(velha) + texto
         novo = mg.trocar(conteudo, [velha], nova)
@@ -285,3 +290,31 @@ async def apagar_memoria(usuario: Usuario = Depends(usuario_atual)):
     async with mg.trava(bot):
         await _gravar_memoria(bot, mg.CABECALHO + "\n")
         return _estado(mg.CABECALHO + "\n")
+
+
+# ── Baú de anotações do PRÓPRIO Guardi (#2828) ───────────────────────────────
+
+async def _notas(conn, dono: str, q: str = "") -> dict:
+    todas = await bau.todas(conn, dono)
+    return {"ativo": True, "total": len(todas),
+            "notas": [{"id": n["id"], "texto": n["texto"], "criado_em": n["criado_em"].isoformat()}
+                      for n in bau.procurar(todas, q)[:200]]}
+
+
+@router.get("/bots/notas")
+async def ver_notas(usuario: Usuario = Depends(usuario_atual), q: str = ""):
+    try:
+        async with sessao(role="service_role") as conn:
+            return await _notas(conn, usuario.id, q)
+    except asyncpg.UndefinedTableError:      # antes da migração 065
+        return {"ativo": False, "notas": [], "total": 0}
+
+
+@router.delete("/bots/notas/{nota_id}")
+async def apagar_nota(nota_id: int, usuario: Usuario = Depends(usuario_atual)):
+    async with sessao(role="service_role") as conn:
+        saiu = await bau.apagar(conn, usuario.id, nota_id)
+        restam = await _notas(conn, usuario.id)
+    if saiu is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Esta anotação já não existe.")
+    return restam
