@@ -87,6 +87,9 @@ Spec e plano: `docs/superpowers/{specs,plans}/2026-11-05-bot-email-piloto*`. O
   COLETOR_METRICAS_SEGUNDOS=0 COLETOR_RESPOSTAS_SEGUNDOS=0
   DISPARADOR_LEMBRETES_SEGUNDOS=0 FRONTEND_URL=http://localhost:8080`. O `MS_EMAIL_REDIRECT_URI` local aponta
   para o localhost (registrado no Entra).
+- **"Olha meu e-mail" sai em três grupos** (#2827): *Precisa de você*, *Para
+  saber*, *Pode ignorar*. A regra mora na descrição do `email_listar`
+  (`_TRIAGEM`), não no `AGENTS.md`; a lista marca `[EM CÓPIA]` e `[IMPORTANTE]`.
 - **Assinatura** (`030`, `app/email/assinatura.py`): modelo do HSGrowth —
   texto antes, até 2 imagens (GIF animado incluso, ≤ 2 MB cada, ≤ 3 MB
   no total: o Graph recusa requisição > 4 MB) e texto depois (LGPD). ⚠️ Desde

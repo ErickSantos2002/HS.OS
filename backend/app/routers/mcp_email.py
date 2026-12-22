@@ -55,10 +55,33 @@ _TETO_MARCAR = 50
 _CAIXA = {"type": "string", "description": "Endereço da caixa (veja email_caixas). Vazio = a conta principal."}
 _LISTA = {"type": "array", "items": {"type": "string"}}
 
+# PK-37 (#2827). Mora na descrição, e não no `AGENTS.md`: vale para todo Guardi
+# sem regravar o arquivo de ninguém.
+_TRIAGEM = (
+    " **Quando pedirem para olhar o e-mail** (\"olha meu e-mail\", \"tem algo importante?\"), sempre com "
+    "filtro (`so_nao_lidos` ou `desde`; sem período dito, os não lidos dos últimos 3 dias úteis), e responda em três grupos, UMA "
+    "linha por e-mail (quem, o assunto em poucas palavras, o que pedem e até quando): *Precisa de você*: "
+    "alguém espera resposta, decisão ou prazo dele; *Para saber*: informa, sem pedir nada; *Pode ignorar*: "
+    "propaganda, boletim, aviso automático; deste, só a quantidade e de quem. Grupo vazio não aparece. "
+    "[EM CÓPIA] raramente é \"Precisa de você\". Na dúvida entre dois grupos, o mais importante. Vieram 25: "
+    "diga que pode haver mais. Feche oferecendo UM passo (responder o primeiro, ou marcar os ignoráveis como lidos).")
+
+
+def _marcas(m: dict, caixa: str) -> str:
+    """O que ajuda a separar "precisa de você" de "para saber"."""
+    def em(campo):
+        return caixa.lower() in {((d.get("emailAddress") or {}).get("address") or "").lower()
+                                 for d in m.get(campo) or []}
+    return "".join((
+        "" if m.get("isRead") else "[NÃO LIDO] ",
+        "[EM CÓPIA] " if em("ccRecipients") and not em("toRecipients") else "",
+        "[IMPORTANTE] " if m.get("importance") == "high" else ""))
+
+
 FERRAMENTAS = [
     _ferr("email_caixas", "As caixas de e-mail do seu dono que você pode ler e de onde pode enviar."),
     _ferr("email_listar", "Lista e-mails de uma caixa (até 25): remetente, assunto, data, prévia e id."
-          + _AVISO_DADO, {
+          + _TRIAGEM + _AVISO_DADO, {
               "caixa": _CAIXA,
               "pasta": {"type": "string", "description": "inbox (padrão), sentitems, drafts…"},
               "desde": {"type": "string", "description": "Data ISO, ex.: 2026-11-01T00:00:00Z"},
@@ -186,7 +209,7 @@ async def _rodar(conn, agent_id: str, nome: str, args: dict, ctx: dict) -> str:
                                    args.get("desde"), args.get("busca"), args.get("limite") or 10,
                                    args.get("so_nao_lidos") is True)
         await contas.evento(conn, dono, agent_id, "listar", caixa)
-        linhas = [f"- id={i.get('id')} | {'' if i.get('isRead') else '[NÃO LIDO] '}"
+        linhas = [f"- id={i.get('id')} | {_marcas(i, caixa)}"
                   f"{em_brasilia(i.get('receivedDateTime') or '')} | {_remetente(i)} | "
                   f"{i.get('subject') or '(sem assunto)'} | {(i.get('bodyPreview') or '')[:160]}"
                   for i in itens]

@@ -152,7 +152,8 @@ async def calendario(access, conta, de: datetime, ate: datetime) -> list[dict]:
 # ── Caixa ────────────────────────────────────────────────────────────────────
 
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})?)?$")
-_CAMPOS_LISTA = "id,subject,from,receivedDateTime,bodyPreview,isRead,hasAttachments"
+_CAMPOS_LISTA = ("id,subject,from,receivedDateTime,bodyPreview,isRead,hasAttachments,"
+                 "toRecipients,ccRecipients,importance")
 
 
 async def listar(access, conta, caixa, pasta="inbox", desde=None, busca=None, limite=10,

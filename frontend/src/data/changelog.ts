@@ -38,6 +38,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         text: "Na ficha do agente, o administrador pode pedir uma proposta ao próprio agente: ele escreve o que faz e quando chamá-lo, e você confere antes de salvar. A ficha também mostra quem mudou o quê e quando.",
       },
       {
+        kind: "melhoria",
+        text: "Peça ao seu Guardi \"olha meu e-mail\" e ele separa em três grupos: o que precisa de você, o que é só para saber e o que pode ignorar, uma linha por e-mail.",
+      },
+      {
         kind: "novidade",
         text: "Documento excluído da Base de Conhecimento vai para a lixeira e pode ser restaurado por 30 dias, mesmo quando o espaço inteiro foi excluído.",
       },

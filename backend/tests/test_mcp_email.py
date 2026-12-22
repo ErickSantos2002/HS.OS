@@ -244,3 +244,21 @@ def test_listar_so_nao_lidos(amb):
     _run("email_listar", {"so_nao_lidos": True})
     nome, args = amb["chamadas"][0]
     assert nome == "listar" and args[-1] is True
+
+
+# ── triagem em três grupos (PK-37, #2827) ───────────────────────────────────
+
+def test_lista_diz_quando_a_pessoa_esta_so_em_copia():
+    """Sem a marca, e-mail em que a pessoa era só cópia virava "precisa de você"."""
+    eu, outro = {"emailAddress": {"address": "Ana@hs.com"}}, {"emailAddress": {"address": "bia@hs.com"}}
+    assert m._marcas({"toRecipients": [outro], "ccRecipients": [eu]}, "ana@hs.com") == "[NÃO LIDO] [EM CÓPIA] "
+    assert m._marcas({"toRecipients": [eu], "ccRecipients": [eu], "isRead": True}, "ana@hs.com") == ""
+    # grupo ou apelido: não dá para afirmar que é cópia
+    assert m._marcas({"toRecipients": [outro], "isRead": True, "importance": "high"}, "ana@hs.com") == "[IMPORTANTE] "
+
+
+def test_a_ferramenta_manda_filtrar_e_separar_em_tres_grupos():
+    d = next(f["description"] for f in m.FERRAMENTAS if f["name"] == "email_listar")
+    for trecho in ("Precisa de você", "Para saber", "Pode ignorar", "sempre com filtro", "UMA linha por e-mail"):
+        assert trecho in d
+    assert d.endswith(m._AVISO_DADO)
