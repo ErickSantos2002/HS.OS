@@ -22,6 +22,8 @@ const MENSAGENS = [
   msg(12, "agent", '```chart\n{"tipo":"kpis","itens":[{"rotulo":"Faturamento","valor":441712.8,"prefixo":"R$"}]}\n```'),
   msg(13, "agent", "```mermaid\nflowchart LR\n  A[Pedido] --> B[Entrega]\n```"),
   msg(14, "agent", "Três fotos.", { media: [1, 2, 3].map((i) => ({ type: "image", url: PIXEL, name: `foto-${i}.png`, mimeType: "image/png" })) }),
+  msg(14.5, "agent", "Entraram R$ 12.300.", { media: [{ type: "conversa_agentes", agente: "nina", name: "Consulta a Nina", para: "Nina",
+    pergunta: "Quanto entrou ontem?", resposta: "Foram **R$ 12.300** em 4 recebimentos." }] }),
   msg(15, "agent", `Criei o documento: https://hsos.healthsafetytech.com/base-de-conhecimento?doc=${DOC}`),
   msg(16, "agent", '```opcoes\n{"pergunta":"Qual cliente?","opcoes":["Acme","Beta"]}\n```'),
 ];
@@ -39,6 +41,12 @@ test("gráfico, indicadores, diagrama, imagens e botões aparecem desenhados", a
   await expect(page.getByText("me mostra tudo").first()).toBeVisible();
   await page.waitForTimeout(3000);
   if (process.env.RETRATOS_DIR) await page.screenshot({ path: `${process.env.RETRATOS_DIR}/conversa-rica.png` });
+  // A conversa entre agentes fica fechada até alguém querer conferir (#2997).
+  const troca = page.locator("details", { hasText: "Resposta de Nina" });
+  await expect(troca.getByText("Quanto entrou ontem?")).toBeHidden();
+  await troca.locator("summary").click();
+  await expect(troca.getByText("Quanto entrou ontem?")).toBeVisible();
+  await expect(troca.locator("strong")).toHaveText("R$ 12.300");
   await expect(page.getByRole("button", { name: "Acme" })).toBeVisible();
   await expect(page.getByText(/R\$ 441,7 mil/).first()).toBeAttached();
   await expect(page.locator("canvas, svg[id^='mermaid'], [data-echarts], ._echarts_instance_").first()).toBeAttached();

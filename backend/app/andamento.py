@@ -15,6 +15,7 @@ banco, para testar sem levantar nada.
 """
 from __future__ import annotations
 
+import json
 import re
 
 # `banco-<sistema>` → nome de gente.
@@ -54,6 +55,15 @@ def _args(bloco: dict) -> dict:
     return a
 
 
+def _alvo(args: dict) -> str:
+    chave = str(args.get("sessionKey") or args.get("key") or "")
+    return str(args.get("agentId") or "") or (chave.split(":")[1] if chave.startswith("agent:") else "")
+
+
+def _quem(alvo: str, nomes: dict[str, str]) -> str:
+    return nomes.get(alvo, alvo.capitalize()) if alvo else "outro agente"
+
+
 def rotulo(nome: str, args: dict, nomes_agentes: dict[str, str] | None = None) -> str:
     """A ação em uma frase curta, no gerúndio, para a faixa."""
     nomes_agentes = nomes_agentes or {}
@@ -65,12 +75,7 @@ def rotulo(nome: str, args: dict, nomes_agentes: dict[str, str] | None = None) -
             return f"abrindo a skill {m.group(1)}"
         return "lendo um arquivo"
     if nome in ("sessions_send", "sessions_spawn", "agent_to_agent"):
-        alvo = str(args.get("agentId") or "")
-        chave = str(args.get("sessionKey") or args.get("key") or "")
-        if not alvo and chave.startswith("agent:"):
-            alvo = chave.split(":")[1]
-        quem = nomes_agentes.get(alvo, alvo.capitalize()) if alvo else "outro agente"
-        return f"perguntando a {quem}"
+        return f"perguntando a {_quem(_alvo(args), nomes_agentes)}"
     servidor = nome.split("__", 1)[0] if "__" in nome else ""
     if servidor.startswith("banco-"):
         sistema = servidor.removeprefix("banco-")
@@ -112,3 +117,53 @@ def acoes_do_turno(mensagens: list, corte: int, nomes_agentes: dict[str, str] | 
             a["fim_ms"] = m.get("timestamp")
             a["erro"] = bool(m.get("isError"))
     return list(acoes.values())[-limite:]
+
+
+# ── a conversa entre agentes, guardada junto da resposta (#2997) ─────────────
+
+TETO_PERGUNTA = 3_000
+TETO_RESPOSTA = 8_000
+_TETO_CONVERSAS = 8
+_REPLY_CORTADO = re.compile(r'"reply"\s*:\s*"((?:[^"\\]|\\.)*)')
+
+
+def _ate(texto: str, teto: int) -> str:
+    return texto if len(texto) <= teto else texto[:teto] + "…"
+
+
+def _reply(mensagem: dict) -> str | None:
+    """A resposta do outro agente dentro do resultado do `sessions_send`. Sem
+    `reply` (tempo esgotado, recusa) é `None`; o erro interno não vai à tela."""
+    conteudo = mensagem.get("content")
+    bruto = conteudo if isinstance(conteudo, str) else "".join(
+        str(b.get("text") or "") for b in conteudo or [] if isinstance(b, dict))
+    try:
+        dados = json.loads(bruto)
+    except ValueError:
+        if m := _REPLY_CORTADO.search(bruto):    # histórico cortado no meio do JSON
+            return json.loads(f'"{m[1]}"', strict=False) + "…"
+        return None
+    texto = dados.get("reply") if isinstance(dados, dict) else None
+    return texto.strip() or None if isinstance(texto, str) else None
+
+
+def conversas_entre_agentes(mensagens: list, corte: int, nomes: dict[str, str]) -> list[dict]:
+    """O que o agente perguntou a outros neste turno, no formato de `media`."""
+    trocas: dict[str, dict] = {}
+    for m in mensagens:
+        if int((m.get("__openclaw") or {}).get("seq") or 0) <= corte:
+            continue
+        if m.get("role") == "assistant" and isinstance(m.get("content"), list):
+            for b in m["content"]:
+                if not isinstance(b, dict) or b.get("type") != "toolCall" or _nome_real(b) != "sessions_send":
+                    continue
+                args = _args(b)
+                alvo = _alvo(args)
+                para = _quem(alvo, nomes)
+                trocas[str(b.get("id"))] = {
+                    "type": "conversa_agentes", "agente": alvo, "name": f"Consulta a {para}", "para": para,
+                    "pergunta": _ate(str(args.get("message") or "").strip(), TETO_PERGUNTA), "resposta": None}
+        elif m.get("role") == "toolResult" and (t := trocas.get(str(m.get("toolCallId") or ""))):
+            if (r := _reply(m)) is not None:
+                t["resposta"] = _ate(r, TETO_RESPOSTA)
+    return list(trocas.values())[-_TETO_CONVERSAS:]

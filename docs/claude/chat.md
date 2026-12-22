@@ -111,3 +111,11 @@ aba Velocidade do Analytics (`GET /analytics/velocidade`, só administrador). O
 - Rotina (varredura, pedido, recado) é gravada com `rotina = true` e não entra na
   aba: ninguém ficou esperando por ela.
 - Medir nunca levanta erro: a resposta já foi gravada quando a medida começa.
+
+## Bloco "Nina → Midas" (22/12/2026, #2997)
+
+A resposta de quem usou `sessions_send` é gravada com `media[{type: "conversa_agentes"}]`: pergunta e
+`reply` do outro agente, tirados do mesmo `chat.history` que o `/reply` já leu
+(`conversas_entre_agentes`, em `app/andamento.py`). Sem `reply` (tempo esgotado) o bloco diz que não
+houve resposta na hora; o erro interno não vai à tela. ⚠️ Se o `/recuperar` gravar antes, a mensagem
+fica sem o bloco: é acessório e não justifica regravar.

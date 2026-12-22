@@ -9,6 +9,7 @@ import CartaoLote from "@/components/chat/CartaoLote";
 import CartaoPedido from "@/components/chat/CartaoPedido";
 import CartaoRecado from "@/components/chat/CartaoRecado";
 import CartaoRecadoAprovacao from "@/components/chat/CartaoRecadoAprovacao";
+import ConversaEntreAgentes from "@/components/chat/ConversaEntreAgentes";
 import CartaoPlanoEnvio from "@/components/chat/CartaoPlanoEnvio";
 import RecadoLembrete from "@/components/chat/RecadoLembrete";
 import LinhaVarredura from "@/components/chat/LinhaVarredura";
@@ -27,6 +28,7 @@ export function MidiaDoAgente({ att, semente, aoAmpliar }: { att: MediaAttachmen
   if (att.type === "recado_aprovacao" && att.id) return <CartaoRecadoAprovacao id={att.id} />;
   if (att.type === "recado" && att.id) return <CartaoRecado id={att.id} />;
   if (att.type === "plano_envio" && att.id) return <CartaoPlanoEnvio id={att.id} />;
+  if (att.type === "conversa_agentes") return <ConversaEntreAgentes para={att.para} pergunta={att.pergunta} resposta={att.resposta} />;
   const tipo = att.type ?? (att.mimeType?.startsWith("image/") ? "image" : att.mimeType?.startsWith("audio/") ? "audio" : "file");
   const dataUri = att.base64?.startsWith("data:");
   return (

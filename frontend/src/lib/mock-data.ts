@@ -19,7 +19,8 @@ export interface MediaAttachment {
   /** `varredura_pedida`: linha "a Nina pediu um resumo" (16/11/2026). */
   /** `pedido_agente`: cartão do pedido com volta (`id` = pedido, spec 2026-11-30). */
   type: "image" | "audio" | "file" | "email_aprovacao" | "acao_aprovacao" | "lembrete"
-    | "varredura_pedida" | "pedido_agente" | "recado_aprovacao" | "recado" | "plano_envio";
+    | "varredura_pedida" | "pedido_agente" | "recado_aprovacao" | "recado" | "plano_envio"
+    | "conversa_agentes";
   mimeType: string;
   base64: string; // data URI or public URL for files
   name?: string;
@@ -30,6 +31,10 @@ export interface MediaAttachment {
   /** `acao_aprovacao` em par (26/11/2026): rótulo do botão desta ação e a alternativa. */
   rotulo?: string;
   par?: { id: string; rotulo?: string };
+  /** `conversa_agentes` (#2997): o que o agente perguntou a outro para responder. */
+  para?: string;
+  pergunta?: string;
+  resposta?: string | null;
   /** `acao_aprovacao` em lote (PK-51): posto por `agruparAcoes`, nunca vem do servidor. */
   lote?: string[];
 }

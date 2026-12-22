@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 
 from app import recusa_escrita, velocidade, voz_entrega
 from app import feedback as feedback_mod
-from app.andamento import acoes_do_turno
+from app.andamento import acoes_do_turno, conversas_entre_agentes
 from app.agentes.regras_base import (CARIMBO_PLATAFORMA, CARIMBO_SEM_IDENTIDADE, carimbo,
                                       com_carimbo, neutralizar)
 from app.anexos import Anexo, linha_de_anexo
@@ -1751,7 +1751,8 @@ async def _mensagem_gravada(message_id, user_id: str):
 
 
 async def _gravar_resposta(conn, agent_id: str, user_id: str, texto: str,
-                           fim_ms: int | None = None, so_sem_run: bool = False):
+                           fim_ms: int | None = None, so_sem_run: bool = False,
+                           media: list[dict] | None = None):
     """Grava a resposta do agente — ou devolve a igual que já está lá.
 
     Devolve `(linha, nova)`. É o único jeito de o `/reply` e o `/recuperar`
@@ -1788,12 +1789,28 @@ async def _gravar_resposta(conn, agent_id: str, user_id: str, texto: str,
     if igual:
         return igual, False
     linha = await conn.fetchrow(
-        f"""INSERT INTO public.conversations (agent_id, user_id, role, content, created_at)
+        f"""INSERT INTO public.conversations (agent_id, user_id, role, content, created_at, media)
             VALUES ($1, $2::uuid, 'agent', $3,
-                    COALESCE(to_timestamp($4::bigint / 1000.0), now()))
+                    COALESCE(to_timestamp($4::bigint / 1000.0), now()), $5::text::jsonb)
             RETURNING {_COLUNAS}""",
-        agent_id, user_id, texto, fim_ms)
+        agent_id, user_id, texto, fim_ms, json.dumps(media, ensure_ascii=False) if media else None)
     return linha, True
+
+
+async def _conversas_do_turno(mensagens: list, corte: int) -> list[dict]:
+    """O que o agente perguntou a outros, para o bloco "Nina → Midas" (#2997).
+    ⚠️ Nunca levanta: o bloco é acessório, a resposta não pode esperar por ele."""
+    try:
+        if not (trocas := conversas_entre_agentes(mensagens, corte, {})):
+            return []
+        async with sessao(role="service_role") as conn:
+            nomes = {x["agent_id"]: x["name"] for x in await conn.fetch(
+                "SELECT agent_id, name FROM public.agent_profiles WHERE agent_id = ANY($1::text[]) "
+                "   AND name IS NOT NULL", [t["agente"] for t in trocas])}
+        return conversas_entre_agentes(mensagens, corte, nomes)
+    except Exception:  # noqa: BLE001
+        logger.exception("Não montei a conversa entre agentes.")
+        return []
 
 
 async def _reservar_compactacao(run_id: str, user_id: str) -> bool:
@@ -2211,11 +2228,12 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
         # corrida encontra `message_id` já preenchido, levanta `_JaGravado`, e o
         # rollback desfaz o INSERT — em vez de deixar na conversa uma segunda
         # mensagem idêntica, que foi o que o CEO recebeu em 20/08.
+        entre_agentes = await _conversas_do_turno(mensagens, corte)
         try:
             async with sessao(role="authenticated", user_id=user_id) as conn:
                 async with conn.transaction():
                     linha, nova = await _gravar_resposta(conn, agent_id, user_id, texto,
-                                                       so_sem_run=True)
+                                                       so_sem_run=True, media=entre_agentes)
                     ganhou = await conn.fetchval(
                         """UPDATE public.agent_runs
                               SET message_id = $2, seq_depois = $3

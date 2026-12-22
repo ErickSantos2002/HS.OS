@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "novidade",
+        text: "Quando um agente consulta outro para responder, a resposta traz um bloco \"Nina → Midas\" com a pergunta e o que o outro respondeu. Fica fechado: clique para conferir.",
+      },
+      {
+        kind: "novidade",
         text: "O Guardi ganhou um baú de anotações. Diga \"anota a placa do carro\" e depois pergunte por ela. As anotações ficam em Configurações → Perfil, e senha ele não guarda.",
       },
       {
