@@ -8,6 +8,7 @@ import importlib.util
 import pathlib
 
 from app import recados
+from app.escopo_mcp import nega
 from app.bots_pessoais import tools_do_bot
 from app.routers.integracoes import escopo_mcp_do_agente
 
@@ -26,21 +27,21 @@ def test_nina_com_plano_perde_o_recado():
                              SERVIDORES)
     assert f"mcp__hsos-plano-nina__{P}" in t["alsoAllow"]
     assert f"mcp__hsos-recado-nina__{R}" not in t["alsoAllow"]
-    assert f"hsos-recado-nina__{R}" in t["deny"]
-    assert f"hsos-plano-nina__{P}" not in t["deny"]
+    assert nega(t["deny"], f"hsos-recado-nina__{R}")
+    assert not nega(t["deny"], f"hsos-plano-nina__{P}")
 
 
 def test_outro_agente_nao_ve_o_plano_da_nina():
     t = escopo_mcp_do_agente("midas", {"profile": "coding", "alsoAllow": [f"mcp__hsos-plano-nina__{P}"]},
                              SERVIDORES)
     assert f"mcp__hsos-plano-nina__{P}" not in t["alsoAllow"]
-    assert f"hsos-plano-nina__{P}" in t["deny"]
+    assert nega(t["deny"], f"hsos-plano-nina__{P}")
     assert f"mcp__hsos-recado-midas__{R}" in t["alsoAllow"]  # o recado do Midas fica
 
 
 def test_guardi_nao_ve_o_plano():
     t = tools_do_bot(SERVIDORES, "ellen-bot")
-    assert f"hsos-plano-nina__{P}" in t["deny"]
+    assert nega(t["deny"], f"hsos-plano-nina__{P}")
     assert not [x for x in t["alsoAllow"] if "hsos-plano-" in x]
 
 
@@ -82,12 +83,12 @@ def test_script_publica_o_plano_e_tira_o_recado_da_nina():
     agentes = {a["id"]: a["tools"] for a in patch["agents"]["list"]}
     assert f"mcp__hsos-plano-nina__{P}" in agentes["nina"]["alsoAllow"]
     assert f"mcp__hsos-recado-nina__{R}" not in agentes["nina"]["alsoAllow"]
-    assert f"hsos-plano-nina__{P}" in agentes["midas"]["deny"]
-    assert f"hsos-plano-nina__{P}" in agentes["erick-bot"]["deny"]
+    assert nega(agentes["midas"]["deny"], f"hsos-plano-nina__{P}")
+    assert nega(agentes["erick-bot"]["deny"], f"hsos-plano-nina__{P}")
     for f in FERRAMENTAS_PLANO:  # a leitura da caixa do CEO: só a Nina
         assert f"mcp__hsos-plano-nina__{f}" in agentes["nina"]["alsoAllow"]
-        assert f"hsos-plano-nina__{f}" in agentes["midas"]["deny"]
-        assert f"hsos-plano-nina__{f}" in agentes["erick-bot"]["deny"]
+        assert nega(agentes["midas"]["deny"], f"hsos-plano-nina__{f}")
+        assert nega(agentes["erick-bot"]["deny"], f"hsos-plano-nina__{f}")
     # conferir reprova se a Nina ficar só com o plano, sem a leitura
     agentes["nina"]["alsoAllow"].remove("mcp__hsos-plano-nina__email_ler")
     assert not pub.conferir(novo_conf, novos, {"erick-bot"}, set())
@@ -104,6 +105,6 @@ def test_nina_le_o_email_do_nicholson_pelo_mesmo_servidor_e_ninguem_mais():
     midas = escopo_mcp_do_agente("midas", {"profile": "coding"}, srv)
     for f in FERRAMENTAS_PLANO:
         assert f"mcp__hsos-plano-nina__{f}" in nina["alsoAllow"]
-        assert f"hsos-plano-nina__{f}" not in nina["deny"]
-        assert f"hsos-plano-nina__{f}" in midas["deny"]
+        assert not nega(nina["deny"], f"hsos-plano-nina__{f}")
+        assert nega(midas["deny"], f"hsos-plano-nina__{f}")
         assert f"mcp__hsos-plano-nina__{f}" not in midas["alsoAllow"]

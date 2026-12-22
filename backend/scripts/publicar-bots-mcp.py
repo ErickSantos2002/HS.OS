@@ -41,6 +41,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from app.bots_pessoais import SKILLS_DO_BOT, tools_do_bot  # noqa: E402
+from app.escopo_mcp import nega  # noqa: E402
 from app.gateway import agentes_config  # noqa: E402
 from app.email.regras import FERRAMENTAS_BOT, FERRAMENTAS_EMAIL  # noqa: E402
 from app.routers.integracoes import FERRAMENTAS_WEB, escopo_mcp_do_agente, ferramentas_anexos  # noqa: E402
@@ -122,7 +123,7 @@ def conferir(parsed: dict, novos: dict, bots: set[str], com_email: set[str],
                                ("hsos-anexos-", None)):
                 if n.startswith(pref) and n != f"{pref}{aid}":
                     nomes = ferr or ferramentas_anexos(n[len(pref):])
-                    if not {f"{n}__{f}" for f in nomes} <= deny:
+                    if not all(nega(deny, f"{n}__{f}") for f in nomes):
                         return False
     return True
 

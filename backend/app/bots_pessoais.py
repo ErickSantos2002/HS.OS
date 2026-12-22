@@ -117,7 +117,7 @@ def _proprias(servidores: dict, agent_id: str | None, email: bool) -> list[str]:
 
 
 def tools_do_bot(servidores: dict, agent_id: str | None = None, email: bool = False,
-                 internet: bool = False, por_servidor: bool = False) -> dict:
+                 internet: bool = False, por_servidor: bool = True) -> dict:
     """O `tools` do bot no gateway: perfil mínimo, só o alerta, nega todo o resto.
 
     ⚠️ **Falha fechada.** Com `bundle-mcp` o bot enxerga todo MCP que o deny não

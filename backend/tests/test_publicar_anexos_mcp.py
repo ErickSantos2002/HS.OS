@@ -13,6 +13,7 @@ spec = importlib.util.spec_from_file_location("publicar_anexos_mcp", SCRIPT)
 pub = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pub)
 
+from app.escopo_mcp import nega
 from app.routers.mcp_anexos import assinatura_do_agente  # noqa: E402
 
 MODELO = {
@@ -101,8 +102,8 @@ def test_patch_declara_as_entradas_e_fecha_o_escopo_de_todos_no_mesmo_envio():
         assert f"mcp__hsos-anexos-{aid}__enviar_arquivo" in t["alsoAllow"]
         for outro in lista:
             if outro != aid:
-                assert f"hsos-anexos-{outro}__ler_anexo" in t["deny"]
-                assert f"hsos-anexos-{outro}__enviar_arquivo" in t["deny"]
+                assert nega(t["deny"], f"hsos-anexos-{outro}__ler_anexo")
+                assert nega(t["deny"], f"hsos-anexos-{outro}__enviar_arquivo")
     assert "mcp__banco-hsos__query" in lista["nina"]["alsoAllow"]
     assert "sessions_send" in lista["bruce"]["deny"]
     # a config lida não foi alterada

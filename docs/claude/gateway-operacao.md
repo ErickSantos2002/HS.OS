@@ -221,7 +221,7 @@ sem sentido a partir do gateway. Enquanto a URL esteve errada, `nina` e `iris` c
 que a ferramenta não aparecia — e o `SOUL.md` das duas mandava usá-la ao detectar tentativa de
 subverter os limites. **Servidor MCP fora do ar não publica ferramenta e não dá erro.**
 
-#### `deny` por servidor (`servidor__*`) — 22/12/2026, `erick-bot` migrado, faltam os outros 27
+#### `deny` por servidor (`servidor__*`) — 22/12/2026, os 28 agentes migrados
 
 O gateway copia a config inteira a cada resposta de agente. Num heap de 922 MB
 recém-reiniciado, os nomes do `deny` somavam 265 MB (~112 cópias da lista) e 62
@@ -239,8 +239,12 @@ de 3,0 GB de antes do reinício não se explica só por esses índices.
 
 - `app/escopo_mcp.py` tem os dois formatos e `nega()`, que compara como o gateway
   (`*` numa expressão ancorada). ⚠️ Conferência nova usa `nega()`, nunca `in deny`.
-- **Quem decide o formato é o `deny` que o agente já tem**: recálculo não migra
-  nem desfaz. Guardi e agente novos nascem nome a nome até a migração terminar.
+- **Por servidor é o padrão** de Guardi e agente novos. Quem já está nome a nome
+  (só por `--voltar`) continua assim: recálculo não migra nem desfaz.
+- ⚠️ Os `publicar-{bots,plano,recado}-mcp.py` gravavam nome a nome e conferiam pelo
+  nome exato: com a frota migrada, desfariam o formato e dariam falha falsa. Usam
+  `nega()` desde 22/12/2026. O `scripts/escopo-mcp.py` é da época da `iris` e **não**
+  conhece o formato novo: não rodar com `--aplicar`.
 - Servidor de que o agente tem alguma ferramenta continua nome a nome: `deny`
   ganha de `alsoAllow`, e o curinga levaria a própria junto.
 - Migrar: `scripts/deny-por-servidor.py <agente>` (ensaio), `--aplicar`,
@@ -254,6 +258,9 @@ de 3,0 GB de antes do reinício não se explica só por esses índices.
   OpenClaw bloqueia gravação que encolhe o arquivo em mais da metade, para evitar
   apagamento acidental (`docs/gateway/configuration.md`). A config fica como estava e
   a recusada é salva em `openclaw.json.rejected.*`, com o mesmo conteúdo sensível.
+  A frota foi em 9 grupos de 3, com a config e o `tools.effective` conferidos a cada
+  grupo: 43.434 → ~2.760 entradas, arquivo de 2.517 para 317 KB, e as mesmas
+  ferramentas nos 28. `tools.effective` em sessão nova só lista MCP depois de um turno.
 - Ensaio com o escopo real dos 28 em 22/12: 43.061 → 2.760 entradas, zero
   diferença no que é negado; config de ~1,9 MB para ~0,2 MB (compacta).
 

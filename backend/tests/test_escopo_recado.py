@@ -4,6 +4,7 @@ A entrada leva na URL o HMAC do id do agente: enxergar a de outro é preparar
 recado EM NOME do outro ("via Nina" saindo do Radar). E o Guardi nunca a vê —
 o recado é de especialista para Guardi, não de Guardi para Guardi.
 """
+from app.escopo_mcp import nega
 from app.bots_pessoais import tools_do_bot
 from app.routers.integracoes import escopo_mcp_do_agente
 
@@ -20,19 +21,19 @@ def test_proprio_recado_no_alsoallow_e_de_outro_negado():
                              SERVIDORES)
     assert f"mcp__hsos-recado-midas__{F}" in t["alsoAllow"]
     assert f"mcp__hsos-recado-nina__{F}" not in t["alsoAllow"]
-    assert f"hsos-recado-nina__{F}" in t["deny"]
-    assert f"hsos-recado-midas__{F}" not in t["deny"]
+    assert nega(t["deny"], f"hsos-recado-nina__{F}")
+    assert not nega(t["deny"], f"hsos-recado-midas__{F}")
 
 
 def test_agente_sem_entrada_nao_ganha_nenhuma():
     t = escopo_mcp_do_agente("flow", {"profile": "coding"}, SERVIDORES)
     assert not [x for x in t.get("alsoAllow") or [] if "hsos-recado-" in x]
-    assert {f"hsos-recado-midas__{F}", f"hsos-recado-nina__{F}"} <= set(t["deny"])
+    assert all(nega(t["deny"], f_) for f_ in {f"hsos-recado-midas__{F}", f"hsos-recado-nina__{F}"})
 
 
 def test_guardi_nunca_enxerga_recado():
     t = tools_do_bot(SERVIDORES, "ellen-bot")
-    assert {f"hsos-recado-midas__{F}", f"hsos-recado-nina__{F}"} <= set(t["deny"])
+    assert all(nega(t["deny"], f_) for f_ in {f"hsos-recado-midas__{F}", f"hsos-recado-nina__{F}"})
     assert not [x for x in t["alsoAllow"] if "hsos-recado-" in x]
 
 
@@ -42,7 +43,7 @@ def test_rodar_o_escopo_do_midas_de_novo_nao_perde_o_recado():
     from app.agentes.midas_escopo import escopo_final
     t = escopo_final({"profile": "coding", "alsoAllow": [], "deny": []}, SERVIDORES)
     assert f"mcp__hsos-recado-midas__{F}" in t["alsoAllow"]
-    assert f"hsos-recado-midas__{F}" not in t["deny"]
+    assert not nega(t["deny"], f"hsos-recado-midas__{F}")
 
 
 # ── O script de publicação ───────────────────────────────────────────────────
@@ -80,5 +81,5 @@ def test_script_declara_so_os_seis_e_fecha_o_resto():
     agentes = {a["id"]: a["tools"] for a in patch["agents"]["list"]}
     assert f"mcp__hsos-recado-radar__{F}" in agentes["radar"]["alsoAllow"]
     assert "web_fetch" in agentes["radar"]["alsoAllow"]  # o ofício do Radar não some
-    assert f"hsos-recado-midas__{F}" in agentes["velho"]["deny"]
-    assert f"hsos-recado-midas__{F}" in agentes["erick-bot"]["deny"]
+    assert nega(agentes["velho"]["deny"], f"hsos-recado-midas__{F}")
+    assert nega(agentes["erick-bot"]["deny"], f"hsos-recado-midas__{F}")

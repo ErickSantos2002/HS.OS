@@ -12,6 +12,7 @@ O cálculo é uma função pura (`escopo_mcp_do_agente`) usada pelo script que
 publica as entradas e pela criação de agente — os dois caminhos que podem
 deixar um agente sem deny.
 """
+from app.escopo_mcp import nega
 from app.routers.integracoes import escopo_mcp_do_agente
 
 ANEXOS = {"toolFilter": {"include": ["ler_anexo", "enviar_arquivo"]}}
@@ -27,9 +28,9 @@ def test_agente_novo_sem_nada_nega_as_entradas_de_todos():
     """O caso que vazava: agente criado pela tela, sem conector nem deny."""
     t = escopo_mcp_do_agente("novo", {}, SERVIDORES)
     deny = set(t["deny"])
-    assert "hsos-anexos-bruce__ler_anexo" in deny
-    assert "hsos-anexos-bruce__enviar_arquivo" in deny
-    assert "hsos-anexos-nina__ler_anexo" in deny
+    assert nega(deny, "hsos-anexos-bruce__ler_anexo")
+    assert nega(deny, "hsos-anexos-bruce__enviar_arquivo")
+    assert nega(deny, "hsos-anexos-nina__ler_anexo")
     # sem entrada própria, não ganha nada no alsoAllow
     assert not any("hsos-anexos" in x for x in t.get("alsoAllow") or [])
 
@@ -39,10 +40,10 @@ def test_bruce_tem_a_propria_e_nega_a_da_nina():
     assert "mcp__hsos-anexos-bruce__ler_anexo" in t["alsoAllow"]
     assert "mcp__hsos-anexos-bruce__enviar_arquivo" in t["alsoAllow"]
     assert "mcp__banco-hsos__query" in t["alsoAllow"]
-    assert "hsos-anexos-bruce__ler_anexo" not in t["deny"]
-    assert "hsos-anexos-nina__ler_anexo" in t["deny"]
-    assert "hsos-anexos-nina__enviar_arquivo" in t["deny"]
-    assert "banco-hsos__query" not in t["deny"]
+    assert not nega(t["deny"], "hsos-anexos-bruce__ler_anexo")
+    assert nega(t["deny"], "hsos-anexos-nina__ler_anexo")
+    assert nega(t["deny"], "hsos-anexos-nina__enviar_arquivo")
+    assert not nega(t["deny"], "banco-hsos__query")
 
 
 def test_entrada_de_outro_no_alsoallow_e_retirada():
@@ -51,7 +52,7 @@ def test_entrada_de_outro_no_alsoallow_e_retirada():
     t = escopo_mcp_do_agente(
         "bruce", {"alsoAllow": ["mcp__hsos-anexos-nina__ler_anexo"]}, SERVIDORES)
     assert "mcp__hsos-anexos-nina__ler_anexo" not in t["alsoAllow"]
-    assert "hsos-anexos-nina__ler_anexo" in t["deny"]
+    assert nega(t["deny"], "hsos-anexos-nina__ler_anexo")
 
 
 def test_preserva_as_travas_que_nao_sao_mcp_e_nunca_nega_o_alerta():
@@ -76,9 +77,9 @@ def test_isencao_do_alerta_e_pelo_nome_exato_nao_por_substring():
     `hsos-alerta` é infraestrutura; o resto é negado como qualquer conector."""
     servidores = {**SERVIDORES, "hsos-anexos-alerta-x": ANEXOS}
     t = escopo_mcp_do_agente("nina", {}, servidores)
-    assert "hsos-anexos-alerta-x__ler_anexo" in t["deny"]
-    assert "hsos-anexos-alerta-x__enviar_arquivo" in t["deny"]
-    assert "hsos-alerta__avisar_administrador" not in t["deny"]
+    assert nega(t["deny"], "hsos-anexos-alerta-x__ler_anexo")
+    assert nega(t["deny"], "hsos-anexos-alerta-x__enviar_arquivo")
+    assert not nega(t["deny"], "hsos-alerta__avisar_administrador")
 
 
 def test_ferramenta_restrita_entra_so_no_escopo_de_quem_pode():
@@ -100,11 +101,11 @@ def test_ferramenta_restrita_entra_so_no_escopo_de_quem_pode():
         "toolFilter": {"include": list(ferramentas_anexos("bruce"))}}}
     bruce = escopo_mcp_do_agente("bruce", {}, servidores)
     assert "mcp__hsos-anexos-bruce__relatorio_ponto" in bruce["alsoAllow"]
-    assert "hsos-anexos-bruce__relatorio_ponto" not in bruce["deny"]
+    assert not nega(bruce["deny"], "hsos-anexos-bruce__relatorio_ponto")
 
     nina = escopo_mcp_do_agente("nina", {}, servidores)
     assert "mcp__hsos-anexos-nina__relatorio_ponto" not in nina["alsoAllow"]
-    assert "hsos-anexos-bruce__relatorio_ponto" in nina["deny"]
+    assert nega(nina["deny"], "hsos-anexos-bruce__relatorio_ponto")
 
 
 def test_especialista_nunca_ganha_internet():

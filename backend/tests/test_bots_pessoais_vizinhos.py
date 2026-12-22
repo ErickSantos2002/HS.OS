@@ -15,6 +15,7 @@ import asyncio
 import importlib.util
 import pathlib
 
+from app.escopo_mcp import nega
 from app.bots_pessoais import tools_do_bot
 from app.routers import agents as ag
 from app.routers import channels as ch
@@ -80,7 +81,7 @@ def test_anexos_pula_bot_e_mantem_a_trava():
     t = next(a for a in patch["agents"]["list"] if a["id"] == "andre-bot")["tools"]
     assert t["profile"] == "minimal"
     assert "gateway" in t["deny"]
-    assert "hsos-anexos-nina__ler_anexo" in t["deny"]
+    assert nega(t["deny"], "hsos-anexos-nina__ler_anexo")
     assert not any("andre-bot" in x for x in t["alsoAllow"])
 
 

@@ -21,6 +21,7 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
+from app.escopo_mcp import nega
 from app.routers import agents as ag
 from app.routers import integracoes as integ
 
@@ -67,11 +68,11 @@ def test_travas_e_deny_de_mcp_vao_no_mesmo_patch(monkeypatch):
     asyncio.run(integ.aplicar_escopo_mcp("novo", travas=ag._TRAVAS_DE_ESPECIALISTA))
     assert len(gw.patches) == 1
     deny = _do_novo(gw)["deny"]
-    assert "hsos-anexos-nina__ler_anexo" in deny
-    assert "hsos-anexos-nina__enviar_arquivo" in deny
+    assert nega(deny, "hsos-anexos-nina__ler_anexo")
+    assert nega(deny, "hsos-anexos-nina__enviar_arquivo")
     for t in ag._TRAVAS_DE_ESPECIALISTA:
         assert t in deny
-    assert "hsos-alerta__avisar_administrador" not in deny
+    assert not nega(deny, "hsos-alerta__avisar_administrador")
 
 
 def test_orquestradora_recebe_o_escopo_sem_as_travas(monkeypatch):
@@ -79,7 +80,7 @@ def test_orquestradora_recebe_o_escopo_sem_as_travas(monkeypatch):
     monkeypatch.setattr(integ, "patch_gw", gw)
     asyncio.run(integ.aplicar_escopo_mcp("novo"))
     deny = _do_novo(gw)["deny"]
-    assert "hsos-anexos-nina__ler_anexo" in deny
+    assert nega(deny, "hsos-anexos-nina__ler_anexo")
     assert "sessions_send" not in deny
 
 

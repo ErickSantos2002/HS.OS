@@ -21,7 +21,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.escopo_mcp import deny_dos_servidores, por_servidor
+from app.escopo_mcp import deny_dos_servidores, usa_curto
 from app.gateway import agentes_config
 from app.credenciais import ValorReservado, abrir as abrir_credenciais, fechar as _fechar
 from app.database import sessao
@@ -1858,8 +1858,8 @@ def _deny_de_mcp(also_allow: list[str], deny_atual: list[str],
                  servidores: dict, curto: bool | None = None) -> list[str]:
     """As ferramentas MCP que este agente NÃO deve ter.
 
-    `curto` nega por servidor (`servidor__*`); sem dizer, vale o formato que o
-    `deny_atual` já tem — ver `app/escopo_mcp.py`.
+    `curto` nega por servidor (`servidor__*`); sem dizer, é o padrão, a
+    não ser que o `deny_atual` já esteja nome a nome — ver `app/escopo_mcp.py`.
 
     ⚠️ **O `deny` casa pelo nome que o agente vê, que é SEM o prefixo `mcp__`.**
     O `alsoAllow` usa o nome com prefixo; os dois convivem no mesmo objeto e
@@ -1888,7 +1888,7 @@ def _deny_de_mcp(also_allow: list[str], deny_atual: list[str],
     # (HMAC) dele visível a todos os outros. Revisão de segurança, 13/10/2026.
     meus = {_sem_prefixo(x) for x in also_allow}
     if curto is None:
-        curto = por_servidor(deny_atual)
+        curto = usa_curto(deny_atual)
     # Internet é a única trava preservada que o `alsoAllow` explícito desfaz: o
     # Radar (04/12/2026) a tem por ofício. Exec, escrita e as outras seguem
     # vencendo o alsoAllow, como sempre.

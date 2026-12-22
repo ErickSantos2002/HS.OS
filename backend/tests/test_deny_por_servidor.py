@@ -38,6 +38,7 @@ SERVIDORES = {
 }
 COM_FILTRO = {k: v for k, v in SERVIDORES.items() if k != "banco-sem-filtro"}
 JA_CURTO = ["hsos-bot-ana-bot__*"]
+JA_LONGO = ["hsos-bot-ana-bot__agenda_criar"]
 
 
 # ── a comparação ─────────────────────────────────────────────────────────────
@@ -98,10 +99,9 @@ def test_travas_que_nao_sao_mcp_sobrevivem():
     assert {"gateway", "cron", "exec"} <= set(deny)
 
 
-def test_quem_esta_nome_a_nome_continua_ate_ser_migrado():
-    """Senão o primeiro banco publicado pela tela depois do deploy trocaria o
-    formato dos 28 de uma vez, sem piloto nem conferência."""
-    deny = _deny_de_mcp([], ["cron"], SERVIDORES)
+def test_quem_esta_nome_a_nome_continua_no_recalculo():
+    """Trocar o formato é ato do script, com conferência; o recálculo só mantém."""
+    deny = _deny_de_mcp([], ["cron", *JA_LONGO], SERVIDORES)
     assert not por_servidor(deny)
     assert "hsos-relatorios__inadimplencia" in deny
 
@@ -111,7 +111,7 @@ def test_quem_esta_nome_a_nome_continua_ate_ser_migrado():
     ["mcp__hsos-bot-ana-bot__agenda_criar", "mcp__hsos-bot-ana-bot__tarefas_listar"],
 ])
 def test_os_dois_formatos_negam_exatamente_o_mesmo(allow):
-    longo = _deny_de_mcp(allow, ["cron"], SERVIDORES)
+    longo = _deny_de_mcp(allow, ["cron", *JA_LONGO], SERVIDORES)
     curto = _deny_de_mcp(allow, ["cron", *JA_CURTO], SERVIDORES)
     assert por_servidor(curto) and not por_servidor(longo)
     for f in ferramentas_declaradas(SERVIDORES) | {"cron", f"{SERVIDOR_ALERTA}__avisar_administrador"}:
@@ -171,7 +171,7 @@ def _script(nome):
 def _conf():
     def ag(allow, perfil="coding", extra=()):
         return {"tools": {"profile": perfil, "alsoAllow": allow,
-                          "deny": _deny_de_mcp(allow, ["cron", *extra], SERVIDORES)}}
+                          "deny": _deny_de_mcp(allow, ["cron", *JA_LONGO, *extra], SERVIDORES)}}
     return {"mcp": {"servers": SERVIDORES}, "agents": {"entries": {
         "nina": ag(["mcp__hsos-anexos-nina__ler_anexo", "mcp__hsos-anexos-nina__enviar_arquivo"]),
         "ana-bot": ag(["mcp__hsos-bot-ana-bot__agenda_criar"], "minimal", ("gateway",)),
@@ -232,3 +232,29 @@ def test_refazer_um_guardi_migrado_nao_volta_ao_nome_a_nome():
     asyncio.run(criar_bot(ANDRE["id"], f))
     deny = _tools(f, "andre-bot")["deny"]
     assert por_servidor(deny) and "hsos-bot-ana-bot__*" not in deny  # recalculado de fato
+
+
+# ── O formato por servidor é o padrão (22/12/2026, depois da migração dos 28) ──
+
+
+def test_guardi_novo_nasce_por_servidor():
+    """Os scripts do recado e do plano chamam `tools_do_bot` sem dizer o formato:
+    com nome a nome de padrão, a primeira publicação desfazia a migração e
+    devolvia ~60 KB por Guardi à config que o gateway copia a cada resposta."""
+    servidores = {"hsos-alerta": {"toolFilter": {"include": ["avisar_administrador"]}},
+                  "banco-x": {"toolFilter": {"include": ["query", "schema"]}}}
+    t = tools_do_bot(servidores)
+    assert "banco-x__*" in t["deny"] and "banco-x__query" not in t["deny"]
+    assert bot_esta_fechado(t, servidores)
+
+
+def test_agente_sem_deny_de_mcp_ganha_o_formato_por_servidor():
+    servidores = {"banco-x": {"toolFilter": {"include": ["query"]}}}
+    assert _deny_de_mcp([], [], servidores) == ["banco-x__*"]
+    assert _deny_de_mcp([], ["exec"], servidores)[0] == "banco-x__*"
+
+
+def test_quem_foi_voltado_para_nome_a_nome_continua_assim():
+    """O `--voltar` é a saída de emergência: um recálculo não pode desfazê-lo."""
+    servidores = {"banco-x": {"toolFilter": {"include": ["query"]}}}
+    assert _deny_de_mcp([], ["banco-x__query"], servidores) == ["banco-x__query"]

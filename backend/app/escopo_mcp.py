@@ -4,9 +4,9 @@ Nome a nome (`servidor__ferramenta`) ou por servidor (`servidor__*`). O segundo
 existe porque o gateway copia a config inteira a cada resposta, e o nome a nome
 era 1,9 dos 2,5 MB dela (22/12/2026 — `docs/claude/gateway-operacao.md`).
 
-⚠️ **Quem decide o formato é o `deny` que o agente já tem.** Assim a migração é
-agente por agente (`scripts/deny-por-servidor.py`), e nenhum recálculo a faz por
-conta própria nem a desfaz.
+⚠️ **Por servidor é o padrão; quem já está nome a nome continua.** Os 28 agentes
+foram migrados em 22/12/2026. O nome a nome só sobra em quem o
+`scripts/deny-por-servidor.py --voltar` devolveu, e nenhum recálculo desfaz isso.
 """
 import re
 
@@ -16,6 +16,12 @@ _CURINGA = "__*"
 def por_servidor(deny) -> bool:
     """Este `deny` já está no formato por servidor?"""
     return any(str(d).endswith(_CURINGA) for d in deny or [])
+
+
+def usa_curto(deny) -> bool:
+    """O formato do próximo recálculo: por servidor, salvo se este `deny` já
+    nega MCP nome a nome."""
+    return por_servidor(deny) or not any("__" in str(d) for d in deny or [])
 
 
 def nega(deny, ferramenta: str) -> bool:

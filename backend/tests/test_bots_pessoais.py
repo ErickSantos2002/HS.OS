@@ -14,6 +14,7 @@ preservação, ela voltaria ao bot no primeiro conector publicado por alguém.
 """
 import re
 
+from app.escopo_mcp import nega
 from app.bots_pessoais import (
     ALERTA, TRAVAS_DO_BOT, arquivos_do_bot, bot_esta_fechado, id_do_bot,
     motivo_inelegivel, nome_do_bot, tools_do_bot,
@@ -60,8 +61,8 @@ def test_tools_do_bot_nega_todo_mcp_menos_alerta():
     # `bundle-mcp` implícito. Sem ele o alerta some: conferido em 05/11/2026
     # perguntando ao `erick-bot`, que só enxergava `session_status`.
     assert t["alsoAllow"] == [ALERTA, "bundle-mcp"]
-    assert "banco-hsos__query" in deny
-    assert "hsos-anexos-iris__ler_anexo" in deny
+    assert nega(deny, "banco-hsos__query")
+    assert nega(deny, "hsos-anexos-iris__ler_anexo")
     assert not any(d.startswith("hsos-alerta") for d in deny)
     assert set(TRAVAS_DO_BOT) <= deny
     assert {"gateway", "sessions_send", "sessions_spawn", "skill_workshop", "cron"} <= deny
@@ -159,7 +160,7 @@ def test_bot_com_email_ve_so_o_proprio_email():
     assert proprias <= set(t["alsoAllow"])
     deny = set(t["deny"])
     assert not any(d.startswith("hsos-email-erick-bot__") for d in deny)
-    assert {f"hsos-email-andre-bot__{f}" for f in FERRAMENTAS_EMAIL} <= deny
+    assert all(nega(deny, f_) for f_ in {f"hsos-email-andre-bot__{f}" for f in FERRAMENTAS_EMAIL})
     assert bot_esta_fechado(t, COM_EMAIL, "erick-bot", email=True)
     # o mesmo tools NÃO é "fechado" para um bot sem e-mail
     assert not bot_esta_fechado(t, COM_EMAIL, "erick-bot", email=False)
@@ -167,7 +168,7 @@ def test_bot_com_email_ve_so_o_proprio_email():
 
 def test_bot_sem_email_nega_todas_as_entradas_de_email():
     t = tools_do_bot(COM_EMAIL, "andre-bot", email=False)
-    assert {f"hsos-email-andre-bot__{f}" for f in FERRAMENTAS_EMAIL} <= set(t["deny"])
+    assert all(nega(t["deny"], f_) for f_ in {f"hsos-email-andre-bot__{f}" for f in FERRAMENTAS_EMAIL})
 
 
 def test_flag_ligada_sem_entrada_publicada_continua_fechado():
@@ -208,7 +209,7 @@ def test_bot_com_sistemas_ve_so_a_propria_entrada():
     also = set(t["alsoAllow"])
     assert {f"mcp__hsos-bot-erick-bot__{f}" for f in FERRAMENTAS_BOT} <= also
     assert {f"mcp__hsos-email-erick-bot__{f}" for f in FERRAMENTAS_EMAIL} <= also
-    assert {f"hsos-bot-andre-bot__{f}" for f in FERRAMENTAS_BOT} <= set(t["deny"])
+    assert all(nega(t["deny"], f_) for f_ in {f"hsos-bot-andre-bot__{f}" for f in FERRAMENTAS_BOT})
     assert bot_esta_fechado(t, COM_BOT, "erick-bot", email=True)
     assert not bot_esta_fechado(t, COM_BOT, "erick-bot", email=False)
 
@@ -268,7 +269,7 @@ def test_bot_sem_sistemas_tem_agenda_no_also_allow():
     seguiria dizendo que não tem onde guardar um lembrete."""
     t = tools_do_bot(COM_BOT, "andre-bot")
     assert "mcp__hsos-bot-andre-bot__agenda_criar" in t["alsoAllow"]
-    assert "hsos-bot-erick-bot__agenda_criar" in t["deny"]
+    assert nega(t["deny"], "hsos-bot-erick-bot__agenda_criar")
     assert bot_esta_fechado(t, COM_BOT, "andre-bot")
 
 

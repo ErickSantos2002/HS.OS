@@ -8,6 +8,7 @@ passaria a ter `email_listar` na caixa do Erick (e, no turno dele com o
 import importlib.util
 import pathlib
 
+from app.escopo_mcp import nega
 from app.bots_pessoais import tools_do_bot
 from app.email.regras import FERRAMENTAS_EMAIL
 
@@ -38,8 +39,8 @@ def test_entrada_so_para_bot_com_email_e_deny_em_todos():
     assert e["headers"] == {"Authorization": "Bearer tok"}
     lista = {a["id"]: a["tools"] for a in patch["agents"]["list"]}
     alheias = {f"hsos-email-erick-bot__{f}" for f in FERRAMENTAS_EMAIL}
-    assert alheias <= set(lista["nina"]["deny"])
-    assert alheias <= set(lista["andre-bot"]["deny"])
+    assert all(nega(lista["nina"]["deny"], f_) for f_ in alheias)
+    assert all(nega(lista["andre-bot"]["deny"], f_) for f_ in alheias)
     assert {f"mcp__hsos-email-erick-bot__{f}" for f in FERRAMENTAS_EMAIL} <= set(lista["erick-bot"]["alsoAllow"])
     assert pub.conferir(patch_aplicado(patch), novos, {"erick-bot", "andre-bot"}, {"erick-bot"})
 
@@ -64,7 +65,7 @@ def test_entrada_hsos_bot_e_negada_aos_outros():
     assert "/mcp/bot/erick-bot/" in novos["hsos-bot-erick-bot"]["url"]
     lista = {a["id"]: a["tools"] for a in patch["agents"]["list"]}
     alheias = {f"hsos-bot-erick-bot__{f}" for f in FERRAMENTAS_BOT}
-    assert alheias <= set(lista["nina"]["deny"]) and alheias <= set(lista["andre-bot"]["deny"])
+    assert all(nega(lista["nina"]["deny"], f_) for f_ in alheias) and all(nega(lista["andre-bot"]["deny"], f_) for f_ in alheias)
     assert {f"mcp__hsos-bot-erick-bot__{f}" for f in FERRAMENTAS_BOT} <= set(lista["erick-bot"]["alsoAllow"])
 
 
@@ -90,8 +91,8 @@ def test_todo_bot_ganha_a_propria_entrada_de_anexos():
     assert e["toolFilter"]["include"] == list(ferramentas_anexos("erick-bot"))
     lista = {a["id"]: a["tools"] for a in patch["agents"]["list"]}
     assert "mcp__hsos-anexos-erick-bot__ler_anexo" in lista["erick-bot"]["alsoAllow"]
-    assert "hsos-anexos-andre-bot__ler_anexo" in lista["erick-bot"]["deny"]
-    assert "hsos-anexos-erick-bot__ler_anexo" in lista["nina"]["deny"]
+    assert nega(lista["erick-bot"]["deny"], "hsos-anexos-andre-bot__ler_anexo")
+    assert nega(lista["nina"]["deny"], "hsos-anexos-erick-bot__ler_anexo")
     assert pub.conferir(patch_aplicado(patch), novos, {"erick-bot", "andre-bot"}, set())
 
 
@@ -105,8 +106,8 @@ def test_hsos_bot_publicado_para_bot_sem_sistemas():
     assert novos["hsos-bot-andre-bot"]["toolFilter"]["include"] == list(FERRAMENTAS_BOT)
     lista = {a["id"]: a["tools"] for a in patch["agents"]["list"]}
     assert "mcp__hsos-bot-andre-bot__agenda_criar" in lista["andre-bot"]["alsoAllow"]
-    assert "hsos-bot-erick-bot__agenda_criar" in lista["andre-bot"]["deny"]
-    assert "hsos-bot-andre-bot__agenda_criar" in lista["nina"]["deny"]
+    assert nega(lista["andre-bot"]["deny"], "hsos-bot-erick-bot__agenda_criar")
+    assert nega(lista["nina"]["deny"], "hsos-bot-andre-bot__agenda_criar")
     assert pub.conferir(patch_aplicado(patch), novos, {"erick-bot", "andre-bot"}, set())
 
 

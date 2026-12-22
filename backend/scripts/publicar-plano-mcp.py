@@ -26,6 +26,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from app.bots_pessoais import SKILLS_DO_BOT, bot_esta_fechado, tools_do_bot  # noqa: E402
+from app.escopo_mcp import nega  # noqa: E402
 from app.gateway import agentes_config  # noqa: E402
 from app.planos import AGENTES_COM_PLANO  # noqa: E402
 from app.recados import AGENTES_COM_RECADO  # noqa: E402
@@ -99,9 +100,9 @@ def conferir(parsed: dict, novos: dict, bots: set[str], com_email: set[str],
                 continue
             for f in FERRAMENTAS_PLANO:
                 if n == f"{PREFIXO}{aid}":
-                    if f"mcp__{n}__{f}" not in allow or f"{n}__{f}" in deny:
+                    if f"mcp__{n}__{f}" not in allow or nega(deny, f"{n}__{f}"):
                         return False
-                elif f"{n}__{f}" not in deny:
+                elif not nega(deny, f"{n}__{f}"):
                     return False
     return True
 

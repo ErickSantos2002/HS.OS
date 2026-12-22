@@ -31,6 +31,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field
 
 from app import ficha_agente
+from app.escopo_mcp import nega
 from app.gateway import agentes_config
 from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
 from app.coletor_uso import SEM_DOBRA
@@ -3359,7 +3360,7 @@ async def _integracoes_do_gateway(agent_id: str, tipo: str | None) -> list[dict]
     servidores = ((parsed.get("mcp") or {}).get("servers")) or {}
 
     if perfil and (not tipo or tipo == "tool"):
-        negados = {str(x) for x in ((perfil.get("tools") or {}).get("deny") or [])}
+        negados = (perfil.get("tools") or {}).get("deny")
         for ferramenta in ((perfil.get("tools") or {}).get("alsoAllow") or []):
             nu = ferramenta[len("mcp__"):] if ferramenta.startswith("mcp__") else ferramenta
             servidor = nu.rsplit("__", 1)[0]
@@ -3367,7 +3368,7 @@ async def _integracoes_do_gateway(agent_id: str, tipo: str | None) -> list[dict]
             # ⚠️ Ferramenta concedida cujo servidor sumiu: o agente a enxerga e
             # ela não conecta. É o defeito que o `auditar-agente.py` procura, e
             # o painel tem que mostrá-lo em vez de fingir que está tudo certo.
-            status = "error" if not existe else ("inactive" if nu in negados else "active")
+            status = "error" if not existe else ("inactive" if nega(negados, nu) else "active")
             s = servidores.get(servidor) or {}
             saida.append({
                 "id": f"tool:{nu}",
