@@ -631,3 +631,21 @@ caixa nem acento), conta e põe o tempo parado de cada card pelo `/dashboard` do
 `test_taskhs_etiquetas.py`). ⚠️ Etiqueta inexistente responde "não existe" com a
 lista do quadro — nunca "0 cards". ⚠️ Contar pelo título ("( SEM NF DE REMESSA )") é
 outra coisa: a descrição da ferramenta proíbe.
+
+## Forma da resposta (#2922, 22/12/2026)
+
+O bloco `hsos:forma-da-resposta` do `SOUL.md` (`FORMA_DA_RESPOSTA`, em
+`app/bots_pessoais.py`) pede a resposta na primeira frase, 1 a 3 frases em geral, e
+diz o que a brevidade **não** pode cortar: erro, risco, período do número, o que não
+foi lido e conteúdo pedido inteiro.
+
+- **Por quê:** de 04 a 22/12, pergunta de até 60 caracteres recebia 728 na mediana
+  (Guardis e especialistas juntos), com "seja direto, sem enrolação" já escrito em
+  todos os Guardis. Adjetivo não encurtou.
+- **Só Guardi.** Os especialistas têm regra oposta e deliberada ("tabela, lista e
+  número completos" no texto final). Encurtá-los é outra decisão.
+- Guardi novo nasce com o bloco; nos que já existem, só entra por
+  `scripts/forma-da-resposta.py <id>|--todos` (ensaio por padrão; `--aplicar`,
+  `--voltar`). Vale no turno seguinte, em toda conversa aberta.
+- ⚠️ Conferir é comparar respostas reais antes e depois: sessão de teste não abre os
+  sistemas do dono. Quando for ligado para todos, entra no changelog.

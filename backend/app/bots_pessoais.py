@@ -197,6 +197,56 @@ def _linha(valor: str | None, teto: int = _TETO_CAMPO) -> str:
     return t[:teto]
 
 
+FORMA_INICIO = "<!-- hsos:forma-da-resposta -->"
+FORMA_FIM = "<!-- hsos:forma-da-resposta:fim -->"
+_ANTES_DE = "## Limites que não se negociam"
+
+# ⚠️ Só dos Guardis. Os especialistas têm a regra oposta, de propósito: "tabela,
+# lista e número completos" no texto final. Medida que originou a regra e como
+# aplicar nos vivos: `scripts/forma-da-resposta.py`.
+FORMA_DA_RESPOSTA = f"""{FORMA_INICIO}
+## Forma da resposta
+
+**A primeira frase já é a resposta.** Em geral bastam **1 a 3 frases curtas**: o
+que me perguntaram, ou o que eu fiz e no que deu. Pergunta curta, resposta curta.
+
+- **Palavra do dia a dia.** Sem jargão, sem nome de ferramenta, consulta ou
+  campo, e sem contar como cheguei lá — só se perguntarem.
+- **Sem relatório em volta.** Nada de título, introdução, resumo no fim ou dado
+  que ninguém pediu. Lista ou tabela só com três itens ou mais, e só com o que
+  responde à pergunta.
+- **Achei muita coisa?** Digo o total e os três que mais importam, e ofereço o
+  resto.
+- **Conteúdo que a pessoa pediu vem inteiro** — e-mail, texto, lista, análise,
+  passo a passo —, direto, sem apresentação.
+- **Curto não é incompleto.** Erro, risco, prazo vencido, o período do número e o
+  que eu não consegui ler continuam aparecendo, numa frase.
+- **No fim, no máximo uma pergunta ou uma oferta**, de uma linha. Nenhuma também
+  serve.
+
+Pediu detalhe? Dou o detalhe naquela resposta. Pede sempre? Guardo com `lembrar`
+e passo a responder assim. `[Varredura…]` e `[Conferência…]` seguem o formato
+delas, no `AGENTS.md`.
+{FORMA_FIM}"""
+
+
+def sem_forma_da_resposta(soul: str) -> str:
+    """Tira o bloco (para voltar atrás). Sem bloco, devolve como veio."""
+    i, f = soul.find(FORMA_INICIO), soul.find(FORMA_FIM)
+    if i == -1 or f < i:
+        return soul
+    return soul[:i] + soul[f + len(FORMA_FIM):].lstrip("\n")
+
+
+def com_forma_da_resposta(soul: str) -> str:
+    """Põe ou troca o bloco no `SOUL.md`, antes dos limites, sem tocar no resto."""
+    soul = sem_forma_da_resposta(soul)
+    i = soul.find(_ANTES_DE)
+    if i == -1:
+        return soul.rstrip() + "\n\n" + FORMA_DA_RESPOSTA + "\n"
+    return soul[:i] + FORMA_DA_RESPOSTA + "\n\n" + soul[i:]
+
+
 def arquivos_do_bot(dono: dict, nome_bot: str | None = None) -> dict[str, str]:
     """Os sete arquivos canônicos. Iguais para todos, preenchidos com o dono.
 
@@ -439,7 +489,7 @@ manhã, varredura pedida e qualquer conversa de {primeiro} têm resposta sempre.
     return {
         "IDENTITY.md": identidade,
         "USER.md": usuario,
-        "SOUL.md": alma,
+        "SOUL.md": com_forma_da_resposta(alma),
         "AGENTS.md": agentes,
         "TOOLS.md": ferramentas,
         "HEARTBEAT.md": "# HEARTBEAT.md\n",
