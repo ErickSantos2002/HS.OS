@@ -35,6 +35,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     changes: [
       {
         kind: "novidade",
+        text: "Analytics ganhou a aba Registro: quem mudou o acesso a um agente, o papel de uma pessoa, uma rotina, uma skill ou um conector, com o antes e o depois.",
+      },
+      {
+        kind: "novidade",
         text: "Analytics ganhou a aba Consumo: gasto por setor, pessoa e tipo de uso, quem mais cresceu e um teto do mês com aviso aos administradores.",
       },
       {

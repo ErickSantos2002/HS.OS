@@ -21,10 +21,14 @@ import PeriodoToolbar, { type Preset } from "@/components/analytics/PeriodoToolb
 import { numeroDoEixo } from "@/lib/numero-do-eixo";
 import Consumo from "@/components/analytics/Consumo";
 import Erros from "@/components/analytics/Erros";
+import Registro from "@/components/analytics/Registro";
 import Velocidade from "@/components/analytics/Velocidade";
 import { emReais, useCotacao } from "@/lib/custo";
 
 type Range = Preset;
+
+const ABAS = [["uso", "Uso"], ["consumo", "Consumo"], ["erros", "Erros"], ["velocidade", "Velocidade"], ["registro", "Registro"]] as const;
+type Aba = (typeof ABAS)[number][0];
 
 /** yyyy-mm-dd de hoje, no fuso local (evita o pulo de dia do toISOString). */
 function hojeISO(offsetDias = 0) {
@@ -67,8 +71,8 @@ export default function AnalyticsPage() {
   // Aba no endereço (?aba=erros): o link do resumo semanal cai direto nela.
   const [params, setParams] = useSearchParams();
   const daUrl = params.get("aba");
-  const aba = daUrl === "erros" || daUrl === "velocidade" || daUrl === "consumo" ? daUrl : "uso";
-  const trocarAba = (nova: "uso" | "consumo" | "erros" | "velocidade") => {
+  const aba = ABAS.find(([chave]) => chave === daUrl)?.[0] ?? "uso";
+  const trocarAba = (nova: Aba) => {
     const p = new URLSearchParams(params);
     if (nova === "uso") p.delete("aba");
     else p.set("aba", nova);
@@ -192,7 +196,7 @@ export default function AnalyticsPage() {
             Analytics
           </h1>
           <div role="tablist" aria-label="Seção do Analytics" className="mt-2 inline-flex rounded-lg border border-white/10 bg-background/60 p-0.5">
-            {([["uso", "Uso"], ["consumo", "Consumo"], ["erros", "Erros"], ["velocidade", "Velocidade"]] as const).map(([chave, nome]) => (
+            {ABAS.map(([chave, nome]) => (
               <button
                 key={chave}
                 type="button"
@@ -222,6 +226,8 @@ export default function AnalyticsPage() {
 
       {aba === "consumo" ? (
         <Consumo desde={desde} ate={ate} />
+      ) : aba === "registro" ? (
+        <Registro desde={desde} ate={ate} />
       ) : aba === "erros" ? (
         <Erros desde={desde} ate={ate} />
       ) : aba === "velocidade" ? (

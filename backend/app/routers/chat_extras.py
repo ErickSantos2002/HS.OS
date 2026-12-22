@@ -330,6 +330,21 @@ async def consumo_do_periodo(
         return await consumo.relatorio(conn, inicio, fim)
 
 
+@router.get("/analytics/registro")
+async def registro_do_periodo(
+    desde: str = Query(description="AAAA-MM-DD, horário de Brasília"),
+    ate: str = Query(description="AAAA-MM-DD, inclusive"),
+    assunto: str | None = Query(default=None, max_length=40),
+    busca: str | None = Query(default=None, max_length=100),
+    _: Usuario = Depends(exige_papel("administrador")),
+):
+    """A aba Registro (#2834): quem mudou acesso, papel, rotina, skill ou conector."""
+    from app import registro
+    inicio, fim = _janela_brasilia(desde, ate)
+    async with sessao(role="service_role") as conn:
+        return await registro.listar(conn, inicio, fim, assunto, busca)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Notificações
 # ─────────────────────────────────────────────────────────────────────────────

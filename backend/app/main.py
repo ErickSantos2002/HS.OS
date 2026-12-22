@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from app.auth.router import router as auth_router
 from app.config import settings
 from app.erros import instalar_tratamento_de_erros
+from app.registro import RegistroMiddleware
 from app import push_envio
 from app.escuta_banco import escutar
 from app.escritorio.log_sem_query import instalar as instalar_log_sem_query
@@ -205,6 +206,8 @@ _origens += ["http://localhost:8080", "http://localhost:5173"]
 # defeito real — em 18/09/2026 isso mandou uma investigação inteira para rede,
 # firewall e túnel enquanto faltava uma coluna no banco. `app/erros.py` explica
 # por que `@app.exception_handler(Exception)` não resolve.
+# Antes do tratamento de erros: assim fica por dentro dele e do CORS.
+app.add_middleware(RegistroMiddleware)
 instalar_tratamento_de_erros(app, _origens)
 
 

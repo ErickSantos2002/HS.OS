@@ -117,3 +117,12 @@ mesmo token do `/login`. Código em `backend/app/auth/microsoft.py` e `backend/a
 `MS_REDIRECT_URI`. ⚠️ **Não cria conta no primeiro acesso**: entra só quem já tem usuário aqui com
 o mesmo e-mail. Desativar no HS.OS corta o acesso; desativar no Entra só impede logins novos.
 Spec da conta admin por SSO: `docs/superpowers/specs/2026-11-25-pk04-admin-por-sso-e-limite-de-login-design.md`.
+
+## Registro de mudanças (22/12/2026, PK-43, #2834, migração 066)
+
+`app/registro.py` é um middleware ASGI: toda escrita de administrador que deu certo e está em `REGRAS`
+vira uma linha em `registro_admin` (quem, o quê, em quem, antes e depois), lida em Analytics → Registro.
+- Rota nova de administrador entra em `REGRAS` ou em `DISPENSADAS`, com o motivo: há teste que reprova.
+- ⚠️ Só entram os campos declarados. Senha, chave e credencial ficam em `segredos` e saem como "alterado".
+- A tabela só aceita INSERT e SELECT pela aplicação, de propósito.
+- Script no gateway e banco direto não passam por aqui.
