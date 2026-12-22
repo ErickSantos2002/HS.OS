@@ -40,6 +40,10 @@ export default defineConfig({
   webServer: {
     command: `npx vite --port ${PORTA} --strictPort`,
     url: `http://localhost:${PORTA}`,
+    // ⚠️ Endereço fixo: o `.env` de quem desenvolve pode apontar para a API de
+    // produção, e aí o `page.route("**/api/**")` não pega nada — 10 testes
+    // falhavam batendo no servidor de verdade (22/12/2026).
+    env: { VITE_API_URL: "/api" },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

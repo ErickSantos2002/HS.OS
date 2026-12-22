@@ -134,6 +134,26 @@ export function tipoDeGrafico(bruto: unknown): TipoDeGrafico | null {
 }
 
 /**
+ * O formato do Chart.js (`labels` + `datasets`, soltos ou dentro de `data`) no
+ * nosso (`dados` + `series`). Quem o usa é o Guardi, que não recebe o contrato
+ * dos gráficos e escreve o que o modelo conhece. Fora dele, devolve como veio.
+ */
+function doChartJs(obj: Record<string, unknown>): Record<string, unknown> {
+  const fonte = ehObjeto(obj.data) ? obj.data : obj;
+  const { labels, datasets } = fonte;
+  if (!Array.isArray(labels) || !Array.isArray(datasets)) return obj;
+  const conjuntos = datasets.filter(ehObjeto).filter((d) => Array.isArray(d.data));
+  return {
+    ...obj, data: undefined, eixo: "rotulo",
+    dados: labels.map((rotulo, i) => ({
+      rotulo: String(rotulo),
+      ...Object.fromEntries(conjuntos.map((d, n) => [`s${n}`, (d.data as unknown[])[i] ?? null])),
+    })),
+    series: conjuntos.map((d, n) => ({ chave: `s${n}`, nome: texto(d.label) ?? "Valor", tipo: d.type })),
+  };
+}
+
+/**
  * Devolve null quando não dá para desenhar. Quem chama trata null como "mostra
  * o código", nunca como erro na cara do usuário — no streaming o JSON está
  * incompleto quase o tempo todo.
@@ -141,6 +161,8 @@ export function tipoDeGrafico(bruto: unknown): TipoDeGrafico | null {
 export function normalizarGrafico(bruto: string): GraficoNormalizado | null {
   let obj: unknown;
   try { obj = JSON.parse(bruto); } catch { return null; }
+  if (!ehObjeto(obj)) return null;
+  obj = doChartJs(obj);
   if (!ehObjeto(obj)) return null;
 
   const tipo = tipoDeGrafico(primeiro(obj.tipo, obj.type)) ?? "barra";

@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.50.1",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Quando o servidor está fora do ar, a tela de login diz só isso e oferece tentar de novo. Antes mostrava um aviso de \"Instalação incompleta\" que não fazia sentido aqui.",
+      },
+      {
+        kind: "correcao",
+        text: "Pedir um gráfico ao Guardi mostra o gráfico na conversa. Antes podia aparecer um bloco de código no lugar dele.",
+      },
+    ],
+  },
+  {
     version: "2.50.0",
     date: "2026-12-22",
     changes: [

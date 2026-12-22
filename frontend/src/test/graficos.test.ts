@@ -197,3 +197,29 @@ describe("regras do manual Luxury Intelligence", () => {
     expect(sp.label.formatter({ name: "Meta", value: 45, percent: 45 })).toBe("Meta\n45%");
   });
 });
+
+describe("formato do Chart.js — é o que o agente improvisa sem as instruções", () => {
+  // 22/12/2026: o Guardi não recebe o contrato dos gráficos (contexto enxuto) e
+  // respondeu assim a "mostra num gráfico". A tela devolvia null e a pessoa via
+  // o JSON cru. Zero gráficos tinham sido desenhados desde 08/12.
+  const real = { type: "bar", title: "Tarefas por semana — janeiro/2027", labels: ["04–10/01", "11–17/01", "18–24/01", "25–31/01"], datasets: [{ label: "Tarefas", data: [8, 3, 5, 1] }] };
+  it("desenha o bloco real do Guardi", () => {
+    const g = normalizarGrafico(j(real));
+    if (g?.tipo !== "barra") throw new Error("não virou barra");
+    expect(g.titulo).toBe(real.title);
+    expect(g.dados.map((d) => [d[g.eixo], d[g.series[0].chave]])).toEqual([["04–10/01", 8], ["11–17/01", 3], ["18–24/01", 5], ["25–31/01", 1]]);
+    expect(g.series.map((s) => s.nome)).toEqual(["Tarefas"]);
+    expect(tiposDeSerie(g)).toEqual(["bar"]);
+  });
+  it("aceita `data` aninhado, duas séries de mesmo nome e valor faltando", () => {
+    const g = normalizarGrafico(j({ type: "line", data: { labels: ["Jan", "Fev"], datasets: [{ label: "Total", data: [1, 2] }, { label: "Total", data: [3] }] } }));
+    if (g?.tipo !== "linha") throw new Error();
+    expect(g.series).toHaveLength(2);
+    expect(new Set(g.series.map((s) => s.chave)).size).toBe(2);
+    expect(tiposDeSerie(g)).toEqual(["line", "line"]);
+  });
+  it("sem rótulos ou sem séries continua sendo null", () => {
+    expect(normalizarGrafico(j({ type: "bar", labels: [], datasets: [{ data: [1] }] }))).toBeNull();
+    expect(normalizarGrafico(j({ type: "bar", labels: ["a"], datasets: [] }))).toBeNull();
+  });
+});

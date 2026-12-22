@@ -1,0 +1,5 @@
+# Quebra de linha LF em toda máquina. No Windows o Git gravava CRLF e três testes
+# do front falhavam sem defeito nenhum (hash do design system e scripts .mjs).
+* text=auto eol=lf
+# Mapa do escritório: vem assim do editor, não normalizar.
+escritoriohs/mapa/colecao/*.json -text

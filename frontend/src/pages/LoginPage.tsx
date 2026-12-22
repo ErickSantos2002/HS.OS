@@ -62,7 +62,6 @@ export default function LoginPage() {
   const [retrying, setRetrying] = useState(false);
   const [fullName, setFullName] = useState("");
   const [checkingBootstrap, setCheckingBootstrap] = useState(true);
-  const [installIncomplete, setInstallIncomplete] = useState(false);
   const [ssoLigado, setSsoLigado] = useState(false);
   const [indoParaMicrosoft, setIndoParaMicrosoft] = useState(false);
 
@@ -102,12 +101,10 @@ export default function LoginPage() {
         const precisa = await withTimeout(precisaBootstrap(), 4000);
         if (!cancelled && precisa) setMode("bootstrap");
       } catch (err) {
-        // A API não respondeu. Antes isto detectava um 404 das edge functions
-        // (o Lovable sincronizava o código mas não fazia o deploy); agora o
-        // sintoma equivalente é o backend fora do ar. Sem o aviso, a pessoa cai
-        // no login comum e não entende por que nenhuma senha funciona.
+        // A API não respondeu: sem o aviso, a pessoa cai no login comum e não
+        // entende por que nenhuma senha funciona.
         if (!cancelled && err instanceof ErroApi && err.indisponivel) {
-          setInstallIncomplete(true);
+          setServiceDown(true);
           return;
         }
         /* fail-safe: timeout ou rede → mostra o login normal */
@@ -249,26 +246,6 @@ export default function LoginPage() {
             </>
           )}
         </div>
-
-        {/* Instalação incompleta: código sincronizado, funções não publicadas.
-            Não bloqueia o login — quem já tem conta continua entrando. */}
-        {installIncomplete && (
-          <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-2">
-            <div className="flex items-center gap-2 text-amber-500">
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              <p className="text-sm font-medium">Instalação incompleta</p>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              As funções desta instalação ainda não foram publicadas. O código chega pelo
-              GitHub, mas o deploy precisa ser pedido no Lovable — abra o projeto e peça o
-              deploy das edge functions.
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Enquanto isso, <strong>não crie a conta pelo cadastro comum</strong>: ela
-              nasceria sem permissão de administrador.
-            </p>
-          </div>
-        )}
 
         {/* Service Unavailable Banner */}
         {showServiceError && (

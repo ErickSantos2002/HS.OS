@@ -29,3 +29,18 @@ test("login por senha entra no chat", async ({ page }) => {
   await expect(page).toHaveURL(/\/chat/);
   expect(await page.evaluate(() => localStorage.getItem("hsos.token"))).toBeTruthy();
 });
+
+test("API fora do ar avisa em linguagem de gente, sem falar em Lovable", async ({ page }) => {
+  // Até 22/12/2026 a queda da API mostrava "Instalação incompleta… peça o deploy
+  // no Lovable" a qualquer colega: aviso do sistema de origem, que aqui não existe.
+  await apiFalsa(page, {
+    "GET /auth/status": async (route) => {
+      await route.fulfill({ status: 502, body: "" });
+      return "_tratada";
+    },
+  });
+  await page.goto("/login");
+  await expect(page.getByText("Serviço temporariamente indisponível")).toBeVisible();
+  await expect(page.getByText(/Lovable|Instalação incompleta/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /entrar/i }).first()).toBeVisible();
+});
