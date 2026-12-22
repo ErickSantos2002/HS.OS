@@ -39,6 +39,10 @@ export const CHANGELOG: ChangelogVersion[] = [
       },
       {
         kind: "novidade",
+        text: "O Analytics ganhou a aba Velocidade, para administradores: quanto cada agente e cada modelo demora para responder e onde o tempo foi gasto.",
+      },
+      {
+        kind: "novidade",
         text: "Em Configurações → Perfil, o quadro \"Sobre você\" diz ao seu Guardi como chamar você, qual é a sua carteira e como prefere as respostas. Ali também dá para escolher a hora do resumo da manhã e um horário sem notificações.",
       },
       {

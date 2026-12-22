@@ -95,3 +95,19 @@ assunto do arquivo — quem desligou como `dnos_flag_real_stop` continua desliga
 igual a código.** Três das quatro linhas desta seção descreviam um sistema que já
 não existia, e a decisão ficou "pendente" semanas esperando alguém escolher entre
 opções que tinham deixado de ser opções.
+
+## Tempo e tokens por resposta (#2811, 22/12/2026)
+
+`app/velocidade.py` mede cada resposta no `chat.history` que o `/reply` já leu
+(nenhuma chamada nova) e grava em `resposta_metricas` (migração 064). A tela é a
+aba Velocidade do Analytics (`GET /analytics/velocidade`, só administrador). O
+"em 36 s" da bolha é outra coisa: sai dos horários das mensagens, sem tabela.
+
+- Em cada passo do agente, `timestamp` é o começo da chamada ao modelo e
+  `__openclaw.recordTimestampMs` é o fim. O intervalo entre um passo que pediu
+  ferramenta e o seguinte é tempo de ferramenta; o que sobra é preparo.
+- ⚠️ O histórico vem cortado em 40 mensagens. Se a pergunta não está na fatia, o
+  total é gravado e a divisão fica nula, para não culpar a fase errada.
+- Rotina (varredura, pedido, recado) é gravada com `rotina = true` e não entra na
+  aba: ninguém ficou esperando por ela.
+- Medir nunca levanta erro: a resposta já foi gravada quando a medida começa.

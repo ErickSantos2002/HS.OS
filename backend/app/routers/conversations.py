@@ -22,7 +22,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from app import recusa_escrita, voz_entrega
+from app import recusa_escrita, velocidade, voz_entrega
 from app import feedback as feedback_mod
 from app.andamento import acoes_do_turno
 from app.agentes.regras_base import (CARIMBO_PLATAFORMA, CARIMBO_SEM_IDENTIDADE, carimbo,
@@ -2252,6 +2252,10 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
         hub.publicar(topico_usuario(user_id), "resposta-agente",
                      {"agent_id": agent_id, "message": saida.model_dump()})
         logger.info("Resposta de %s gravada (run %s, %d chars)", agent_id, run_id, len(texto))
+        if nova and not classe_da_falha(texto):
+            await velocidade.gravar(
+                run_id=run_id, message_id=saida.id, agent_id=agent_id, user_id=user_id,
+                rotina=varredura, mensagens=mensagens, corte=corte, enviado_ms=enviado_ms)
         if varredura:
             await _quadro_entregue(run_id, texto)
         return RespostaOut(status="pronta", message=saida)

@@ -304,6 +304,19 @@ async def erros_do_periodo(
     return json.loads(json.dumps(r, default=str))
 
 
+@router.get("/analytics/velocidade")
+async def velocidade_do_periodo(
+    desde: str = Query(description="AAAA-MM-DD, horário de Brasília"),
+    ate: str = Query(description="AAAA-MM-DD, inclusive"),
+    _: Usuario = Depends(exige_papel("administrador")),
+):
+    """A aba Velocidade (#2811): quanto cada agente e modelo demora, e onde."""
+    from app import velocidade
+    inicio, fim = _janela_brasilia(desde, ate)
+    async with sessao(role="service_role") as conn:
+        return await velocidade.relatorio(conn, inicio, fim)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Notificações
 # ─────────────────────────────────────────────────────────────────────────────
