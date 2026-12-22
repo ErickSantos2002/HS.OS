@@ -30,6 +30,24 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.53.1",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "correcao",
+        text: "Quando um agente consulta outro, o bloco da conversa mostra a resposta também nos casos em que a primeira tentativa falhou, sem repetir a pergunta.",
+      },
+      {
+        kind: "correcao",
+        text: "A memória do Guardi não grava mais a data repetida no começo da anotação.",
+      },
+      {
+        kind: "correcao",
+        text: "Avisos nas páginas e nas respostas dos agentes mostram o negrito em vez dos asteriscos.",
+      },
+    ],
+  },
+  {
     version: "2.53.0",
     date: "2026-12-22",
     changes: [

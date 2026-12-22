@@ -7,6 +7,7 @@ lista: o resto sumia em silêncio, e o índice podia apagar a linha errada se o
 Guardi anotasse algo no meio.
 """
 import asyncio
+from datetime import date
 from contextlib import asynccontextmanager
 
 import pytest
@@ -186,3 +187,16 @@ def test_a_trava_vale_entre_os_dois_processos_da_api(monkeypatch):
             pass
     asyncio.run(uma())
     assert "pg_advisory_xact_lock" in sqls[0][0] and sqls[0][1] == ("erick-bot",)
+
+
+def test_data_que_o_modelo_ja_escreveu_nao_dobra(ferramenta):
+    """Produção, 22/12/2026: "22/12/2026: 22/12/2026: o código…" — o modelo
+    copia o formato das outras linhas, com data e tudo."""
+    hoje = f"{date.today():%d/%m/%Y}"
+    _lembrar(f"{hoje}: prefere quarta")
+    assert mg.linhas(ferramenta["mem"])[-1] == f"{hoje}: prefere quarta"
+
+
+def test_data_que_faz_parte_do_fato_fica(ferramenta):
+    _lembrar("10/03/2027: vence o contrato")
+    assert "10/03/2027: vence o contrato" in ferramenta["mem"]

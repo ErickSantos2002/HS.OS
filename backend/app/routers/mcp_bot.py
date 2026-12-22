@@ -795,7 +795,8 @@ async def _lembrar(bot: str, fato: str, no_lugar_de: list[str] | None = None) ->
 async def _lembrar_travado(bot: str, fato: str, no_lugar_de: list[str] | None) -> str:
     """Anota, corrige, junta ou apaga. A resposta diz o que saiu: é o rastro,
     na conversa, de uma mudança que não pede confirmação (#2683)."""
-    linha = _linha(fato, TETO_FATO)
+    # o modelo copia o formato das outras linhas; outra data é parte do fato
+    linha = _linha(fato, TETO_FATO).removeprefix(f"{date.today():%d/%m/%Y}: ")
     pedidas = [str(t) for t in (no_lugar_de or []) if str(t).strip()]
     if not linha and not pedidas:
         raise _Recusa("Nada para lembrar.")

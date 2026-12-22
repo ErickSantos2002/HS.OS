@@ -6,7 +6,7 @@ fato. O formato foi levantado ao vivo na sessão da `nina` em 22/12/2026.
 """
 import json
 
-from app.andamento import TETO_PERGUNTA, TETO_RESPOSTA, conversas_entre_agentes
+from app.andamento import TETO_PERGUNTA, TETO_RESPOSTA, acoes_do_turno, conversas_entre_agentes
 
 
 def _pede(seq, id_, **args):
@@ -58,3 +58,39 @@ def test_tamanho_e_limitado():
 
 def test_turno_sem_consulta_nao_traz_nada():
     assert conversas_entre_agentes([_volta(14, "x", "{}")], 12, {}) == []
+
+
+def _via_dispatch(seq, id_, **args):
+    m = _pede(seq, id_)
+    m["content"][0].update(name="dispatch_action", arguments={"id": "openclaw:core:sessions_send", "args": args})
+    return m
+
+
+def _embrulhada(texto):
+    return json.dumps({"tool": {"id": "openclaw:core:sessions_send", "name": "sessions_send"},
+                       "result": {"content": [{"type": "text", "text": texto}]}}, ensure_ascii=False)
+
+
+def test_consulta_pelo_dispatch_action_traz_a_resposta_e_esconde_as_que_nao_sairam():
+    """Produção, 22/12/2026: `sessions_send` direto deu "not found" duas vezes e
+    a Nina conseguiu por `dispatch_action`. O bloco mostrava as duas que não
+    chegaram ao Midas, sem resposta, e não mostrava a que ele respondeu."""
+    hist = [_pede(13, "c1", agentId="midas", message="E o caixa?"),
+            _volta(14, "c1", "Tool sessions_send not found", erro=True),
+            _via_dispatch(15, "c2", agentId="midas", message="E o caixa?"),
+            _volta(16, "c2", _embrulhada(json.dumps({"status": "ok", "reply": "Semana \"0\".\nFolga boa."})))]
+    r = conversas_entre_agentes(hist, 12, {})
+    assert [(x["agente"], x["pergunta"], x["resposta"]) for x in r] == [
+        ("midas", "E o caixa?", 'Semana "0".\nFolga boa.')]
+
+
+def test_resposta_embrulhada_e_cortada_ainda_aparece():
+    inteiro = _embrulhada(json.dumps({"status": "ok", "reply": 'a "b"\n' + "x" * 9000}))
+    hist = [_via_dispatch(13, "c1", agentId="midas", message="m"), _volta(14, "c1", inteiro[:8000])]
+    resposta = conversas_entre_agentes(hist, 12, {})[0]["resposta"]
+    assert resposta.startswith('a "b"\nxxx') and resposta.endswith("…")
+
+
+def test_faixa_diz_a_quem_pergunta_tambem_pelo_dispatch_action():
+    acoes = acoes_do_turno([_via_dispatch(13, "c1", agentId="midas", message="m")], 12, {})
+    assert acoes[0]["rotulo"] == "perguntando a Midas"

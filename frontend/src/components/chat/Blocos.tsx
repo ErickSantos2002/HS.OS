@@ -144,6 +144,9 @@ function LinhaDoTempo({ eventos, s, t }: { eventos: Evento[]; s: Estilos; t: Tem
 
 // ── Callout ─────────────────────────────────────────────────────────────────
 const SIMBOLO: Record<NivelDeCallout, string> = { info: "i", sucesso: "✓", alerta: "!", erro: "×", destaque: "★" };
+/** O agente escreve `**negrito**` também aqui; o resto do markdown não cabe num aviso. */
+const comNegrito = (texto: string) =>
+  texto.split(/\*\*(.+?)\*\*/g).map((parte, i) => (i % 2 ? <strong key={i}>{parte}</strong> : parte));
 function Callout({ nivel, titulo, texto, s, t }: { nivel: NivelDeCallout; titulo?: string; texto: string; s: Estilos; t: TemaDosGraficos }) {
   const cor = nivel === "sucesso" ? s.bom : nivel === "alerta" ? s.atencao : nivel === "erro" ? s.ruim : nivel === "destaque" ? t.agente : t.primaria;
   return (
@@ -151,7 +154,7 @@ function Callout({ nivel, titulo, texto, s, t }: { nivel: NivelDeCallout; titulo
       <span aria-hidden style={{ width: 18, height: 18, borderRadius: 9, background: cor, color: "#fff", fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: 1 }}>{SIMBOLO[nivel]}</span>
       <div>
         {titulo && <div style={{ fontWeight: 600, marginBottom: texto ? 2 : 0 }}>{titulo}</div>}
-        {texto && <div style={{ fontSize: 12.5, color: t.texto, opacity: 0.9 }}>{texto}</div>}
+        {texto && <div style={{ fontSize: 12.5, color: t.texto, opacity: 0.9 }}>{comNegrito(texto)}</div>}
       </div>
     </div>
   );

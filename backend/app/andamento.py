@@ -44,7 +44,8 @@ def _nome_real(bloco: dict) -> str:
     nome = str(bloco.get("name") or "")
     args = bloco.get("arguments") if isinstance(bloco.get("arguments"), dict) else {}
     if nome == "dispatch_action" and args.get("id"):
-        return str(args["id"])
+        # ferramenta do próprio gateway vem como `openclaw:core:sessions_send`
+        return str(args["id"]).removeprefix("openclaw:core:")
     return nome
 
 
@@ -125,18 +126,32 @@ TETO_PERGUNTA = 3_000
 TETO_RESPOSTA = 8_000
 _TETO_CONVERSAS = 8
 _REPLY_CORTADO = re.compile(r'"reply"\s*:\s*"((?:[^"\\]|\\.)*)')
+_TEXTO_EMBRULHADO = re.compile(r'"result"\s*:\s*\{\s*"content".*?"text"\s*:\s*"((?:[^"\\]|\\.)*)', re.S)
 
 
 def _ate(texto: str, teto: int) -> str:
     return texto if len(texto) <= teto else texto[:teto] + "…"
 
 
+def _bruto(mensagem: dict) -> str:
+    conteudo = mensagem.get("content")
+    texto = conteudo if isinstance(conteudo, str) else "".join(
+        str(b.get("text") or "") for b in conteudo or [] if isinstance(b, dict))
+    # pelo `dispatch_action` o resultado vem dentro de outro JSON, talvez cortado
+    if m := _TEXTO_EMBRULHADO.search(texto):
+        return json.loads(f'"{m[1]}"', strict=False)
+    return texto
+
+
+def _nao_saiu(mensagem: dict) -> bool:
+    """O gateway nem achou a ferramenta: ninguém foi consultado."""
+    return bool(mensagem.get("isError")) and _bruto(mensagem).strip() == "Tool sessions_send not found"
+
+
 def _reply(mensagem: dict) -> str | None:
     """A resposta do outro agente dentro do resultado do `sessions_send`. Sem
     `reply` (tempo esgotado, recusa) é `None`; o erro interno não vai à tela."""
-    conteudo = mensagem.get("content")
-    bruto = conteudo if isinstance(conteudo, str) else "".join(
-        str(b.get("text") or "") for b in conteudo or [] if isinstance(b, dict))
+    bruto = _bruto(mensagem)
     try:
         dados = json.loads(bruto)
     except ValueError:
@@ -164,6 +179,8 @@ def conversas_entre_agentes(mensagens: list, corte: int, nomes: dict[str, str]) 
                     "type": "conversa_agentes", "agente": alvo, "name": f"Consulta a {para}", "para": para,
                     "pergunta": _ate(str(args.get("message") or "").strip(), TETO_PERGUNTA), "resposta": None}
         elif m.get("role") == "toolResult" and (t := trocas.get(str(m.get("toolCallId") or ""))):
-            if (r := _reply(m)) is not None:
+            if _nao_saiu(m):
+                del trocas[str(m["toolCallId"])]
+            elif (r := _reply(m)) is not None:
                 t["resposta"] = _ate(r, TETO_RESPOSTA)
     return list(trocas.values())[-_TETO_CONVERSAS:]
