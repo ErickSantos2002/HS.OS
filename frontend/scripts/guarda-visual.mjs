@@ -49,7 +49,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const src = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
   const porPasta = new Map();
   for (const p of arquivos(src)) {
-    const rel = relative(src, p);
+    const rel = relative(src, p).replaceAll("\\", "/"); // no Windows vem com barra invertida
     if (EXCECOES.some((e) => rel === e || rel.startsWith(e))) continue;
     const n = contarCores(readFileSync(p, "utf8"));
     if (!n) continue;
