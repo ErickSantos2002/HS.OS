@@ -679,3 +679,12 @@ cada rota, porque as escritas estão espalhadas por seis routers.
 antes de `cron.add`, montar o roster. Código novo que só MOSTRA a lista usa o cache. O
 `coletor_metricas` também chama direto, de propósito: ele mede a latência do gateway
 nessa chamada, e com cache mediria zero.
+
+⚠️ **`config.get` custa 12,7 MB, e nada periódico pode chamá-lo** (#2973, 22/12/2026).
+A resposta traz seis cópias da config. A Vigia o chamava a cada ronda, nos dois
+workers, para ler só o `reserveTokens`; com a rota lenta entre as VPS (~116 ms de
+RTT) ele passava dos 30 s, segurava o lock do cliente e os handshakes seguintes
+estouravam. Hoje `_reserva` guarda o valor por 6 h: quem mudar `reserveTokens` no
+gateway espera isso ou reinicia a API. Para saber se voltou, procure `Gateway lento:`
+no log da API — traz método, tempo e tamanho. O túnel usa `Compression=yes`
+(`scripts/tunel-openclaw.sh`); confira se a unidade em produção já tem a opção.

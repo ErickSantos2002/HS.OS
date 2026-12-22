@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.49.1",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "correcao",
+        text: "O HS.OS conversa com os agentes de forma mais leve nos bastidores: reduz as esperas longas e o sumiço da lista de agentes que aconteceram entre 16 e 18/12.",
+      },
+    ],
+  },
+  {
     version: "2.49.0",
     date: "2026-12-17",
     changes: [

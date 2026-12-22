@@ -31,6 +31,9 @@ logger = logging.getLogger(__name__)
 PROTOCOLO = 4
 TIMEOUT_RPC = 30  # a doc define 30s como padrão por requisição
 TIMEOUT_HANDSHAKE = 15
+# Resposta mais lenta que isto vai para o log com o tamanho: é a única medida da
+# vazão do túnel. Em 16–18/12/2026 (#2973) ela faltou, e a causa ficou deduzida.
+LENTA_S = 5.0
 
 # Scopes pedidos no handshake. O gateway não infere o que o cliente precisa: ele
 # concede exatamente o que foi pedido, e nega o resto método a método.
@@ -169,21 +172,40 @@ class ClienteGateway:
                     await self._garantir_conexao()
                     return await self._executar(metodo, params or {})
                 except (websockets.ConnectionClosed, ConnectionError, asyncio.TimeoutError) as exc:
-                    self._ws = None
+                    self._descartar_conexao()
                     if tentativa == 2:
                         raise ErroGateway(f"Gateway indisponível: {exc}") from exc
                     logger.warning("Conexão com o gateway caiu (%s), reconectando…", exc)
         raise ErroGateway("Gateway indisponível.")
 
+    def _descartar_conexao(self) -> None:
+        """Larga a conexão derrubando o socket, sem o fechamento educado.
+
+        ⚠️ Só apontar `_ws` para None deixava o socket aberto: o resto de uma
+        resposta grande seguia na fila do túnel, e o handshake da reconexão
+        esperava atrás dele até estourar (#2973). `close()` não serve: ele
+        espera a resposta do outro lado pelo mesmo caminho entupido.
+        """
+        transporte = getattr(self._ws, "transport", None)
+        self._ws = None
+        if transporte is not None:
+            transporte.abort()
+
     async def _executar(self, metodo: str, params: dict) -> dict:
         rid = str(uuid.uuid4())
+        inicio = time.monotonic()
         await self._ws.send(json.dumps({"type": "req", "id": rid, "method": metodo, "params": params}))
 
         while True:
-            msg = json.loads(await asyncio.wait_for(self._ws.recv(), TIMEOUT_RPC))
+            bruto = await asyncio.wait_for(self._ws.recv(), TIMEOUT_RPC)
+            msg = json.loads(bruto)
             # Eventos de broadcast chegam misturados; só nos interessa nosso id.
             if msg.get("type") != "res" or msg.get("id") != rid:
                 continue
+            durou = time.monotonic() - inicio
+            if durou >= LENTA_S:
+                logger.warning("Gateway lento: %s levou %.1f s para %d kB.",
+                               metodo, durou, len(bruto) // 1000)
             if msg.get("ok"):
                 return msg.get("payload") or {}
             erro = msg.get("error") or {}

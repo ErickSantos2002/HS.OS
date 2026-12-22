@@ -79,6 +79,8 @@ Type=simple
 #   de pé sem encaminhar nada — senão o systemd acha que está tudo bem.
 # ServerAliveInterval/CountMax: derruba em 90s de silêncio para o Restart agir;
 #   sem isso o túnel vira zumbi e o backend só descobre no timeout.
+# Compression: o \`config.get\` tem 12,7 MB de JSON repetitivo, e a config comprime
+#   ~14x. Com a rota lenta ele entupia o túnel e os handshakes caíam (#2973).
 ExecStart=/usr/bin/ssh -N \\
   -i $KEY \\
   -o BatchMode=yes \\
@@ -86,6 +88,7 @@ ExecStart=/usr/bin/ssh -N \\
   -o ExitOnForwardFailure=yes \\
   -o ServerAliveInterval=30 \\
   -o ServerAliveCountMax=3 \\
+  -o Compression=yes \\
   -L $BRIDGE_IP:$PORTA:127.0.0.1:$PORTA \\
   $REMOTO_USER@$REMOTO_HOST
 Restart=always
@@ -96,7 +99,9 @@ WantedBy=multi-user.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable --now $SERVICO
+systemctl enable $SERVICO
+# restart, e não só `enable --now`: com o túnel já de pé, a unidade nova não valeria.
+systemctl restart $SERVICO
 sleep 3
 
 echo

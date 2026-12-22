@@ -35,6 +35,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 
 from app import erros_de_pedido
 from app.database import sessao
@@ -118,6 +119,18 @@ def _ponto_de_compactar(limite: int, reserva: int) -> int:
 # "Context overflow" todo dia e esta ronda passava por ele sem tocar.
 _RESERVA_PADRAO = 24_000
 
+# ⚠️ **Ler este número custa 12,7 MB** (cartão #2973): o `config.get` devolve
+# seis cópias da config. A cada ronda, nos dois workers, era quase todo o
+# tráfego do túnel com o gateway — e em 16–18/12/2026, com a rota lenta, ele
+# estourava os 30 s segurando o lock do cliente e derrubava os handshakes. Quem
+# mudar `reserveTokens` no gateway espera até 6 h (ou reinicia a API).
+_RESERVA_TTL = 6 * 3600.0
+# Depois de falhar, não insistir a cada ronda: é a insistência que enche o túnel.
+_RESERVA_ESPERA_APOS_FALHA = 3600.0
+_agora = time.monotonic
+_reserva_guardada: int | None = None
+_reserva_reler_em: float = 0.0
+
 # Sessão que uma pessoa está olhando. Quem cuida delas é o `/reply`, que
 # compacta e **refaz a pergunta** na hora, com a pessoa esperando. Aqui só as
 # compactamos preventivamente; arquivar uma por baixo do pano faria a resposta
@@ -175,20 +188,27 @@ async def _reserva(cliente) -> int:
 
     Vem de `agents.defaults.compaction.reserveTokens`. Ler em vez de fixar
     importa porque mexer nesse número no gateway muda silenciosamente o ponto em
-    que toda execução passa a estourar — e o vigia tem que acompanhar.
+    que toda execução passa a estourar — e o vigia tem que acompanhar. Fica
+    guardado por `_RESERVA_TTL`; na falha vale a última leitura boa.
     """
+    global _reserva_guardada, _reserva_reler_em
+    if _agora() < _reserva_reler_em:
+        return _reserva_guardada or _RESERVA_PADRAO
     try:
         r = await cliente.chamar("config.get", {})
     except (ErroGateway, OSError) as e:
-        logger.warning("Vigia: não li reserveTokens (%s); assumo %d.", e, _RESERVA_PADRAO)
-        return _RESERVA_PADRAO
+        assumido = _reserva_guardada or _RESERVA_PADRAO
+        _reserva_reler_em = _agora() + _RESERVA_ESPERA_APOS_FALHA
+        logger.warning("Vigia: não li reserveTokens (%s); assumo %d.", e, assumido)
+        return assumido
     conf = r.get("payload") or r
     conf = conf.get("config", conf)
     comp = ((conf.get("agents") or {}).get("defaults") or {}).get("compaction") or {}
     valor = comp.get("reserveTokens")
-    if isinstance(valor, (int, float)) and valor > 0:
-        return int(valor)
-    return _RESERVA_PADRAO
+    valido = isinstance(valor, (int, float)) and valor > 0
+    _reserva_guardada = int(valor) if valido else _RESERVA_PADRAO
+    _reserva_reler_em = _agora() + _RESERVA_TTL
+    return _reserva_guardada
 
 
 async def rondar_uma_vez() -> dict:

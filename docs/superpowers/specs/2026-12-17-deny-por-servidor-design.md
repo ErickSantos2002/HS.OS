@@ -3,6 +3,22 @@
 **Estado:** spec. Nada aplicado. Aplicar é escrita na config de TODOS os agentes
 (`config.patch` → reload): só com o Erick confirmando, num horário de pouco uso.
 
+> **Correção de 22/12/2026 — a hipótese abaixo não se sustentou.** Só 16 das 455
+> falhas tiveram um travamento nos 20 s anteriores; o maior travamento foi de
+> 4,9 s (o handshake espera 15 s); e em 21/12 houve 203 travamentos com zero
+> falhas. A causa provável é o `config.get` da Vigia (12,7 MB a cada ronda, nos
+> dois workers) num túnel lento: 248 de 254 blocos de falha começam com o timeout
+> de 30 s de uma leitura. A vazão da rota naqueles dias não foi medida.
+>
+> **Não é o recesso que explica a parada:** entre 00h e 09h UTC de 17/12, com
+> ~120 requisições por hora, caíam 11 a 14 conexões por hora; na manhã de 18/12,
+> com ~4.300 por hora, nenhuma. Mas nada impede a rota de piorar de novo, e em
+> 05/01/2027 a empresa volta com 10 a 18 mil requisições por hora.
+>
+> Este desenho continua valendo por outro motivo: encolhe a config e, com ela, o
+> `config.get`. A proteção imediata está em `vigia_sessoes._reserva`,
+> `client._descartar_conexao` e na compressão do túnel (`scripts/tunel-openclaw.sh`).
+
 ## O problema
 
 Desde 16/12/2026 ~09:35 UTC, de 25% a 35% das reconexões da API ao gateway
