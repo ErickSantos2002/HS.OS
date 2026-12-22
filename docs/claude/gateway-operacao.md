@@ -737,3 +737,11 @@ A 2026.10.34 arquiva sessão sem atividade há 30 dias (`archiveReason: "age-ret
 `chat.send` nela: "is archived. Restore it before starting new work". O `ClienteGateway` restaura
 sozinho (`sessions.describe` → `sessions.patch` com `archived: false` e `expectedSessionId`) e reenvia
 uma vez. "Nova conversa" também destrava, mas apaga a memória do agente.
+
+## Consumo por setor e teto do mês (22/12/2026, PK-42, #2833)
+
+`app/consumo.py` soma `usage_events` (com `SEM_DOBRA`) por setor, pessoa, tipo e agente. O gasto da rotina
+de um Guardi vai para o dono dele (`agent_profiles.dono_id`); sem pessoa, é "Rotinas da casa". Teto e
+limites ficam em `app_settings.orcamento_ia`, em reais, e **nascem desligados**. A conferência roda depois
+de cada coleta (5 min) e avisa os administradores uma vez por marca (mês) e por sessão (dia). Passar do
+teto não interrompe nada.

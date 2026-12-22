@@ -19,6 +19,7 @@ import { BarChart3, Coins, Trophy, Layers, ArrowDown, ArrowUp, Users, Cpu, ListT
 import { useUsage, agregar, explicarDia, KIND_LABEL } from "@/hooks/use-usage";
 import PeriodoToolbar, { type Preset } from "@/components/analytics/PeriodoToolbar";
 import { numeroDoEixo } from "@/lib/numero-do-eixo";
+import Consumo from "@/components/analytics/Consumo";
 import Erros from "@/components/analytics/Erros";
 import Velocidade from "@/components/analytics/Velocidade";
 import { emReais, useCotacao } from "@/lib/custo";
@@ -66,8 +67,8 @@ export default function AnalyticsPage() {
   // Aba no endereço (?aba=erros): o link do resumo semanal cai direto nela.
   const [params, setParams] = useSearchParams();
   const daUrl = params.get("aba");
-  const aba = daUrl === "erros" || daUrl === "velocidade" ? daUrl : "uso";
-  const trocarAba = (nova: "uso" | "erros" | "velocidade") => {
+  const aba = daUrl === "erros" || daUrl === "velocidade" || daUrl === "consumo" ? daUrl : "uso";
+  const trocarAba = (nova: "uso" | "consumo" | "erros" | "velocidade") => {
     const p = new URLSearchParams(params);
     if (nova === "uso") p.delete("aba");
     else p.set("aba", nova);
@@ -191,7 +192,7 @@ export default function AnalyticsPage() {
             Analytics
           </h1>
           <div role="tablist" aria-label="Seção do Analytics" className="mt-2 inline-flex rounded-lg border border-white/10 bg-background/60 p-0.5">
-            {([["uso", "Uso"], ["erros", "Erros"], ["velocidade", "Velocidade"]] as const).map(([chave, nome]) => (
+            {([["uso", "Uso"], ["consumo", "Consumo"], ["erros", "Erros"], ["velocidade", "Velocidade"]] as const).map(([chave, nome]) => (
               <button
                 key={chave}
                 type="button"
@@ -219,7 +220,9 @@ export default function AnalyticsPage() {
         />
       </div>
 
-      {aba === "erros" ? (
+      {aba === "consumo" ? (
+        <Consumo desde={desde} ate={ate} />
+      ) : aba === "erros" ? (
         <Erros desde={desde} ate={ate} />
       ) : aba === "velocidade" ? (
         <Velocidade desde={desde} ate={ate} />

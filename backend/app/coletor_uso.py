@@ -239,6 +239,8 @@ async def rodar(parar: asyncio.Event) -> None:
     while not parar.is_set():
         try:
             await coletar_uma_vez()
+            from app import consumo   # tardio: ele importa o SEM_DOBRA daqui
+            await consumo.vigiar()
         except Exception:  # noqa: BLE001
             # Um ciclo que falha não pode derrubar o laço: o gateway cai, o
             # túnel reinicia, e o coletor tem que estar lá quando voltar.

@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-22",
     changes: [
       {
+        kind: "novidade",
+        text: "Analytics ganhou a aba Consumo: gasto por setor, pessoa e tipo de uso, quem mais cresceu e um teto do mês com aviso aos administradores.",
+      },
+      {
         kind: "melhoria",
         text: "As páginas que os agentes publicam em link agora saem no padrão visual da H&S, com os mesmos gráficos, tabelas e indicadores da conversa, e relatório longo não se perde mais no meio.",
       },

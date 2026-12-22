@@ -317,6 +317,19 @@ async def velocidade_do_periodo(
         return await velocidade.relatorio(conn, inicio, fim)
 
 
+@router.get("/analytics/consumo")
+async def consumo_do_periodo(
+    desde: str = Query(description="AAAA-MM-DD, horário de Brasília"),
+    ate: str = Query(description="AAAA-MM-DD, inclusive"),
+    _: Usuario = Depends(exige_papel("administrador")),
+):
+    """A aba Consumo (#2833): por setor, pessoa e tipo, contra o período anterior."""
+    from app import consumo
+    inicio, fim = _janela_brasilia(desde, ate)
+    async with sessao(role="service_role") as conn:
+        return await consumo.relatorio(conn, inicio, fim)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Notificações
 # ─────────────────────────────────────────────────────────────────────────────

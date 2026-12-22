@@ -12,6 +12,13 @@ function Titulo({ children }: { children?: string }) {
   return children ? <h2 className="mb-2 text-lg font-semibold text-foreground">{children}</h2> : null;
 }
 
+/** No chat os títulos do markdown são discretos; numa página precisam hierarquia. */
+const SUBTITULOS = {
+  h1: ({ children }: { children?: React.ReactNode }) => <h2 className="mb-2 text-xl font-semibold text-foreground">{children}</h2>,
+  h2: ({ children }: { children?: React.ReactNode }) => <h2 className="mb-2 text-lg font-semibold text-foreground">{children}</h2>,
+  h3: ({ children }: { children?: React.ReactNode }) => <h3 className="mb-1 text-base font-semibold text-foreground">{children}</h3>,
+};
+
 function Tabela({ titulo, colunas, linhas }: Extract<BlocoDaPagina, { classe: "tabela" }>) {
   const direita = colunas.map((_, i) => linhas.length > 0 && linhas.every((l) => l[i] === null || l[i] === "" || celula(l[i]).numerica));
   return (
@@ -40,7 +47,7 @@ function Um({ b }: { b: BlocoDaPagina }) {
     case "texto": return (
       <section>
         <Titulo>{b.titulo}</Titulo>
-        <div className={markdownContentClassName}><ReactMarkdown remarkPlugins={[remarkGfm]}>{b.texto}</ReactMarkdown></div>
+        <div className={markdownContentClassName}><ReactMarkdown remarkPlugins={[remarkGfm]} components={SUBTITULOS}>{b.texto}</ReactMarkdown></div>
       </section>
     );
     case "tabela": return <Tabela {...b} />;
