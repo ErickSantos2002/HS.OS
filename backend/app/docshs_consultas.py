@@ -15,6 +15,8 @@ do código de lá (`backend/app/api/rotas/`) em 11/11/2026 — rota que ganhar
 filtro novo só o oferece ao Guardi quando ele entrar aqui.
 
 Puro, testado em `tests/test_guardi_docshs.py`.
+
+Escrita: só `documento_novo` (22/12/2026, #2799 e #2800), que vira cartão.
 """
 from __future__ import annotations
 
@@ -192,3 +194,39 @@ def com_links(chave: str, dados, base: str):
     if chave in _LINK_DE_DOCUMENTO and isinstance(dados, list):
         return [_com_link(i, "/documentos/", "documento_id", base) for i in dados]
     return dados
+
+
+FORMATOS_DO_DOCUMENTO = ("docx", "pptx")
+_LIMITE_DOCUMENTO = 100_000
+
+
+def documento_novo(args: dict) -> dict:
+    """O que o agente pediu para criar, conferido antes da rede."""
+    titulo = " ".join(str(args.get("titulo") or "").split())
+    formato = str(args.get("formato") or "docx").lower().strip()
+    conteudo = str(args.get("conteudo") or "").strip()
+    if not titulo or len(titulo) > 200:
+        raise ValueError("titulo é obrigatório, com até 200 caracteres.")
+    if formato not in FORMATOS_DO_DOCUMENTO:
+        raise ValueError("formato: docx (documento) ou pptx (apresentação).")
+    if not conteudo:
+        raise ValueError("conteudo vazio: escreva o documento em Markdown.")
+    if len(conteudo) > _LIMITE_DOCUMENTO:
+        raise ValueError(f"conteudo passa de {_LIMITE_DOCUMENTO} caracteres: divida em dois documentos.")
+    ids = {}
+    for campo, consulta in (("tipo_id", "tipos_de_documento"), ("setor_id", "setores")):
+        v = args.get(campo)
+        if isinstance(v, bool) or not str(v or "").isdigit():
+            raise ValueError(f"{campo} é o número da consulta `{consulta}`.")
+        ids[campo] = int(v)
+    return {"titulo": titulo, "formato": formato, "conteudo": conteudo, **ids}
+
+
+def achar_cadastro(lista, ident: int, campo: str) -> str:
+    """"PGS · Procedimento" do id, ou a recusa com os válidos."""
+    linhas = [x for x in lista or [] if isinstance(x, dict) and x.get("ativo") is not False]
+    for x in linhas:
+        if x.get("id") == ident:
+            return " · ".join(str(x[k]) for k in ("sigla", "nome") if x.get(k))[:120]
+    validos = "; ".join(f"{x.get('id')} = {x.get('sigla') or x.get('nome')}" for x in linhas)
+    raise ValueError(f"{campo} {ident} não existe. Válidos: {validos[:1500] or 'nenhum'}.")

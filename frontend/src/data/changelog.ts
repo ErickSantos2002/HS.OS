@@ -34,6 +34,18 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-22",
     changes: [
       {
+        kind: "correcao",
+        text: "Documento em Word gerado pelos agentes sai com lista e negrito de verdade, sem asteriscos no texto.",
+      },
+      {
+        kind: "novidade",
+        text: "A Qualidade pode pedir ao Guardi para criar um documento ou uma apresentação no DocsHS. Depois do cartão confirmado, ele nasce lá como rascunho, com o código da série.",
+      },
+      {
+        kind: "novidade",
+        text: "Os agentes montam apresentação em PowerPoint no visual da H&S: peça \"faz os slides\" e o arquivo chega na conversa.",
+      },
+      {
         kind: "novidade",
         text: "Analytics ganhou a aba Registro: quem mudou o acesso a um agente, o papel de uma pessoa, uma rotina, uma skill ou um conector, com o antes e o depois.",
       },

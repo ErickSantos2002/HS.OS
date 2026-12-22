@@ -2,7 +2,7 @@
 `docs/superpowers/specs/2026-11-11-guardi-docshs-design.md`.
 
 O Guardi lê o DocsHS como o DONO (e-mail resolvido pelo `dono_id`, nunca vindo
-do agente). Só GET nesta fase: confirmar leitura, assinar ata e responder
+do agente). GET, e desde 22/12/2026 uma escrita só: criar rascunho pelo cartão; confirmar leitura, assinar ata e responder
 treinamento têm valor de registro na ISO 9001 e continuam atos da pessoa.
 
 Contrato do lado de lá (seção "Para o repositório DocsHS" da spec): o DocsHS
@@ -37,6 +37,19 @@ _MSG = {
 
 def _base() -> str:
     return settings.DOCSHS_URL.rstrip("/") + "/api/v1"
+
+
+_MSG_CRIAR = {**_MSG, 403: "só a Qualidade cria documento no DocsHS, e o login do seu dono não é da Qualidade"}
+
+
+async def criar_documento(email: str, bot: str, titulo: str, tipo_id: int, setor_id: int,
+                          arquivo: tuple[str, bytes, str], dono: str | None = None) -> Any:
+    """O rascunho, só no clique do dono (`app/acoes.py`). Lá é uma transação só."""
+    # Parte sem nome de arquivo = campo de formulário.
+    files = {"titulo": (None, titulo), "tipo_id": (None, str(tipo_id)), "setor_id": (None, str(setor_id)),
+             "arquivo": arquivo}
+    return await chamar_sistema(AUD, "DocsHS", _base(), _transporte, _MSG_CRIAR,
+                                email, bot, "POST", "/agente/documentos", dono=dono, files=files)
 
 
 async def chamar(email: str, bot: str, caminho: str, params=None, dono: str | None = None) -> Any:

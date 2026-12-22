@@ -189,6 +189,12 @@ Spec e plano: `docs/superpowers/specs/2026-11-05-bot-sistemas-internos-design.md
   `/auth/eu` (ensaio sem `--aplicar`). **No ar para os 23 Guardis desde
   11/11/2026**, conferido no `erick-bot` (administrador lá) e no `welton-bot`
   (colaborador, 121 documentos visíveis).
+  **Escrita (22/12/2026, #2799 e #2800):** `docshs_criar_documento` prepara cartão; no clique,
+  `POST /agente/documentos` de lá cria documento, revisão 0 em rascunho e arquivo numa transação só.
+  Só quem é da Qualidade (a regra é a de lá; aqui o 403 de `/administracao/tipos` recusa antes do
+  cartão). O arquivo é montado aqui (`anexos_escrita.montar_arquivo`; slides em `app/slides.py`).
+  ⚠️ Validar, aprovar e distribuir ficam na tela: são registro da ISO 9001. ⚠️ Ordem: deploy do
+  DocsHS, deploy do HS.OS, `publicar-bots-mcp.py --aplicar`.
 - **GestorHS (11/11/2026, fase 1 = só consulta):** `gestorhs_consultas` /
   `gestorhs_consultar` no `hsos-bot-<bot>` (com `gestorhs` em
   `sistemas_ligados`): frota de aparelhos, clientes, OS, caixas, certificados e

@@ -255,3 +255,60 @@ def test_catalogo_lista_filtros_declarados(chave, monkeypatch):
     assert "documentos" in t and "busca" in t and "documento (pede id)" in t
     assert asyncio.run(mcp_bot._docshs("ana-bot", "docshs_consultas", {"consulta": "painel"}, _CTX)) \
         .startswith("- painel")
+
+
+# --- criar rascunho (#2799 e #2800, 22/12/2026) ------------------------------------
+
+_NOVO = {"titulo": "Limpeza da bancada", "tipo_id": 1, "setor_id": 2, "formato": "docx", "conteudo": "# Limpeza\n- pano"}
+
+
+def _preparar(monkeypatch, args, tipos=200):
+    from app.routers import mcp_bot
+    reqs, pendentes = [], []
+
+    def h(req):
+        reqs.append(req)
+        if req.url.path.endswith("/tipos"):
+            return httpx.Response(tipos, json=[{"id": 1, "sigla": "PGS", "nome": "Procedimento"}] if tipos == 200
+                                  else {"detail": "Ação restrita ao setor de Qualidade"})
+        return httpx.Response(200, json=[{"id": 2, "sigla": "LAB", "nome": "Laboratório"}])
+
+    async def _pend(_conn, *a, **_k):
+        pendentes.append(a)
+    monkeypatch.setattr(docshs, "_transporte", httpx.MockTransport(h))
+    monkeypatch.setattr(mcp_bot.acoes, "criar_pendente", _pend)
+    try:
+        return asyncio.run(mcp_bot._docshs("ana-bot", "docshs_criar_documento", args, _CTX, object())), reqs, pendentes
+    except Exception as e:  # noqa: BLE001
+        return e, reqs, pendentes
+
+
+def test_criar_vira_cartao_e_nada_e_gravado_la(chave, monkeypatch):
+    t, reqs, pend = _preparar(monkeypatch, _NOVO)
+    assert "Aguardando" in t and all(q.method == "GET" for q in reqs)
+    assert pend[0][2:4] == ("docshs", "docshs_criar_documento")
+    assert pend[0][4]["_exibir"] == {"tipo": "PGS · Procedimento", "setor": "LAB · Laboratório"}
+
+
+def test_quem_nao_e_da_qualidade_ouve_isso_antes_do_cartao(chave, monkeypatch):
+    """Um cartão que a pessoa confirma para então ouvir "não pode" é pior que a recusa."""
+    e, _, pend = _preparar(monkeypatch, _NOVO, tipos=403)
+    assert "Qualidade" in str(e) and pend == []
+
+
+@pytest.mark.parametrize("ruim", [{"titulo": " "}, {"formato": "exe"}, {"conteudo": ""}, {"tipo_id": "x"}, {"tipo_id": 9}])
+def test_pedido_ruim_nao_vira_cartao(chave, monkeypatch, ruim):
+    e, _, pend = _preparar(monkeypatch, {**_NOVO, **ruim})
+    assert isinstance(e, ValueError) and pend == []
+
+
+def test_o_clique_manda_o_arquivo_e_devolve_o_link(chave, monkeypatch):
+    from app import acoes
+    reqs = []
+    monkeypatch.setattr(docshs, "_transporte", httpx.MockTransport(
+        lambda r: reqs.append(r) or httpx.Response(201, json={"id": 77, "codigo": "PGS-LAB-004", "titulo": "x"})))
+    t = asyncio.run(acoes.EXECUTORES[("docshs", "docshs_criar_documento")]("ana@hs.test", "ana-bot", _NOVO))
+    corpo = reqs[0].read()
+    assert reqs[0].url.path == "/api/v1/agente/documentos" and reqs[0].method == "POST"
+    assert b'filename="Limpeza da bancada.docx"' in corpo and b'name="tipo_id"\r\n\r\n1' in corpo
+    assert "PGS-LAB-004" in t and t.endswith("/documentos/77")

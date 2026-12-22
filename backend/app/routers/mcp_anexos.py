@@ -81,7 +81,8 @@ _FERRAMENTAS = [{
     "description": (
         "Envia um arquivo para uma pessoa, que aparece como anexo na conversa dela com "
         "você e na Documentos. Você escreve TEXTO: CSV (separado por ;) para csv/xlsx, "
-        "Markdown (# título, ## seção, **negrito**) para md/docx/pdf. O servidor monta "
+        "Markdown (# título, ## seção, **negrito**) para md/docx/pdf/pptx; no pptx, # é a capa, "
+        "cada ## é um slide e os tópicos vão com - (até 7 curtos por slide). O servidor monta "
         "o arquivo. `para` é o id da pessoa, o mesmo que aparece na sua sessão "
         "(hsos-<id>); só funciona para quem já conversa com você e está conversando com "
         "você agora."
@@ -91,7 +92,7 @@ _FERRAMENTAS = [{
         "properties": {
             "para": {"type": "string", "description": "Id (uuid) da pessoa que recebe."},
             "nome": {"type": "string", "description": "Nome do arquivo, sem precisar da extensão."},
-            "formato": {"type": "string", "enum": ["csv", "xlsx", "md", "docx", "pdf"]},
+            "formato": {"type": "string", "enum": ["csv", "xlsx", "md", "docx", "pdf", "pptx"]},
             "conteudo": {"type": "string", "description": "CSV ou Markdown, conforme o formato."},
         },
         "required": ["para", "nome", "formato", "conteudo"],

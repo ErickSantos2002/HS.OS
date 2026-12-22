@@ -335,8 +335,13 @@ def _montar_docx(definicao: DefinicaoIn) -> bytes:
             continue
         if not secao.text:
             continue
-        paragrafo = doc.add_paragraph()
-        paragrafo.add_run(secao.text).bold = secao.bold
+        # Tópico vira lista do Word e `**x**` vira negrito: os asteriscos e os
+        # hífens apareciam crus no documento.
+        topico = re.match(r"^[-*•]\s+(.+)$", secao.text)
+        paragrafo = doc.add_paragraph(style="List Bullet" if topico else None)
+        for i, pedaco in enumerate(re.split(r"\*\*(.+?)\*\*", topico.group(1) if topico else secao.text)):
+            if pedaco:
+                paragrafo.add_run(pedaco).bold = secao.bold or bool(i % 2)
 
     buffer = io.BytesIO()
     doc.save(buffer)

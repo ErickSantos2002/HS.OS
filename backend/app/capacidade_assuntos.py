@@ -279,6 +279,9 @@ _DOCSHS = (
     A("leituras", "Leituras", "book-open", "emerald"),
     A("treinamentos", "Treinamentos", "graduation-cap", "violet"),
 )
+_DOCSHS_FAZ = {
+    "docshs_criar_documento": o("documentos", "criar documento ou apresentação, como rascunho"),
+}
 _DOCSHS_VE = {
     "eu": INTERNO,
     "setores": INTERNO,
@@ -440,7 +443,7 @@ VE: dict[str, dict[str, Onde | str]] = {
     "chamadoshs": _CHAMADOSHS_VE,
 }
 FAZ: dict[str, dict[str, Onde | str]] = {
-    "taskhs": _TASKHS_FAZ, "talenths": _TALENTHS_FAZ, "docshs": {}, "gestorhs": _GESTORHS_FAZ,
+    "taskhs": _TASKHS_FAZ, "talenths": _TALENTHS_FAZ, "docshs": _DOCSHS_FAZ, "gestorhs": _GESTORHS_FAZ,
     "hsgrowth": _HSGROWTH_FAZ, "hsgrowth_servicos": _HSGROWTH_SERVICOS_FAZ, "datacore": {},
     "chamadoshs": _CHAMADOSHS_FAZ,
 }

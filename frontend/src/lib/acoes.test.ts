@@ -453,6 +453,10 @@ describe("cartão do ChamadosHS", () => {
   });
   it("abrir na Qualidade sem título nem prioridade diz o que vale", () => {
     const c = cartaoDaAcao("chamadoshs_abrir", { setor_destino: "QUALIDADE", descricao: "Revisar o POP." });
+    const d = cartaoDaAcao("docshs_criar_documento", { titulo: "Limpeza", tipo_id: 1, setor_id: 2, formato: "pptx",
+      conteudo: "# Limpeza", _exibir: { tipo: "PGS · Procedimento", setor: "LAB" } });
+    expect(d?.linhas).toEqual([["Arquivo", "Apresentação (PowerPoint)"], ["Tipo", "PGS · Procedimento"], ["Setor", "LAB"]]);
+    expect(d?.texto?.valor).toBe("# Limpeza");
     expect(c.titulo).toMatch(/gerado/);
     expect(c.linhas).toEqual([["Para", "QUALIDADE"], ["Prioridade", "Média (padrão)"]]);
   });

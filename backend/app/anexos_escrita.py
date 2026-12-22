@@ -12,7 +12,7 @@ import re
 
 from app.routers.storage import DefinicaoIn, SecaoIn, _montar_docx, _montar_pdf
 
-FORMATOS = {"csv", "xlsx", "md", "docx", "pdf"}
+FORMATOS = {"csv", "xlsx", "md", "docx", "pdf", "pptx"}
 LIMITE_CONTEUDO = 2_000_000
 LIMITE_NOME = 200  # mesmo teto do DocumentoIn.title
 
@@ -22,6 +22,7 @@ _MIME = {
     "md": "text/markdown",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "pdf": "application/pdf",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 }
 
 
@@ -83,6 +84,10 @@ def montar_arquivo(formato: str, nome: str, conteudo: str) -> tuple[bytes, str, 
         b = io.BytesIO()
         wb.save(b)
         return b.getvalue(), _MIME["xlsx"], nome_final
+    if formato == "pptx":
+        from app.slides import montar_pptx
+
+        return montar_pptx(conteudo, base), _MIME["pptx"], nome_final
     secoes = secoes_de_markdown(conteudo)
     titulo = next((s.text for s in secoes if s.heading == "H1"), base)
     definicao = DefinicaoIn(title=titulo, sections=[s for s in secoes if not (s.heading == "H1" and s.text == titulo)])

@@ -149,6 +149,9 @@ _SV_LER = (("GET", _SV_CARD), ("GET", "/service-boards/{board_id}/lists"))
 # As ações de escrita, por sistema. Chave = (sistema, ação) de `acoes.EXECUTORES`
 # (o teste confere que nenhuma fica de fora). O TalentHS sai de `talenths_escrita`.
 ACOES: dict[tuple[str, str], Item] = {
+    ("docshs", "docshs_criar_documento"): Item("Criar um documento ou uma apresentação, como rascunho", (
+        ("GET", "/administracao/tipos"), ("GET", "/setores"), ("POST", "/agente/documentos")),
+        "cria um procedimento de limpeza da bancada"),
     ("chamadoshs", "chamadoshs_abrir"): Item("Abrir um chamado para a TI ou a Qualidade",
                                              (("POST", "/chamados"),),
                                              "abre um chamado para a TI: a impressora não imprime"),
@@ -242,7 +245,7 @@ def catalogo(sistema: str) -> tuple[dict[str, Item], dict[str, Item]]:
         return _de_consultas(dc.CONSULTAS, dc.EXEMPLOS), {}
     if sistema == "docshs":
         return _de_consultas(dh.CONSULTAS, dh.EXEMPLOS,
-                             {k: _EU_DOCSHS for k in dh.CONSULTAS if dh.precisa_de_eu(k)}), {}
+                             {k: _EU_DOCSHS for k in dh.CONSULTAS if dh.precisa_de_eu(k)}), _acoes_de("docshs")
     if sistema == "gestorhs":
         return _de_consultas(gh.CONSULTAS, gh.EXEMPLOS), _acoes_de("gestorhs")
     if sistema == "hsgrowth":

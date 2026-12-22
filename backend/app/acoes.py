@@ -18,7 +18,7 @@ from app import hsgrowth_servicos_escrita as hgse
 from app import talenths_escrita as te
 from app import talenths_preparo as tp
 from app.config import settings
-from app.sistemas import chamadoshs, gestorhs, hsgrowth, talenths, taskhs
+from app.sistemas import chamadoshs, docshs, gestorhs, hsgrowth, talenths, taskhs
 
 Executor = Callable[..., Awaitable[str]]
 
@@ -899,7 +899,20 @@ async def _chamadoshs_avaliar(email, bot, p, dono=None) -> str:
     return f"Avaliação registrada: {int(p['avaliacao'])} de 5."
 
 
+async def _docshs_criar(email, bot, p, dono=None) -> str:
+    import anyio
+
+    from app.anexos_escrita import montar_arquivo
+    dados, mime, nome = await anyio.to_thread.run_sync(
+        lambda: montar_arquivo(p["formato"], p["titulo"], p["conteudo"]))
+    r = await docshs.criar_documento(email, bot, p["titulo"], int(p["tipo_id"]), int(p["setor_id"]),
+                                     (nome, dados, mime), dono=dono) or {}
+    return (f"Rascunho {r.get('codigo') or ''} criado no DocsHS, com o arquivo anexado. Falta validar e aprovar lá. "
+            f"Link: {settings.DOCSHS_URL.rstrip('/')}/documentos/{int(r['id'])}")
+
+
 EXECUTORES: dict[tuple[str, str], Executor] = {
+    ("docshs", "docshs_criar_documento"): _docshs_criar,
     # Prefixo `chamadoshs_`: o `cartaoDaAcao` do front despacha pelo nome.
     ("chamadoshs", "chamadoshs_abrir"): _chamadoshs_abrir,
     ("chamadoshs", "chamadoshs_comentar"): _chamadoshs_comentar,

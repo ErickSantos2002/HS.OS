@@ -190,6 +190,16 @@ FERRAMENTAS = [
         "id": {"type": "string", "description": "só nas consultas que pedem id"},
         "parametros": {"type": "object", "description": "filtros da consulta (nome → valor)"}},
        ("consulta",)),
+    _f("docshs_criar_documento", "Cria um documento ou uma apresentação no DocsHS como RASCUNHO, com o "
+       "arquivo montado do seu texto e o próximo código da série. Só para quem é da Qualidade. Validar, "
+       "aprovar e distribuir continuam na tela do DocsHS." + _CONFIRMA,
+       {"titulo": {"type": "string"},
+        "tipo_id": {"type": "integer", "description": "da consulta tipos_de_documento"},
+        "setor_id": {"type": "integer", "description": "da consulta setores"},
+        "formato": {"type": "string", "enum": ["docx", "pptx"], "description": "docx = documento; pptx = slides"},
+        "conteudo": {"type": "string", "description": "Markdown: # título, ## seção (no pptx, cada ## é um "
+                     "slide), - tópico, **negrito**"}},
+       ("titulo", "tipo_id", "setor_id", "formato", "conteudo")),
     _f("docshs_consultas", "As consultas do DocsHS (documentos da qualidade, procedimentos, "
        "formulários, leituras e treinamentos) e os filtros de cada uma. Chame antes de "
        "docshs_consultar se não souber o nome da consulta ou dos filtros.",
@@ -1622,7 +1632,7 @@ async def _datacore(bot: str, nome: str, args: dict, ctx: dict) -> str:
     return como_dado_externo(dc.texto_do_retorno(dados, offset, limite), origem="DataCore")
 
 
-async def _docshs(bot: str, nome: str, args: dict, ctx: dict) -> str:
+async def _docshs(bot: str, nome: str, args: dict, ctx: dict, conn=None) -> str:
     """O Guardi no DocsHS (spec 2026-11-11-guardi-docshs). Quem decide o que o
     dono vê é o DocsHS; daqui só o catálogo, o `{eu}` e o link."""
     if "docshs" not in ctx["sistemas"]:
@@ -1636,6 +1646,23 @@ async def _docshs(bot: str, nome: str, args: dict, ctx: dict) -> str:
             linhas.append(f"- {chave}{' (pede id)' if '{id}' in caminho else ''}: {desc}"
                           + (f"\n    filtros: {', '.join(filtros)}" if filtros else ""))
         return "\n".join(linhas) or "Consulta desconhecida."
+    if nome == "docshs_criar_documento":
+        corpo = dh.documento_novo(args)
+
+        async def cadastro(caminho):
+            return await docshs.chamar(ctx["email"], bot, caminho, dono=ctx["dono"])
+        try:
+            tipos = await cadastro("/administracao/tipos")
+        except docshs.ErroSistema as e:
+            if e.status == 403:   # a mesma porta de quem cria lá: recusa antes do cartão
+                raise _Recusa("Só a Qualidade cria documento no DocsHS, e o login do seu dono não é da "
+                              "Qualidade. Ofereça o arquivo pela conversa (enviar_arquivo).") from e
+            raise
+        exibir = {"tipo": dh.achar_cadastro(tipos, corpo["tipo_id"], "tipo_id"),
+                  "setor": dh.achar_cadastro(await cadastro("/setores"), corpo["setor_id"], "setor_id")}
+        resumo = f"DocsHS · Criar rascunho: {corpo['titulo']}"[:160]
+        await acoes.criar_pendente(conn, ctx["dono"], bot, "docshs", nome, {**corpo, "_exibir": exibir}, resumo)
+        return _preparado(ctx, resumo, "DocsHS")
     chave, ident = str(args.get("consulta") or ""), args.get("id")
     # Tudo o que vem do agente é validado ANTES da rede.
     params, offset, limite = dh.paginacao_local(dh.params_da_consulta(chave, args.get("parametros")))
@@ -2756,7 +2783,7 @@ async def _executar_cru(agent_id: str, nome: str, args: dict) -> tuple[str, bool
             if nome.startswith("datacore_"):
                 return await _datacore(agent_id, nome, args or {}, ctx), False
             if nome.startswith("docshs_"):
-                return await _docshs(agent_id, nome, args or {}, ctx), False
+                return await _docshs(agent_id, nome, args or {}, ctx, conn), False
             if nome.startswith("chamadoshs_"):
                 return await _chamadoshs(conn, agent_id, nome, args or {}, ctx), False
             if nome.startswith("talenths_"):

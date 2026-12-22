@@ -67,3 +67,29 @@ def test_xlsx_nao_vira_formula_com_texto_do_agente():
 def test_nome_gigante_e_recusado():
     with pytest.raises(ValueError):
         E.montar_arquivo("csv", "n" * (E.LIMITE_NOME + 1), "a;b")
+
+
+def test_pptx_capa_slides_e_topicos():
+    """#2800: cada `##` é um slide; slide com tópico demais continua no seguinte,
+    em vez de o texto sair pela borda."""
+    from pptx import Presentation
+    md = "# Integração\nDezembro\n## Segurança\n- use **EPI**\n## Longo\n" + "".join(f"- item {i}\n" for i in range(9))
+    dados, mime, nome = E.montar_arquivo("pptx", "integração", md)
+    ap = Presentation(io.BytesIO(dados))
+    titulos = [s.shapes.title.text_frame.text for s in ap.slides]
+    assert titulos == ["Integração", "Segurança", "Longo", "Longo (continuação)"]
+    assert ap.slides[1].placeholders[1].text_frame.text == "use EPI"
+    assert nome.endswith(".pptx") and "presentationml" in mime
+
+
+def test_pptx_com_slides_demais_e_recusado():
+    with pytest.raises(ValueError, match="limite"):
+        E.montar_arquivo("pptx", "x", "## a\n" * 61)
+
+
+def test_docx_nao_mostra_marcacao_crua():
+    import docx
+    d = docx.Document(io.BytesIO(E.montar_arquivo("docx", "x", "# T\n- lave **bem** a bancada")[0]))
+    p = d.paragraphs[-1]
+    assert (p.text, p.style.name) == ("lave bem a bancada", "List Bullet")
+    assert [r.text for r in p.runs if r.bold] == ["bem"]

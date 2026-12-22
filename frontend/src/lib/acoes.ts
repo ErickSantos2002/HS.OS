@@ -116,7 +116,7 @@ const legivel = (k: string, x: unknown) =>
 /** Nome do sistema no cabeçalho do cartão. */
 const SISTEMA: Record<string, string> = {
   taskhs: "TaskHS", gestorhs: "GestorHS", hsgrowth: "HSGrowth", hsgrowth_servicos: "HSGrowth", talenths: "TalentHS",
-  chamadoshs: "ChamadosHS",
+  chamadoshs: "ChamadosHS", docshs: "DocsHS",
 };
 export const nomeDoSistema = (s?: string) => (s ? SISTEMA[s] ?? s : "");
 
@@ -813,6 +813,12 @@ export function cartaoDaAcao(acao: string, p: Record<string, unknown>): CartaoDa
   if (servicos) return servicos;
   const talent = cartaoDoTalentHS(acao, p, ex);
   if (talent) return talent;
+  if (acao === "docshs_criar_documento")
+    return { verbo: "Criar rascunho no DocsHS", titulo: v(p.titulo), checklists: [],
+             linhas: [["Arquivo", p.formato === "pptx" ? "Apresentação (PowerPoint)" : "Documento (Word)"],
+                      ["Tipo", ex.tipo ? String(ex.tipo) : `tipo ${v(p.tipo_id)}`],
+                      ["Setor", ex.setor ? String(ex.setor) : `setor ${v(p.setor_id)}`]],
+             texto: { rotulo: "Conteúdo", valor: v(p.conteudo) } };
   const chamados = cartaoDoChamadosHS(acao, p, ex);
   if (chamados) return chamados;
   return { verbo: acao, titulo: "", checklists: [],
