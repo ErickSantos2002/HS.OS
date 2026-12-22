@@ -148,6 +148,10 @@ async def _reescrever_agents_md(aplicar: bool, so: str | None, arquivo: str = "A
                 i, f = atual.find(MARCA_INICIO), atual.find(MARCA_FIM)
                 if i != -1 and f > i:
                     novo = novo.rstrip() + "\n\n" + atual[i:f + len(MARCA_FIM)] + "\n"
+                # E o "Sobre você", que é a pessoa que escreve (#2826).
+                from app import combinado
+                if combinado.do_arquivo(atual):
+                    novo = combinado.aplicar_bloco(novo, combinado.do_arquivo(atual))
         if excede_o_teto(novo):
             print(f"  {l['agent_id']:16} NÃO: passaria do teto")
             falhas += 1

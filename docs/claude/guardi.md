@@ -586,6 +586,16 @@ remetente e assunto de e-mail) na descrição, no topo do retorno e no texto do 
   `erick-bot` e à `nina` se têm as ferramentas → `varredura-agora.py --so <Erick>
   --aplicar` → `--ligar --aplicar`.
 
+### "Sobre você" — 22/12/2026 (#2826)
+
+`app/combinado.py`, tabela `guardi_combinado` (`063`), rotas `/bots/meu/combinado`,
+tela em Configurações → Perfil. O texto vai para o `USER.md` entre as marcas
+`hsos:combinado`, só quando a pessoa salva (gateway primeiro, banco depois); o
+`--reescrever-identidade` preserva o bloco. ⚠️ **Resumo da manhã só entre 06:00 e
+08:00**: às 08:30 a Nina junta os resumos no quadro do CEO. Quem começa mais tarde
+usa o silêncio, que corta o push e não a mensagem (lembrete toca sempre). O Guardi
+sugere preencher uma única vez, no resumo da manhã (`reservar_sugestao`).
+
 ### Aviso de pedido de ausência ao RH — 26/11/2026
 
 Spec e plano: `docs/superpowers/{specs,plans}/2026-11-26-aviso-de-ausencia*`. Pedido

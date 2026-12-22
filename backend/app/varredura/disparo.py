@@ -21,6 +21,7 @@ import json
 import logging
 from datetime import date, datetime
 
+from app import combinado
 from app.agenda.dominio import guardi_de
 from app.dependencies import normalizar_agent_id
 from app.disparador_lembretes import (SQL_DONO_ATIVO, SQL_NOME, SQL_RECADO,
@@ -323,6 +324,10 @@ async def disparar_varredura(sessao_fn, v: dict, agora: datetime, disparar=None,
             prefixo = radar_vigia.PREFIXO_RUN
         else:
             texto = mensagem(v["tipo"], nome, v.get("pedida_por"), v.get("dia"))
+            if v["tipo"] == "manha":
+                async with sessao_fn(role="service_role") as conn:
+                    if await combinado.reservar_sugestao(conn, v["user_id"]):
+                        texto += combinado.SUGESTAO
             prefixo = PREFIXO_RUN
         run_id = await disparar(v["agent_id"], v["user_id"], texto, prefixo=prefixo)
     except Exception as e:  # noqa: BLE001 — ErroGateway ou qualquer outra

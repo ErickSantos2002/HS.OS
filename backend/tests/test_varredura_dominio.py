@@ -79,7 +79,7 @@ def test_semear_usa_on_conflict():
     # 16/11/2026 é o primeiro dia útil da semana: manhã, tarde, quadro e a
     # semana financeira do Midas.
     assert rodar(d.semear(c, config({"ligada": True}), SEG)) == 4
-    assert all("ON CONFLICT DO NOTHING" in sql for sql, _ in c.exec)
+    assert all("ON CONFLICT DO NOTHING" in sql for sql, _ in c.exec if "INSERT" in sql)
 
 
 def test_semear_pula_o_que_ja_passou_do_limite():

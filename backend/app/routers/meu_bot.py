@@ -12,11 +12,13 @@ import logging
 import re
 import unicodedata
 import time
+from datetime import time as Hora
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 from app import capacidade as cap
+from app import combinado
 from app.bots_pessoais import SUFIXO_EXIBICAO, SUFIXOS_CONHECIDOS, arquivos_do_bot
 from app.database import sessao
 from app.dependencies import Usuario, usuario_atual
@@ -178,6 +180,84 @@ async def alterar_meu_bot(dados: MeuBotIn, usuario: Usuario = Depends(usuario_at
         asyncio.create_task(_atualizar_times())
     return {"agent_id": b["agent_id"], "nome": nome, "prefixo": prefixo_de(nome),
             "sufixo": SUFIXO_EXIBICAO, "avatar_url": avatar}
+
+
+# ── "Sobre você" (PK-35, #2826) ──────────────────────────────────────────────
+
+
+class CombinadoIn(BaseModel):
+    chamar_de: str = Field(default="", max_length=40)
+    carteira: str = Field(default="", max_length=200)
+    estilo: str = Field(default="", max_length=200)
+    resumo_hora: Hora | None = None
+    silencio_de: Hora | None = None
+    silencio_ate: Hora | None = None
+
+    @model_validator(mode="after")
+    def _conferir(self):
+        if self.resumo_hora and not combinado.RESUMO_DE <= self.resumo_hora <= combinado.RESUMO_ATE:
+            raise ValueError("O resumo sai entre 6:00 e 8:00.")
+        if (self.silencio_de is None) != (self.silencio_ate is None):
+            raise ValueError("Informe o início e o fim do silêncio.")
+        return self
+
+
+def _hhmm(h) -> str | None:
+    return h.strftime("%H:%M") if h else None
+
+
+def _combinado_da_tela(c: dict) -> dict:
+    return {**{k: c.get(k) or "" for k in combinado.CAMPOS},
+            **{k: _hhmm(c.get(k)) for k in ("resumo_hora", "silencio_de", "silencio_ate")}}
+
+
+async def _gravar_bloco(agent_id: str, novo: str) -> None:
+    """Regrava só o bloco do `USER.md`, e só se mudou. Confere o teto antes: o
+    gateway corta o fim do arquivo em silêncio."""
+    from app.gateway import config as cfg
+    from app.gateway.client import TETO_USER_MD, obter_cliente
+    c = await cfg.carregar()
+    cli = obter_cliente(c.url, c.token)
+    r = await cli.chamar("agents.files.get", {"agentId": agent_id, "name": "USER.md"})
+    atual = ((r.get("file") or {}).get("content")) or ""
+    if not atual.strip():
+        raise RuntimeError("USER.md vazio ou ilegível")   # gravar por cima perderia o arquivo
+    arquivo = combinado.aplicar_bloco(atual, novo)
+    if arquivo.strip() == atual.strip():
+        return
+    if len(arquivo) > max(TETO_USER_MD, len(atual)):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "O texto não cabe no arquivo do Guardi. Encurte um pouco.")
+    await cli.chamar("agents.files.set", {"agentId": agent_id, "name": "USER.md", "content": arquivo})
+
+
+@router.get("/meu/combinado")
+async def ver_combinado(usuario: Usuario = Depends(usuario_atual)):
+    async with sessao(role="service_role") as conn:
+        await _meu(conn, usuario)
+        c = await combinado.ler(conn, usuario.id)
+    return _combinado_da_tela(c or {})
+
+
+@router.put("/meu/combinado")
+async def salvar_combinado(dados: CombinadoIn, usuario: Usuario = Depends(usuario_atual)):
+    """Gateway primeiro, banco depois: se o Guardi não recebeu, nada foi salvo."""
+    campos = {**dados.model_dump(), **combinado.limpar(dados.model_dump())}
+    async with sessao(role="service_role") as conn:
+        b = await _meu(conn, usuario)
+        if not await conn.fetchval("SELECT to_regclass('public.guardi_combinado') IS NOT NULL"):
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Isto ainda não foi ativado.")
+    try:
+        await _gravar_bloco(b["agent_id"], combinado.bloco(campos, b["full_name"] or ""))
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        logger.exception("Combinado do bot %s não gravado", b["agent_id"])
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY,
+                            "O Guardi não recebeu agora. Nada foi salvo; tente de novo.") from e
+    async with sessao(role="service_role") as conn:
+        await conn.execute(combinado.SQL_SALVAR, usuario.id, *(campos[k] for k in (
+            "chamar_de", "carteira", "estilo", "resumo_hora", "silencio_de", "silencio_ate")))
+    return _combinado_da_tela(campos)
 
 
 # ── "Capacidade": o que o Guardi alcança com o login do dono (13/11/2026) ─────

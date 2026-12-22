@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 import asyncpg
 from pywebpush import WebPushException, webpush
 
+from app.combinado import em_silencio
 from app.config import settings
 from app.database import sessao
 from app.agenda import token_acao
@@ -161,6 +162,20 @@ async def _aparelhos_olhando(user_id: str, conversa: str | None) -> set[str]:
         return set()
 
 
+async def _em_silencio(user_id: str, conversa: str | None) -> bool:
+    """A pessoa pediu silêncio nesta hora (#2826). A mensagem fica na conversa;
+    só não toca. Lembrete e teste não levam `conversa`: passam."""
+    if not conversa:
+        return False
+    try:
+        async with sessao(role="service_role") as conn:
+            r = await conn.fetchrow("SELECT silencio_de, silencio_ate FROM public.guardi_combinado "
+                                    " WHERE user_id = $1::uuid AND silencio_de IS NOT NULL", user_id)
+    except asyncpg.PostgresError:
+        return False      # sem a 063, ou banco com erro: avisa
+    return bool(r) and em_silencio(r["silencio_de"], r["silencio_ate"], datetime.now(timezone.utc))
+
+
 async def enviar_para(user_id: str, payload: dict) -> dict:
     """Manda para todos os aparelhos de uma pessoa. Nunca levanta.
 
@@ -182,6 +197,8 @@ async def enviar_para(user_id: str, payload: dict) -> dict:
                 user_id,
             )
         resultado["inscricoes"] = len(inscricoes)
+        if inscricoes and await _em_silencio(user_id, payload.get("conversa")):
+            return resultado
         olhando = await _aparelhos_olhando(user_id, payload.get("conversa")) if inscricoes else set()
         inscricoes = [i for i in inscricoes if i["id"] not in olhando]
         corpo = json.dumps(payload, ensure_ascii=False)

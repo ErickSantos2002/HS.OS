@@ -38,6 +38,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         text: "Na ficha do agente, o administrador pode pedir uma proposta ao próprio agente: ele escreve o que faz e quando chamá-lo, e você confere antes de salvar. A ficha também mostra quem mudou o quê e quando.",
       },
       {
+        kind: "novidade",
+        text: "Em Configurações → Perfil, o quadro \"Sobre você\" diz ao seu Guardi como chamar você, qual é a sua carteira e como prefere as respostas. Ali também dá para escolher a hora do resumo da manhã e um horário sem notificações.",
+      },
+      {
         kind: "melhoria",
         text: "Peça ao seu Guardi \"olha meu e-mail\" e ele separa em três grupos: o que precisa de você, o que é só para saber e o que pode ignorar, uma linha por e-mail.",
       },

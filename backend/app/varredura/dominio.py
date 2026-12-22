@@ -15,6 +15,7 @@ import asyncpg
 from datetime import datetime
 
 from app.email.cifra import cifrar, decifrar
+from app import combinado
 from app.varredura import financeiro_setor, radar_vigia
 from app.varredura.regras import (FUSO, TETO_RESUMO, TETO_SIMULTANEO, chaves_ligadas, Config, config, dia_util,
                                   horario, novidade, pode_pedir,
@@ -296,6 +297,8 @@ async def semear(conn, cfg: Config, agora: datetime) -> int:
         else:
             total += _inseridas(await conn.execute(SQL_SEMEAR_GUARDIS, dia, tipo, quando,
                                                    list(cfg.a_pedido)))
+            if tipo == "manha":
+                await combinado.acertar_horas(conn, dia)
     # Pendências do Financeiro (30/11/2026): só com a chave própria ligada e
     # destinatário — sem ela, o Midas não escreve para ninguém.
     quando = horario(cfg, "financeiro_setor", dia)

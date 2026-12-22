@@ -15,6 +15,7 @@ import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
+from app import combinado
 from app import disparador_lembretes as dl
 from app.gateway.client import ErroGateway
 from app.varredura import disparo as dv
@@ -84,6 +85,8 @@ class Conn:
             return self.turno_aberto
         if sql == dl.SQL_NOME:
             return self.nome
+        if sql == combinado.SQL_SUGERIR:
+            return getattr(self, "sugerir", None)
         raise AssertionError(sql)
 
     async def execute(self, sql, *a):
@@ -106,6 +109,8 @@ class Conn:
         if sql == dom.SQL_SEM_REGISTRO_UMA:
             self.log.append(("sem_registro", a[0]))
             return "UPDATE 1"
+        if sql == combinado.SQL_ACERTAR_HORA:
+            return "UPDATE 0"
         raise AssertionError(sql)
 
     def transaction(self):
@@ -180,6 +185,17 @@ def test_desligada_nao_semeia_nem_dispara():
     asyncio.run(dv.etapa_varredura(_sessao(conn2), AGORA, disparar=_disparar(log2)))
     assert "semear" in [e[0] for e in log2] and ("reservar", False) in log2
     assert "chat.send" in [e[0] for e in log2]
+
+
+def test_sugestao_do_sobre_voce_vai_so_na_manha_e_so_uma_vez():
+    """Repetida todo dia, a sugestão vira ruído no resumo que a pessoa lê."""
+    for tipo, sugerir, esperado in (("manha", True, True), ("manha", None, False), ("tarde", True, False)):
+        log = []
+        conn = Conn(log)
+        conn.sugerir = sugerir
+        _rodar(conn, _v(tipo=tipo), _disparar(log))
+        [envio] = [e for e in log if e[0] == "chat.send"]
+        assert envio[3].endswith(combinado.SUGESTAO) is esperado
 
 
 def test_reserva_so_pedidas_esta_no_sql():
