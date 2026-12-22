@@ -246,7 +246,8 @@ crescimento venha dessas cópias é provável, **não provado**.
 ⚠️ **O runtime de MCP é por sessão, e conecta todo servidor de `mcp.servers`.** Quem decide criar o
 runtime é `shouldCreateBundleMcpRuntimeForAttempt` (dist do OpenClaw 2026.7.1), que olha só o
 `toolsAllow` *da execução* — não o `tools.deny` do agente. O `deny` esconde a ferramenta **depois**
-que o processo subiu. O runtime fica vivo `mcp.sessionIdleTtlMs` parado (padrão 10 min).
+que o processo subiu. O runtime ficava vivo `mcp.sessionIdleTtlMs` parado (padrão 10 min); **na 2026.10.34 o padrão é 0: vive
+enquanto a sessão existir**.
 
 Com os `banco-*` em stdio (`npx -y server-postgres`), cada sessão de cada agente subia 9 pares de
 processo, ~720 MB — inclusive os 23 Guardis, que têm todos os bancos negados. Rajada de varredura e
@@ -270,6 +271,13 @@ a **`mcp-ponte`** (`127.0.0.1:18791`, `vps-gateway/mcp-ponte/`): `initialize` e 
 cache (vencido aos 5 min, servido na hora e atualizado em segundo plano), `tools/call` vai à API.
 **Ferramenta nova num deploy aparece com uma execução de atraso** — com pressa, `curl -X POST 127.0.0.1:18791/esquecer` na VPS. Servidor novo `hsos-*` herda a ponte porque
 os scripts de publicação copiam a base do `hsos-relatorios`; quem montar URL na mão, use a ponte.
+⚠️ **Conversa aberta não vê ferramenta nova nem parâmetro novo, mesmo com a ponte renovada**
+(22/12/2026). Na 2026.10.34 o catálogo vive com o runtime da sessão, e o descarte por inatividade é
+opcional: sem `mcp.sessionIdleTtlMs` vale 0, "retains the session lifetime"
+(`agent-bundle-mcp-runtime-shared`). Medido: 11 min parada e o `tool_describe` seguiu velho; sessão
+nova do mesmo Guardi veio certa. Só troca quando a sessão recomeça (varredura da manhã, "Nova
+conversa"). Para testar logo após o deploy, use sessão descartável (e apague) ou passe os argumentos
+novos explícitos — o servidor aceita, quem está velho é só o esquema que o agente lê.
 O OpenClaw não tem escopo de servidor por agente fora do harness do Codex (`codex.agents`) nem manda
 a identidade do agente ao servidor — por isso a ponte, e não um servidor único por família.
 
