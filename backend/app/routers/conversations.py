@@ -41,7 +41,8 @@ from app.gateway.client import (ErroGateway, chave_de_sessao, obter_cliente,
                                 obter_cliente_de_espera)
 from app.integracoes import exige_segredo
 from app.realtime import hub, topico_usuario
-from app.conversas_anteriores import SQL_RESETS, limites_do_trecho, recortar_conversas
+from app.conversas_anteriores import (CONVERSA_ATUAL, SQL_RESETS, limites_do_trecho,
+                                      pedidos, recortar_conversas)
 from app.recibos import eh_uuid, estado_no_agente
 from app.varredura.regras import CABECALHOS_VARREDURA
 
@@ -305,6 +306,31 @@ async def conversas_anteriores(agent_id: str, usuario: Usuario = Depends(agente_
             for c in recortar_conversas(resets, msgs)]
 
 
+class PedidoOut(BaseModel):
+    id: str
+    quando: str
+    conversa: str    # uuid do reset que a encerrou, ou "atual"
+    pedido: str
+    resposta: str | None = None
+
+
+@router.get("/{agent_id}/pedidos", response_model=list[PedidoOut])
+async def listar_pedidos(agent_id: str, usuario: Usuario = Depends(agente_visivel)):
+    """O que a pessoa pediu a este agente e o começo de cada resposta (#2981).
+
+    Atravessa o "Nova conversa". Lê as últimas 600 mensagens, só da própria
+    pessoa (RLS). O recorte é `app/conversas_anteriores.py`.
+    """
+    async with sessao(role="authenticated", user_id=usuario.id) as conn:
+        resets = [dict(r) for r in await conn.fetch(SQL_RESETS, usuario.id, agent_id)]
+        linhas = await conn.fetch(
+            "SELECT id::text AS id, role, left(content, 1000) AS content, created_at "
+            "  FROM public.conversations WHERE agent_id = $1 AND user_id = $2::uuid "
+            " ORDER BY created_at DESC LIMIT 600", agent_id, usuario.id)
+    return [PedidoOut(**{**p, "quando": _iso(p["quando"])})
+            for p in pedidos(resets, [dict(l) for l in reversed(linhas)])]
+
+
 @router.get("/{agent_id}/anteriores/{reset_id}", response_model=list[MensagemOut])
 async def conversa_anterior(agent_id: str, reset_id: str,
                             usuario: Usuario = Depends(agente_visivel)):
@@ -313,6 +339,17 @@ async def conversa_anterior(agent_id: str, reset_id: str,
     `reset_id` que não seja desta pessoa com este agente é 404 — a lista de
     resets já vem filtrada pelos dois.
     """
+    if reset_id == CONVERSA_ATUAL:
+        # As 500 MAIS NOVAS: a conversa atual pode ter meses, e o que se
+        # procura nela costuma ser recente.
+        async with sessao(role="authenticated", user_id=usuario.id) as conn:
+            linhas = await conn.fetch(
+                f"SELECT {_COLUNAS} FROM public.conversations "
+                " WHERE agent_id = $1 AND user_id = $2::uuid "
+                "   AND ($3::timestamptz IS NULL OR created_at > $3) "
+                " ORDER BY created_at DESC LIMIT 500",
+                agent_id, usuario.id, await _ultimo_reset(conn, usuario.id, agent_id))
+        return [_para_saida(l) for l in reversed(linhas)]
     if not eh_uuid(reset_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversa não encontrada.")
     async with sessao(role="authenticated", user_id=usuario.id) as conn:
@@ -1619,7 +1656,9 @@ async def enviar(
         erros_de_pedido.disparar("chat", "gateway", agent_id=agent_id,
                                  user_id=usuario.id, detalhe=f"chat.send: {e}")
         raise HTTPException(
-            status.HTTP_502_BAD_GATEWAY, f"O agente não pôde ser acionado: {e}"
+            status.HTTP_502_BAD_GATEWAY,
+            f"Sua mensagem não chegou ao agente, e nada foi feito. Tente de novo em "
+            f"instantes; se repetir, avise o administrador. (Motivo: {e})"
         )
 
     logger.info("Envio para %s por %s: run %s", agent_id, usuario.id, run_id)
@@ -2163,8 +2202,8 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
             _rastro("sem_texto")
             return RespostaOut(
                 status="erro",
-                detalhe="O agente terminou sem produzir texto. Pode ter respondido só com "
-                "ferramentas, ou a resposta ficou vazia.",
+                detalhe="O agente terminou sem escrever a resposta. Ele pode já ter feito "
+                "parte do que você pediu: confira antes de pedir de novo.",
             )
 
         # ⚠️ **A reserva do `message_id` é o que impede a resposta dobrada entre

@@ -239,7 +239,7 @@ export function TelaConversaAgente({
         aoFechar={() => setMenu(false)}
         itens={[
           { rotulo: "Arquivos da conversa", icone: <Paperclip />, aoEscolher: () => aoAbrir({ tipo: "painel", painel: "arquivos" }) },
-          { rotulo: "Conversas anteriores", icone: <History />, aoEscolher: () => aoAbrir({ tipo: "painel", painel: "anteriores" }) },
+          { rotulo: "Histórico", icone: <History />, aoEscolher: () => aoAbrir({ tipo: "painel", painel: "anteriores" }) },
           // Só no Guardi DO usuário: a rota responde 404 a qualquer outro.
           ...(ehMeuGuardi(agente, user?.id)
             ? [{ rotulo: "Capacidade", icone: <Sparkles />, aoEscolher: () => aoAbrir({ tipo: "painel", painel: "capacidade" }) }]
@@ -266,7 +266,7 @@ export function TelaConversaAgente({
       <Folha aberta={confirmarNova} aoFechar={() => setConfirmarNova(false)} rotulo="Começar uma nova conversa?">
         <h3>Começar uma nova conversa?</h3>
         <p style={{ margin: "0 22px 8px", color: "var(--muted)", fontSize: 15, lineHeight: 1.45 }}>
-          {nome} <b>esquece o que foi conversado</b> e recomeça do zero. As mensagens <b>não são apagadas</b>: ficam em Conversas anteriores.
+          {nome} <b>esquece o que foi conversado</b> e recomeça do zero. As mensagens <b>não são apagadas</b>: ficam em Histórico.
         </p>
         <button type="button" className="cel-acao" style={{ color: "var(--accent)", fontWeight: 600 }} onClick={() => { setConfirmarNova(false); void conversa.handleConfirmClearConversation(); }}>
           <RotateCcw />Começar nova conversa

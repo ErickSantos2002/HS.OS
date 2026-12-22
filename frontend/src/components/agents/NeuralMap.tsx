@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Bot, Save, ZoomIn, ZoomOut, Maximize } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { GatewayAgent } from "@/hooks/use-agents";
+import { ROTULO_SITUACAO, situacaoDe } from "@/lib/situacao-do-agente";
 import type { Person } from "@/hooks/use-people";
 import { getSetting, setSetting } from "@/lib/app-settings";
 import { getLeaderAgentId } from "@/lib/active-agents";
@@ -40,14 +41,13 @@ function agentGlow(index: number) {
   return `0 0 18px hsl(${hue} 70% 55% / 0.4)`;
 }
 
-function statusLabel(status: string) {
-  if (status === "active") return "ACTIVE";
-  if (status === "inactive") return "OFFLINE";
-  return "STALE";
+function statusLabel(agente: GatewayAgent) {
+  return ROTULO_SITUACAO[situacaoDe(agente)].toUpperCase();
 }
-function statusBadgeColor(status: string) {
-  if (status === "active") return { bg: "hsl(160, 84%, 39%)", text: "#fff" };
-  if (status === "inactive") return { bg: "hsl(0, 0%, 30%)", text: "hsl(0,0%,60%)" };
+function statusBadgeColor(agente: GatewayAgent) {
+  const situacao = situacaoDe(agente);
+  if (situacao === "trabalhando") return { bg: "hsl(160, 84%, 39%)", text: "#fff" };
+  if (situacao === "parado") return { bg: "hsl(0, 0%, 30%)", text: "hsl(0,0%,75%)" };
   return { bg: "hsl(38, 80%, 45%)", text: "#fff" };
 }
 
@@ -591,7 +591,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
       {center && (() => {
         const cIdx = agentIndexMap.get(center.id) ?? 0;
         const cColor = agentColor(cIdx);
-        const sBadge = statusBadgeColor(center.status);
+        const sBadge = statusBadgeColor(center);
         return (
           <div
             onPointerDown={(e) => handlePointerDown(center.id, e)}
@@ -599,7 +599,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
             style={{ left: centerPos.x, top: centerPos.y }}
           >
             <div className="absolute inset-[-12px] rounded-full opacity-20 pointer-events-none" style={{ background: `radial-gradient(circle, ${cColor}, transparent 70%)` }} />
-            {center.status === "active" && (
+            {situacaoDe(center) === "trabalhando" && (
               <div className="absolute inset-[-8px] rounded-full animate-ping opacity-10 pointer-events-none" style={{ backgroundColor: cColor }} />
             )}
             <div
@@ -628,7 +628,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
                 className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-sm whitespace-nowrap tracking-wider"
                 style={{ backgroundColor: sBadge.bg, color: sBadge.text }}
               >
-                {statusLabel(center.status)}
+                {statusLabel(center)}
               </span>
             </div>
           </div>
@@ -641,7 +641,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
         const color = agentColor(idx);
         const dimColor = agentColorDim(idx);
         const isSelected = selectedId === agent.id;
-        const sBadge = statusBadgeColor(agent.status);
+        const sBadge = statusBadgeColor(agent);
 
         return (
           <div
@@ -687,7 +687,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
                 className="text-[7px] font-mono font-bold px-1 py-px rounded-sm whitespace-nowrap tracking-wider"
                 style={{ backgroundColor: sBadge.bg, color: sBadge.text }}
               >
-                {statusLabel(agent.status)}
+                {statusLabel(agent)}
               </span>
             </div>
           </div>

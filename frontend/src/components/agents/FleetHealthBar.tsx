@@ -1,9 +1,10 @@
 import { Search, Activity, Bot, AlertTriangle, Clock, Signal } from "lucide-react";
+import { situacaoDe, type Situacao } from "@/lib/situacao-do-agente";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { GatewayAgent } from "@/hooks/use-agents";
 
 export type ViewMode = "neural" | "grid" | "list";
-export type StatusFilter = "all" | "active" | "inactive" | "unknown";
+export type StatusFilter = "all" | Situacao;
 
 interface Props {
   agents: GatewayAgent[];
@@ -21,15 +22,13 @@ export default function FleetHealthBar({
   viewMode, onViewModeChange, connected
 }: Props) {
   const total = agents.length;
-  const active = agents.filter((a) => a.status === "active").length;
-  const inactive = agents.filter((a) => a.status === "inactive").length;
-  const unknown = agents.filter((a) => a.status === "recent").length;
-
-  const healthPct = total > 0 ? Math.round(active / total * 100) : 0;
+  const conta = (s: Situacao) => agents.filter((a) => situacaoDe(a) === s).length;
+  const fora = conta("fora");
+  const noArPct = total > 0 ? Math.round((total - fora) / total * 100) : 0;
 
   const kpis = [
   {
-    label: "Total Agents",
+    label: "Todos",
     value: total,
     icon: Bot,
     filter: "all" as StatusFilter,
@@ -38,28 +37,28 @@ export default function FleetHealthBar({
     valueColor: "text-foreground"
   },
   {
-    label: "Healthy",
-    value: active,
+    label: "Trabalhando",
+    value: conta("trabalhando"),
     icon: Activity,
-    filter: "active" as StatusFilter,
+    filter: "trabalhando" as StatusFilter,
     iconBg: "bg-success/20",
     iconColor: "text-success",
     valueColor: "text-success"
   },
   {
-    label: "Degraded",
-    value: inactive,
+    label: "Fora do ar",
+    value: fora,
     icon: AlertTriangle,
-    filter: "inactive" as StatusFilter,
+    filter: "fora" as StatusFilter,
     iconBg: "bg-warning/20",
     iconColor: "text-warning",
     valueColor: "text-warning"
   },
   {
-    label: "Stale",
-    value: unknown,
+    label: "Parados",
+    value: conta("parado"),
     icon: Clock,
-    filter: "unknown" as StatusFilter,
+    filter: "parado" as StatusFilter,
     iconBg: "bg-muted/30",
     iconColor: "text-muted-foreground",
     valueColor: "text-muted-foreground"
@@ -76,13 +75,13 @@ export default function FleetHealthBar({
           </div>
           <div>
             <h1 className="text-xl font-display font-bold text-foreground tracking-wide">Centro de Comando</h1>
-            <p className="text-[11px] text-muted-foreground">Fleet overview & operational status</p>
+            <p className="text-[11px] text-muted-foreground">Quem está trabalhando agora e quem está parado</p>
           </div>
         </div>
         <div className="flex items-center gap-3 relative z-10">
           {connected &&
           <span className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-mono font-bold text-success bg-success/10 border border-success/30 rounded-full">
-              <span className="h-2 w-2 rounded-full bg-success animate-pulse" /> LIVE
+              <span className="h-2 w-2 rounded-full bg-success animate-pulse" /> AO VIVO
             </span>
           }
         </div>
@@ -109,11 +108,6 @@ export default function FleetHealthBar({
                   </div>
                 </div>
                 <div className={`text-2xl font-display font-bold ${k.valueColor}`}>{k.value}</div>
-                {k.filter === "active" && total > 0 &&
-                <span className="text-[10px] font-medium text-success mt-1 inline-block">
-                    {healthPct}% do total
-                  </span>
-                }
               </div>
             </button>);
 
@@ -123,13 +117,11 @@ export default function FleetHealthBar({
       {/* Fleet Health progress bar */}
       <div className="glass-card rounded-2xl p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-display font-semibold text-foreground">Saúde dos Super agentes
-
-          </span>
-          <span className="text-xs font-mono text-primary font-bold">{healthPct}%</span>
+          <span className="text-xs font-display font-semibold text-foreground">Super agentes no ar</span>
+          <span className="text-xs font-mono text-primary font-bold">{noArPct}%</span>
         </div>
         <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
-          <div className="h-full rounded-full bg-gradient-to-r from-primary to-success transition-all duration-700" style={{ width: `${healthPct}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-primary to-success transition-all duration-700" style={{ width: `${noArPct}%` }} />
           
         </div>
       </div>

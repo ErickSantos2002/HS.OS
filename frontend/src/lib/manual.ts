@@ -49,7 +49,7 @@ export const PRIMEIRA_SEMANA: DiaDaSemana[] = [
     texto:
       "O Guardi é o seu agente pessoal: atende só você e entra nos sistemas da HS com o seu login, " +
       "nem mais nem menos do que você pode. Abra a conversa com ele e toque em \"Capacidade\" " +
-      "(ao lado de \"Conversas anteriores\") para ver, sistema por sistema, o que ele consegue fazer por você.",
+      "(ao lado de \"Histórico\") para ver, sistema por sistema, o que ele consegue fazer por você.",
     pedido: { texto: "Oi! Eu trabalho no [seu setor]. O que você consegue fazer por mim no dia a dia?" },
   },
   {

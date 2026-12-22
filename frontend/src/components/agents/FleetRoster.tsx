@@ -1,6 +1,7 @@
 import { Bot, Clock, Activity, Users } from "lucide-react";
 import type { GatewayAgent } from "@/hooks/use-agents";
 import type { Person } from "@/hooks/use-people";
+import { ROTULO_SITUACAO, situacaoDe, textoDaSituacao } from "@/lib/situacao-do-agente";
 
 const HUMAN_COLOR = "hsl(185, 70%, 50%)";
 const HEXAGON_CLIP = "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)";
@@ -11,20 +12,6 @@ interface Props {
   selectedId: string | null;
   onSelect: (id: string) => void;
   people?: Person[];
-}
-
-function timeAgo(iso: string) {
-  try {
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "agora";
-    if (mins < 60) return `${mins}m atrás`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h atrás`;
-    return `${Math.floor(hrs / 24)}d atrás`;
-  } catch {
-    return "—";
-  }
 }
 
 function agentDescription(agent: GatewayAgent) {
@@ -47,7 +34,7 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
       <div className="flex items-center gap-2 px-1 mb-3">
         <Activity className="h-3.5 w-3.5 text-primary" />
         <h2 className="text-[10px] font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
-          Fleet Roster
+          Agentes
         </h2>
         <span className="ml-auto text-[10px] font-mono text-muted-foreground">{agents.length + people.length}</span>
       </div>
@@ -55,7 +42,8 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
         {/* Agents */}
         {agents.map((agent) => {
           const isSelected = selectedId === agent.id;
-          const isActive = agent.status === "active";
+          const situacao = situacaoDe(agent);
+          const isActive = situacao === "trabalhando";
           const avatarUrl = avatars[agent.id] ?? avatars[agent.id.replace(/^openclaw:/, "")];
           return (
             <button
@@ -72,7 +60,7 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                   <div
                     className="h-9 w-9 rounded-xl flex-shrink-0 flex items-center justify-center overflow-hidden border mt-0.5 bg-gradient-to-br from-card to-secondary"
                     style={{
-                      borderColor: isActive ? "hsl(160 84% 39%)" : agent.status === "inactive" ? "hsl(0 0% 22%)" : "hsl(38 80% 45%)",
+                      borderColor: isActive ? "hsl(160 84% 39%)" : "hsl(0 0% 22%)",
                     }}
                   >
                     {avatarUrl ? (
@@ -83,7 +71,7 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                   </div>
                   <div
                     className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card ${
-                      isActive ? "bg-success" : agent.status === "inactive" ? "bg-muted-foreground" : "bg-warning"
+                      isActive ? "bg-success" : situacao === "fora" ? "bg-warning" : "bg-muted-foreground"
                     }`}
                   />
                 </div>
@@ -91,9 +79,9 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-display font-bold text-foreground truncate">{agent.name}</span>
                     <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-lg tracking-wider ${
-                      isActive ? "bg-success/15 text-success" : agent.status === "inactive" ? "bg-muted/50 text-muted-foreground" : "bg-warning/15 text-warning"
+                      isActive ? "bg-success/15 text-success" : situacao === "fora" ? "bg-warning/15 text-warning" : "bg-muted/50 text-muted-foreground"
                     }`}>
-                      {isActive ? "ACTIVE" : agent.status === "inactive" ? "OFF" : "STALE"}
+                      {ROTULO_SITUACAO[situacao]}
                     </span>
                   </div>
                   <p className="text-[10px] text-muted-foreground leading-tight mt-1 line-clamp-2">
@@ -101,7 +89,7 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                   </p>
                   <div className="flex items-center gap-1 mt-1.5 text-[10px] text-muted-foreground">
                     <Clock className="h-2.5 w-2.5" />
-                    <span>{timeAgo(agent.lastActive)}</span>
+                    <span>{textoDaSituacao(agent)}</span>
                   </div>
                 </div>
               </div>

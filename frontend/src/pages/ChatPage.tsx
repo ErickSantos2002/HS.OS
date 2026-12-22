@@ -2135,9 +2135,9 @@ export default function ChatPage() {
                   velho ou numa execução que não volta é o motivo número um
                   para começar outra conversa. Com o botão cinza, clicar não
                   fazia nada e não explicava por quê. */}
-            <button onClick={() => setAnterioresAberto(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Ver conversas anteriores com este agente — só leitura">
+            <button onClick={() => setAnterioresAberto(true)} disabled={!effectiveAgentId} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors disabled:opacity-40" title="Conversas encerradas e pedidos feitos a este agente — só leitura">
               <History className="h-3 w-3" />
-              <span>Conversas anteriores</span>
+              <span>Histórico</span>
             </button>
             {effectiveAgentId && ehMeuGuardi(selectedAgent, user?.id) && (
               <button onClick={() => setCapacidadeAberta(true)} className="inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors" title="O que o seu Guardi consegue fazer em cada sistema, com o seu login">

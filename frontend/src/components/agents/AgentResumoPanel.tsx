@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Bot, Crown, MessageSquare, X } from "lucide-react";
 import type { GatewayAgent } from "@/hooks/use-agents";
+import { situacaoDe, textoDaSituacao, type Situacao } from "@/lib/situacao-do-agente";
 
 /**
  * O que o colaborador vê ao clicar num agente no mapa.
@@ -20,15 +21,16 @@ interface Props {
   onClose: () => void;
 }
 
-const ROTULO_STATUS: Record<string, { texto: string; cor: string }> = {
-  active: { texto: "Ativo", cor: "hsl(160 84% 39%)" },
-  inactive: { texto: "Inativo", cor: "hsl(0 0% 45%)" },
-  recent: { texto: "Ocioso", cor: "hsl(38 92% 50%)" },
+const COR_DA_SITUACAO: Record<Situacao, string> = {
+  trabalhando: "hsl(160 84% 39%)",
+  parado: "hsl(0 0% 45%)",
+  fora: "hsl(38 92% 50%)",
 };
 
 export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
   const navigate = useNavigate();
-  const status = ROTULO_STATUS[agent.status] ?? ROTULO_STATUS.recent;
+  const situacao = situacaoDe(agent);
+  const status = { texto: situacao === "fora" ? "Fora do ar" : textoDaSituacao(agent), cor: COR_DA_SITUACAO[situacao] };
 
   return (
     <div

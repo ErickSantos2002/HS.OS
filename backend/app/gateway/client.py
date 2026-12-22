@@ -55,6 +55,10 @@ class ErroGateway(Exception):
         self.codigo = codigo
 
 
+# Trecho do erro da 10.34 (`session-work-start`). Confira num upgrade.
+_ARQUIVADA = "is archived. Restore it"
+
+
 class ClienteGateway:
     """Conexão persistente com o gateway, com reconexão sob demanda.
 
@@ -163,7 +167,32 @@ class ClienteGateway:
                 return await self._chamar(metodo, params)
             finally:
                 invalidar_agents_list()
-        return await self._chamar(metodo, params)
+        try:
+            return await self._chamar(metodo, params)
+        except ErroGateway as e:
+            if metodo != "chat.send" or _ARQUIVADA not in str(e):
+                raise
+            if not await self._desarquivar(params or {}):
+                raise
+            return await self._chamar(metodo, params)
+
+    async def _desarquivar(self, envio: dict) -> bool:
+        """Tira do arquivo a conversa de um `chat.send` recusado.
+
+        ⚠️ O gateway arquiva conversa parada há 30 dias (`age-retention`) e
+        recusa mensagem nela. Mora aqui porque são oito caminhos até o
+        `chat.send`. A memória da conversa fica: só a marca de arquivada sai.
+        """
+        alvo = {"key": envio.get("sessionKey"), "agentId": envio.get("agentId")}
+        try:
+            s = (await self._chamar("sessions.describe", alvo)).get("session") or {}
+            await self._chamar("sessions.patch", {
+                **alvo, "expectedSessionId": s.get("sessionId"), "archived": False})
+        except ErroGateway as e:
+            logger.warning("Não consegui restaurar a conversa %s: %s", alvo["key"], e)
+            return False
+        logger.info("Conversa %s estava arquivada; restaurei.", alvo["key"])
+        return True
 
     async def _chamar(self, metodo: str, params: dict | None) -> dict:
         async with self._lock:

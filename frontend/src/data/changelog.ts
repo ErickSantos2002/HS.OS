@@ -34,6 +34,22 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-22",
     changes: [
       {
+        kind: "novidade",
+        text: "\"Conversas anteriores\" virou \"Histórico\" e ganhou a aba Pedidos: tudo o que você já pediu ao agente, por dia, com o começo da resposta. Clicar abre a conversa naquele ponto.",
+      },
+      {
+        kind: "melhoria",
+        text: "A tela de Agentes mostra quem está trabalhando agora e há quanto tempo, e quem está parado desde quando. Quem trabalha vem primeiro.",
+      },
+      {
+        kind: "correcao",
+        text: "Agente que ficava mais de 30 dias sem uso recusava a mensagem até você começar uma conversa nova. Agora a conversa volta sozinha, com a memória dele.",
+      },
+      {
+        kind: "correcao",
+        text: "Quando o agente não responde, o aviso diz se algo pode já ter sido feito e o que fazer.",
+      },
+      {
         kind: "correcao",
         text: "Analytics: o consumo dos agentes agora é medido por inteiro, com o que veio do cache, e o custo segue a tabela pública do provedor, inclusive o horário de pico. Os últimos 40 dias são recalculados.",
       },

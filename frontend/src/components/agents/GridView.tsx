@@ -1,5 +1,6 @@
 import { Bot, Zap, MessageSquare } from "lucide-react";
 import type { GatewayAgent } from "@/hooks/use-agents";
+import { situacaoDe, textoDaSituacao } from "@/lib/situacao-do-agente";
 
 
 interface Props {
@@ -15,7 +16,8 @@ export default function GridView({ agents, avatars, selectedId, onSelect }: Prop
       {agents.map((agent) => {
         const isSelected = selectedId === agent.id;
         const avatar = avatars[agent.id];
-        const isActive = agent.status === "active";
+        const situacao = situacaoDe(agent);
+        const isActive = situacao === "trabalhando";
 
         return (
           <button
@@ -33,7 +35,7 @@ export default function GridView({ agents, avatars, selectedId, onSelect }: Prop
                   <div
                     className="h-12 w-12 rounded-2xl flex items-center justify-center overflow-hidden border-2 bg-gradient-to-br from-card to-secondary"
                     style={{
-                      borderColor: isActive ? "hsl(160 84% 39%)" : agent.status === "inactive" ? "hsl(0 0% 20%)" : "hsl(38 92% 50%)",
+                      borderColor: isActive ? "hsl(160 84% 39%)" : situacao === "fora" ? "hsl(38 92% 50%)" : "hsl(0 0% 20%)",
                     }}
                   >
                     {avatar ? (
@@ -45,13 +47,14 @@ export default function GridView({ agents, avatars, selectedId, onSelect }: Prop
                   {/* Status dot */}
                   <div
                     className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card ${
-                      isActive ? "bg-success" : agent.status === "inactive" ? "bg-muted-foreground" : "bg-warning"
+                      isActive ? "bg-success" : situacao === "fora" ? "bg-warning" : "bg-muted-foreground"
                     }`}
                   />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-display font-bold text-foreground truncate">{agent.name}</h3>
-                  <span className="text-[10px] font-mono text-muted-foreground">{agent.model}</span>
+                  <span className="block truncate text-[10px] font-mono text-muted-foreground">{agent.model}</span>
+                  <span className="block truncate text-[10px] text-muted-foreground">{situacao === "fora" ? "Fora do ar" : textoDaSituacao(agent)}</span>
                 </div>
               </div>
 

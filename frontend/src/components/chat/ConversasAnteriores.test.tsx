@@ -15,6 +15,16 @@ vi.mock("@/lib/api", () => ({
       return [{ id: "r1", ate: "2026-10-13T15:00:00.000Z", inicio: "2026-10-13T12:24:15.000Z",
                 titulo: "planilha com os eventos (atestado e declaração)", mensagens: 2 }];
     }
+    if (caminho.endsWith("/pedidos")) {
+      return [
+        { id: "m9", quando: "2026-12-22T12:00:00.000Z", conversa: "atual", pedido: "faturamento de dezembro", resposta: "R$ 12" },
+        { id: "m1", quando: "2026-10-13T12:24:15.000Z", conversa: "r1", pedido: "planilha com os eventos", resposta: null },
+      ];
+    }
+    if (caminho.endsWith("/anteriores/atual")) {
+      return [{ id: "m9", agent_id: "bruce", role: "user", content: "faturamento de dezembro", created_at: "2026-12-22T12:00:00.000Z" },
+              { id: "m10", agent_id: "bruce", role: "agent", content: "R$ 12 em dezembro", created_at: "2026-12-22T12:01:00.000Z" }];
+    }
     return [
       { id: "m1", agent_id: "bruce", role: "user", content: "planilha com os eventos", created_at: "2026-10-13T12:24:15.000Z" },
       { id: "m2", agent_id: "bruce", role: "agent", content: "22 eventos em setembro", created_at: "2026-10-13T12:25:24.000Z" },
@@ -36,6 +46,19 @@ describe("ConversasAnteriores", () => {
     const citar = await screen.findAllByRole("button", { name: "Citar na conversa atual" });
     fireEvent.click(citar[1]);
     expect(onCitar).toHaveBeenCalledWith("22 eventos em setembro");
+  });
+
+  it("lista os pedidos por dia e abre no ponto, na conversa atual e na antiga (#2981)", async () => {
+    render(<ConversasAnteriores agentId="bruce" open onOpenChange={() => {}} onCitar={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pedidos" }));
+    expect(await screen.findByText("22/12/2026")).toBeInTheDocument();
+    expect(screen.getByText("13/10/2026")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("faturamento de dezembro"));
+    expect(await screen.findByText("R$ 12 em dezembro")).toBeInTheDocument();
+    expect(screen.getByText(/Conversa atual/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à lista" }));
+    fireEvent.click(await screen.findByText("planilha com os eventos"));
+    expect(await screen.findByText("22 eventos em setembro")).toBeInTheDocument();
   });
 
   it("abre direto na conversa pedida pela busca", async () => {

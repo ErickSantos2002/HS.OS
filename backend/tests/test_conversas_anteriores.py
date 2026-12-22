@@ -103,3 +103,44 @@ def test_busca_tem_campo_da_conversa_anterior():
     from app.routers.chat_extras import ResultadoBusca
     r = ResultadoBusca(tipo="conversa", id="x", origem="nina", content="c", created_at="t")
     assert r.conversa_anterior is None
+
+
+# ── Pedidos (#2981) ──────────────────────────────────────────────────────
+# "O que eu já pedi a este agente?" só se respondia rolando a conversa inteira,
+# e o "Nova conversa" escondia o que veio antes.
+
+def _msg(id_, min_, role="user", content="uma pergunta"):
+    return {"id": id_, **m(min_, role, content)}
+
+
+def test_pedido_leva_a_primeira_resposta_e_a_conversa_dele():
+    from app.conversas_anteriores import pedidos
+
+    saida = pedidos(RESETS, [
+        _msg("p1", 1, content="faturamento\n de  novembro"),
+        _msg("a1", 2, "agent", "R$ 10"), _msg("a2", 3, "agent", "complemento"),
+        _msg("p2", 30, content="e dezembro?"), _msg("a3", 31, "agent", "R$ 12")])
+    assert [(p["id"], p["resposta"], p["conversa"]) for p in saida] == [
+        ("p2", "R$ 12", "atual"), ("p1", "R$ 10", "r1")]
+    assert saida[1]["pedido"] == "faturamento de novembro"
+
+
+def test_pedido_sem_resposta_nao_rouba_a_do_seguinte():
+    from app.conversas_anteriores import pedidos
+
+    saida = pedidos([], [_msg("p1", 1), _msg("p2", 2), _msg("a", 3, "agent", "ok")])
+    assert [(p["id"], p["resposta"]) for p in saida] == [("p2", "ok"), ("p1", None)]
+
+
+def test_resposta_nao_atravessa_nova_conversa():
+    from app.conversas_anteriores import pedidos
+
+    saida = pedidos([{"id": "r1", "created_at": t(5)}],
+                    [_msg("p1", 1), _msg("a", 8, "agent", "lembrete de outra conversa")])
+    assert saida[0]["resposta"] is None
+
+
+def test_pedido_so_com_anexo_diz_que_era_anexo():
+    from app.conversas_anteriores import pedidos
+
+    assert pedidos([], [_msg("p1", 1, content="  ")])[0]["pedido"] == "(só anexo)"

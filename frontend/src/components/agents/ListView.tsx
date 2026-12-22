@@ -1,5 +1,6 @@
 import { Bot } from "lucide-react";
 import type { GatewayAgent } from "@/hooks/use-agents";
+import { situacaoDe, textoDaSituacao } from "@/lib/situacao-do-agente";
 
 interface Props {
   agents: GatewayAgent[];
@@ -16,7 +17,7 @@ export default function ListView({ agents, avatars, selectedId, onSelect }: Prop
           <thead>
             <tr className="border-b border-border text-muted-foreground text-[10px] uppercase tracking-wider bg-card/80 sticky top-0 z-10">
               <th className="text-left py-3 px-4 font-medium">Agente</th>
-              <th className="text-left py-3 px-4 font-medium">Status</th>
+              <th className="text-left py-3 px-4 font-medium">Situação</th>
               <th className="text-left py-3 px-4 font-medium hidden sm:table-cell">Modelo</th>
               <th className="text-left py-3 px-4 font-medium hidden md:table-cell">Canais</th>
               <th className="text-right py-3 px-4 font-medium hidden sm:table-cell">Tokens</th>
@@ -27,6 +28,7 @@ export default function ListView({ agents, avatars, selectedId, onSelect }: Prop
             {agents.map((agent) => {
               const isSelected = selectedId === agent.id;
               const avatar = avatars[agent.id];
+              const situacao = situacaoDe(agent);
               return (
                 <tr
                   key={agent.id}
@@ -53,9 +55,9 @@ export default function ListView({ agents, avatars, selectedId, onSelect }: Prop
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-1.5">
                       <div className={`h-2.5 w-2.5 rounded-full ${
-                        agent.status === "active" ? "bg-success shadow-sm shadow-success/50" : agent.status === "inactive" ? "bg-muted-foreground" : "bg-warning"
+                        situacao === "trabalhando" ? "bg-success shadow-sm shadow-success/50" : situacao === "fora" ? "bg-warning" : "bg-muted-foreground"
                       }`} />
-                      <span className="capitalize text-muted-foreground text-[11px]">{agent.status}</span>
+                      <span className="text-muted-foreground text-[11px]">{situacao === "fora" ? "Fora do ar" : textoDaSituacao(agent)}</span>
                     </div>
                   </td>
                   <td className="py-3 px-4 font-mono text-muted-foreground hidden sm:table-cell">{agent.model}</td>

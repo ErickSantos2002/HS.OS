@@ -69,6 +69,35 @@ def recortar_conversas(resets: list[dict], mensagens: list[dict]) -> list[dict]:
     ]
 
 
+CONVERSA_ATUAL = "atual"
+_TETO_TRECHO = 160
+
+
+def _trecho(texto: str | None) -> str:
+    t = _limpar(texto)
+    return t if len(t) <= _TETO_TRECHO else t[: _TETO_TRECHO - 1] + "…"
+
+
+def pedidos(resets: list[dict], mensagens: list[dict]) -> list[dict]:
+    """Cada pedido com a primeira resposta dele, do mais novo ao mais antigo.
+
+    `mensagens` em ordem crescente. A resposta é a primeira fala do agente
+    antes do pedido seguinte e dentro da MESMA conversa: depois de um "Nova
+    conversa", o que chega (um lembrete, por exemplo) não responde ao anterior.
+    """
+    saida: list[dict] = []
+    aberto: dict | None = None
+    for msg in mensagens:
+        conversa = trecho_da_mensagem(resets, msg["created_at"]) or CONVERSA_ATUAL
+        if msg["role"] == "user":
+            aberto = {"id": msg["id"], "quando": msg["created_at"], "conversa": conversa,
+                      "pedido": _trecho(msg["content"]) or "(só anexo)", "resposta": None}
+            saida.append(aberto)
+        elif aberto and aberto["resposta"] is None and aberto["conversa"] == conversa:
+            aberto["resposta"] = _trecho(msg["content"]) or None
+    return saida[::-1]
+
+
 def limites_do_trecho(resets: list[dict], reset_id: str):
     """`(depois_de, ate)` do trecho que `reset_id` encerrou; `None` se o id
     não é um destes resets — de outra pessoa, de outro agente ou inventado."""

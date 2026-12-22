@@ -116,7 +116,7 @@ def _usuario():
 
 
 def test_send_continua_503_e_502(amb):
-    """A tela não pode notar a extração: mesmos status e mesmas frases."""
+    """A tela não pode notar a extração: mesmos status, e frase que diz o que fazer."""
     from fastapi import HTTPException
 
     dados = c.EnvioIn(content="oi")
@@ -129,7 +129,9 @@ def test_send_continua_503_e_502(amb):
     amb.cliente = ClienteFalso(falha=ErroGateway("fora"))
     with pytest.raises(HTTPException) as e:
         asyncio.run(c.enviar("erick-bot", dados, _usuario()))
-    assert (e.value.status_code, e.value.detail) == (502, "O agente não pôde ser acionado: fora")
+    # #2981: diz que nada foi feito e o que fazer — não só o motivo em inglês.
+    assert e.value.status_code == 502
+    assert "nada foi feito. Tente de novo" in e.value.detail and "fora" in e.value.detail
 
 
 def test_send_devolve_o_run_do_disparo(amb):

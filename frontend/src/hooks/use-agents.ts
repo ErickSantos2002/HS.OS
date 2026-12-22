@@ -16,6 +16,7 @@ interface RespostaAgentes {
     tokensUsed?: number;
     sessions?: number;
     lastActive?: string | null;
+    trabalhandoDesde?: string | null;
     lastChannel?: string;
     emoji?: string | null;
     avatarUrl?: string | null;
@@ -61,7 +62,10 @@ export interface GatewayAgent {
   systemPrompt: string;
   tokensUsed: number;
   sessions: number;
+  /** ISO, ou vazio quando não há atividade registrada. */
   lastActive: string;
+  /** Há pedido aberto com ele desde este instante. */
+  trabalhandoDesde?: string | null;
   lastChannel: string;
   /** Timestamp (ms) of last SSE status update for stale detection */
   lastStatusUpdate?: number;
@@ -182,7 +186,7 @@ function createStubAgent(agentId: string): GatewayAgent {
     systemPrompt: "",
     tokensUsed: 0,
     sessions: 0,
-    lastActive: new Date().toISOString(),
+    lastActive: "",
     lastChannel: "",
   };
 }
@@ -221,7 +225,9 @@ async function fetchAgents(_userId?: string, _isAdmin?: boolean): Promise<Gatewa
     systemPrompt: a.systemPrompt ?? "",
     tokensUsed: a.tokensUsed ?? 0,
     sessions: a.sessions ?? 0,
-    lastActive: a.lastActive ?? new Date().toISOString(),
+    // ⚠️ Vazio, e não a hora de agora: sem registro, o agente aparecia "agora".
+    lastActive: a.lastActive ?? "",
+    trabalhandoDesde: a.trabalhandoDesde ?? null,
     lastChannel: a.lastChannel ?? "",
     // ⚠️ Estes quatro estavam declarados no tipo e **não eram copiados aqui**.
     // O TypeScript não acusa porque campo opcional ausente é válido, então

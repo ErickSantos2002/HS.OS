@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAgents, type GatewayAgent } from "@/hooks/use-agents";
 import { soEspecialistas } from "@/lib/bots-pessoais";
+import { ordenarPorSituacao, situacaoDe } from "@/lib/situacao-do-agente";
 import { useAllAvatars } from "@/hooks/use-agent-avatar";
 import { usePeople } from "@/hooks/use-people";
 import { Loader2, WifiOff, RefreshCw, AlertTriangle } from "lucide-react";
@@ -42,10 +43,8 @@ export default function AgentsPage() {
 
 
   const filtered = useMemo(() => {
-    let list = agents;
-    if (statusFilter === "active") list = list.filter((a) => a.status === "active");
-    else if (statusFilter === "inactive") list = list.filter((a) => a.status === "inactive");
-    else if (statusFilter === "unknown") list = list.filter((a) => a.status === "recent");
+    let list = ordenarPorSituacao(agents);
+    if (statusFilter !== "all") list = list.filter((a) => situacaoDe(a) === statusFilter);
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter((a) => a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q) || a.model.toLowerCase().includes(q));

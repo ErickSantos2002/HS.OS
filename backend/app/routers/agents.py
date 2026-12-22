@@ -34,7 +34,7 @@ from app.gateway import agentes_config
 from app.agentes.regras_base import CARIMBO_PLATAFORMA, com_carimbo
 from app.coletor_uso import SEM_DOBRA
 from app.database import sessao
-from app.dependencies import Usuario, exige_papel, usuario_atual
+from app.dependencies import Usuario, exige_papel, normalizar_agent_id, usuario_atual
 from app.gateway import config as cfg
 from app.gateway.client import (APOSENTADOS, agents_list_em_cache, ErroGateway, TETO_ARQUIVO_AGENTE, excede_o_teto,
                                 teto_do_agente, teto_do_arquivo, tools_aposentado,
@@ -88,6 +88,8 @@ class AgenteOut(BaseModel):
     # Bot pessoal: a pessoa para quem ele trabalha (`agent_profiles.dono_id`).
     # `None` = especialista. É por aqui que as telas os separam (05/11/2026).
     donoId: str | None = None
+    # Há pedido aberto com ele desde este instante; `None` = parado.
+    trabalhandoDesde: str | None = None
 
 
 class ListaAgentesOut(BaseModel):
@@ -98,6 +100,28 @@ class ListaAgentesOut(BaseModel):
     # que todos estão inativos.
     gatewayOnline: bool = True
     gatewayErro: str | None = Field(default=None)
+
+
+SQL_TRABALHANDO = """
+    SELECT agent_id, criado_em FROM public.agent_runs
+     WHERE message_id IS NULL AND redireciona_para IS NULL
+       AND coleta_encerrada_em IS NULL
+       AND criado_em > now() - interval '30 minutes'
+"""
+
+
+def trabalhando_desde(linhas) -> dict[str, str]:
+    """Por agente, desde quando há pedido aberto (#2981).
+
+    O `status` da lista só diz que o agente existe no gateway. Aqui entra o que
+    passou pelo HS.OS; rotina que roda direto no gateway não abre `agent_runs`.
+    """
+    inicio: dict[str, datetime] = {}
+    for l in linhas:
+        aid = normalizar_agent_id(l["agent_id"])
+        inicio[aid] = min(l["criado_em"], inicio.get(aid, l["criado_em"]))
+    return {a: d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            for a, d in inicio.items()}
 
 
 def _pode_ver(perfil: dict, user_id: str, is_admin: bool) -> bool:
@@ -150,6 +174,11 @@ async def listar(
             """,
             incluir_inativos,
         )
+
+    # `service_role`: o RLS de `agent_runs` só mostra o run da própria pessoa.
+    # Sai daqui apenas o horário, e só de agente que ela já enxerga.
+    async with sessao(role="service_role") as conn:
+        ocupados = trabalhando_desde(await conn.fetch(SQL_TRABALHANDO))
 
     perfis: dict[str, dict] = {}
     for l in linhas:
@@ -215,6 +244,7 @@ async def listar(
                 leaderId=p.get("leader_id"),
                 openclawId=p.get("openclaw_id") or aid,
                 lastActive=p.get("last_active"),
+                trabalhandoDesde=ocupados.get(normalizar_agent_id(aid)),
                 profileStatus=p.get("status") or "active",
                 isOfficial=bool(p.get("is_official")),
                 sortOrder=p.get("sort_order"),

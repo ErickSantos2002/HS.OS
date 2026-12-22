@@ -17,6 +17,21 @@ interface MensagemAntiga {
   media?: MediaAttachment[] | null;
 }
 
+/** Um pedido meu e o começo da resposta — `GET /conversations/{id}/pedidos`. */
+interface Pedido {
+  id: string;
+  quando: string;
+  /** uuid do reset que encerrou a conversa, ou "atual". */
+  conversa: string;
+  pedido: string;
+  resposta: string | null;
+}
+
+/** O que está aberto para leitura; `ate` nulo = a conversa atual. */
+interface Aberta { id: string; ate: string | null }
+
+const ABAS = [["conversas", "Conversas"], ["pedidos", "Pedidos"]] as const;
+
 /**
  * Conversas encerradas por "Nova conversa", como no ChatGPT e no Claude —
  * pedido da Lidisay (RH), 14/10/2026. Spec:
@@ -51,7 +66,11 @@ export default function ConversasAnteriores({
   renderMidia?: (media: MediaAttachment[]) => ReactNode;
 }) {
   const [lista, setLista] = useState<ConversaAnterior[] | null>(null);
-  const [aberta, setAberta] = useState<ConversaAnterior | null>(null);
+  const [aberta, setAberta] = useState<Aberta | null>(null);
+  const [aba, setAba] = useState<"conversas" | "pedidos">("conversas");
+  const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  // Pedido clicado: a conversa abre rolada até ele, como a busca global faz.
+  const [pedidoAberto, setPedidoAberto] = useState<string | null>(null);
   const [mensagens, setMensagens] = useState<MensagemAntiga[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -59,6 +78,8 @@ export default function ConversasAnteriores({
     if (!open || !agentId) return;
     let cancelado = false;
     setLista(null);
+    setPedidos(null);
+    setPedidoAberto(null);
     setAberta(null);
     setErro(null);
     api<ConversaAnterior[]>(`/conversations/${encodeURIComponent(agentId)}/anteriores`)
@@ -73,6 +94,15 @@ export default function ConversasAnteriores({
   }, [open, agentId, abrirConversa]);
 
   useEffect(() => {
+    if (!open || !agentId || aba !== "pedidos") return;
+    let cancelado = false;
+    api<Pedido[]>(`/conversations/${encodeURIComponent(agentId)}/pedidos`)
+      .then((l) => { if (!cancelado) setPedidos(l); })
+      .catch(() => { if (!cancelado) setErro("Não consegui carregar os pedidos."); });
+    return () => { cancelado = true; };
+  }, [open, agentId, aba]);
+
+  useEffect(() => {
     if (!aberta) { setMensagens(null); return; }
     let cancelado = false;
     setMensagens(null);
@@ -83,16 +113,17 @@ export default function ConversasAnteriores({
   }, [aberta, agentId]);
 
   useEffect(() => {
-    if (!mensagens || !destacarMensagem) return;
+    const alvo = pedidoAberto ?? destacarMensagem;
+    if (!mensagens || !alvo) return;
     const frame = requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(`[data-msg-antiga="${destacarMensagem}"]`);
+      const el = document.querySelector<HTMLElement>(`[data-msg-antiga="${alvo}"]`);
       if (!el) return;
       el.scrollIntoView?.({ behavior: "smooth", block: "center" });
       el.classList.add("msg-highlight");
       window.setTimeout(() => el.classList.remove("msg-highlight"), 2400);
     });
     return () => cancelAnimationFrame(frame);
-  }, [mensagens, destacarMensagem]);
+  }, [mensagens, destacarMensagem, pedidoAberto]);
 
   const copiar = (texto: string) => {
     void copyToClipboard(texto).then((ok) => (ok ? toast.success("Mensagem copiada") : toast.error("Não consegui copiar")));
@@ -102,14 +133,61 @@ export default function ConversasAnteriores({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-lg">
         <SheetHeader className="border-b border-border/40 px-4 py-3 text-left">
-          <SheetTitle>Conversas anteriores</SheetTitle>
+          <SheetTitle>Histórico</SheetTitle>
           <SheetDescription className="sr-only">
-            Conversas encerradas com este agente, para consulta.
+            Conversas encerradas e pedidos feitos a este agente, para consulta.
           </SheetDescription>
+          {!aberta && (
+            <div className="flex gap-1 pt-1">
+              {ABAS.map(([id, rotulo]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={aba === id}
+                  onClick={() => { setErro(null); setAba(id); }}
+                  className={`rounded-full px-3 py-1 text-xs transition-colors ${aba === id ? "bg-primary/15 font-medium text-foreground" : "text-muted-foreground hover:bg-secondary/60"}`}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+          )}
         </SheetHeader>
 
         {erro ? (
           <p className="p-4 text-sm text-muted-foreground">{erro}</p>
+        ) : !aberta && aba === "pedidos" ? (
+          !pedidos ? (
+            <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          ) : pedidos.length === 0 ? (
+            <p className="p-4 text-sm text-muted-foreground">Você ainda não pediu nada a este agente.</p>
+          ) : (
+            <ul className="flex-1 space-y-1 overflow-y-auto p-2">
+              {pedidos.map((p, i) => {
+                const dia = format(new Date(p.quando), "dd/MM/yyyy");
+                const novoDia = i === 0 || format(new Date(pedidos[i - 1].quando), "dd/MM/yyyy") !== dia;
+                return (
+                  <li key={p.id}>
+                    {novoDia && <p className="px-3 pb-1 pt-3 text-xs font-medium text-muted-foreground">{dia}</p>}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPedidoAberto(p.id);
+                        setAberta({ id: p.conversa, ate: lista?.find((c) => c.id === p.conversa)?.ate ?? null });
+                      }}
+                      className="w-full rounded-lg px-3 py-2 text-left transition-colors hover:bg-secondary/60"
+                    >
+                      <span className="flex items-baseline gap-2">
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{p.pedido}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{format(new Date(p.quando), "HH:mm")}</span>
+                      </span>
+                      <span className="line-clamp-2 text-xs text-muted-foreground">{p.resposta ?? "Sem resposta escrita"}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )
         ) : !aberta ? (
           !lista ? (
             <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
@@ -138,7 +216,7 @@ export default function ConversasAnteriores({
             <div className="flex items-center gap-2 border-b border-border/40 bg-secondary/30 px-3 py-2">
               <button
                 type="button"
-                onClick={() => setAberta(null)}
+                onClick={() => { setAberta(null); setPedidoAberto(null); }}
                 className="rounded-full p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
                 aria-label="Voltar à lista"
                 title="Voltar à lista"
@@ -146,7 +224,7 @@ export default function ConversasAnteriores({
                 <ArrowLeft className="h-4 w-4" />
               </button>
               <span className="text-xs text-muted-foreground">
-                Conversa encerrada em {format(new Date(aberta.ate), "dd/MM")} — só leitura
+                {aberta.id === "atual" ? "Conversa atual" : aberta.ate ? `Conversa encerrada em ${format(new Date(aberta.ate), "dd/MM")}` : "Conversa encerrada"} — só leitura
               </span>
             </div>
             {!mensagens ? (

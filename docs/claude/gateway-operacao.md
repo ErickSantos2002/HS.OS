@@ -730,3 +730,10 @@ rede. O `gzip` da mesma resposta dá ~1,1 MB; não conte com essa taxa no SSH.
   gateway é ignorado para modelo que está na tabela. Mudou o preço do provedor, muda-se lá.
 - Quem somar `usage_events` usa `coletor_uso.SEM_DOBRA`: a medida antiga (`session_delta`) e a nova
   (`trajectory`) convivem na tabela.
+
+## Conversa parada há 30 dias é arquivada (22/12/2026)
+
+A 2026.10.34 arquiva sessão sem atividade há 30 dias (`archiveReason: "age-retention"`) e recusa o
+`chat.send` nela: "is archived. Restore it before starting new work". O `ClienteGateway` restaura
+sozinho (`sessions.describe` → `sessions.patch` com `archived: false` e `expectedSessionId`) e reenvia
+uma vez. "Nova conversa" também destrava, mas apaga a memória do agente.
