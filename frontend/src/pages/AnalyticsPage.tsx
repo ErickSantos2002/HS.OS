@@ -18,6 +18,7 @@ import {
 import { BarChart3, Coins, Trophy, Layers, ArrowDown, ArrowUp, Users, Cpu, ListTree, TrendingUp } from "lucide-react";
 import { useUsage, agregar, explicarDia, KIND_LABEL } from "@/hooks/use-usage";
 import PeriodoToolbar, { type Preset } from "@/components/analytics/PeriodoToolbar";
+import { numeroDoEixo } from "@/lib/numero-do-eixo";
 import Erros from "@/components/analytics/Erros";
 import Velocidade from "@/components/analytics/Velocidade";
 import { emReais, useCotacao } from "@/lib/custo";
@@ -297,7 +298,7 @@ export default function AnalyticsPage() {
                   fontSize={12}
                   tickFormatter={(d) => format(new Date(d), "dd/MM")}
                 />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={formatNumber} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={numeroDoEixo} />
                 <Tooltip
                   contentStyle={{
                     background: "hsl(var(--popover))",
@@ -363,7 +364,7 @@ export default function AnalyticsPage() {
               <BarChart data={tokensPerAgent}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                 <XAxis dataKey="agent_id" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={formatNumber} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickFormatter={numeroDoEixo} />
                 <Tooltip
                   contentStyle={{
                     background: "hsl(var(--popover))",
@@ -442,7 +443,7 @@ export default function AnalyticsPage() {
                 <BarChart data={uso.porHora}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
                   <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={10} interval={2} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={10} tickFormatter={formatNumber} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={10} tickFormatter={numeroDoEixo} />
                   <Tooltip
                     contentStyle={{
                       background: "hsl(var(--popover))",

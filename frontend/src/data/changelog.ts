@@ -89,6 +89,10 @@ export const CHANGELOG: ChangelogVersion[] = [
         kind: "melhoria",
         text: "O custo de IA aparece em reais em todas as telas. A cotação do dólar é definida pelo administrador em Configurações → Servidor.",
       },
+      {
+        kind: "correcao",
+        text: "Analytics: os números do eixo dos gráficos apareciam cortados à esquerda. Agora saem curtos, como \"2 mi\".",
+      },
     ],
   },
   {
