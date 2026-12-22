@@ -648,7 +648,8 @@ foi lido e conteúdo pedido inteiro.
   `scripts/forma-da-resposta.py <id>|--todos` (ensaio por padrão; `--aplicar`,
   `--voltar`). Vale no turno seguinte, em toda conversa aberta.
 - ⚠️ Conferir é comparar respostas reais antes e depois: sessão de teste não abre os
-  sistemas do dono. Quando for ligado para todos, entra no changelog.
+  sistemas do dono. Ligado nos 22 Guardis em 22/12/2026
+  (2.50.0); Guardi desligado antes disso ficou sem o bloco: rodar o script se voltar.
 - ⚠️ **Curto não é de memória.** No primeiro teste (22/12, `erick-bot`), "minhas
   tarefas de hoje?" voltou curta e errada: ele repetiu o `taskhs_minhas` da varredura
   das 8h, com duas tarefas já concluídas. O bloco ganhou "consulto a ferramenta a cada
