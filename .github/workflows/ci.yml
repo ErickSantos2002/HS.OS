@@ -1,0 +1,62 @@
+# Confere tudo a cada push. NÃO publica nada: o deploy segue manual no EasyPanel.
+# Nenhum segredo é usado aqui: os testes rodam sem banco, sem gateway e com a API falsa.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Push novo cancela a conferência do anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: America/Sao_Paulo
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13" # a mesma do Dockerfile
+          cache: pip
+          cache-dependency-path: backend/requirements*
+      - run: pip install -r requirements.txt -r requirements-dev.txt -c requirements.lock
+      - run: python -m pytest tests -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte:
+          - npm run tipos && npm run lint:teto
+          - npx vitest run --shard=1/2
+          - npx vitest run --shard=2/2
+          - npm run build
+          - npm run test:e2e
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22 # a mesma do Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: ${{ matrix.parte }}

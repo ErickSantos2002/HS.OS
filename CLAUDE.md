@@ -67,6 +67,10 @@ python -m pytest tests -q                 # ~2.300 testes, pytest puro, sem banc
 
 - ⚠️ **`pytest` está só no `requirements-dev.txt`** (o `Dockerfile` copia só o `requirements.txt`).
   Sintoma de esquecer: `No module named pytest`.
+- **Versões travadas**: `backend/requirements.lock` diz a versão exata de cada pacote. Pacote novo entra
+  no `requirements.txt` **e** no `.lock` (há teste).
+- **CI** (`.github/workflows/ci.yml`): a cada push roda pytest, tipos, teto do lint, vitest, build e E2E.
+  Não publica nada. `npm run lint:teto` tem teto de erros herdados, que só desce.
 - Rode a suíte do backend antes de mexer nele. Os testes têm docstring explicando **o que custou**
   o defeito que trancam — mantenha o padrão.
 - **Porta 8002** (8000/8001 são de TaskHS/GestorHS no compose). O proxy `/api` do Vite aponta para ela.
