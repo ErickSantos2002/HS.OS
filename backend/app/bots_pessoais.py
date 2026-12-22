@@ -19,6 +19,7 @@ from __future__ import annotations
 import unicodedata
 
 from app.pessoas_chave import NICHOLSON_ID
+from app.escopo_mcp import por_servidor as deny_por_servidor
 from app.routers.integracoes import SERVIDOR_ALERTA, _deny_de_mcp, _sem_prefixo
 from app.warroom import e_do_time
 
@@ -116,7 +117,7 @@ def _proprias(servidores: dict, agent_id: str | None, email: bool) -> list[str]:
 
 
 def tools_do_bot(servidores: dict, agent_id: str | None = None, email: bool = False,
-                 internet: bool = False) -> dict:
+                 internet: bool = False, por_servidor: bool = False) -> dict:
     """O `tools` do bot no gateway: perfil mínimo, só o alerta, nega todo o resto.
 
     ⚠️ **Falha fechada.** Com `bundle-mcp` o bot enxerga todo MCP que o deny não
@@ -133,6 +134,9 @@ def tools_do_bot(servidores: dict, agent_id: str | None = None, email: bool = Fa
     `alsoAllow`; sem ela, vai para o `deny` — o `minimal` não a traz, mas negar
     é o que protege se alguém trocar o perfil. `web_fetch`/`x_search` nunca
     (spec 2026-11-18-guardi-internet).
+
+    `por_servidor` escolhe o formato do deny (`app/escopo_mcp.py`): quem refaz um
+    Guardi vivo passa o que ele já tem.
     """
     for nome, cfg in servidores.items():
         incluidas = (((cfg or {}).get("toolFilter") or {}).get("include")) or []
@@ -151,7 +155,8 @@ def tools_do_bot(servidores: dict, agent_id: str | None = None, email: bool = Fa
         # Quem limita O QUE passa continua sendo o deny: todo MCP menos o meu.
         "alsoAllow": [ALERTA, *proprias, *([BUSCA] if internet else []), "bundle-mcp"],
         "deny": _deny_de_mcp([ALERTA, *proprias],
-                             [*TRAVAS_DO_BOT, *([] if internet else [BUSCA])], servidores),
+                             [*TRAVAS_DO_BOT, *([] if internet else [BUSCA])], servidores,
+                             curto=por_servidor),
     }
 
 
@@ -160,13 +165,15 @@ def bot_esta_fechado(tools: dict, servidores: dict, agent_id: str | None = None,
     """O `tools` relido do gateway é o de um bot fechado (com ou sem e-mail)?
 
     Compara o deny como conjunto — a ordem não importa — e exige o perfil e o
-    `alsoAllow` exatos: qualquer ferramenta a mais é escopo aberto.
+    `alsoAllow` exatos: qualquer ferramenta a mais é escopo aberto. O formato do
+    deny (nome a nome ou por servidor) é o que ele tiver.
     """
+    t = tools or {}
     try:
-        esperado = tools_do_bot(servidores, agent_id, email, internet)
+        esperado = tools_do_bot(servidores, agent_id, email, internet,
+                                por_servidor=deny_por_servidor(t.get("deny")))
     except ValueError:
         return False
-    t = tools or {}
     return (
         t.get("profile") == PERFIL
         and [_sem_prefixo(x) for x in (t.get("alsoAllow") or [])]

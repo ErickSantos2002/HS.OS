@@ -21,6 +21,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.escopo_mcp import deny_dos_servidores, por_servidor
 from app.gateway import agentes_config
 from app.credenciais import ValorReservado, abrir as abrir_credenciais, fechar as _fechar
 from app.database import sessao
@@ -1854,8 +1855,11 @@ def _sem_prefixo(nome: str) -> str:
 
 
 def _deny_de_mcp(also_allow: list[str], deny_atual: list[str],
-                 servidores: dict) -> list[str]:
+                 servidores: dict, curto: bool | None = None) -> list[str]:
     """As ferramentas MCP que este agente NÃO deve ter.
+
+    `curto` nega por servidor (`servidor__*`); sem dizer, vale o formato que o
+    `deny_atual` já tem — ver `app/escopo_mcp.py`.
 
     ⚠️ **O `deny` casa pelo nome que o agente vê, que é SEM o prefixo `mcp__`.**
     O `alsoAllow` usa o nome com prefixo; os dois convivem no mesmo objeto e
@@ -1882,19 +1886,15 @@ def _deny_de_mcp(also_allow: list[str], deny_atual: list[str],
     # servidor com "alerta" no nome escapava junto: um agente de id `alerta-x`
     # ganharia `hsos-anexos-alerta-x` fora do deny de todo mundo — a identidade
     # (HMAC) dele visível a todos os outros. Revisão de segurança, 13/10/2026.
-    todas = {
-        f"{s}__{t}"
-        for s, cfg in servidores.items()
-        if s != SERVIDOR_ALERTA
-        for t in ((((cfg or {}).get("toolFilter") or {}).get("include")) or ["query"])
-    }
     meus = {_sem_prefixo(x) for x in also_allow}
+    if curto is None:
+        curto = por_servidor(deny_atual)
     # Internet é a única trava preservada que o `alsoAllow` explícito desfaz: o
     # Radar (04/12/2026) a tem por ofício. Exec, escrita e as outras seguem
     # vencendo o alsoAllow, como sempre.
     preservados = [x for x in deny_atual if x in _DENY_PRESERVADO
                    and not (x in FERRAMENTAS_WEB and x in meus)]
-    return sorted(todas - meus) + preservados
+    return deny_dos_servidores(servidores, meus, curto, menos=(SERVIDOR_ALERTA,)) + preservados
 
 
 # As ferramentas que cada entrada `hsos-anexos-<id>` expõe. Ficam aqui, ao lado

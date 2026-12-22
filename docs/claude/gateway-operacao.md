@@ -221,6 +221,26 @@ sem sentido a partir do gateway. Enquanto a URL esteve errada, `nina` e `iris` c
 que a ferramenta não aparecia — e o `SOUL.md` das duas mandava usá-la ao detectar tentativa de
 subverter os limites. **Servidor MCP fora do ar não publica ferramenta e não dá erro.**
 
+#### `deny` por servidor (`servidor__*`) — 22/12/2026, código pronto, config ainda não migrada
+
+O gateway copia a config inteira a cada resposta de agente. Num heap de 922 MB
+recém-reiniciado, os nomes do `deny` somavam 265 MB (~112 cópias da lista) e 62
+textos grandes que começam como a config, mais ~231 MB. O `deny` nome a nome era
+43.061 entradas para 1.601 nomes. O processo cresce ~100 MB por dia; que o
+crescimento venha dessas cópias é provável, **não provado**.
+
+- `app/escopo_mcp.py` tem os dois formatos e `nega()`, que compara como o gateway
+  (`*` numa expressão ancorada). ⚠️ Conferência nova usa `nega()`, nunca `in deny`.
+- **Quem decide o formato é o `deny` que o agente já tem**: recálculo não migra
+  nem desfaz. Guardi e agente novos nascem nome a nome até a migração terminar.
+- Servidor de que o agente tem alguma ferramenta continua nome a nome: `deny`
+  ganha de `alsoAllow`, e o curinga levaria a própria junto.
+- Migrar: `scripts/deny-por-servidor.py <agente>` (ensaio), `--aplicar`,
+  `--conferir` (`tools.effective`), `--voltar`. Recusa se a troca mudar o que é
+  negado. ⚠️ O backend novo tem que estar em produção **antes**.
+- Ensaio com o escopo real dos 28 em 22/12: 43.061 → 2.760 entradas, zero
+  diferença no que é negado; config de ~1,9 MB para ~0,2 MB (compacta).
+
 ### Todo servidor MCP sobe para TODA sessão — o `deny` não impede (PK-47, 24/11/2026)
 
 ⚠️ **O runtime de MCP é por sessão, e conecta todo servidor de `mcp.servers`.** Quem decide criar o

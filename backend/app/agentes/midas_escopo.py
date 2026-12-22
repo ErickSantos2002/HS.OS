@@ -23,6 +23,8 @@ from __future__ import annotations
 import copy
 from typing import Literal
 
+from app.escopo_mcp import ferramentas_declaradas, nega
+
 AGENTE = "midas"
 ORIGEM = "iris"
 WORKSPACE = f"/root/.openclaw/workspace-{AGENTE}"
@@ -112,14 +114,9 @@ def midas_esta_fechado(tools: dict, servidores: dict) -> bool:
         return False
     if PUBLICAR_PAGINA in allow or not {_sem_prefixo(b) for b in BANCOS_NOVOS} <= allow:
         return False
-    if not set(DENY_OBRIGATORIO) <= deny or allow & deny:
+    if not set(DENY_OBRIGATORIO) <= deny or any(nega(deny, x) for x in allow):
         return False
-    todas = {
-        f"{s}__{f}"
-        for s, c in (servidores or {}).items() if s != SERVIDOR_ALERTA
-        for f in ((((c or {}).get("toolFilter") or {}).get("include")) or ["query"])
-    }
-    return todas - allow <= deny
+    return all(nega(deny, f) for f in ferramentas_declaradas(servidores, (SERVIDOR_ALERTA,)) - allow)
 
 
 def decidir_criacao(no_gateway: bool, tem_linha: bool, workspace: str | None

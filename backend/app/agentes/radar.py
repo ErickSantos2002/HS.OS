@@ -38,6 +38,7 @@ import copy
 from typing import Literal
 
 from app.agentes.regras_base import com_regras_base
+from app.escopo_mcp import ferramentas_declaradas, nega
 from app.pessoas_chave import ERICK_ID, NICHOLSON_ID
 
 AGENTE = "radar"
@@ -485,10 +486,8 @@ def radar_esta_fechado(tools: dict, servidores: dict) -> bool:
         esperado |= {_sem_prefixo(x) for x in _proprias()}
     if allow != esperado or set(INTERNET) & deny or not set(DENY_OBRIGATORIO) <= deny:
         return False
-    todas = {f"{s}__{f}" for s, c in (servidores or {}).items() if s != SERVIDOR_ALERTA
-             for f in ((((c or {}).get("toolFilter") or {}).get("include")) or ["query"])}
     # com `bundle-mcp`, todo MCP que o deny não fecha fica visível: falha fechada
-    return todas - allow <= deny
+    return all(nega(deny, f) for f in ferramentas_declaradas(servidores, (SERVIDOR_ALERTA,)) - allow)
 
 
 def decidir_criacao(no_gateway: bool, tem_linha: bool, workspace: str | None

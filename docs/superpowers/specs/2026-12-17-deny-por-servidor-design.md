@@ -1,6 +1,8 @@
 # Deny por servidor — a config do gateway parar de crescer ao quadrado (cartão #2973)
 
-**Estado:** spec. Nada aplicado. Aplicar é escrita na config de TODOS os agentes
+**Estado (22/12/2026):** código pronto e testado (`app/escopo_mcp.py`,
+`scripts/deny-por-servidor.py`); **nada aplicado no gateway**. O formato acompanha
+o `deny` que cada agente já tem, em vez do parâmetro global previsto abaixo. Aplicar é escrita na config de TODOS os agentes
 (`config.patch` → reload): só com o Erick confirmando, num horário de pouco uso.
 
 > **Correção de 22/12/2026 — a hipótese abaixo não se sustentou.** Só 16 das 455

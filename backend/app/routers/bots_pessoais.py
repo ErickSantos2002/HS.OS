@@ -23,6 +23,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from app.escopo_mcp import por_servidor
 from app.gateway.client import fundir_aposentados, tools_aposentado
 from app.gateway import agentes_config
 from app.bots_pessoais import (
@@ -236,7 +237,8 @@ async def criar_bot(user_id: str, deps=None) -> dict:
         servidores = _servidores(conf)
         lista = agentes_config.agentes(conf)
         alvo = next(a for a in lista if str(a.get("id")) == aid)
-        alvo["tools"] = tools_do_bot(servidores, aid, email, internet)
+        alvo["tools"] = tools_do_bot(servidores, aid, email, internet,
+                                     por_servidor=por_servidor((alvo.get("tools") or {}).get("deny")))
         alvo["skills"] = list(SKILLS_DO_BOT)
         await deps.patch(
             agentes_config.patch_da_lista(conf, lista), base_hash,
