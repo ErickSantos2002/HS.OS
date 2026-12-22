@@ -171,7 +171,7 @@ function extractText(node: React.ReactNode): string {
   return "";
 }
 
-const markdownContentClassName =
+export const markdownContentClassName =
   "max-w-none min-w-0 break-words text-inherit text-sm leading-relaxed [overflow-wrap:anywhere] [&_*]:max-w-full [&_*]:break-words [&_*]:[overflow-wrap:anywhere] [&_strong]:font-semibold [&_em]:italic [&_s]:line-through [&_a]:underline [&_a]:underline-offset-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-1 [&_li]:my-0.5 [&_li]:pl-1 [&_li]:marker:text-current [&_table]:border [&_table]:border-collapse [&_table]:w-full [&_table]:border-border [&_thead]:border-b-2 [&_thead]:border-border [&_th]:border [&_th]:border-border [&_th]:bg-muted/40 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-xs [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_td]:text-sm";
 
 function renderMentions(text: string) {

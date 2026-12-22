@@ -33,6 +33,7 @@ from app.sistemas import datacore
 from app.relatorios import vendedores as gerador
 from app.routers.integracoes import _url_do_banco
 from app import armazenamento as arm
+from app import pagina_em_blocos
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["relatorios"])
@@ -153,7 +154,7 @@ async def vendedores(
 _FERRAMENTAS = [{
     "name": "publicar_pagina",
     "description": (
-        "Publica uma página HTML e devolve um LINK que qualquer pessoa abre, sem "
+        "Publica uma página (textos, tabelas, indicadores e gráficos) e devolve um LINK que qualquer pessoa abre, sem "
         "login. Use quando pedirem um relatório para MANDAR a alguém — vendedor, "
         "SDR, time de serviços — que não usa o HS.OS. NÃO escreva o arquivo no "
         "seu workspace: o caminho do seu disco não é alcançável por ninguém."
@@ -162,9 +163,12 @@ _FERRAMENTAS = [{
         "type": "object",
         "properties": {
             "titulo": {"type": "string", "description": "Nome da página, curto."},
+            "blocos": {"type": "array", "items": {"type": "object"},
+                       "description": pagina_em_blocos.DESCRICAO},
             "html": {"type": "string",
-                     "description": "O HTML completo. É servido como está — o "
-                                    "estilo vai dentro dele."},
+                     "description": "Só se os blocos não derem conta. HTML completo, "
+                                    "servido como está. Página longa em HTML estoura o "
+                                    "seu limite de saída e se perde: prefira `blocos`."},
             "solicitante": {"type": "string",
                             "description": "Id de quem pediu: o `hsos-<id>` da sua "
                                            "chave de sessão, sem o prefixo."},
@@ -178,7 +182,7 @@ _FERRAMENTAS = [{
                                                 "dias serve. Só omita para página sem "
                                                 "dado nominal."},
         },
-        "required": ["titulo", "html", "solicitante"],
+        "required": ["titulo", "solicitante"],
     },
 }, {
     "name": "relatorio_vendedores",
@@ -501,9 +505,15 @@ async def _publicar_pagina(ident, args: dict):
     """
     titulo = str(args.get("titulo") or "").strip()
     html = str(args.get("html") or "").strip()
+    if args.get("blocos"):
+        try:
+            html = pagina_em_blocos.montar(args["blocos"])
+        except pagina_em_blocos.BlocosInvalidos as e:
+            return _resposta(ident, {"content": [{"type": "text",
+                "text": f"Não publiquei. {e}"}], "isError": True})
     if not titulo or not html:
         return _resposta(ident, {"content": [{"type": "text",
-            "text": "Preciso de `titulo` e `html` para publicar."}], "isError": True})
+            "text": "Preciso de `titulo` e `blocos` para publicar."}], "isError": True})
 
     dias = args.get("dias_de_validade")
     expira = None

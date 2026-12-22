@@ -34,6 +34,10 @@ export const CHANGELOG: ChangelogVersion[] = [
     date: "2026-12-22",
     changes: [
       {
+        kind: "melhoria",
+        text: "As páginas que os agentes publicam em link agora saem no padrão visual da H&S, com os mesmos gráficos, tabelas e indicadores da conversa, e relatório longo não se perde mais no meio.",
+      },
+      {
         kind: "novidade",
         text: "Quando um agente consulta outro para responder, a resposta traz um bloco \"Nina → Midas\" com a pergunta e o que o outro respondeu. Fica fechado: clique para conferir.",
       },

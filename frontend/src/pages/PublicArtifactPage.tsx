@@ -2,6 +2,8 @@ import { api } from "@/lib/api";
 import { useEffect, useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Loader2, ExternalLink, Eye } from "lucide-react";
+import PaginaEmBlocos from "@/components/PaginaEmBlocos";
+import { lerPaginaEmBlocos } from "@/lib/pagina-em-blocos";
 import { useBranding, useThemedLogo } from "@/hooks/use-branding";
 
 export default function PublicArtifactPage() {
@@ -47,7 +49,8 @@ export default function PublicArtifactPage() {
     })();
   }, [id]);
 
-  const srcDoc = useMemo(() => artifact?.html_content || "", [artifact]);
+  const srcDoc = useMemo<string>(() => artifact?.html_content || "", [artifact]);
+  const blocos = useMemo(() => lerPaginaEmBlocos(srcDoc), [srcDoc]);
 
   if (loading) {
     return (
@@ -103,12 +106,14 @@ export default function PublicArtifactPage() {
 
       {/* Artifact content */}
       <div className="flex-1 min-h-0">
-        <iframe
-          srcDoc={srcDoc}
-          title={artifact.title || "Artifact"}
-          className="w-full h-full border-0 bg-[#0a0a0a]"
-          sandbox="allow-scripts allow-downloads"
-        />
+        {blocos ? <PaginaEmBlocos blocos={blocos} /> : (
+          <iframe
+            srcDoc={srcDoc}
+            title={artifact.title || "Artifact"}
+            className="w-full h-full border-0 bg-[#0a0a0a]"
+            sandbox="allow-scripts allow-downloads"
+          />
+        )}
       </div>
     </div>
   );

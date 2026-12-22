@@ -253,3 +253,11 @@ recados da sessão do DataCore em `~/github/DataCore/docs/para-o-hsos/`
   passa pela guarda sozinha: a que falha ou traz termo barrado vira uma linha, sem
   calar o repasse. O Erick não vê as listas na cópia dele. Salário e remuneração
   saíram dos termos barrados (decisão do Erick: o setor já vê a folha no DataCore).
+
+## Página publicada em blocos (22/12/2026, PK-25, #2816)
+
+`publicar_pagina` recebe `blocos` (JSON de dado) e `app/pagina_em_blocos.py` confere e grava
+`{"hsos_pagina":1,"blocos":[…]}` no mesmo `html_content`. A `PublicArtifactPage` reconhece pelo começo do
+texto e desenha com os componentes do chat; HTML segue no iframe. Os tipos moram em `CAMPOS` e em
+`graficos.ts`/`blocos.ts`, com teste que compara. ⚠️ Sessão já aberta no gateway segue com a
+ferramenta antiga (só `html`) até ser trocada.
