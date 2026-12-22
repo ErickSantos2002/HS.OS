@@ -508,7 +508,7 @@ continua negado aos Guardis (os 560 disparos da `nina`); a agenda é do HS.OS.
   Graph antes do clique, e a hora é conferida de novo nele. ⚠️ `Calendars.ReadWrite` NÃO está no
   "Conectar e-mail" (sem consentimento, travaria a conexão de todos): é pedido no refresh, na hora
   de usar (`contas.access_reuniao`); recusado, o Guardi diz que a TI não liberou e o e-mail segue.
-  **Falta o consentimento de administrador no Entra**, sem deploy depois dele. A Capacidade só
+  Consentimento de administrador dado no Entra em 22/12/2026 (é a `Calendars.ReadWrite`, sem `.Shared`). A Capacidade só
   oferece reunião depois do primeiro uso que funcionou. Agenda que não deu para ler nunca vira
   "livre". Remarcar é só de reunião que o dono organizou, sem mandar `body` (apagaria o link do Teams).
   ⚠️ Não conferido: se o Outlook avisa os convidados quando só o horário muda.
