@@ -423,7 +423,7 @@ export const MessageBubble = memo(function MessageBubble({
           {threadMeta.lastAuthorAvatar ? (
             <img src={threadMeta.lastAuthorAvatar} alt="" className="h-4 w-4 rounded-full object-cover" />
           ) : (
-            <div className="h-4 w-4 rounded-full bg-primary/20 flex items-center justify-center text-[9px] font-bold text-primary">
+            <div className="h-4 w-4 rounded-full bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary">
               {(threadMeta.lastAuthorName || "?").charAt(0).toUpperCase()}
             </div>
           )}
@@ -432,11 +432,11 @@ export const MessageBubble = memo(function MessageBubble({
           </span>
           {threadHasUnread && (
             <>
-              <span className="inline-flex h-2 w-2 rounded-full bg-primary animate-pulse" aria-label="Não lidas" />
+              <span className="inline-flex h-2 w-2 rounded-full bg-primary" aria-label="Não lidas" />
               <span className="font-semibold">Nova</span>
             </>
           )}
-          <span className="text-[10px] opacity-80">
+          <span className="text-xs opacity-80">
             Última às {format(new Date(threadMeta.lastReplyAt), "HH:mm")}
           </span>
         </button>
@@ -456,7 +456,7 @@ export const MessageBubble = memo(function MessageBubble({
         // horário de quem não sou eu aparece aqui ao passar o mouse.
         <div className={`w-9 shrink-0 flex items-start justify-center pt-2.5`}>
           {!isOwn && (
-            <span className={`hidden group-hover:inline text-[10px] leading-none text-muted-foreground`}>
+            <span className={`hidden group-hover:inline text-xs leading-none text-muted-foreground`}>
               {format(new Date(msg.created_at), "HH:mm")}
             </span>
           )}
@@ -484,18 +484,18 @@ export const MessageBubble = memo(function MessageBubble({
         {!isOwn && continuacao && (isMarkedUnread || threadHasUnread || (isEdited && !isDeleted)) && (
           <div className="flex items-center gap-2">
             {isMarkedUnread && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary ring-1 ring-primary/20">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary ring-1 ring-primary/20">
                 <BellDot className="h-3 w-3" />
                 Não lida
               </span>
             )}
             {threadHasUnread && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground animate-pulse" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />
                 Nova resposta
               </span>
             )}
-            {isEdited && !isDeleted && <span className="text-[10px] text-muted-foreground italic">(editado)</span>}
+            {isEdited && !isDeleted && <span className="text-xs text-muted-foreground italic">(editado)</span>}
           </div>
         )}
         {!isOwn && !continuacao && (
@@ -507,25 +507,25 @@ export const MessageBubble = memo(function MessageBubble({
                   {authorStatus.emoji}
                 </span>
               )}
-              {isAgent && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Agente</Badge>}
+              {isAgent && <Badge variant="secondary" className="text-xs px-1.5 py-0">Agente</Badge>}
               {hasAudio && <Mic className="h-3 w-3 text-muted-foreground" />}
-              <span className="text-[10px] text-muted-foreground">{format(new Date(msg.created_at), "HH:mm")}</span>
+              <span className="text-xs text-muted-foreground">{format(new Date(msg.created_at), "HH:mm")}</span>
               {isMarkedUnread && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary ring-1 ring-primary/20">
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary ring-1 ring-primary/20">
                   <BellDot className="h-3 w-3" />
                   Não lida
                 </span>
               )}
               {threadHasUnread && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground animate-pulse" />
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />
                   Nova resposta
                 </span>
               )}
-              {isEdited && !isDeleted && <span className="text-[10px] text-muted-foreground italic">(editado)</span>}
+              {isEdited && !isDeleted && <span className="text-xs text-muted-foreground italic">(editado)</span>}
             </div>
             {!isAgent && authorStatus && (
-              <span className="text-[10px] text-muted-foreground italic -mt-0.5">
+              <span className="text-xs text-muted-foreground italic -mt-0.5">
                 {authorStatus.label} · pode demorar a responder
               </span>
             )}
@@ -541,7 +541,7 @@ export const MessageBubble = memo(function MessageBubble({
           <div className={`relative max-w-[70%] flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
             {msg.encaminhada && <SeloEncaminhada />}
             {mentionsEveryone && (
-              <div className="mt-1.5 mb-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary ring-1 ring-primary/20">
+              <div className="mt-1.5 mb-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary ring-1 ring-primary/20">
                 <Users className="h-3 w-3" />
                 <span>Aviso para todos</span>
               </div>
@@ -627,12 +627,12 @@ export const MessageBubble = memo(function MessageBubble({
             )}
 
             {isOwn && (
-              <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+              <div className="mt-1 flex items-center justify-end gap-1 text-xs text-muted-foreground">
                 <span>{format(new Date(msg.created_at), "HH:mm")}</span>
                   {isEdited && !isDeleted && <span className="italic">(editado)</span>}
                 {visto && !isDeleted && <VistoDaMensagem estado={visto} />}
                 {isMarkedUnread && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary ring-1 ring-primary/20">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary ring-1 ring-primary/20">
                     <BellDot className="h-3 w-3" />
                     Não lida
                   </span>
@@ -688,10 +688,10 @@ function EditingBubble({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 mb-1">
           <span className="font-semibold text-sm text-foreground">{msg.author_name}</span>
-          <span className="text-[10px] text-muted-foreground">{format(new Date(msg.created_at), "HH:mm")}</span>
+          <span className="text-xs text-muted-foreground">{format(new Date(msg.created_at), "HH:mm")}</span>
         </div>
         <div className="flex flex-col gap-1">
-          <div className="glass-input flex gap-2 px-3 py-2 items-center">
+          <div className="campo-composto flex gap-2 px-3 py-2 items-center">
             <RichComposer
               ref={composerRef}
               initialMarkdown={msg.content}
@@ -755,7 +755,7 @@ function EditingBubble({
               </PopoverContent>
             </Popover>
           </div>
-          <p className="text-[10px] text-muted-foreground px-2">Escape para cancelar • Enter para salvar</p>
+          <p className="text-xs text-muted-foreground px-2">Escape para cancelar • Enter para salvar</p>
         </div>
       </div>
     </div>
@@ -1873,14 +1873,14 @@ export default function ChannelChat({
     >
       {dragOver && (
         <div className="absolute inset-0 z-20 bg-primary/10 flex items-center justify-center pointer-events-none">
-          <div className="glass-card px-6 py-4 flex items-center gap-3 shadow-lg">
+          <div className="cartao px-6 py-4 flex items-center gap-3 shadow-lg">
             <Paperclip className="h-6 w-6 text-primary" />
             <span className="text-sm font-medium text-foreground">Solte arquivos ou imagens para anexar</span>
           </div>
         </div>
       )}
 
-      <div className="aurora-glow border-b border-border/40 flex items-center justify-between gap-2 px-3 py-2 shrink-0">
+      <div className="border-b border-border/40 flex items-center justify-between gap-2 px-3 py-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           {onBack && (
             <button onClick={onBack} className="p-1 -ml-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors touch-target">
@@ -1898,7 +1898,7 @@ export default function ChannelChat({
                 if (!peerStatus) return null;
                 return (
                   <span
-                    className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-secondary/50 px-1.5 py-0.5 text-[10px] text-muted-foreground shrink-0"
+                    className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-secondary/50 px-1.5 py-0.5 text-xs text-muted-foreground shrink-0"
                     title={`${peerStatus.emoji} ${peerStatus.label}${peerStatus.setAt ? " · " + formatStatusAge(peerStatus.setAt) : ""}`}
                   >
                     <span aria-hidden>{peerStatus.emoji}</span>
@@ -1912,7 +1912,7 @@ export default function ChannelChat({
                 </Button>
               )}
               {pendingAgentIds.length > 0 && (
-                <span className="text-xs text-primary animate-pulse ml-1 truncate">
+                <span className="text-xs text-primary ml-1 truncate">
                   {pendingAgentIds.map((a) => getAgentDisplayName(a)).join(", ")} digitando...
                 </span>
               )}
@@ -1958,12 +1958,12 @@ export default function ChannelChat({
                     >
                       {!p?.avatar && initial}
                     </span>
-                    <UserStatusBadge emoji={memberStatus?.emoji ?? null} label={memberStatus?.label} className="h-3 w-3 text-[8px]" />
+                    <UserStatusBadge emoji={memberStatus?.emoji ?? null} label={memberStatus?.label} className="h-3 w-3 text-[10px]" />
                   </span>
                 );
               })}
               {members.length > 4 && (
-                <span className="h-6 w-6 rounded-full border-2 border-card bg-secondary text-foreground/80 flex items-center justify-center text-[9px] font-semibold">
+                <span className="h-6 w-6 rounded-full border-2 border-card bg-secondary text-foreground/80 flex items-center justify-center text-[10px] font-semibold">
                   +{members.length - 4}
                 </span>
               )}
@@ -2010,7 +2010,7 @@ export default function ChannelChat({
             <button
               type="button"
               onClick={markAllThreadsRead}
-              className="flex items-center gap-1 rounded-r-full border-l border-primary-foreground/25 pl-2 pr-2.5 py-1 text-[11px] font-medium transition-all hover:bg-primary/85"
+              className="flex items-center gap-1 rounded-r-full border-l border-primary-foreground/25 pl-2 pr-2.5 py-1 text-xs font-medium transition-all hover:bg-primary/85"
               title="Marcar todas as threads como lidas"
             >
               <Check className="h-3.5 w-3.5 shrink-0" />
@@ -2056,9 +2056,9 @@ export default function ChannelChat({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-sm text-foreground">{pendingAgentIds.map((a) => getAgentDisplayName(a)).join(", ")}</span>
-                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Agente</Badge>
+                  <Badge variant="secondary" className="text-xs px-1.5 py-0">Agente</Badge>
                 </div>
-                <div className="typing-pill mt-1.5 agent-working-pulse text-muted-foreground">
+                <div className="pilula-digitando mt-1.5 text-muted-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   <span className="text-xs">Trabalhando...</span>
                 </div>
@@ -2087,7 +2087,7 @@ export default function ChannelChat({
           title="Ir para mensagens recentes"
         >
           {unreadBelowCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground">
               {unreadBelowCount > 99 ? "99+" : unreadBelowCount}
             </span>
           )}
@@ -2131,8 +2131,8 @@ export default function ChannelChat({
                   <div className="h-14 min-w-[110px] max-w-[160px] rounded-md border border-border bg-secondary/50 flex items-center gap-2 px-2">
                     <FileText className="h-4 w-4 text-primary shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] text-foreground truncate font-medium">{att.name ?? "file"}</p>
-                      {att.size && <p className="text-[9px] text-muted-foreground">{formatFileSize(att.size)}</p>}
+                      <p className="text-xs text-foreground truncate font-medium">{att.name ?? "file"}</p>
+                      {att.size && <p className="text-xs text-muted-foreground">{formatFileSize(att.size)}</p>}
                     </div>
                   </div>
                 )}
@@ -2145,7 +2145,7 @@ export default function ChannelChat({
         )}
 
         {recorder.isRecording ? (
-          <div className="glass-input px-3 py-1.5">
+          <div className="campo-composto px-3 py-1.5">
             <GravacaoNoCampo
               bars={nivelDoAudio.bars}
               duration={recorder.duration}
@@ -2155,7 +2155,7 @@ export default function ChannelChat({
             />
           </div>
         ) : recorder.isProcessing || uploadingFiles ? (
-          <div className="glass-input flex items-center gap-3 px-4 py-2.5">
+          <div className="campo-composto flex items-center gap-3 px-4 py-2.5">
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
             <span className="text-sm text-muted-foreground">{uploadingFiles ? "Enviando arquivos..." : "Transcrevendo áudio..."}</span>
           </div>
@@ -2180,7 +2180,7 @@ export default function ChannelChat({
               </div>
             )}
             {/* Compact input row: field grows as the user types. */}
-            <div className="glass-input flex gap-1.5 px-2 py-2 items-center">
+            <div className="campo-composto flex gap-1.5 px-2 py-2 items-center">
               <Popover>
                 <PopoverTrigger asChild>
                   <button
@@ -2259,7 +2259,7 @@ export default function ChannelChat({
               <button
                 onClick={handleSend}
                 disabled={(!inputLocalRef.current.trim() && channelMedia.staged.length === 0) || isBusy}
-                className="btn-send-gradient shrink-0"
+                className="botao-enviar shrink-0"
                 aria-label="Enviar mensagem"
               >
                 <Send className="h-4 w-4" />
@@ -2283,7 +2283,7 @@ export default function ChannelChat({
                     className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/40 transition-colors"
                     title="Enviar GIF"
                   >
-                    <span className="text-[10px] font-bold tracking-wider border border-current rounded px-1 py-px leading-none">GIF</span>
+                    <span className="text-xs font-bold tracking-wider border border-current rounded px-1 py-px leading-none">GIF</span>
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="p-0 overflow-hidden w-auto" align="start" side="top">
@@ -2332,7 +2332,7 @@ export default function ChannelChat({
 
             {/* @mention hint below everything */}
             {agentMembers.length > 0 && (
-              <p className="text-[10px] text-muted-foreground px-2 pt-0.5">
+              <p className="text-xs text-muted-foreground px-2 pt-0.5">
                 {channel.type === "dm"
                   ? "Mensagens diretas com agente respondem automaticamente."
                   : `Use @${getAgentDisplayName(agentMembers[0]).toLowerCase()} para mencionar um agente — ele só responde quando for mencionado.`}

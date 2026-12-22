@@ -26,7 +26,7 @@ function Enderecos({ lista }: { lista?: Endereco[] }) {
           {i > 0 && ", "}
           {e.nome ? `${e.nome} <${e.email}>` : e.email}
           {e.fora_do_cadastro && (
-            <span className="ml-1 rounded bg-warning/15 px-1 text-[10px] text-warning">fora do cadastro</span>
+            <span className="ml-1 rounded bg-warning/15 px-1 text-xs text-warning">fora do cadastro</span>
           )}
         </span>
       ))}
@@ -123,7 +123,7 @@ export default function CartaoPlanoEnvio({ id }: { id: string }) {
           <Workflow className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="truncate">Plano de envio{p ? ` — ${p.titulo}` : ""}</span>
         </span>
-        {p && <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] text-primary">{ROTULO[p.status] ?? p.status}</span>}
+        {p && <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{ROTULO[p.status] ?? p.status}</span>}
       </div>
       <div className="divide-y divide-border/30">
         {erro && <p className="p-3 text-xs text-destructive">{erro}</p>}

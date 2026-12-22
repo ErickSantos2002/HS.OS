@@ -384,7 +384,7 @@ export function DialogoProvedor({ tipoInicial, provedorId, modelosAtuais, aoFech
                 <Label className="text-xs text-muted-foreground">Endereço da API</Label>
                 <Input placeholder="https://api.groq.com/openai/v1" value={baseUrl} className="font-mono text-sm"
                   onChange={(e) => setBaseUrl(e.target.value)} />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Está na documentação da IA, como <span className="font-mono">base URL</span>.
                 </p>
               </div>
@@ -414,7 +414,7 @@ export function DialogoProvedor({ tipoInicial, provedorId, modelosAtuais, aoFech
                 Buscar modelos
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               Usada para listar os modelos e gravada no gateway ao salvar.
               Deixar em branco ao editar mantém a chave atual.
             </p>
@@ -430,7 +430,7 @@ export function DialogoProvedor({ tipoInicial, provedorId, modelosAtuais, aoFech
                 <Label className="text-xs text-muted-foreground">
                   Modelos disponíveis na sua conta
                 </Label>
-                <span className="text-[11px] text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {marcados.size} de {lista.length} selecionado{marcados.size === 1 ? "" : "s"}
                 </span>
               </div>
@@ -439,7 +439,7 @@ export function DialogoProvedor({ tipoInicial, provedorId, modelosAtuais, aoFech
                   <label key={m.id} className="flex items-center gap-2.5 px-3 py-2 text-sm cursor-pointer hover:bg-secondary/40">
                     <Checkbox checked={marcados.has(m.id)} onCheckedChange={() => alternar(m.id)} />
                     <span className="font-mono text-xs">{m.id}</span>
-                    {m.name && m.name !== m.id && <span className="text-[11px] text-muted-foreground truncate">{m.name}</span>}
+                    {m.name && m.name !== m.id && <span className="text-xs text-muted-foreground truncate">{m.name}</span>}
                   </label>
                 ))}
                 {lista.length === 0 && <p className="px-3 py-2 text-xs text-muted-foreground">nenhum modelo devolvido pela API</p>}

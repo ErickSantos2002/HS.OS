@@ -150,14 +150,14 @@ export function AgentActivityFeed({ className, maxItems = 100 }: AgentActivityFe
         <span className="text-sm font-semibold">Atividade dos agentes</span>
         <span
           className={cn(
-            "ml-auto flex items-center gap-1.5 text-[10px] uppercase tracking-wide",
-            connected ? "text-emerald-500" : "text-muted-foreground"
+            "ml-auto flex items-center gap-1.5 text-xs uppercase tracking-wide",
+            connected ? "text-success" : "text-muted-foreground"
           )}
         >
           <span
             className={cn(
               "h-1.5 w-1.5 rounded-full",
-              connected ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/50"
+              connected ? "bg-success" : "bg-muted-foreground/50"
             )}
           />
           {connected ? "ao vivo" : "conectando"}
@@ -183,7 +183,7 @@ export function AgentActivityFeed({ className, maxItems = 100 }: AgentActivityFe
       <ul className="scrollbar-thin flex-1 divide-y divide-border/40 overflow-y-auto">
         {filtered.length === 0 ? (
           <li className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center text-muted-foreground">
-            <TerminalSquare className="h-6 w-6 animate-pulse" />
+            <TerminalSquare className="h-6 w-6" />
             <span className="text-sm">Nenhuma atividade ainda</span>
           </li>
         ) : (
@@ -193,7 +193,7 @@ export function AgentActivityFeed({ className, maxItems = 100 }: AgentActivityFe
               className="flex items-start gap-3 px-3 py-2 text-sm animate-in fade-in slide-in-from-top-2 duration-200"
             >
               <span
-                className="mt-0.5 font-mono text-[11px] text-muted-foreground shrink-0 w-14"
+                className="mt-0.5 font-mono text-xs text-muted-foreground shrink-0 w-14"
                 title={absoluteTime(a.timestamp)}
               >
                 {relativeTime(a.timestamp, now)}
@@ -207,11 +207,11 @@ export function AgentActivityFeed({ className, maxItems = 100 }: AgentActivityFe
 
               <span
                 className={cn(
-                  "shrink-0 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px]",
+                  "shrink-0 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs",
                   a.status === "running" &&
                     "border-primary/40 text-primary bg-primary/10",
                   a.status === "done" &&
-                    "border-emerald-500/40 text-emerald-500 bg-emerald-500/10",
+                    "border-success/40 text-success bg-success/10",
                   a.status === "error" &&
                     "border-destructive/40 text-destructive bg-destructive/10"
                 )}
@@ -231,7 +231,7 @@ export function AgentActivityFeed({ className, maxItems = 100 }: AgentActivityFe
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
                 )}
                 {a.status === "done" && (
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  <Check className="h-3.5 w-3.5 text-success" />
                 )}
                 {a.status === "error" && (
                   <X className="h-3.5 w-3.5 text-destructive" />

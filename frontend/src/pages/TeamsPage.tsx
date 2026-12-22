@@ -71,7 +71,7 @@ function TeamNode({ data }: NodeProps) {
       <div className="mt-3 flex items-center gap-2 text-xs text-white/40">
         <Bot className="h-3.5 w-3.5" style={{ color: d.color }} />
         <span>{d.agentCount} agente{d.agentCount !== 1 ? "s" : ""}</span>
-        <span className="ml-auto text-[9px] opacity-50">{d.selected ? "clique p/ recolher" : "clique p/ expandir"}</span>
+        <span className="ml-auto text-xs opacity-50">{d.selected ? "clique p/ recolher" : "clique p/ expandir"}</span>
       </div>
     </div>
   );
@@ -314,20 +314,20 @@ export default function TeamsPage() {
   return (
     <div className="flex flex-col h-full">
       {/* Header — aurora glow */}
-      <div className="aurora-glow flex items-center justify-between p-4 border-b border-border/50 shrink-0">
+      <div className="flex items-center justify-between p-4 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 relative z-10">
           <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
             <Users className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
             <h1 className="text-lg font-display font-bold text-foreground">Times</h1>
-            <p className="text-[11px] text-muted-foreground">Grafo interativo — arraste nós, clique num time para destacar</p>
+            <p className="text-xs text-muted-foreground">Grafo interativo — arraste nós, clique num time para destacar</p>
           </div>
         </div>
         <div className="flex gap-2 relative z-10">
           <button
             onClick={handleReorganize}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-full glass-card hover:border-primary/30 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-full cartao hover:border-primary/30 transition-colors"
             title="Reorganizar layout"
           >
             <LayoutGrid className="h-4 w-4" /> Reorganizar
@@ -335,7 +335,7 @@ export default function TeamsPage() {
           {isDirty && podeSalvarLayout && (
             <button
               onClick={handleSaveLayout}
-              className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors animate-pulse"
+              className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-lg bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors"
               title="Salvar posições atuais"
             >
               <Save className="h-4 w-4" /> Salvar Layout
@@ -345,13 +345,13 @@ export default function TeamsPage() {
             <>
               <button
                 onClick={() => setManagingTeam(selectedTeam)}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-full glass-card hover:border-primary/30 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-full cartao hover:border-primary/30 transition-colors"
               >
                 <UserPlus className="h-4 w-4" /> Super agentes
               </button>
               <button
                 onClick={() => { if (confirm(`Deletar time "${selectedTeam.name}"?`)) { deleteTeam(selectedTeam.id); setSelectedTeamId(null); } }}
-                className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-full glass-card border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm rounded-full cartao border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -405,7 +405,7 @@ export default function TeamsPage() {
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-display font-semibold text-foreground">Super agentes sem time</h2>
-              <p className="text-[11px] text-muted-foreground">Novos agentes aparecem aqui até serem atribuídos a um time.</p>
+              <p className="text-xs text-muted-foreground">Novos agentes aparecem aqui até serem atribuídos a um time.</p>
             </div>
             <div className="text-xs text-muted-foreground">
               {unassignedAgents.length} agente{unassignedAgents.length !== 1 ? "s" : ""}
@@ -425,7 +425,7 @@ export default function TeamsPage() {
                 </div>
                 <div>
                   <p className="text-sm text-foreground">{agent.name}</p>
-                  <p className="text-[10px] font-mono text-muted-foreground">{agent.model}</p>
+                  <p className="text-xs font-mono text-muted-foreground">{agent.model}</p>
                 </div>
               </button>
             ))}
@@ -435,21 +435,21 @@ export default function TeamsPage() {
 
       {/* Create Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
-          <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
+        <DialogContent className="cartao border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
+          <DialogHeader className="px-6 py-4 border-b border-border/30">
             <DialogTitle className="font-display text-lg font-bold text-foreground">Criar Time</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Nome</label>
-                <div className="glass-input mt-1 px-3 py-0">
+                <div className="campo-composto mt-1 px-3 py-0">
                   <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} className="w-full bg-transparent py-2.5 text-sm text-foreground focus:outline-none font-mono" placeholder="Nome do time" />
                 </div>
               </div>
               <div>
                 <label className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Descrição</label>
-                <div className="glass-input mt-1 px-3 py-0">
+                <div className="campo-composto mt-1 px-3 py-0">
                   <input value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} className="w-full bg-transparent py-2.5 text-sm text-foreground focus:outline-none font-mono" placeholder="Descrição do time" />
                 </div>
               </div>
@@ -481,8 +481,8 @@ export default function TeamsPage() {
 
       {/* Manage Agents Dialog */}
       <Dialog open={!!managingTeam} onOpenChange={(open) => !open && setManagingTeam(null)}>
-        <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
-          <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
+        <DialogContent className="cartao border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
+          <DialogHeader className="px-6 py-4 border-b border-border/30">
             <DialogTitle className="font-display flex items-center gap-2 text-foreground relative z-10">
               {managingTeam && <TeamIcon name={managingTeam.emoji} className="h-5 w-5" style={{ color: managingTeam.color }} />}
               {managingTeam?.name} — Gerenciar Super agentes
@@ -494,12 +494,12 @@ export default function TeamsPage() {
               return (
                 <div key={agent.id} className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-primary/5 transition-colors">
                   <div className="flex items-center gap-2">
-                    <div className="h-7 w-7 rounded-full bg-gradient-to-br from-primary/40 to-primary/10 flex items-center justify-center shrink-0">
+                    <div className="h-7 w-7 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
                       <Bot className="h-3.5 w-3.5 text-primary" />
                     </div>
                     <div>
                       <p className="text-sm text-foreground">{agent.name}</p>
-                      <p className="text-[10px] font-mono text-muted-foreground">{agent.model}</p>
+                      <p className="text-xs font-mono text-muted-foreground">{agent.model}</p>
                     </div>
                   </div>
                   <button

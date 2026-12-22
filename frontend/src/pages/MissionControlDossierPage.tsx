@@ -143,8 +143,7 @@ export default function MissionControlDossierPage({ embedded }: { embedded?: boo
   return (
     <main className="p-4 md:p-6 space-y-6 md:space-y-8">
       {/* Hero */}
-      <section className="glass-card-glow rounded-3xl overflow-hidden border border-border/60">
-        <div className="glass-card-glow-effect" />
+      <section className="cartao relative rounded-3xl overflow-hidden border border-border/60">
         <div className="relative z-10 grid gap-8 px-6 py-8 md:px-8 md:py-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)] lg:items-end">
           <div className="space-y-5">
             <Badge variant="outline" className="w-fit border-primary/30 bg-primary/10 text-primary">
@@ -185,15 +184,15 @@ export default function MissionControlDossierPage({ embedded }: { embedded?: boo
             <CardContent className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
                 <div className="rounded-2xl border border-border/60 bg-secondary/40 p-4">
-                  <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground">Função</p>
+                  <p className="text-xs font-mono uppercase tracking-[0.18em] text-muted-foreground">Função</p>
                   <p className="mt-2 text-sm font-medium text-foreground">Unificar operação humana e IA</p>
                 </div>
                 <div className="rounded-2xl border border-border/60 bg-secondary/40 p-4">
-                  <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground">Foco</p>
+                  <p className="text-xs font-mono uppercase tracking-[0.18em] text-muted-foreground">Foco</p>
                   <p className="mt-2 text-sm font-medium text-foreground">Produtividade, colaboração e visibilidade</p>
                 </div>
                 <div className="rounded-2xl border border-border/60 bg-secondary/40 p-4">
-                  <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-muted-foreground">Resultado</p>
+                  <p className="text-xs font-mono uppercase tracking-[0.18em] text-muted-foreground">Resultado</p>
                   <p className="mt-2 text-sm font-medium text-foreground">Resultados absurdos com menos esforço</p>
                 </div>
               </div>
@@ -306,8 +305,8 @@ export default function MissionControlDossierPage({ embedded }: { embedded?: boo
                       variant={item.status === "active" ? "default" : "outline"}
                       className={
                         item.status === "active"
-                          ? "bg-success/20 text-success border-success/30 text-[10px]"
-                          : "text-muted-foreground text-[10px]"
+                          ? "bg-success/20 text-success border-success/30 text-xs"
+                          : "text-muted-foreground text-xs"
                       }
                     >
                       {item.status === "active" ? "Ativo" : "Em breve"}

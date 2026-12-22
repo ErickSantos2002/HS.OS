@@ -439,7 +439,7 @@ export default function SettingsPage() {
 
   const hslToHex = (hsl: string): string => {
     const parts = hsl.match(/[\d.]+/g);
-    if (!parts || parts.length < 3) return "#3D61FF";
+    if (!parts || parts.length < 3) return "#1885c8";
     const h = parseFloat(parts[0]);
     const s = parseFloat(parts[1]) / 100;
     const l = parseFloat(parts[2]) / 100;
@@ -515,7 +515,7 @@ export default function SettingsPage() {
   const [artifactSubTab, setArtifactSubTab] = useState<"published" | "created">("published");
 
   const ArtifactsSection = () => (
-    <div className="aurora-glow rounded-2xl p-5">
+    <div className="rounded-2xl p-5">
       <div className="relative z-10">
         <h2 className="text-base font-display font-bold text-foreground mb-4 flex items-center gap-2">
           <Link2 className="h-4 w-4 text-primary" />
@@ -526,7 +526,7 @@ export default function SettingsPage() {
             onClick={() => setArtifactSubTab("published")}
             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               artifactSubTab === "published"
-                ? "bg-primary text-white shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -536,7 +536,7 @@ export default function SettingsPage() {
             onClick={() => setArtifactSubTab("created")}
             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
               artifactSubTab === "created"
-                ? "bg-primary text-white shadow-sm"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -550,15 +550,15 @@ export default function SettingsPage() {
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="aurora-glow rounded-2xl px-5 py-4">
+      <div className="rounded-2xl px-5 py-4">
         <div className="relative z-10">
           <h1 className="text-lg font-display font-bold text-foreground flex items-center gap-2 flex-wrap">
-            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary/80 to-primary/40 flex items-center justify-center">
-              <Settings className="h-4 w-4 text-foreground" />
+            <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
+              <Settings className="h-4 w-4 text-primary-foreground" />
             </div>
             Configurações
             <span
-              className="ml-1 text-[10px] font-mono font-normal text-muted-foreground/80 px-2 py-0.5 rounded-md bg-muted/40 border border-border/50"
+              className="ml-1 text-xs font-mono font-normal text-muted-foreground/80 px-2 py-0.5 rounded-md bg-muted/40 border border-border/50"
               title={`Build ${APP_VERSION} · último deploy: ${formatBuildDate()}`}
             >
               v{VERSAO_ATUAL} · {formatBuildDate()}
@@ -575,7 +575,7 @@ export default function SettingsPage() {
         {gruposDeAbas.map(({ grupo, abas }) => (
         <div key={grupo} className="flex flex-wrap items-center gap-1.5">
         {gruposDeAbas.length > 1 && (
-          <span className="px-2 text-[10px] uppercase tracking-wider text-muted-foreground/60 font-display">{grupo}</span>
+          <span className="px-2 text-xs uppercase tracking-wider text-muted-foreground font-display">{grupo}</span>
         )}
         {abas.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -585,14 +585,14 @@ export default function SettingsPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`relative group flex items-center gap-2 px-3.5 py-2 rounded-[14px] whitespace-nowrap transition-all duration-300 ${
                 isActive
-                  ? "bg-primary/10 text-primary border border-primary/30 shadow-[0_0_20px_-5px_hsl(var(--primary)/0.35)]"
+                  ? "bg-primary/10 text-primary border border-primary/30"
                   : "text-muted-foreground hover:text-foreground hover:bg-white/5 border border-transparent"
               }`}
             >
               <tab.icon className={`h-4 w-4 ${isActive ? "opacity-90" : "opacity-60"}`} />
               <span className="text-[13px] font-medium tracking-tight">{tab.label}</span>
               {isActive && (
-                <span className="pointer-events-none absolute -bottom-px left-1/4 right-1/4 h-px bg-gradient-to-r from-transparent via-primary to-transparent opacity-60" />
+                <span className="pointer-events-none absolute -bottom-px left-1/4 right-1/4 h-px bg-primary" />
               )}
             </button>
           );
@@ -617,8 +617,7 @@ export default function SettingsPage() {
       {activeTab === "profile" && (
         <div className="space-y-5">
           {/* Avatar */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-4">
               <div className="flex items-center justify-between rounded-xl border border-border/30 bg-secondary/20 px-4 py-3">
                 <div>
@@ -697,13 +696,12 @@ export default function SettingsPage() {
           </div>
 
           {/* Name */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <User className="h-4 w-4 text-primary" /> Nome no Chat
               </h3>
-              <div className="glass-input px-3 py-0">
+              <div className="campo-composto px-3 py-0">
                 <input
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -716,13 +714,12 @@ export default function SettingsPage() {
           </div>
 
           {/* Email (read-only) */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 Email
               </h3>
-              <div className="glass-input px-3 py-0">
+              <div className="campo-composto px-3 py-0">
                 <input
                   value={user?.email ?? ""}
                   disabled
@@ -738,8 +735,7 @@ export default function SettingsPage() {
               Em vez de sumir com o cartão, ele explica — espaço em branco onde
               havia um recurso vira chamado para o TI. */}
           {!isAdmin && (
-            <div className="glass-card-glow glow-accent">
-              <div className="glass-card-glow-effect" />
+            <div className="cartao relative glow-accent">
               <div className="relative z-10 p-5 space-y-2">
                 <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                   <Lock className="h-4 w-4 text-primary" /> Senha
@@ -753,13 +749,12 @@ export default function SettingsPage() {
           )}
 
           {isAdmin && (
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Lock className="h-4 w-4 text-primary" /> Alterar Senha
               </h3>
-              <div className="glass-input px-3 py-0">
+              <div className="campo-composto px-3 py-0">
                 <input
                   type="password"
                   value={currentPassword}
@@ -769,7 +764,7 @@ export default function SettingsPage() {
                   className="w-full bg-transparent py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
               </div>
-              <div className="glass-input px-3 py-0">
+              <div className="campo-composto px-3 py-0">
                 <input
                   type="password"
                   value={newPassword}
@@ -778,7 +773,7 @@ export default function SettingsPage() {
                   className="w-full bg-transparent py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
               </div>
-              <div className="glass-input px-3 py-0">
+              <div className="campo-composto px-3 py-0">
                 <input
                   type="password"
                   value={confirmPassword}
@@ -806,8 +801,7 @@ export default function SettingsPage() {
           )}
 
           {/* Browser Notifications */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Bell className="h-4 w-4 text-primary" /> Notificações do navegador
@@ -864,7 +858,7 @@ export default function SettingsPage() {
                           </button>
                         </div>
                       </div>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed rounded-lg border border-border/30 bg-secondary/20 px-3 py-2">
+                      <p className="text-xs text-muted-foreground leading-relaxed rounded-lg border border-border/30 bg-secondary/20 px-3 py-2">
                         💡 <strong>Usando como app instalado (PWA) no Windows?</strong> Verifique também:{" "}
                         <em>Configurações do Windows → Sistema → Notificações</em> e ative a entrada do HS.OS / HS.OS na lista de apps.
                         Sem isso, o Windows bloqueia silenciosamente as notificações da PWA mesmo com permissão concedida no app.
@@ -892,8 +886,7 @@ export default function SettingsPage() {
       {activeTab === "identity" && (
         <div className="space-y-5">
           {/* Logo Upload */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-4">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Image className="h-4 w-4 text-primary" /> Logo da Empresa
@@ -916,7 +909,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="text-xs font-medium text-foreground">Logo padrão (fallback)</p>
-                  <p className="text-[11px] text-muted-foreground">Usado quando não há variante para o tema atual.</p>
+                  <p className="text-xs text-muted-foreground">Usado quando não há variante para o tema atual.</p>
                   <div className="flex gap-2 pt-1">
                     <button onClick={() => logoInputRef.current?.click()} className="text-xs px-3 py-1.5 rounded-md bg-secondary text-foreground border border-border hover:bg-muted transition-colors">Upload</button>
                     {branding.logo && (
@@ -941,7 +934,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="text-xs font-medium text-foreground">Logo — tema claro ☀️</p>
-                  <p className="text-[11px] text-muted-foreground">Ideal: versão escura sobre fundo claro.</p>
+                  <p className="text-xs text-muted-foreground">Ideal: versão escura sobre fundo claro.</p>
                   <div className="flex gap-2 pt-1">
                     <button onClick={() => logoLightInputRef.current?.click()} className="text-xs px-3 py-1.5 rounded-md bg-secondary text-foreground border border-border hover:bg-muted transition-colors">Upload</button>
                     {branding.logoLight && (
@@ -966,7 +959,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="text-xs font-medium text-foreground">Logo — tema escuro 🌙</p>
-                  <p className="text-[11px] text-muted-foreground">Ideal: versão clara sobre fundo escuro.</p>
+                  <p className="text-xs text-muted-foreground">Ideal: versão clara sobre fundo escuro.</p>
                   <div className="flex gap-2 pt-1">
                     <button onClick={() => logoDarkInputRef.current?.click()} className="text-xs px-3 py-1.5 rounded-md bg-secondary text-foreground border border-border hover:bg-muted transition-colors">Upload</button>
                     {branding.logoDark && (
@@ -979,10 +972,10 @@ export default function SettingsPage() {
 
               {/* Section: brand mark (compact icon used in collapsed sidebar) */}
               <div className="border-t border-border/40 pt-4 space-y-1">
-                <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70 font-display">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground font-display">
                   Marca da empresa (ícone)
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Usada no menu lateral quando ele está reduzido. Envie versões quadradas — redimensionamos para 512×512.
                   Se ficar em branco, o menu reduzido usa o logo do tema correspondente.
                 </p>
@@ -1002,7 +995,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="text-xs font-medium text-foreground">Marca — tema claro ☀️</p>
-                  <p className="text-[11px] text-muted-foreground">Ícone quadrado sobre fundo claro.</p>
+                  <p className="text-xs text-muted-foreground">Ícone quadrado sobre fundo claro.</p>
                   <div className="flex gap-2 pt-1">
                     <button onClick={() => markLightInputRef.current?.click()} className="text-xs px-3 py-1.5 rounded-md bg-secondary text-foreground border border-border hover:bg-muted transition-colors">Upload</button>
                     {branding.markLight && (
@@ -1027,7 +1020,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex-1 space-y-1">
                   <p className="text-xs font-medium text-foreground">Marca — tema escuro 🌙</p>
-                  <p className="text-[11px] text-muted-foreground">Ícone quadrado sobre fundo escuro.</p>
+                  <p className="text-xs text-muted-foreground">Ícone quadrado sobre fundo escuro.</p>
                   <div className="flex gap-2 pt-1">
                     <button onClick={() => markDarkInputRef.current?.click()} className="text-xs px-3 py-1.5 rounded-md bg-secondary text-foreground border border-border hover:bg-muted transition-colors">Upload</button>
                     {branding.markDark && (
@@ -1043,13 +1036,12 @@ export default function SettingsPage() {
 
 
           {/* Company Name */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Building2 className="h-4 w-4 text-primary" /> Nome do Workspace
               </h3>
-              <div className="glass-input px-3 py-0">
+              <div className="campo-composto px-3 py-0">
                 <input
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
@@ -1061,8 +1053,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Primary Color */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Paintbrush className="h-4 w-4 text-primary" /> Cor da barra do navegador
@@ -1077,7 +1068,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="flex-1">
-                  <div className="glass-input px-3 py-0">
+                  <div className="campo-composto px-3 py-0">
                     <input
                       value={hslToHex(primaryColor)}
                       onChange={(e) => {
@@ -1085,7 +1076,7 @@ export default function SettingsPage() {
                           setPrimaryColor(hexToHsl(e.target.value));
                         }
                       }}
-                      placeholder="#3D61FF"
+                      placeholder="#1885c8"
                       className="w-full bg-transparent py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground focus:outline-none"
                     />
                   </div>
@@ -1096,8 +1087,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Favicon */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Image className="h-4 w-4 text-primary" /> Favicon (opcional)
@@ -1135,8 +1125,7 @@ export default function SettingsPage() {
           </div>
 
           {/* PWA Icon */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Image className="h-4 w-4 text-primary" /> Ícone do App (PWA)
@@ -1174,7 +1163,7 @@ export default function SettingsPage() {
                 </div>
                 <input ref={pwaIconInputRef} type="file" accept="image/*" className="hidden" onChange={handlePwaIconUpload} />
               </div>
-              <p className="text-[11px] text-muted-foreground/80">
+              <p className="text-xs text-muted-foreground/80">
                 {branding.pwaIconUrl
                   ? "Nota: em apps já instalados, o ícone só troca após reinstalar. Novas instalações usam o ícone atual."
                   : "Nenhum ícone personalizado — usando o ícone padrão do HS.OS. Faça upload para substituir."}
@@ -1187,8 +1176,7 @@ export default function SettingsPage() {
 
 
           {/* Design System Export */}
-          <div className="glass-card-glow glow-accent">
-            <div className="glass-card-glow-effect" />
+          <div className="cartao relative glow-accent">
             <div className="relative z-10 p-5 space-y-3">
               <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                 <Palette className="h-4 w-4 text-primary" /> Design System (YAML)
@@ -1347,15 +1335,14 @@ export default function SettingsPage() {
             {isAdmin && <CotacaoDoDolar />}
 
             {/* CONFIGURAÇÃO DA CONEXÃO */}
-            <div className="glass-card-glow glow-accent">
-              <div className="glass-card-glow-effect" />
+            <div className="cartao relative glow-accent">
               <div className="relative z-10 p-5 space-y-4">
                 <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
                   <Settings className="h-4 w-4" /> Conexão
                 </h3>
                 <div>
                   <label className="text-xs text-muted-foreground uppercase tracking-wider">Gateway URL</label>
-                  <div className="glass-input px-3 py-0 mt-1">
+                  <div className="campo-composto px-3 py-0 mt-1">
                     <input
                       value={url}
                       onChange={(e) => setUrl(e.target.value)}
@@ -1368,7 +1355,7 @@ export default function SettingsPage() {
                   <label className="text-xs text-muted-foreground uppercase tracking-wider">
                     Bearer Token {hasSavedToken && <span className="ml-2 text-success normal-case tracking-normal">(salvo)</span>}
                   </label>
-                  <div className="glass-input px-3 py-0 mt-1">
+                  <div className="campo-composto px-3 py-0 mt-1">
                     <input
                       value={token}
                       onChange={(e) => setToken(e.target.value)}
@@ -1413,7 +1400,7 @@ export default function SettingsPage() {
                     {/* O texto de ajuda é escolhido pelo motivo, porque cada um
                         leva a um lugar diferente — mandar "verifique o token"
                         para quem está com o túnel fechado atrasa a correção. */}
-                    <p className="text-[11px] text-muted-foreground pl-5">
+                    <p className="text-xs text-muted-foreground pl-5">
                       {/refused|timed? ?out|timeout|unreachable|refus/i.test(testResult.error ?? "")
                         ? "O backend não alcançou o endereço. Em produção o gateway só aceita conexão que chega pelo loopback dele, então isto costuma ser o túnel SSH fechado — veja scripts/tunel-openclaw.sh."
                         : /scope/i.test(testResult.error ?? "")

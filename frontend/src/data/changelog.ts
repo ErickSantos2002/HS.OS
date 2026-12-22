@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.57.0",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "melhoria",
+        text: "Horários, selos e avisos ficaram maiores e mais fáceis de ler em todas as telas, no tema claro e no escuro.",
+      },
+      {
+        kind: "melhoria",
+        text: "As telas por dentro (conversa, agentes, agenda, usuários, configurações) usam as cores da H&S, sem brilhos nem bolinhas piscando.",
+      },
+    ],
+  },
+  {
     version: "2.56.0",
     date: "2026-12-22",
     changes: [

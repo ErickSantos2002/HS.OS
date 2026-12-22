@@ -3,7 +3,7 @@ import type { GatewayAgent } from "@/hooks/use-agents";
 import type { Person } from "@/hooks/use-people";
 import { ROTULO_SITUACAO, situacaoDe, textoDaSituacao } from "@/lib/situacao-do-agente";
 
-const HUMAN_COLOR = "hsl(185, 70%, 50%)";
+const HUMAN_COLOR = "hsl(var(--info))";
 const HEXAGON_CLIP = "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)";
 
 interface Props {
@@ -33,10 +33,10 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-2 px-1 mb-3">
         <Activity className="h-3.5 w-3.5 text-primary" />
-        <h2 className="text-[10px] font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
+        <h2 className="text-xs font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
           Agentes
         </h2>
-        <span className="ml-auto text-[10px] font-mono text-muted-foreground">{agents.length + people.length}</span>
+        <span className="ml-auto text-xs font-mono text-muted-foreground">{agents.length + people.length}</span>
       </div>
       <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 scrollbar-thin">
         {/* Agents */}
@@ -58,9 +58,9 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
               <div className="flex items-start gap-2.5">
                 <div className="relative">
                   <div
-                    className="h-9 w-9 rounded-xl flex-shrink-0 flex items-center justify-center overflow-hidden border mt-0.5 bg-gradient-to-br from-card to-secondary"
+                    className="h-9 w-9 rounded-xl flex-shrink-0 flex items-center justify-center overflow-hidden border mt-0.5 bg-secondary"
                     style={{
-                      borderColor: isActive ? "hsl(160 84% 39%)" : "hsl(0 0% 22%)",
+                      borderColor: isActive ? "hsl(var(--success))" : "var(--border-strong)",
                     }}
                   >
                     {avatarUrl ? (
@@ -78,16 +78,16 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-display font-bold text-foreground truncate">{agent.name}</span>
-                    <span className={`text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-lg tracking-wider ${
+                    <span className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded-lg tracking-wider ${
                       isActive ? "bg-success/15 text-success" : situacao === "fora" ? "bg-warning/15 text-warning" : "bg-muted/50 text-muted-foreground"
                     }`}>
                       {ROTULO_SITUACAO[situacao]}
                     </span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground leading-tight mt-1 line-clamp-2">
+                  <p className="text-xs text-muted-foreground leading-tight mt-1 line-clamp-2">
                     {agentDescription(agent)}
                   </p>
-                  <div className="flex items-center gap-1 mt-1.5 text-[10px] text-muted-foreground">
+                  <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
                     <Clock className="h-2.5 w-2.5" />
                     <span>{textoDaSituacao(agent)}</span>
                   </div>
@@ -101,11 +101,11 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
         {people.length > 0 && (
           <>
             <div className="flex items-center gap-2 px-1 mt-4 mb-2">
-              <Users className="h-3.5 w-3.5" style={{ color: HUMAN_COLOR }} />
-              <h3 className="text-[10px] font-display font-bold uppercase tracking-[0.2em]" style={{ color: HUMAN_COLOR }}>
+              <Users className="h-3.5 w-3.5" style={{ color: "var(--on-tint-info)" }} />
+              <h3 className="text-xs font-display font-bold uppercase tracking-[0.2em]" style={{ color: "var(--on-tint-info)" }}>
                 Equipe Humana
               </h3>
-              <span className="ml-auto text-[10px] font-mono text-muted-foreground">{people.length}</span>
+              <span className="ml-auto text-xs font-mono text-muted-foreground">{people.length}</span>
             </div>
             {people.map((person) => (
               <div
@@ -123,9 +123,9 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                     ) : (
                       <div
                         className="w-full h-full flex items-center justify-center"
-                        style={{ background: `linear-gradient(135deg, hsl(185 40% 15%), hsl(185 50% 25%))` }}
+                        style={{ background: "hsl(var(--info) / 0.15)" }}
                       >
-                        <span className="text-[10px] font-bold" style={{ color: HUMAN_COLOR }}>
+                        <span className="text-xs font-bold" style={{ color: "var(--on-tint-info)" }}>
                           {getInitials(person.full_name)}
                         </span>
                       </div>
@@ -135,11 +135,11 @@ export default function FleetRoster({ agents, avatars, selectedId, onSelect, peo
                     <span className="text-xs font-display font-bold text-foreground truncate block">
                       {person.full_name ?? person.email.split("@")[0]}
                     </span>
-                    <span className="text-[10px] text-muted-foreground truncate block">{person.email}</span>
+                    <span className="text-xs text-muted-foreground truncate block">{person.email}</span>
                   </div>
                   <span
-                    className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-lg tracking-wider shrink-0"
-                    style={{ backgroundColor: "hsl(185, 60%, 25%)", color: HUMAN_COLOR }}
+                    className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-lg tracking-wider shrink-0"
+                    style={{ backgroundColor: "hsl(var(--info) / 0.15)", color: "var(--on-tint-info)" }}
                   >
                     {person.status === "active" ? "ATIVO" : "INATIVO"}
                   </span>

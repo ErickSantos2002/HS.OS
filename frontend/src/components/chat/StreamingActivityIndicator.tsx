@@ -96,7 +96,7 @@ function ActivityChip({ item, vezes = 1 }: { item: ActivityItem; vezes?: number 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium",
+        "inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium",
         "animate-in fade-in slide-in-from-left-2 duration-300",
         isDone
           ? "bg-secondary/40 text-muted-foreground"

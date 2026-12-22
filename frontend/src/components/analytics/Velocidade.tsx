@@ -96,9 +96,9 @@ export default function Velocidade({ desde, ate }: { desde: string; ate: string 
                 r.geral.fases ? `ferramentas ${r.geral.fases.ferramentas}% · preparo ${r.geral.fases.preparo}%` : ""],
             ].map(([rotulo, valor, extra]) => (
               <div key={rotulo} className={cn(CARTAO, "grid gap-0.5 py-4")}>
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{rotulo}</span>
+                <span className="text-xs uppercase tracking-wider text-muted-foreground">{rotulo}</span>
                 <span className="font-display text-2xl font-bold tabular-nums text-foreground">{valor}</span>
-                <span className="text-[11px] text-muted-foreground">{extra}</span>
+                <span className="text-xs text-muted-foreground">{extra}</span>
               </div>
             ))}
           </div>

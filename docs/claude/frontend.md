@@ -99,6 +99,12 @@ use o `logado()` precisa fazer o mesmo.
   gráficos. `npm run guarda:visual` mede cor fora de token — partida: **503**;
   área migrada tem de baixar o número. Spec e fases em
   `docs/superpowers/specs/2026-12-09-visual-design-system-design.md`.
+- **`text-success`/`warning`/`info`/`destructive` não são a cor cheia**: o `textColor` do
+  `tailwind.config.ts` aponta para `--on-tint-*`, o tom legível de cada tema. Fundo e borda
+  (`bg-*`, `border-*`) seguem na cor cheia. Ícone sobre fundo cheio usa `*-foreground`.
+- **Classe tirada de um painel pode ser a que o `celular.css` procura** (`.painel-embutido >
+  .cabecalho-do-painel`): sem ela o celular mostra dois cabeçalhos. Teste em
+  `src/test/painel-embutido-no-celular.test.ts`.
 
 ## Base de Conhecimento: a lixeira (#2888)
 

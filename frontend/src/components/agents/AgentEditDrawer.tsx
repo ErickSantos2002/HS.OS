@@ -397,9 +397,9 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
     <Sheet open={open} onOpenChange={(o) => !o && onOpenChange(false)}>
       <SheetContent
         side="right"
-        className="w-[560px] sm:max-w-[560px] overflow-y-auto glass-card border-l border-border/30 bg-card p-0"
+        className="w-[560px] sm:max-w-[560px] overflow-y-auto cartao border-l border-border/30 bg-card p-0"
       >
-        <div className="aurora-glow px-6 py-5 border-b border-border/30">
+        <div className="px-6 py-5 border-b border-border/30">
           <SheetHeader className="relative z-10 text-left space-y-2">
             <div className="flex items-center gap-3">
               <button
@@ -421,7 +421,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
                 <SheetTitle className="font-display font-bold text-foreground truncate">
                   Editar {form.name || agent.name}
                 </SheetTitle>
-                <SheetDescription className="font-mono text-[11px] text-muted-foreground">
+                <SheetDescription className="font-mono text-xs text-muted-foreground">
                   openclaw:{agent.openclaw_id ?? agent.agent_id}
                 </SheetDescription>
               </div>
@@ -467,7 +467,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
                       <Camera className="h-5 w-5 text-white" />
                     </span>
                   </button>
-                  <p className="text-[10px] text-muted-foreground">Usada em toda a HS.OS</p>
+                  <p className="text-xs text-muted-foreground">Usada em toda a HS.OS</p>
                 </div>
                 <div className="flex-1">
                   <Label>Nome</Label>
@@ -519,7 +519,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
                     sinal de que o seletor não tem opção — sem ele o campo
                     pareceria simplesmente quebrado. */}
                 {modelsAreFallback && (
-                  <p className="text-xs text-amber-500/90 mt-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+                  <p className="text-xs text-warning mt-1 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2">
                     Ainda não confirmei quais modelos o gateway serve. O modelo
                     atual do agente continua valendo; trocar exige a lista.
                   </p>
@@ -548,7 +548,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
                   {modelTest && (
                     <span
                       className={`flex items-center gap-1.5 text-xs ${
-                        modelTest.status === "ok" ? "text-emerald-500" : "text-destructive"
+                        modelTest.status === "ok" ? "text-success" : "text-destructive"
                       }`}
                     >
                       {modelTest.status === "ok" ? (
@@ -826,7 +826,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
               </div>
 
               <div className="p-4 border border-border rounded-lg space-y-2">
-                <p className="text-sm font-medium text-yellow-500 flex items-center gap-2">
+                <p className="text-sm font-medium text-warning flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4" /> {form.status === "inactive" ? "Reativar agente" : "Desativar agente"}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -836,7 +836,7 @@ export function AgentEditDrawer({ agent, onOpenChange, onSaved, onDeleted }: Pro
                 </p>
                 <Button
                   variant="outline"
-                  className="w-full border-yellow-500/50 text-yellow-500 hover:bg-yellow-500/10"
+                  className="w-full border-warning/50 text-warning hover:bg-warning/10"
                   onClick={handleDeactivate}
                   disabled={savingTab === "deactivate"}
                 >

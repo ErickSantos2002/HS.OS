@@ -202,12 +202,12 @@ export default function AgendaPage() {
                 }}
                 modifiersClassNames={{
                   lembrete: "relative after:absolute after:bottom-1 after:left-[calc(50%-5px)] after:h-1 after:w-1 after:rounded-full after:bg-primary aria-selected:after:bg-primary-foreground",
-                  evento: "relative before:absolute before:bottom-1 before:left-[calc(50%+1px)] before:h-1 before:w-1 before:rounded-full before:bg-sky-500",
+                  evento: "relative before:absolute before:bottom-1 before:left-[calc(50%+1px)] before:h-1 before:w-1 before:rounded-full before:bg-info",
                 }}
               />
-              <div className="flex gap-4 border-t border-border/30 px-4 py-2 text-[11px] text-muted-foreground">
+              <div className="flex gap-4 border-t border-border/30 px-4 py-2 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Lembrete</span>
-                <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-sky-500" /> Outlook</span>
+                <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-info" /> Outlook</span>
               </div>
             </aside>
           )}
@@ -244,7 +244,7 @@ function ItemLembrete({ l, aoEditar, aoPausar, aoApagar }: { l: Lembrete; aoEdit
         <div className="flex flex-wrap items-center gap-2">
           <span className="break-words text-sm font-medium text-foreground">{l.titulo}</span>
           {l.criado_por === "guardi" && (
-            <Badge variant="outline" className="gap-1 border-primary/30 px-1.5 py-0 text-[10px] text-primary">
+            <Badge variant="outline" className="gap-1 border-primary/30 px-1.5 py-0 text-xs text-primary">
               <Sparkles className="h-2.5 w-2.5" /> criado pelo Guardi
             </Badge>
           )}
@@ -255,7 +255,7 @@ function ItemLembrete({ l, aoEditar, aoPausar, aoApagar }: { l: Lembrete; aoEdit
         </p>
         {l.instrucao && <p className="line-clamp-2 break-words text-xs text-muted-foreground/80">Guardi: {l.instrucao}</p>}
         {l.ultimo_disparo_em || l.ultimo_status ? (
-          <p className={cn("text-[11px]", falhou ? "text-destructive" : "text-muted-foreground")}>
+          <p className={cn("text-xs", falhou ? "text-destructive" : "text-muted-foreground")}>
             Último disparo{l.ultimo_disparo_em && <> {quandoLegivel(l.ultimo_disparo_em)}</>}
             {resposta ? <> · {resposta}</> : l.ultimo_status && <> · {rotuloStatus(l.ultimo_status)}</>}
           </p>
@@ -280,8 +280,8 @@ function ItemLembrete({ l, aoEditar, aoPausar, aoApagar }: { l: Lembrete; aoEdit
 function ItemEvento({ e }: { e: EventoOutlook }) {
   const hora = e.dia_inteiro ? "Dia inteiro" : `${e.inicio.slice(11, 16)}–${e.fim.slice(11, 16)}`;
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-sky-500/30 bg-sky-500/5 px-3 py-2.5">
-      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-sky-500" />
+    <div className="flex items-start gap-3 rounded-xl border border-info/30 bg-info/5 px-3 py-2.5">
+      <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-info" />
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm text-foreground">{e.titulo || "(sem assunto)"}</p>
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">

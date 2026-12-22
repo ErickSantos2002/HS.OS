@@ -73,14 +73,14 @@ export default function OnboardingDoLiderLog({ agentId }: { agentId: string }) {
   if (!isAdmin) return null;
 
   return (
-    <div className="glass-card rounded-2xl p-4 space-y-3">
+    <div className="cartao rounded-2xl p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
           <h3 className="text-sm font-display font-bold uppercase tracking-wider text-foreground">
             Onboarding: {lider}
           </h3>
-          <span className="text-[10px] font-mono text-muted-foreground">{rows.length} envio(s)</span>
+          <span className="text-xs font-mono text-muted-foreground">{rows.length} envio(s)</span>
         </div>
         <Button size="sm" variant="outline" onClick={resend} disabled={resending} className="gap-1.5">
           <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
@@ -114,37 +114,37 @@ export default function OnboardingDoLiderLog({ agentId }: { agentId: string }) {
                 >
                   {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                   <StatusIcon className={`h-3.5 w-3.5 ${statusColor}`} />
-                  <span className={`text-[10px] font-mono uppercase font-bold ${statusColor}`}>{r.status}</span>
+                  <span className={`text-xs font-mono uppercase font-bold ${statusColor}`}>{r.status}</span>
                   {r.lia_http_status != null && (
-                    <span className="text-[10px] font-mono text-muted-foreground">HTTP {r.lia_http_status}</span>
+                    <span className="text-xs font-mono text-muted-foreground">HTTP {r.lia_http_status}</span>
                   )}
-                  <span className="ml-auto text-[10px] font-mono text-muted-foreground">
+                  <span className="ml-auto text-xs font-mono text-muted-foreground">
                     {new Date(r.created_at).toLocaleString("pt-BR")}
                   </span>
                 </button>
                 {open && (
                   <div className="px-3 pb-3 space-y-3 text-xs">
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 font-mono">Briefing enviado</div>
-                      <pre className="whitespace-pre-wrap break-words rounded-lg bg-background/60 border border-border p-2 max-h-64 overflow-y-auto scrollbar-thin text-[11px] leading-relaxed">
+                      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1 font-mono">Briefing enviado</div>
+                      <pre className="whitespace-pre-wrap break-words rounded-lg bg-background/60 border border-border p-2 max-h-64 overflow-y-auto scrollbar-thin text-xs leading-relaxed">
 {r.briefing}
                       </pre>
                     </div>
                     {r.lia_response && (
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 font-mono">Resposta: {lider}</div>
-                        <pre className="whitespace-pre-wrap break-words rounded-lg bg-background/60 border border-border p-2 max-h-64 overflow-y-auto scrollbar-thin text-[11px] leading-relaxed">
+                        <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1 font-mono">Resposta: {lider}</div>
+                        <pre className="whitespace-pre-wrap break-words rounded-lg bg-background/60 border border-border p-2 max-h-64 overflow-y-auto scrollbar-thin text-xs leading-relaxed">
 {r.lia_response}
                         </pre>
                       </div>
                     )}
                     {r.lia_error && (
-                      <div className="text-destructive text-[11px]">
+                      <div className="text-destructive text-xs">
                         Erro: {r.lia_error}
                       </div>
                     )}
                     {r.lia_session && (
-                      <div className="text-[10px] font-mono text-muted-foreground">session: {r.lia_session}</div>
+                      <div className="text-xs font-mono text-muted-foreground">session: {r.lia_session}</div>
                     )}
                   </div>
                 )}

@@ -155,7 +155,7 @@ export default function GifPicker({ onSelect, className }: { onSelect: (gif: Gif
       </div>
 
       {/* Attribution */}
-      <div className="px-2 py-1 border-t border-border/40 text-[10px] text-muted-foreground text-center">
+      <div className="px-2 py-1 border-t border-border/40 text-xs text-muted-foreground text-center">
         Powered by GIPHY
       </div>
     </div>

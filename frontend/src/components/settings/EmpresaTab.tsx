@@ -280,7 +280,7 @@ export default function EmpresaTab() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="aurora-glow rounded-2xl p-5">
+      <div className="rounded-2xl p-5">
         <div className="relative z-10">
           <h2 className="text-base font-display font-bold text-foreground flex items-center gap-2">
             <Building2 className="h-4 w-4 text-primary" />
@@ -293,8 +293,7 @@ export default function EmpresaTab() {
       </div>
 
       {/* Input livre com IA */}
-      <div className="glass-card-glow glow-accent">
-        <div className="glass-card-glow-effect" />
+      <div className="cartao relative glow-accent">
         <div className="relative z-10 p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-display font-semibold text-foreground flex items-center gap-2">
@@ -337,7 +336,7 @@ export default function EmpresaTab() {
                   title={isRecording ? "Parar gravação" : "Gravar voz"}
                   className={`absolute right-2 top-2 h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${
                     isRecording
-                      ? "bg-destructive/20 text-destructive animate-pulse"
+                      ? "bg-destructive/20 text-destructive"
                       : "bg-secondary/40 text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -360,8 +359,7 @@ export default function EmpresaTab() {
       </div>
 
       {/* Form */}
-      <div className="glass-card-glow">
-        <div className="glass-card-glow-effect" />
+      <div className="cartao relative">
         <div className="relative z-10 p-5 space-y-5">
           <SectionTitle title="Informações essenciais" />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -417,9 +415,9 @@ export default function EmpresaTab() {
               <status.Icon
                 className={`h-4 w-4 ${
                   status.tone === "success"
-                    ? "text-emerald-400"
+                    ? "text-success"
                     : status.tone === "warning"
-                    ? "text-amber-400"
+                    ? "text-warning"
                     : "text-muted-foreground"
                 }`}
               />
@@ -455,7 +453,7 @@ function SectionTitle({ title }: { title: string }) {
   return (
     <div className="flex items-center gap-2">
       <div className="h-px flex-1 bg-border/50" />
-      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{title}</span>
+      <span className="text-xs uppercase tracking-wider text-muted-foreground">{title}</span>
       <div className="h-px flex-1 bg-border/50" />
     </div>
   );
@@ -468,7 +466,7 @@ function Field({
     <label className="block space-y-1.5">
       <span className="text-xs font-medium text-foreground">{label}</span>
       {children}
-      {hint && <span className="block text-[10px] text-muted-foreground">{hint}</span>}
+      {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
     </label>
   );
 }
@@ -517,7 +515,7 @@ function FileDropZone({
     >
       <FileText className="h-6 w-6 mx-auto text-muted-foreground mb-2" />
       <p className="text-sm text-foreground">Arraste e solte ou selecione um arquivo</p>
-      <p className="text-[11px] text-muted-foreground mt-1">Formatos: PDF, DOCX, TXT, MD</p>
+      <p className="text-xs text-muted-foreground mt-1">Formatos: PDF, DOCX, TXT, MD</p>
       <input
         ref={inputRef}
         type="file"

@@ -45,7 +45,7 @@ export default function CartaoRecadoAprovacao({ id }: { id: string }) {
           <Send className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="truncate">Recado pelo Guardi{r ? ` — ${r.assunto}` : ""}</span>
         </span>
-        {r && <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] text-primary">{ROTULO[r.status] ?? r.status}</span>}
+        {r && <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{ROTULO[r.status] ?? r.status}</span>}
       </div>
       <div className="space-y-2 p-3">
         {erro && <p className="text-xs text-destructive">{erro}</p>}

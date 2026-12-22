@@ -23,19 +23,18 @@ export default function GridView({ agents, avatars, selectedId, onSelect }: Prop
           <button
             key={agent.id}
             onClick={() => onSelect(agent.id)}
-            className={`group relative glass-card-glow rounded-2xl text-left transition-all duration-300 ${
+            className={`group relative cartao relative rounded-2xl text-left transition-all duration-300 ${
               isSelected ? "ring-1 ring-primary shadow-lg shadow-primary/20 scale-[1.02]" : "hover:scale-[1.01]"
             }`}
           >
-            <div className="glass-card-glow-effect" />
             <div className="relative z-10 p-4 space-y-3">
               {/* Avatar + status */}
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <div
-                    className="h-12 w-12 rounded-2xl flex items-center justify-center overflow-hidden border-2 bg-gradient-to-br from-card to-secondary"
+                    className="h-12 w-12 rounded-2xl flex items-center justify-center overflow-hidden border-2 bg-secondary"
                     style={{
-                      borderColor: isActive ? "hsl(160 84% 39%)" : situacao === "fora" ? "hsl(38 92% 50%)" : "hsl(0 0% 20%)",
+                      borderColor: isActive ? "hsl(var(--success))" : situacao === "fora" ? "hsl(var(--warning))" : "var(--border-strong)",
                     }}
                   >
                     {avatar ? (
@@ -53,8 +52,8 @@ export default function GridView({ agents, avatars, selectedId, onSelect }: Prop
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-display font-bold text-foreground truncate">{agent.name}</h3>
-                  <span className="block truncate text-[10px] font-mono text-muted-foreground">{agent.model}</span>
-                  <span className="block truncate text-[10px] text-muted-foreground">{situacao === "fora" ? "Fora do ar" : textoDaSituacao(agent)}</span>
+                  <span className="block truncate text-xs font-mono text-muted-foreground">{agent.model}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{situacao === "fora" ? "Fora do ar" : textoDaSituacao(agent)}</span>
                 </div>
               </div>
 
@@ -62,18 +61,18 @@ export default function GridView({ agents, avatars, selectedId, onSelect }: Prop
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex items-center gap-1.5 bg-card/60 rounded-xl px-2 py-1.5">
                   <Zap className="h-3 w-3 text-primary" />
-                  <span className="text-[10px] font-mono text-muted-foreground">{agent.tokensUsed.toLocaleString()}</span>
+                  <span className="text-xs font-mono text-muted-foreground">{agent.tokensUsed.toLocaleString()}</span>
                 </div>
                 <div className="flex items-center gap-1.5 bg-card/60 rounded-xl px-2 py-1.5">
                   <MessageSquare className="h-3 w-3 text-primary" />
-                  <span className="text-[10px] font-mono text-muted-foreground">{agent.sessions}</span>
+                  <span className="text-xs font-mono text-muted-foreground">{agent.sessions}</span>
                 </div>
               </div>
 
               {/* Channels */}
               <div className="flex gap-1 flex-wrap">
                 {agent.channels.slice(0, 3).map((ch) => (
-                  <span key={ch} className="px-2 py-0.5 text-[9px] font-mono rounded-lg bg-primary/10 text-primary border border-primary/30 uppercase">
+                  <span key={ch} className="px-2 py-0.5 text-xs font-mono rounded-lg bg-primary/10 text-primary border border-primary/30 uppercase">
                     {ch}
                   </span>
                 ))}

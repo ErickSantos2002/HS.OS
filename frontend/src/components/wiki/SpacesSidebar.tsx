@@ -216,7 +216,7 @@ export function SpacesSidebar({
           />
         ))}
         {tree.length > 0 && (
-          <div className="mt-2 px-3 py-1.5 text-[10px] text-muted-foreground/60 italic leading-snug">
+          <div className="mt-2 px-3 py-1.5 text-xs text-muted-foreground italic leading-snug">
             Use a alça <GripVertical className="inline h-2.5 w-2.5" /> para arrastar. Solte no topo/base para reordenar, ou no meio para criar sub-espaço.
           </div>
         )}
@@ -516,7 +516,7 @@ function SpaceItem({
             }}
             disabled={createDoc.isPending}
             title="Clique 2x para criar um novo documento"
-            className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] text-muted-foreground/40 opacity-0 transition group-hover/docs:opacity-100 hover:text-foreground hover:bg-sidebar-accent/60"
+            className="ml-auto flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-muted-foreground/40 opacity-0 transition group-hover/docs:opacity-100 hover:text-foreground hover:bg-sidebar-accent/60"
           >
             <Plus className="h-2.5 w-2.5" /> <span data-label>Novo Documento</span>
           </button>

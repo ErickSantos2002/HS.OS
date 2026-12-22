@@ -102,7 +102,7 @@ export default function Organograma({ dados }: { dados: DadosDoOrganograma }) {
         <div ref={folha} className="space-y-6 p-6 sm:p-8" style={{ background: "#FAF9F5", color: "#141414", width: 1360 }}>
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em]" style={{ color: AZUL }}>Organograma</p>
+              <p className="font-mono text-xs uppercase tracking-[0.2em]" style={{ color: AZUL }}>Organograma</p>
               <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">Pessoas e agentes, <span style={{ color: AZUL }}>operando como um só time.</span></h3>
             </div>
             <img src={logoClaro} alt="HS.OS" className="h-8 w-auto max-w-[160px] object-contain" />
@@ -119,7 +119,7 @@ export default function Organograma({ dados }: { dados: DadosDoOrganograma }) {
             <div className="grid gap-3 border-t-[1.5px] pt-4" style={{ borderColor: LINHA, gridTemplateColumns: `repeat(${POR_FILEIRA}, minmax(0, 1fr))` }}>
               {colunas.map((c) => (
                 <div key={c.nome} className="flex min-w-0 flex-col gap-2 rounded-2xl p-2.5" style={{ background: "#F1EFE8" }}>
-                  <p className="px-1 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: "#6B6B6B" }}>
+                  <p className="px-1 font-mono text-xs uppercase tracking-[0.14em]" style={{ color: "#6B6B6B" }}>
                     {nomeDoDepartamento(c.nome)} · {c.pessoas.length}
                   </p>
                   {c.pessoas.map((p) => <Pessoa key={p.id} p={p} />)}
@@ -127,7 +127,7 @@ export default function Organograma({ dados }: { dados: DadosDoOrganograma }) {
               ))}
               {dados.especialistas.length > 0 && (
                 <div className="flex min-w-0 flex-col gap-2 rounded-2xl p-2.5" style={{ background: "#F7E4E0" }}>
-                  <p className="px-1 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: IA }}>Especialistas IA · {dados.especialistas.length}</p>
+                  <p className="px-1 font-mono text-xs uppercase tracking-[0.14em]" style={{ color: IA }}>Especialistas IA · {dados.especialistas.length}</p>
                   {dados.especialistas.map((e) => (
                     <div key={e.id} className="flex items-center gap-3 rounded-xl border px-3 py-2.5" style={{ background: "#FBEDEA", borderColor: "#EFC9C1" }}>
                       <Foto url={e.foto} ia tamanho={32} />
@@ -147,8 +147,8 @@ export default function Organograma({ dados }: { dados: DadosDoOrganograma }) {
               Cada pessoa tem um <strong>Guardi</strong>, o seu agente pessoal; os <strong>especialistas</strong> servem a empresa toda.
             </p>
             <div className="flex items-end gap-8">
-              <span className="flex flex-col items-center"><span className="text-4xl font-bold" style={{ color: AZUL }}>{dados.humanos}</span><span className="font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: "#5B5B5B" }}>Pessoas</span></span>
-              <span className="flex flex-col items-center"><span className="text-4xl font-bold" style={{ color: IA }}>{dados.agentes}</span><span className="font-mono text-[10px] uppercase tracking-[0.16em]" style={{ color: "#5B5B5B" }}>Agentes IA</span></span>
+              <span className="flex flex-col items-center"><span className="text-4xl font-bold" style={{ color: AZUL }}>{dados.humanos}</span><span className="font-mono text-xs uppercase tracking-[0.16em]" style={{ color: "#5B5B5B" }}>Pessoas</span></span>
+              <span className="flex flex-col items-center"><span className="text-4xl font-bold" style={{ color: IA }}>{dados.agentes}</span><span className="font-mono text-xs uppercase tracking-[0.16em]" style={{ color: "#5B5B5B" }}>Agentes IA</span></span>
             </div>
           </div>
         </div>

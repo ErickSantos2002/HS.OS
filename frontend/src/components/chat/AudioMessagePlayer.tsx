@@ -238,7 +238,7 @@ export default function AudioMessagePlayer({ src, className, onErro }: AudioMess
           />
         </div>
 
-        <div className="flex w-full items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <div className="flex w-full items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="truncate font-medium text-foreground/90">{isPlaying ? "Reproduzindo" : "Mensagem de voz"}</span>
           <span className="shrink-0 tabular-nums">
             {formatTime(currentTime)} / {hasResolvedDuration ? formatTime(duration) : "--:--"}
@@ -249,14 +249,14 @@ export default function AudioMessagePlayer({ src, className, onErro }: AudioMess
       <button
         type="button"
         onClick={trocarVelocidade}
-        className="relative z-10 flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-full bg-secondary/70 px-2 text-[11px] font-semibold tabular-nums text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+        className="relative z-10 flex h-8 min-w-[2.75rem] shrink-0 items-center justify-center rounded-full bg-secondary/70 px-2 text-xs font-semibold tabular-nums text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
         aria-label={`Velocidade: ${rotuloVelocidade(velocidade)}. Clique para mudar.`}
         title="Velocidade do áudio"
       >
         {rotuloVelocidade(velocidade)}
       </button>
 
-      {hasError && <span className="absolute inset-x-3 -bottom-5 text-[10px] text-destructive">Não foi possível reproduzir este áudio.</span>}
+      {hasError && <span className="absolute inset-x-3 -bottom-5 text-xs text-destructive">Não foi possível reproduzir este áudio.</span>}
     </div>
   );
 }

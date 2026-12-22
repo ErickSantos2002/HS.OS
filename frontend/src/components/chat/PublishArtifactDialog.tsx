@@ -109,7 +109,7 @@ export default function PublishArtifactDialog({ open, onOpenChange, htmlContent 
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {publishedUrl ? (
-              <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+              <CheckCircle2 className="h-5 w-5 text-success" />
             ) : (
               <Link2 className="h-5 w-5 text-primary" />
             )}

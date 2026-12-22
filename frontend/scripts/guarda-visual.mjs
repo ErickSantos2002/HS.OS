@@ -23,13 +23,30 @@ export const EXCECOES = [
   "lib/live-artifacts-context.ts",
   "lib/tema-dos-graficos.ts",
   "lib/cor-do-agente.ts",
+  // Cor que é DADO ou peça que sai do sistema, não aparência de tela (Fase 2):
+  "lib/capacidade.ts", // uma cor por assunto
+  "celular/formato.ts", // cor do avatar por pessoa
+  "celular/Bolha.tsx", // cor por tipo de arquivo
+  "celular/Folhas.tsx", // cor por ação do menu de anexo
+  "components/wiki/CreateSpaceDialog.tsx", // cor que a pessoa escolhe
+  "components/wiki/mediaActions.ts", // janela avulsa, fora do app
+  "hooks/use-wiki-spaces.ts",
+  "hooks/use-branding.ts",
+  "pages/TeamsPage.tsx", // cor do time
+  "components/organograma/Organograma.tsx", // folha clara que se baixa em imagem
+  "pages/DocumentationPage.tsx", // PDF
+  "lib/artifact-export.ts", // PDF
+  "lib/artifact-extractor.ts", // página gerada por agente
+  "lib/design-system-yaml.ts", // texto, não estilo
+  "lib/dnos-documentation-yaml.ts",
+  "lib/chat-sender.ts",
   "test/",
 ];
 
 const PALETAS =
   "red|green|blue|amber|yellow|emerald|violet|purple|orange|sky|rose|zinc|slate|gray|indigo|teal|cyan|pink|lime|fuchsia|neutral|stone";
 const PREFIXOS = "bg|text|border|from|to|via|ring|fill|stroke|outline|decoration|divide|shadow";
-const HEX = /(?<=^|[\s"'`(:,])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/g;
+const HEX = /(?<=^|[\s"'`(:,])#(?!\d{4}(?!\w))(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])/g;
 const TAILWIND = new RegExp(`(?<![\\w-])(?:${PREFIXOS})-(?:${PALETAS})-\\d{2,3}(?![\\w-])`, "g");
 
 /** @param {string} texto @returns {number} quantas cores fora de token */

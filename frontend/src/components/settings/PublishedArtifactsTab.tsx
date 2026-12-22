@@ -82,7 +82,7 @@ export default function PublishedArtifactsTab() {
               <div className="flex items-center gap-2">
                 {a.is_public ? <Globe className="h-3.5 w-3.5 text-primary shrink-0" /> : <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
                 <span className="text-sm font-medium truncate">{a.title || "Sem título"}</span>
-                {expired && <span className="text-[10px] text-destructive font-medium">EXPIRADO</span>}
+                {expired && <span className="text-xs text-destructive font-medium">EXPIRADO</span>}
               </div>
               <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
                 <span>{format(new Date(a.created_at), "dd/MM/yyyy")}</span>

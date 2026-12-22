@@ -15,7 +15,7 @@ export function SeloDoModelo() {
   return (
     <span
       title="Os agentes usam o DeepSeek."
-      className="inline-flex items-center gap-1.5 rounded-full border border-border/40 bg-secondary/30 px-2.5 py-0.5 text-[10px] font-mono text-muted-foreground"
+      className="inline-flex items-center gap-1.5 rounded-full border border-border/40 bg-secondary/30 px-2.5 py-0.5 text-xs font-mono text-muted-foreground"
     >
       {logo && <img src={logo} alt="" aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-sm object-contain" />}
       DeepSeek

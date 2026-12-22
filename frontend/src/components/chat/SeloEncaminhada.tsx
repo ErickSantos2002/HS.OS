@@ -3,7 +3,7 @@ import { Forward } from "lucide-react";
 
 export default function SeloEncaminhada({ className = "text-muted-foreground" }: { className?: string }) {
   return (
-    <div className={`mt-1 flex items-center gap-1 text-[10px] italic ${className}`}>
+    <div className={`mt-1 flex items-center gap-1 text-xs italic ${className}`}>
       <Forward className="h-3 w-3" />
       Encaminhada
     </div>

@@ -19,9 +19,9 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
 
   if (score <= 1) return { score: 20, label: "Fraca", color: "bg-destructive" };
   if (score <= 2) return { score: 40, label: "Fraca", color: "bg-destructive" };
-  if (score <= 3) return { score: 60, label: "Média", color: "bg-yellow-500" };
-  if (score <= 4) return { score: 80, label: "Forte", color: "bg-green-500" };
-  return { score: 100, label: "Muito forte", color: "bg-green-500" };
+  if (score <= 3) return { score: 60, label: "Média", color: "bg-warning" };
+  if (score <= 4) return { score: 80, label: "Forte", color: "bg-success" };
+  return { score: 100, label: "Muito forte", color: "bg-success" };
 }
 
 export default function ResetPasswordPage() {
@@ -109,7 +109,7 @@ export default function ResetPasswordPage() {
 
               />
             ) : (
-              <div className="h-14 w-14 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center">
+              <div className="h-14 w-14 rounded-xl bg-primary flex items-center justify-center">
                 <Zap className="h-6 w-6 text-primary-foreground" />
               </div>
             )}
@@ -126,7 +126,7 @@ export default function ResetPasswordPage() {
 
         {success ? (
           <div className="text-center space-y-3 py-4">
-            <CheckCircle2 className="h-10 w-10 text-green-500 mx-auto" />
+            <CheckCircle2 className="h-10 w-10 text-success mx-auto" />
             <p className="text-sm text-foreground font-medium">
               {isInvite ? "Conta ativada com sucesso!" : "Senha atualizada com sucesso!"}
             </p>
@@ -183,7 +183,7 @@ export default function ResetPasswordPage() {
                     className="h-1.5 bg-secondary"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Força: <span className={strength.score >= 60 ? "text-green-500" : "text-destructive"}>{strength.label}</span>
+                    Força: <span className={strength.score >= 60 ? "text-success" : "text-destructive"}>{strength.label}</span>
                   </p>
                 </div>
               )}

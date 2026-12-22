@@ -228,7 +228,7 @@ export function AppSidebar() {
               <>
                 <span className="text-sm flex-1">{item.title}</span>
                 {showBadge && (
-                  <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold px-1">
+                  <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-xs font-bold px-1">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
@@ -292,7 +292,7 @@ export function AppSidebar() {
                     {menu.mais.map((g, gi) => (
                       <div key={g.label ?? gi}>
                         {gi > 0 && <DropdownMenuSeparator />}
-                        {g.label && <DropdownMenuLabel className="text-xs text-muted-foreground/70">{g.label}</DropdownMenuLabel>}
+                        {g.label && <DropdownMenuLabel className="text-xs text-muted-foreground">{g.label}</DropdownMenuLabel>}
                         {g.items.map((it) => (
                           <DropdownMenuItem key={it.url} onClick={() => navigate(it.url)} className="gap-2">
                             <it.icon className="h-4 w-4" />
@@ -316,7 +316,7 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent side="right" align="start" className="w-72">
-                    <DropdownMenuLabel className="text-xs text-muted-foreground/70">
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">
                       Outros sistemas — abrem em aba nova
                     </DropdownMenuLabel>
                     {SUITE_HS.map((sis) => (
@@ -325,7 +325,7 @@ export function AppSidebar() {
                           <sis.icone className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
                           <span className="flex flex-col leading-tight">
                             <span className="text-sm">{sis.nome}</span>
-                            <span className="text-[11px] text-muted-foreground">{sis.descricao}</span>
+                            <span className="text-xs text-muted-foreground">{sis.descricao}</span>
                           </span>
                         </a>
                       </DropdownMenuItem>
@@ -358,7 +358,7 @@ export function AppSidebar() {
                   <span className="truncate text-xs flex-1 text-left flex flex-col leading-tight">
                     <span className="truncate">{displayName}</span>
                     {userStatus && (
-                      <span className="truncate text-[10px] text-muted-foreground">
+                      <span className="truncate text-xs text-muted-foreground">
                         {userStatus.emoji} {userStatus.label}
                       </span>
                     )}
@@ -414,18 +414,18 @@ export function AppSidebar() {
 
         {!collapsed && (
           <div className="space-y-1.5">
-            <div className="glass-card px-3 py-2 flex items-center gap-2">
+            <div className="cartao px-3 py-2 flex items-center gap-2">
               <div className="relative">
                 <div className="h-2 w-2 rounded-full bg-success" />
               </div>
-              <span className="text-[10px] text-muted-foreground font-mono">Gateway Online</span>
+              <span className="text-xs text-muted-foreground font-mono">Gateway Online</span>
             </div>
             {/* Versão clicável — abre o "O que há de novo?". A versão é a do
                 changelog; o build (data + commit) fica no title. */}
             <button
               type="button"
               onClick={abrirNovidades}
-              className="w-full px-3 py-1 flex items-center justify-between rounded-md text-[10px] text-muted-foreground/70 font-mono hover:text-foreground hover:bg-muted/40 transition-colors"
+              className="w-full px-3 py-1 flex items-center justify-between rounded-md text-xs text-muted-foreground font-mono hover:text-foreground hover:bg-muted/40 transition-colors"
               title={`Ver novidades · build ${APP_VERSION} · ${formatBuildDate()}`}
             >
               <span>HS.OS</span>

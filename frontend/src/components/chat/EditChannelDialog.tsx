@@ -120,16 +120,16 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="glass-card border-border/30 bg-card max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-xl sm:max-w-md">
-        <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
-          <DialogTitle className="font-display text-lg font-bold text-foreground">Editar canal</DialogTitle>
+      <DialogContent className="cartao border-border/30 bg-card max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-xl sm:max-w-md">
+        <DialogHeader className="px-6 py-4 border-b border-border/30">
+          <DialogTitle className="text-lg font-bold text-foreground">Editar canal</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-5 p-6">
           {/* Nome */}
           <div className="space-y-2">
             <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Nome do canal</Label>
-            <div className="glass-input px-3 py-0">
+            <div className="campo-composto px-3 py-0">
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -171,7 +171,7 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
           <button
             onClick={handleSave}
             disabled={saving || !name.trim()}
-            className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {saving ? (
               <>
@@ -187,14 +187,14 @@ export default function EditChannelDialog({ channel, open, onClose, onUpdated, o
           {!confirmDelete ? (
             <button
               onClick={() => setConfirmDelete(true)}
-              className="w-full py-3 rounded-full border border-destructive/30 bg-destructive/10 text-destructive font-display font-bold text-sm transition-all hover:bg-destructive/20 hover:border-destructive/50"
+              className="w-full py-3 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive font-bold text-sm transition-all hover:bg-destructive/20 hover:border-destructive/50"
             >
               Excluir canal
             </button>
           ) : (
             <button
               onClick={handleDelete}
-              className="w-full py-3 rounded-full bg-destructive text-destructive-foreground font-display font-bold text-sm transition-all hover:opacity-90 shadow-lg shadow-destructive/20"
+              className="w-full py-3 rounded-lg bg-destructive text-destructive-foreground font-bold text-sm transition-all hover:opacity-90"
             >
               Confirmar exclusão
             </button>

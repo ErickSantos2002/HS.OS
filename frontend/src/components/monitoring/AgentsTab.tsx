@@ -230,12 +230,12 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="glass-card rounded-2xl p-4"><Skeleton className="h-10 w-full" /></div>
+            <div key={i} className="cartao rounded-2xl p-4"><Skeleton className="h-10 w-full" /></div>
           ))}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="glass-card rounded-2xl p-6"><Skeleton className="h-32 w-full" /></div>
+            <div key={i} className="cartao rounded-2xl p-6"><Skeleton className="h-32 w-full" /></div>
           ))}
         </div>
       </div>
@@ -248,7 +248,7 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
   if (!agentList.length && !isLoading && gatewayOnline !== true) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-4">
-        <div className="h-16 w-16 rounded-2xl glass-card flex items-center justify-center overflow-hidden">
+        <div className="h-16 w-16 rounded-2xl cartao flex items-center justify-center overflow-hidden">
           <Bot className="h-8 w-8 text-muted-foreground" />
         </div>
         <p className="text-sm text-muted-foreground text-center max-w-sm">
@@ -280,25 +280,25 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="glass-card rounded-2xl p-4 space-y-1">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Super agentes Online</span>
+        <div className="cartao rounded-2xl p-4 space-y-1">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">Super agentes Online</span>
           <span className={`text-2xl font-mono font-bold block ${corContagemAgentesOnline(onlineCount, totalAgents, gatewayOnline)}`}>
             {onlineCount}/{totalAgents}
           </span>
         </div>
-        <div className="glass-card rounded-2xl p-4 space-y-1">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Mensagens hoje</span>
+        <div className="cartao rounded-2xl p-4 space-y-1">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">Mensagens hoje</span>
           <span className="text-2xl font-mono font-bold block text-foreground">{totalMsgsToday.toLocaleString("pt-BR")}</span>
         </div>
-        <div className="glass-card rounded-2xl p-4 space-y-1">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Modelo principal</span>
+        <div className="cartao rounded-2xl p-4 space-y-1">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">Modelo principal</span>
           <Badge variant="outline" className="font-mono text-xs mt-1 border-primary/30 text-primary">{mostUsedModel}</Badge>
         </div>
-        <div className="glass-card rounded-2xl p-4 space-y-1">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Último ativo</span>
+        <div className="cartao rounded-2xl p-4 space-y-1">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">Último ativo</span>
           <span className="text-sm font-semibold block text-foreground">{lastActiveAgent?.name || "—"}</span>
           {lastActiveAgent?.lastActive && (
-            <span className="text-[10px] text-muted-foreground font-mono">{relativeTime(lastActiveAgent.lastActive)}</span>
+            <span className="text-xs text-muted-foreground font-mono">{relativeTime(lastActiveAgent.lastActive)}</span>
           )}
         </div>
       </div>
@@ -308,23 +308,22 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
         {merged.map((agent) => {
           const sc = STATUS_CONFIG[agent.status];
           return (
-            <div key={agent.id} className={`glass-card-glow ${sc.glowClass} rounded-2xl overflow-hidden`}>
-              <div className="glass-card-glow-effect" />
+            <div key={agent.id} className={`cartao relative ${sc.glowClass} rounded-2xl overflow-hidden`}>
               {/* Header */}
               <div className="relative z-10 p-4 pb-3 flex items-start gap-3">
                 <div
-                  className="h-10 w-10 rounded-xl shrink-0 overflow-hidden border-2 shadow-lg flex items-center justify-center bg-gradient-to-br from-card to-secondary"
+                  className="h-10 w-10 rounded-xl shrink-0 overflow-hidden border-2 shadow-lg flex items-center justify-center bg-secondary"
                   style={{ borderColor: agent.hex, boxShadow: `0 8px 20px -8px ${agent.hex}66` }}
                 >
                   <Bot className="h-5 w-5" style={{ color: agent.hex }} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-display font-semibold text-foreground">{agent.name}</h3>
-                  <p className="text-[10px] text-muted-foreground">{agent.role}</p>
+                  <p className="text-xs text-muted-foreground">{agent.role}</p>
                 </div>
                 <Badge
                   variant="outline"
-                  className="shrink-0 text-[10px] gap-1 rounded-full border-border/50"
+                  className="shrink-0 text-xs gap-1 rounded-full border-border/50"
                 >
                   <Circle className={`h-2 w-2 fill-current ${sc.dotClass}`} />
                   {sc.label}
@@ -334,14 +333,14 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
               <div className="relative z-10 px-4 pb-4 space-y-3">
                 {/* Model + channel + last active */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline" className="font-mono text-[10px] border-purple-500/30 text-purple-400 rounded-full">
+                  <Badge variant="outline" className="font-mono text-xs border-primary/30 text-primary rounded-full">
                     {agent.model ? getModelLabel(agent.model) : "—"}
                   </Badge>
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     {channelIcon(agent.lastChannel)}
                     {agent.lastChannel || "—"}
                   </span>
-                  <span className="text-[10px] text-muted-foreground ml-auto font-mono">
+                  <span className="text-xs text-muted-foreground ml-auto font-mono">
                     {relativeTime(agent.lastActive)}
                   </span>
                 </div>
@@ -360,7 +359,7 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
                       : typeof m.value === "number" ? m.value.toLocaleString("pt-BR") : m.value;
                     return (
                       <div key={m.label} className="bg-card px-3 py-2 flex flex-col gap-0.5">
-                        <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
                           <m.icon className="h-3 w-3" />
                           {m.label}
                         </span>
@@ -375,7 +374,7 @@ export function AgentsTab({ data, isLoading, gatewayOnline }: AgentsTabProps) {
 
                 {/* Footer */}
                 <div className="flex items-center justify-between pt-1">
-                  <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Zap className="h-3 w-3" />
                     {agent.cronJobs} cron job{agent.cronJobs !== 1 ? "s" : ""}
                   </span>

@@ -59,11 +59,11 @@ export const MenuDeSkills = forwardRef<MenuDeSkillsHandle, Props>(function MenuD
           <span className="shrink-0 text-muted-foreground">{s.emoji || <BookOpen className="h-3.5 w-3.5" />}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm text-foreground">/{s.nome}</span>
-            {s.descricao && <span className="block truncate text-[11px] text-muted-foreground">{s.descricao}</span>}
+            {s.descricao && <span className="block truncate text-xs text-muted-foreground">{s.descricao}</span>}
           </span>
         </button>
       ))}
-      <p className="hidden px-2 pt-1 text-[10px] text-muted-foreground/70 md:block">↑↓ escolher · Enter selecionar · Esc fechar</p>
+      <p className="hidden px-2 pt-1 text-xs text-muted-foreground md:block">↑↓ escolher · Enter selecionar · Esc fechar</p>
     </div>
   );
 });

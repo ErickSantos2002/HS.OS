@@ -68,20 +68,20 @@ export default function FleetHealthBar({
   return (
     <div className="space-y-4">
       {/* Title row — aurora glow */}
-      <div className="aurora-glow rounded-2xl px-5 py-4 flex items-center justify-between">
+      <div className="rounded-2xl px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3 relative z-10">
           <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
             <Signal className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
             <h1 className="text-xl font-display font-bold text-foreground tracking-wide">Centro de Comando</h1>
-            <p className="text-[11px] text-muted-foreground">Quem está trabalhando agora e quem está parado</p>
+            <p className="text-xs text-muted-foreground">Quem está trabalhando agora e quem está parado</p>
           </div>
         </div>
         <div className="flex items-center gap-3 relative z-10">
           {connected &&
-          <span className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-mono font-bold text-success bg-success/10 border border-success/30 rounded-full">
-              <span className="h-2 w-2 rounded-full bg-success animate-pulse" /> AO VIVO
+          <span className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-bold text-success bg-success/10 border border-success/30 rounded-full">
+              <span className="h-2 w-2 rounded-full bg-success" /> AO VIVO
             </span>
           }
         </div>
@@ -95,14 +95,13 @@ export default function FleetHealthBar({
             <button
               key={k.label}
               onClick={() => onStatusFilterChange(k.filter)}
-              className={`glass-card-glow rounded-2xl p-4 text-left transition-all duration-200 ${
+              className={`cartao relative rounded-2xl p-4 text-left transition-all duration-200 ${
               isActive ? "ring-1 ring-primary/60 shadow-lg shadow-primary/10" : ""}`
               }>
               
-              <div className="glass-card-glow-effect" />
               <div className="relative z-10">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{k.label}</span>
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{k.label}</span>
                   <div className={`h-8 w-8 rounded-xl ${k.iconBg} flex items-center justify-center`}>
                     <k.icon className={`h-4 w-4 ${k.iconColor}`} />
                   </div>
@@ -115,13 +114,13 @@ export default function FleetHealthBar({
       </div>
 
       {/* Fleet Health progress bar */}
-      <div className="glass-card rounded-2xl p-4">
+      <div className="cartao rounded-2xl p-4">
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-display font-semibold text-foreground">Super agentes no ar</span>
           <span className="text-xs font-mono text-primary font-bold">{noArPct}%</span>
         </div>
         <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
-          <div className="h-full rounded-full bg-gradient-to-r from-primary to-success transition-all duration-700" style={{ width: `${noArPct}%` }} />
+          <div className="h-full rounded-full bg-primary transition-all duration-700" style={{ width: `${noArPct}%` }} />
           
         </div>
       </div>
@@ -132,7 +131,7 @@ export default function FleetHealthBar({
         <div className="flex items-center gap-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <div className="glass-input">
+            <div className="campo-composto">
               <input
                 value={search}
                 onChange={(e) => onSearchChange(e.target.value)}
@@ -145,15 +144,15 @@ export default function FleetHealthBar({
             type="single"
             value={viewMode}
             onValueChange={(v) => v && onViewModeChange(v as ViewMode)}
-            className="glass-input p-0.5">
+            className="campo-composto p-0.5">
             
-            <ToggleGroupItem value="grid" className="text-[10px] px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
+            <ToggleGroupItem value="grid" className="text-xs px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
               GRID
             </ToggleGroupItem>
-            <ToggleGroupItem value="neural" className="text-[10px] px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
+            <ToggleGroupItem value="neural" className="text-xs px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
               NEURAL
             </ToggleGroupItem>
-            <ToggleGroupItem value="list" className="text-[10px] px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
+            <ToggleGroupItem value="list" className="text-xs px-2.5 py-1 rounded-lg data-[state=on]:bg-primary data-[state=on]:text-primary-foreground font-mono">
               COMMAND
             </ToggleGroupItem>
           </ToggleGroup>

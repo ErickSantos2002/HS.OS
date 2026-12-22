@@ -182,18 +182,18 @@ export function UsageTab(_props: UsageTabProps) {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="glass-card rounded-2xl p-4"><Skeleton className="h-12 w-full" /></div>
+            <div key={i} className="cartao rounded-2xl p-4"><Skeleton className="h-12 w-full" /></div>
           ))}
         </div>
-        <div className="glass-card rounded-2xl p-4"><Skeleton className="h-64 w-full" /></div>
-        <div className="glass-card rounded-2xl p-4"><Skeleton className="h-48 w-full" /></div>
+        <div className="cartao rounded-2xl p-4"><Skeleton className="h-64 w-full" /></div>
+        <div className="cartao rounded-2xl p-4"><Skeleton className="h-48 w-full" /></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="glass-card rounded-2xl p-8 text-center">
+      <div className="cartao rounded-2xl p-8 text-center">
         <AlertTriangle className="h-8 w-8 text-destructive mx-auto mb-2" />
         <p className="text-sm text-destructive mb-3">Erro ao carregar dados. Tente novamente.</p>
         <Button variant="outline" size="sm" onClick={load} className="rounded-full">Recarregar</Button>
@@ -218,16 +218,16 @@ export function UsageTab(_props: UsageTabProps) {
             {r.label}
           </Button>
         ))}
-        {loading && <span className="text-xs text-muted-foreground animate-pulse self-center">Carregando…</span>}
+        {loading && <span className="text-xs text-muted-foreground self-center">Carregando…</span>}
       </div>
 
       {isEmpty ? (
-        <div className="glass-card rounded-2xl py-12 text-center">
+        <div className="cartao rounded-2xl py-12 text-center">
           <BarChart2 className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-sm text-muted-foreground">
             Nenhum dado de uso nos últimos {days} dias.
           </p>
-          <p className="text-[11px] text-muted-foreground/70 mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             O consumo é medido a cada 5 minutos.
           </p>
         </div>
@@ -262,7 +262,7 @@ export function UsageTab(_props: UsageTabProps) {
           </div>
 
           {/* Stacked bar chart */}
-          <div className="glass-card rounded-2xl p-4">
+          <div className="cartao rounded-2xl p-4">
             <h3 className="text-sm font-display font-semibold text-foreground mb-3">
               Tokens por dia (por agente)
             </h3>
@@ -294,7 +294,7 @@ export function UsageTab(_props: UsageTabProps) {
           </div>
 
           {/* Per-agent table */}
-          <div className="glass-card rounded-2xl p-4">
+          <div className="cartao rounded-2xl p-4">
             <h3 className="text-sm font-display font-semibold text-foreground mb-3">
               Uso por agente
             </h3>
@@ -323,7 +323,7 @@ export function UsageTab(_props: UsageTabProps) {
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className="text-[10px] rounded-full"
+                            className="text-xs rounded-full"
                             style={{ borderColor: colorOf(a.agentId) || undefined }}
                           >
                             {nameOf(a.agentId)}
@@ -355,13 +355,13 @@ function SummaryCard({ icon, label, value, sub }: {
   icon: React.ReactNode; label: string; value: string; sub?: string;
 }) {
   return (
-    <div className="glass-card rounded-2xl p-4">
+    <div className="cartao rounded-2xl p-4">
       <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
         {icon}
-        <span className="text-[10px] uppercase tracking-wider">{label}</span>
+        <span className="text-xs uppercase tracking-wider">{label}</span>
       </div>
       <p className="text-xl font-mono font-bold text-foreground truncate">{value}</p>
-      {sub && <p className="text-[10px] text-muted-foreground mt-0.5 font-mono">{sub}</p>}
+      {sub && <p className="text-xs text-muted-foreground mt-0.5 font-mono">{sub}</p>}
     </div>
   );
 }

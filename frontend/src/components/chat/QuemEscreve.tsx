@@ -50,7 +50,7 @@ export default function QuemEscreve({
                       : "border-border/20 bg-secondary/15 text-muted-foreground hover:bg-secondary/30 hover:text-foreground"
                   }`}
                 >
-                  <div className="h-6 w-6 rounded-full shrink-0 overflow-hidden flex items-center justify-center bg-gradient-to-br from-primary/40 to-primary/10">
+                  <div className="h-6 w-6 rounded-full shrink-0 overflow-hidden flex items-center justify-center bg-primary/15">
                     {c.avatar_url ? (
                       <img src={c.avatar_url} alt="" className="h-full w-full object-cover" />
                     ) : (

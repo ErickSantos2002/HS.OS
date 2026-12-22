@@ -49,7 +49,7 @@ export default function AnexoResolvido({ id, url, children }: Props) {
     [id, url],
   );
 
-  if (erro) return <p className="text-[11px] text-muted-foreground">Anexo indisponível.</p>;
+  if (erro) return <p className="text-xs text-muted-foreground">Anexo indisponível.</p>;
   if (resolvida === null) return <div className="h-9 w-40 animate-pulse rounded-lg bg-secondary/50" />;
   return <>{children(resolvida, renovar, urlAgora)}</>;
 }

@@ -23,8 +23,7 @@ export function BolaPequena({ tamanho = 22, lenta = false }: { tamanho?: number;
         height: tamanho,
         background: lenta
           ? "conic-gradient(from 0deg, hsl(var(--primary)), hsl(var(--primary) / 0.4), transparent 70%)"
-          : "conic-gradient(from 0deg, hsl(var(--primary)), #8B5CF6, #E41A11, hsl(var(--primary)))",
-        boxShadow: lenta ? undefined : "0 0 14px hsl(var(--primary) / 0.55)",
+          : "conic-gradient(from 0deg, hsl(var(--primary)), hsl(var(--primary) / 0.35), hsl(var(--destructive)), hsl(var(--primary)))",
       }}
     />
   );
@@ -97,7 +96,7 @@ export function GravacaoNoCampo({
   );
   const btnEnviar = (
     <button type="button" onClick={onSend} aria-label="Enviar agora" title="Enviar agora"
-      className={`btn-send-gradient flex shrink-0 items-center justify-center ${tam}`}>
+      className={`botao-enviar flex shrink-0 items-center justify-center ${tam}`}>
       <ArrowUp className="h-4 w-4" />
     </button>
   );

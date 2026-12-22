@@ -41,7 +41,7 @@ export default function ArtifactsList({ artifacts, onSelect, onOpenLive, onDelet
     <Popover>
       <PopoverTrigger asChild>
         <button
-          className="relative inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors"
+          className="relative inline-flex items-center gap-1 rounded-full border border-border/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors"
           title="Artefatos da conversa"
         >
           <Layers className="h-3.5 w-3.5" />
@@ -134,12 +134,11 @@ function ArtifactRow({ art, onSelect, onOpenLive, onDelete, onRename }: Artifact
         onClick={handleActivate}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleActivate(); }}
       >
-        <div className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${isLive ? "bg-emerald-500/15 text-emerald-500" : "bg-primary/10 text-primary"}`}>
+        <div className={`relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${isLive ? "bg-success/15 text-success" : "bg-primary/10 text-primary"}`}>
           <Icon className="h-3.5 w-3.5" />
           {isLive && (art.liveInterval ?? 0) > 0 && (
             <span className="absolute -right-0.5 -top-0.5 flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-background" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-success ring-2 ring-background" />
             </span>
           )}
         </div>
@@ -176,13 +175,13 @@ function ArtifactRow({ art, onSelect, onOpenLive, onDelete, onRename }: Artifact
                 {art.title}
               </p>
               {isLive && (
-                <span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-500">
+                <span className="shrink-0 rounded-full bg-success/15 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-success">
                   Ao vivo
                 </span>
               )}
             </div>
           )}
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {isLive
               ? `Vivo · ${(art.liveInterval ?? 0) > 0 ? `atualiza ${art.liveInterval}s` : "manual"} · ${getRelativeTime(art.createdAt)}`
               : `${art.type.toUpperCase()} · ${getRelativeTime(art.createdAt)}`}

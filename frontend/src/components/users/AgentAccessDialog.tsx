@@ -94,8 +94,8 @@ export function AgentAccessDialog({ open, onOpenChange, agentId, agentName, onSa
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card border-border/30 bg-card max-w-lg rounded-xl p-0 gap-0">
-        <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
+      <DialogContent className="cartao border-border/30 bg-card max-w-lg rounded-xl p-0 gap-0">
+        <DialogHeader className="px-6 py-4 border-b border-border/30">
           <DialogTitle className="font-display font-bold text-foreground relative z-10">
             🔒 Gerenciar acesso · {agentName}
           </DialogTitle>
@@ -142,7 +142,7 @@ export function AgentAccessDialog({ open, onOpenChange, agentId, agentName, onSa
 
               {accessType === "specific_users" && (
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Usuários autorizados
                   </p>
                   <div className="max-h-64 overflow-y-auto space-y-1 rounded-lg border border-border/40 p-1.5 bg-secondary/10">
@@ -166,11 +166,11 @@ export function AgentAccessDialog({ open, onOpenChange, agentId, agentName, onSa
                               );
                             }}
                           />
-                          <div className="h-7 w-7 rounded-full bg-gradient-to-br from-primary/60 to-primary/20 flex items-center justify-center overflow-hidden shrink-0">
+                          <div className="h-7 w-7 rounded-full bg-primary/25 flex items-center justify-center overflow-hidden shrink-0">
                             {u.avatar_url ? (
                               <img src={u.avatar_url} alt="" className="h-full w-full object-cover" />
                             ) : (
-                              <span className="text-[10px] font-bold">
+                              <span className="text-xs font-bold">
                                 {(u.full_name || u.email).charAt(0).toUpperCase()}
                               </span>
                             )}
@@ -179,7 +179,7 @@ export function AgentAccessDialog({ open, onOpenChange, agentId, agentName, onSa
                             <p className="text-sm text-foreground truncate">
                               {u.full_name || u.email}
                               {isCreator && (
-                                <span className="ml-1.5 text-[10px] text-primary">(você · sempre)</span>
+                                <span className="ml-1.5 text-xs text-primary">(você · sempre)</span>
                               )}
                             </p>
                           </div>

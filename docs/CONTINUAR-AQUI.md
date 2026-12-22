@@ -12,6 +12,11 @@ claro por padrão, vidro/aurora/gradiente da dn.ia redesenhados no CSS global,
 e2e/retratos.spec.ts`). Guarda visual: 478. Sobra para a Fase 2: cores
 cruas dentro das telas (`lib`, `pages`, `components/chat`, wiki, usuários).
 
+**Fase 2 pronta em 22/12/2026 (2.57.0), no branch `visual-fase-2-conversa`, esperando o Erick ver a prévia.**
+As telas por dentro, G1 a G6. Guarda visual: 94 (era 420; parte da queda são
+exceções novas, de cor que é dado, listadas no script). Retratos dos estados
+cheios (cartões, gravação, mapa, agenda): `e2e/estados.spec.ts`.
+
 **A Fase 1** (casca, login, primitivos, gráficos) era o que ficou de fora
 da Fase 0 por estar escrito dentro dos componentes —
 - `backdrop-blur` em 56 `.tsx`, o botão azul→violeta do aviso de notificações,

@@ -246,7 +246,7 @@ function DeltaPill({ pct }: { pct: number | null }) {
   const Icon = up ? TrendingUp : TrendingDown;
   return (
     <span
-      className={`inline-flex items-center gap-0.5 text-[9px] font-mono mt-1 ${
+      className={`inline-flex items-center gap-0.5 text-xs font-mono mt-1 ${
         up ? "text-success" : "text-destructive"
       }`}
     >
@@ -348,7 +348,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
   const liveColor =
     live === "online" ? "bg-success" : live === "recent" ? "bg-warning" : "bg-muted-foreground";
   const liveBorder =
-    live === "online" ? "hsl(160 84% 39%)" : live === "recent" ? "hsl(38 92% 50%)" : "hsl(0 0% 25%)";
+    live === "online" ? "hsl(var(--success))" : live === "recent" ? "hsl(var(--warning))" : "var(--border-strong)";
 
   const avatarUrl = avatarFromHook ?? avatarProp ?? profile.data?.avatar_url ?? null;
   const department = profile.data?.department;
@@ -356,7 +356,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
   if (!resolvedAgent) {
     return (
       <div className={fullWidth ? "p-6" : "absolute inset-y-0 right-0 w-[420px] z-30 p-6"}>
-        <div className="glass-card p-12 text-center">
+        <div className="cartao p-12 text-center">
           <Bot className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
           <p className="text-sm text-muted-foreground">Carregando agente…</p>
         </div>
@@ -390,8 +390,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {/* ── HEADER ── */}
-        <section className="glass-card-glow rounded-2xl p-4 relative">
-          <div className="glass-card-glow-effect" />
+        <section className="cartao relative rounded-2xl p-4 relative">
           <div className="relative z-10 flex items-start gap-3">
             {/* Avatar */}
             <div className="relative shrink-0">
@@ -399,19 +398,18 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
                 <Skeleton className="h-16 w-16 rounded-2xl" />
               ) : avatarUrl ? (
                 <div
-                  className="h-16 w-16 rounded-2xl overflow-hidden border-2 bg-gradient-to-br from-card to-secondary"
+                  className="h-16 w-16 rounded-2xl overflow-hidden border-2 bg-secondary"
                   style={{
-                    borderColor: isActive ? "hsl(160 84% 39%)" : agent.status === "inactive" ? "hsl(0 0% 25%)" : "hsl(38 92% 50%)",
-                    boxShadow: isActive ? "0 0 20px hsl(160 84% 39% / 0.3)" : "none",
-                  }}
+                    borderColor: isActive ? "hsl(var(--success))" : agent.status === "inactive" ? "var(--border-strong)" : "hsl(var(--warning))",
+                    }}
                 >
                   <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
                 </div>
               ) : (
                 <div
-                  className="h-16 w-16 rounded-2xl flex items-center justify-center border-2 text-foreground font-display font-bold text-lg bg-gradient-to-br from-primary/40 to-primary/10"
+                  className="h-16 w-16 rounded-2xl flex items-center justify-center border-2 text-foreground font-display font-bold text-lg bg-primary/15"
                   style={{
-                    borderColor: isActive ? "hsl(160 84% 39%)" : agent.status === "inactive" ? "hsl(0 0% 25%)" : "hsl(38 92% 50%)",
+                    borderColor: isActive ? "hsl(var(--success))" : agent.status === "inactive" ? "var(--border-strong)" : "hsl(var(--warning))",
                   }}
                 >
                   {initialsOf(displayName)}
@@ -429,17 +427,17 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
               {profile.loading ? (
                 <Skeleton className="h-3 w-40 mt-1" />
               ) : profile.data?.description ? (
-                <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">
+                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2 leading-snug">
                   {profile.data.description}
                 </p>
               ) : profile.data?.role ? (
-                <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{profile.data.role}</p>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">{profile.data.role}</p>
               ) : null}
               <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-[var(--tint-primary)] text-[color:var(--on-tint-primary)]">
+                <span className="text-xs font-medium px-2 py-0.5 rounded-lg bg-[var(--tint-primary)] text-[color:var(--on-tint-primary)]">
                   {getModelLabel(detectedModel ?? getModelForAgent(shortId))}
                 </span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   · Última atividade: {relTime(meta.data?.latest_updated_at)}
                 </span>
               </div>
@@ -449,20 +447,20 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
                 {profile.loading ? (
                   <Skeleton className="h-5 w-24 rounded-lg" />
                 ) : profile.error ? (
-                  <span className="text-[10px] text-destructive flex items-center gap-1">
+                  <span className="text-xs text-destructive flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" /> dpt indisponível
                   </span>
                 ) : department ? (
-                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-lg bg-primary/15 text-primary border border-primary/30">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-lg bg-primary/15 text-primary border border-primary/30">
                     {department}
                   </span>
                 ) : (
-                  <span className="text-[10px] text-muted-foreground italic">Sem departamento</span>
+                  <span className="text-xs text-muted-foreground italic">Sem departamento</span>
                 )}
 
                 {/* Live status */}
                 <span
-                  className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg ${
+                  className={`inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-lg ${
                     live === "online"
                       ? "bg-success/15 text-success"
                       : live === "recent"
@@ -491,14 +489,14 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
                 {/* Leadership */}
                 {profile.data?.is_leader ? (
                   <span
-                    className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-primary/15 text-primary border border-primary/30"
+                    className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-primary/15 text-primary border border-primary/30"
                     title="Agente orquestrador"
                   >
                     <Crown className="h-3 w-3" /> ORQUESTRADOR
                   </span>
                 ) : profile.data?.leader_id ? (
                   <span
-                    className="inline-flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded-lg bg-muted/50 text-muted-foreground border border-border/50"
+                    className="inline-flex items-center gap-1 text-xs font-mono font-medium px-2 py-0.5 rounded-lg bg-muted/50 text-muted-foreground border border-border/50"
                     title={`Orquestrado por ${profile.data.leader_name ?? profile.data.leader_id}`}
                   >
                     <Link2 className="h-3 w-3" />
@@ -511,7 +509,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
               <div className="flex items-center gap-1.5 mt-2.5">
                 <button
                   onClick={() => navigate(`/chat?agent=${encodeURIComponent(shortId)}`)}
-                  className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   <MessageSquare className="h-3 w-3" /> Abrir Chat
                 </button>
@@ -536,7 +534,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
                       emoji: resolvedAgent?.emoji ?? "",
                     })
                   }
-                  className="flex items-center gap-1 text-[10px] font-medium px-2.5 py-1 rounded-lg bg-secondary/60 text-foreground hover:bg-secondary transition-colors"
+                  className="flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-lg bg-secondary/60 text-foreground hover:bg-secondary transition-colors"
                 >
                   <Edit3 className="h-3 w-3" /> Editar
                 </button>
@@ -571,7 +569,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
               label="Custo hoje"
               value={emReais(stats.data?.costToday ?? 0, cotacao)}
               icon={DollarSign}
-              gradient="bg-gradient-to-br from-primary/30 to-primary/10"
+              gradient="bg-primary/15"
               pct={pctChange(stats.data?.costToday ?? 0, stats.data?.costYesterday ?? 0)}
             />
           )}
@@ -586,7 +584,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
               label="Tokens hoje"
               value={formatTokensShort(stats.data?.tokensToday ?? 0)}
               icon={Zap}
-              gradient="bg-gradient-to-br from-primary/30 to-primary/10"
+              gradient="bg-primary/15"
               pct={pctChange(stats.data?.tokensToday ?? 0, stats.data?.tokensYesterday ?? 0)}
             />
           )}
@@ -601,7 +599,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
               label="Tarefas hoje"
               value={String(tasks.count ?? 0)}
               icon={CheckCircle2}
-              gradient="bg-gradient-to-br from-success/30 to-success/10"
+              gradient="bg-success/15"
             />
           )}
 
@@ -615,7 +613,7 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
               label="Sessões"
               value={meta.data?.session_count != null ? String(meta.data.session_count) : "—"}
               icon={MessageSquare}
-              gradient="bg-gradient-to-br from-primary/30 to-primary/10"
+              gradient="bg-primary/15"
             />
           )}
         </section>
@@ -686,8 +684,8 @@ export default function AgentDetailPanel({ agent: agentProp, agentId, avatar: av
 
 function ErrorCard({ label }: { label: string }) {
   return (
-    <div className="glass-card p-3 md:p-5 space-y-2 rounded-2xl">
-      <p className="text-[10px] md:text-xs text-muted-foreground uppercase tracking-wider truncate">{label}</p>
+    <div className="cartao p-3 md:p-5 space-y-2 rounded-2xl">
+      <p className="text-xs md:text-xs text-muted-foreground uppercase tracking-wider truncate">{label}</p>
       <p className="text-xs text-destructive flex items-center gap-1">
         <AlertCircle className="h-3 w-3 shrink-0" /> indisponível
       </p>
@@ -731,9 +729,9 @@ function useAgentIntegrationsTable(agentId: string, typeFilter?: string) {
 
 function statusDotClass(status: string | null) {
   const s = (status || "").toLowerCase();
-  if (s === "active") return "bg-success shadow-[0_0_6px_hsl(160_84%_39%_/_0.6)]";
-  if (s === "error") return "bg-destructive shadow-[0_0_6px_hsl(0_84%_60%_/_0.6)]";
-  return "bg-yellow-500 shadow-[0_0_6px_hsl(45_93%_47%_/_0.5)]";
+  if (s === "active") return "bg-success";
+  if (s === "error") return "bg-destructive";
+  return "bg-warning";
 }
 
 function typeBadge(type: string | null) {
@@ -741,9 +739,9 @@ function typeBadge(type: string | null) {
   const isMcp = t === "mcp";
   return (
     <span
-      className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${
+      className={`text-xs font-bold px-1.5 py-0.5 rounded-md border ${
         isMcp
-          ? "bg-purple-500/15 text-purple-400 border-purple-500/30"
+          ? "bg-primary/15 text-primary border-primary/30"
           : "bg-primary/15 text-primary border-primary/30"
       }`}
     >
@@ -756,23 +754,23 @@ function IntegrationsCard({ agentId }: { agentId: string }) {
   const { rows, loading } = useAgentIntegrationsTable(agentId, "channel");
 
   return (
-    <div className="glass-card rounded-2xl p-3 flex flex-col">
+    <div className="cartao rounded-2xl p-3 flex flex-col">
       <div className="flex items-center gap-1.5 mb-2">
         <MessageSquare className="h-3 w-3 text-primary" />
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Integrações</p>
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">Integrações</p>
       </div>
       {loading ? (
-        <p className="text-[10px] text-muted-foreground italic">Carregando…</p>
+        <p className="text-xs text-muted-foreground italic">Carregando…</p>
       ) : rows.length === 0 ? (
-        <p className="text-[10px] text-muted-foreground italic">Nenhum canal configurado</p>
+        <p className="text-xs text-muted-foreground italic">Nenhum canal configurado</p>
       ) : (
         <div className="space-y-1.5">
           {rows.map((r) => (
-            <div key={r.id} className="flex items-center gap-2 text-[11px]">
+            <div key={r.id} className="flex items-center gap-2 text-xs">
               <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${statusDotClass(r.status)}`} />
               <span className="flex-1 truncate text-foreground">{r.name}</span>
               {(r.status || "").toLowerCase() === "error" && (
-                <button className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-destructive/15 text-destructive border border-destructive/30 hover:bg-destructive/25 transition-colors">
+                <button className="text-xs font-medium px-1.5 py-0.5 rounded-md bg-destructive/15 text-destructive border border-destructive/30 hover:bg-destructive/25 transition-colors">
                   Corrigir
                 </button>
               )}
@@ -788,19 +786,19 @@ function SkillsCard({ agentId }: { agentId: string }) {
   const { rows, loading } = useAgentIntegrationsTable(agentId, "tool");
 
   return (
-    <div className="glass-card rounded-2xl p-3 flex flex-col">
+    <div className="cartao rounded-2xl p-3 flex flex-col">
       <div className="flex items-center gap-1.5 mb-2">
         <Wrench className="h-3 w-3 text-primary" />
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Ferramentas & APIs</p>
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">Ferramentas & APIs</p>
       </div>
       {loading ? (
-        <p className="text-[10px] text-muted-foreground italic">Carregando…</p>
+        <p className="text-xs text-muted-foreground italic">Carregando…</p>
       ) : rows.length === 0 ? (
-        <p className="text-[10px] text-muted-foreground italic">Nenhuma ferramenta configurada</p>
+        <p className="text-xs text-muted-foreground italic">Nenhuma ferramenta configurada</p>
       ) : (
         <div className="space-y-1.5">
           {rows.map((r) => (
-            <div key={r.id} className="flex items-center gap-2 text-[11px]">
+            <div key={r.id} className="flex items-center gap-2 text-xs">
               <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${statusDotClass(r.status)}`} />
               <span className="flex-1 truncate text-foreground">{r.name}</span>
             </div>
@@ -821,22 +819,22 @@ function SkillsListCard({ agentId }: { agentId: string }) {
   }, [agentId, loading, rows.length]);
 
   return (
-    <div className="glass-card rounded-2xl p-3">
+    <div className="cartao rounded-2xl p-3">
       <div className="flex items-center gap-1.5 mb-2">
         <Zap className="h-3 w-3 text-primary" />
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Skills</p>
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">Skills</p>
       </div>
       {loading ? (
-        <p className="text-[10px] text-muted-foreground italic">Carregando…</p>
+        <p className="text-xs text-muted-foreground italic">Carregando…</p>
       ) : rows.length === 0 ? (
-        <p className="text-[10px] text-muted-foreground italic">Nenhuma skill configurada</p>
+        <p className="text-xs text-muted-foreground italic">Nenhuma skill configurada</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {rows.map((r) => (
             <span
               key={r.id}
               title={r.description || undefined}
-              className="text-[11px] px-2 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 transition-colors cursor-default"
+              className="text-xs px-2 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 transition-colors cursor-default"
             >
               {r.name}
             </span>
@@ -861,15 +859,15 @@ function relTime(iso: string | null | undefined): string {
 /* ── Category meta for results feed ──────────────────── */
 
 const CATEGORY_META: Record<string, { Icon: any; label: string; color: string }> = {
-  post_published:     { Icon: Share2,        label: "Post",      color: "hsl(199 89% 48%)" },
-  task_created:       { Icon: ClipboardList, label: "Tarefa",    color: "hsl(38 92% 50%)" },
-  report_generated:   { Icon: FileText,      label: "Relatório", color: "hsl(280 65% 60%)" },
-  artifact_published: { Icon: Layout,        label: "Artefato",  color: "hsl(231 100% 62%)" },
-  task:               { Icon: CheckCircle2,  label: "Tarefa",    color: "hsl(160 84% 39%)" },
+  post_published:     { Icon: Share2,        label: "Post",      color: "hsl(var(--info))" },
+  task_created:       { Icon: ClipboardList, label: "Tarefa",    color: "hsl(var(--warning))" },
+  report_generated:   { Icon: FileText,      label: "Relatório", color: "hsl(var(--chart-4))" },
+  artifact_published: { Icon: Layout,        label: "Artefato",  color: "hsl(var(--primary))" },
+  task:               { Icon: CheckCircle2,  label: "Tarefa",    color: "hsl(var(--success))" },
 };
 
 function categoryMeta(cat: string | null | undefined) {
-  return CATEGORY_META[cat ?? ""] ?? { Icon: CheckCircle2, label: cat ?? "Concluído", color: "hsl(160 84% 39%)" };
+  return CATEGORY_META[cat ?? ""] ?? { Icon: CheckCircle2, label: cat ?? "Concluído", color: "hsl(var(--success))" };
 }
 
 /* ── Results feed ────────────────────────────────────── */
@@ -948,8 +946,8 @@ function ResultsFeed({ agentId }: { agentId: string }) {
 
   return (
     <section>
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Tarefas concluídas</p>
-      <div className="glass-card rounded-2xl p-3 space-y-2">
+      <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Tarefas concluídas</p>
+      <div className="cartao rounded-2xl p-3 space-y-2">
         {loading ? (
           <>
             <Skeleton className="h-10 w-full rounded-xl" />
@@ -957,7 +955,7 @@ function ResultsFeed({ agentId }: { agentId: string }) {
             <Skeleton className="h-10 w-full rounded-xl" />
           </>
         ) : merged.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground italic py-3 text-center">
+          <p className="text-xs text-muted-foreground italic py-3 text-center">
             Nenhuma tarefa concluída ainda
           </p>
         ) : (
@@ -975,16 +973,16 @@ function ResultsFeed({ agentId }: { agentId: string }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline gap-2">
-                      <p className="text-[11px] font-semibold text-foreground truncate flex-1">{it.title}</p>
-                      <span className="text-[9px] text-muted-foreground shrink-0">{relTime(it.created_at)}</span>
+                      <p className="text-xs font-semibold text-foreground truncate flex-1">{it.title}</p>
+                      <span className="text-xs text-muted-foreground shrink-0">{relTime(it.created_at)}</span>
                     </div>
                     {it.description && (
-                      <p className="text-[10px] text-muted-foreground line-clamp-2 leading-snug mt-0.5">
+                      <p className="text-xs text-muted-foreground line-clamp-2 leading-snug mt-0.5">
                         {it.description}
                       </p>
                     )}
                     <span
-                      className="inline-block mt-1 text-[9px] font-medium px-1.5 py-0.5 rounded-md border"
+                      className="inline-block mt-1 text-xs font-medium px-1.5 py-0.5 rounded-md border"
                       style={{ background: `${meta.color}14`, color: meta.color, borderColor: `${meta.color}40` }}
                     >
                       {meta.label}
@@ -996,7 +994,7 @@ function ResultsFeed({ agentId }: { agentId: string }) {
             {visible < merged.length && (
               <button
                 onClick={() => setVisible((v) => v + 5)}
-                className="w-full text-[10px] font-medium text-primary hover:text-primary/80 pt-1"
+                className="w-full text-xs font-medium text-primary hover:text-primary/80 pt-1"
               >
                 Ver mais ({merged.length - visible})
               </button>
@@ -1056,8 +1054,8 @@ function idDaLinha(nome: string | null): string | null {
 
 function statusDot(status: string | null, enabled: boolean | null): string {
   if (enabled === false || status === "disabled") return "bg-muted-foreground/50";
-  if (status === "error" || status === "failed") return "bg-destructive shadow-[0_0_6px_hsl(var(--destructive)/0.6)]";
-  return "bg-success shadow-[0_0_6px_hsl(160_84%_39%_/_0.6)]";
+  if (status === "error" || status === "failed") return "bg-destructive";
+  return "bg-success";
 }
 
 // A mensagem do backend é melhor que "erro ao criar": um 502 daqui quase sempre
@@ -1119,7 +1117,7 @@ function NovoCronDialog({
             {/* ⚠️ O gateway não tem campo de fuso e interpreta o expr em UTC.
                 Dizer isso aqui evita o agendamento que dispara três horas fora
                 sem ninguém entender por quê. */}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               O gateway conta em UTC, não em Brasília — <span className="font-mono">30 10 * * 1-5</span>{" "}
               dispara às <strong>07h30</strong> daqui. Confira o próximo disparo na lista depois de salvar.
             </p>
@@ -1130,7 +1128,7 @@ function NovoCronDialog({
             <Textarea id="cron-instr" rows={5} value={form.instruction}
                       placeholder="Escreva UM documento na base de conhecimento com o título…"
                       onChange={(e) => setForm({ ...form, instruction: e.target.value })} />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               É a mensagem que o agente recebe na hora marcada, em sessão isolada.
             </p>
           </div>
@@ -1179,10 +1177,10 @@ function CronsCard({ agentId }: { agentId: string }) {
   }
 
   return (
-    <div className="glass-card rounded-2xl p-3 flex flex-col">
+    <div className="cartao rounded-2xl p-3 flex flex-col">
       <div className="flex items-center gap-1.5 mb-2">
         <Clock className="h-3 w-3 text-primary" />
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex-1">Cron jobs</p>
+        <p className="text-xs uppercase tracking-wider text-muted-foreground flex-1">Cron jobs</p>
         <button
           onClick={() => setNovoAberto(true)}
           title="Novo agendamento"
@@ -1198,7 +1196,7 @@ function CronsCard({ agentId }: { agentId: string }) {
           <Skeleton className="h-8 w-full rounded-xl" />
         </div>
       ) : crons.length === 0 ? (
-        <p className="text-[10px] text-muted-foreground italic">Nenhum cron configurado</p>
+        <p className="text-xs text-muted-foreground italic">Nenhum cron configurado</p>
       ) : (
         <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
           {crons.map((c) => {
@@ -1208,8 +1206,8 @@ function CronsCard({ agentId }: { agentId: string }) {
               <div className="flex items-start gap-2">
                 <span className={`h-1.5 w-1.5 mt-1.5 rounded-full shrink-0 ${statusDot(c.status, c.enabled)}`} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-semibold text-foreground truncate">{c.name || c.id}</p>
-                  <p className="text-[9px] font-mono text-primary mt-0.5">
+                  <p className="text-xs font-semibold text-foreground truncate">{c.name || c.id}</p>
+                  <p className="text-xs font-mono text-primary mt-0.5">
                     {c.cron_expression ? descreverCron(c.cron_expression) : "—"}
                   </p>
                 </div>
@@ -1233,7 +1231,7 @@ function CronsCard({ agentId }: { agentId: string }) {
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-[9px] text-muted-foreground pl-3.5">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground pl-3.5">
                 <span className="flex items-center gap-1">
                   <Play className="h-2.5 w-2.5" /> {relTime(c.last_run)}
                 </span>
@@ -1283,10 +1281,10 @@ function useRecentSessions(agentId: string) {
 }
 
 function contextColor(pct: number): string {
-  if (pct <= 50) return "hsl(160 84% 39%)";
-  if (pct <= 70) return "hsl(231 100% 62%)";
-  if (pct <= 85) return "hsl(38 92% 50%)";
-  return "hsl(0 72% 51%)";
+  if (pct <= 50) return "hsl(var(--success))";
+  if (pct <= 70) return "hsl(var(--primary))";
+  if (pct <= 85) return "hsl(var(--warning))";
+  return "hsl(var(--destructive))";
 }
 
 function SessionsCard({ agent }: { agent: GatewayAgent }) {
@@ -1298,16 +1296,16 @@ function SessionsCard({ agent }: { agent: GatewayAgent }) {
   const color = showCtx ? contextColor(ctxPct!) : "transparent";
 
   return (
-    <div className="glass-card rounded-2xl p-3 flex flex-col">
+    <div className="cartao rounded-2xl p-3 flex flex-col">
       <div className="flex items-center gap-1.5 mb-2">
         <MessageSquare className="h-3 w-3 text-primary" />
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex-1">Sessões recentes</p>
-        <span className="text-[9px] font-mono text-muted-foreground">{items.length}</span>
+        <p className="text-xs uppercase tracking-wider text-muted-foreground flex-1">Sessões recentes</p>
+        <span className="text-xs font-mono text-muted-foreground">{items.length}</span>
       </div>
 
       {showCtx && (
         <div className="mb-2">
-          <div className="flex items-center justify-between text-[9px] text-muted-foreground mb-1">
+          <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
             <span>Contexto</span>
             <span style={{ color }}>{ctxPct}%</span>
           </div>
@@ -1326,7 +1324,7 @@ function SessionsCard({ agent }: { agent: GatewayAgent }) {
           <Skeleton className="h-9 w-full rounded-xl" />
         </div>
       ) : items.length === 0 ? (
-        <p className="text-[10px] text-muted-foreground italic">Nenhuma conversa recente</p>
+        <p className="text-xs text-muted-foreground italic">Nenhuma conversa recente</p>
       ) : (
         <div className="space-y-1.5">
           {items.map((s) => {
@@ -1340,17 +1338,17 @@ function SessionsCard({ agent }: { agent: GatewayAgent }) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline gap-1">
-                    <p className="text-[11px] font-semibold text-foreground truncate flex-1">{s.label}</p>
-                    <span className="text-[9px] text-muted-foreground shrink-0">{relTime(s.created_at)}</span>
+                    <p className="text-xs font-semibold text-foreground truncate flex-1">{s.label}</p>
+                    <span className="text-xs text-muted-foreground shrink-0">{relTime(s.created_at)}</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground truncate">{s.preview || "—"}</p>
+                  <p className="text-xs text-muted-foreground truncate">{s.preview || "—"}</p>
                 </div>
                 {s.status && s.status !== "done" && s.status !== "running" ? (
-                  <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-destructive/15 text-destructive border border-destructive/30 shrink-0 uppercase">
+                  <span className="text-xs font-bold px-1.5 py-0.5 rounded-md bg-destructive/15 text-destructive border border-destructive/30 shrink-0 uppercase">
                     {s.status}
                   </span>
                 ) : idle ? (
-                  <span className="text-[8px] font-bold px-1.5 py-0.5 rounded-md bg-warning/15 text-warning border border-warning/30 shrink-0">
+                  <span className="text-xs font-bold px-1.5 py-0.5 rounded-md bg-warning/15 text-warning border border-warning/30 shrink-0">
                     IDLE
                   </span>
                 ) : null}
@@ -1463,16 +1461,16 @@ function VoiceSection({ agentId }: { agentId: string }) {
 
   return (
     <section>
-      <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">Voz</p>
+      <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Voz</p>
       <div className="grid grid-cols-2 gap-2">
         {/\* TTS sub-card *\/}
-        <div className="glass-card rounded-2xl p-3 flex flex-col">
+        <div className="cartao rounded-2xl p-3 flex flex-col">
           <div className="flex items-center gap-1.5 mb-2">
             <Volume2 className="h-3 w-3 text-primary" />
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex-1">TTS · Chat & DMs</p>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground flex-1">TTS · Chat & DMs</p>
             <span
               className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                voiceId ? "bg-success shadow-[0_0_6px_hsl(160_84%_39%_/_0.6)]" : "bg-muted-foreground/40"
+                voiceId ? "bg-success" : "bg-muted-foreground/40"
               }`}
             />
           </div>
@@ -1480,7 +1478,7 @@ function VoiceSection({ agentId }: { agentId: string }) {
             <Skeleton className="h-16 w-full rounded-xl" />
           ) : (
             <>
-              <div className="text-[11px] mb-2">
+              <div className="text-xs mb-2">
                 {voiceId ? (
                   <p className="text-foreground">
                     <span className="text-muted-foreground">Voz: </span>
@@ -1496,7 +1494,7 @@ function VoiceSection({ agentId }: { agentId: string }) {
               <button
                 onClick={handleTest}
                 disabled={!voiceId || testing}
-                className="mt-2 w-full flex items-center justify-center gap-1.5 text-[11px] font-medium px-2 py-1.5 rounded-xl bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="mt-2 w-full flex items-center justify-center gap-1.5 text-xs font-medium px-2 py-1.5 rounded-xl bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {testing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />}
                 Testar
@@ -1506,15 +1504,15 @@ function VoiceSection({ agentId }: { agentId: string }) {
         </div>
 
         {/\* ConvAI sub-card *\/}
-        <div className="glass-card rounded-2xl p-3 flex flex-col">
+        <div className="cartao rounded-2xl p-3 flex flex-col">
           <div className="flex items-center gap-1.5 mb-2">
             <Theater className="h-3 w-3 text-primary" />
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex-1">ConvAI · Arenas</p>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground flex-1">ConvAI · Arenas</p>
           </div>
           {arenas.loading ? (
             <Skeleton className="h-16 w-full rounded-xl" />
           ) : arenas.rows.length === 0 ? (
-            <p className="text-[10px] text-muted-foreground italic">
+            <p className="text-xs text-muted-foreground italic">
               Este agente não está em nenhuma arena com voz ativa
             </p>
           ) : (
@@ -1522,16 +1520,16 @@ function VoiceSection({ agentId }: { agentId: string }) {
               {arenas.rows.map((a) => {
                 const ok = !!a.convai_agent_id;
                 return (
-                  <div key={a.arena_id} className="flex items-center gap-2 text-[11px]">
+                  <div key={a.arena_id} className="flex items-center gap-2 text-xs">
                     <span
                       className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                        ok ? "bg-success shadow-[0_0_6px_hsl(160_84%_39%_/_0.6)]" : "bg-muted-foreground/40"
+                        ok ? "bg-success" : "bg-muted-foreground/40"
                       }`}
                     />
                     <span className="flex-1 truncate text-foreground">{a.arena_name}</span>
                     <a
                       href={`/arenas/${a.arena_id}/settings`}
-                      className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 transition-colors"
+                      className="text-xs font-medium px-1.5 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 transition-colors"
                     >
                       Configurar
                     </a>
@@ -1637,13 +1635,13 @@ function UsageCostCard({ agentId }: { agentId: string }) {
   }, [agentId, period]);
 
   return (
-    <section className="glass-card rounded-2xl p-4 space-y-3">
+    <section className="cartao rounded-2xl p-4 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <DollarSign className="h-3.5 w-3.5 text-primary" />
           <h5 className="text-xs font-display font-bold text-foreground">Uso & Custo</h5>
           {data.model && (
-            <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-[var(--tint-primary)] text-[color:var(--on-tint-primary)]">
+            <span className="text-xs font-medium px-1.5 py-0.5 rounded-md bg-[var(--tint-primary)] text-[color:var(--on-tint-primary)]">
               {getModelLabel(data.model)}
             </span>
           )}
@@ -1655,7 +1653,7 @@ function UsageCostCard({ agentId }: { agentId: string }) {
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`px-2 py-1 text-[10px] font-medium rounded-lg transition-all ${
+                className={`px-2 py-1 text-xs font-medium rounded-lg transition-all ${
                   active
                     ? "bg-primary/15 text-primary border border-primary/30"
                     : "text-muted-foreground hover:text-foreground border border-transparent"
@@ -1676,7 +1674,7 @@ function UsageCostCard({ agentId }: { agentId: string }) {
           <Skeleton className="h-16 rounded-xl" />
         </div>
       ) : error ? (
-        <p className="text-[11px] text-destructive flex items-center gap-1">
+        <p className="text-xs text-destructive flex items-center gap-1">
           <AlertCircle className="h-3 w-3" /> Falha ao carregar uso & custo
         </p>
       ) : (
@@ -1687,7 +1685,7 @@ function UsageCostCard({ agentId }: { agentId: string }) {
             <UsageStat label="Modelo em uso" value={getModelLabel(data.model)} icon={Bot} mono />
             <UsageStat label="Lido do cache" value={formatTokensShort(data.cacheRead)} icon={CheckCircle2} />
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Input: <span className="font-mono text-foreground">{formatTokensShort(data.input)}</span>
             {" · "}Output: <span className="font-mono text-foreground">{formatTokensShort(data.output)}</span>
             {" · "}Total: <span className="font-mono text-foreground">{formatTokensShort(data.tokens)}</span>
@@ -1695,7 +1693,7 @@ function UsageCostCard({ agentId }: { agentId: string }) {
         </>
       )}
 
-      <p className="text-[10px] text-muted-foreground italic">
+      <p className="text-xs text-muted-foreground italic">
         {`US$ ${data.cost.toFixed(2)} pela tabela pública do provedor, a R$ ${cotacao.toFixed(2).replace(".", ",")} por dólar.`}
       </p>
     </section>
@@ -1707,11 +1705,11 @@ function UsageStat({
 }: { label: string; value: string; icon: any; mono?: boolean }) {
   return (
     <div className="rounded-xl bg-secondary/30 border border-border/40 p-2.5 space-y-1">
-      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center gap-1 text-xs uppercase tracking-wider text-muted-foreground">
         <Icon className="h-3 w-3" />
         <span className="truncate">{label}</span>
       </div>
-      <p className={`text-sm font-display font-bold text-foreground truncate ${mono ? "font-mono text-[11px]" : ""}`}>
+      <p className={`text-sm font-display font-bold text-foreground truncate ${mono ? "font-mono text-xs" : ""}`}>
         {value}
       </p>
     </div>
@@ -1724,9 +1722,9 @@ function DeltaStatCard({
   label, value, icon: Icon, gradient, pct,
 }: { label: string; value: string; icon: any; gradient: string; pct: number | null }) {
   return (
-    <div className="glass-card p-3 md:p-5 rounded-2xl flex flex-col gap-1">
+    <div className="cartao p-3 md:p-5 rounded-2xl flex flex-col gap-1">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] md:text-xs text-muted-foreground uppercase tracking-wider truncate">{label}</p>
+        <p className="text-xs md:text-xs text-muted-foreground uppercase tracking-wider truncate">{label}</p>
         <div className={`h-7 w-7 rounded-xl ${gradient} flex items-center justify-center shrink-0`}>
           <Icon className="h-3.5 w-3.5 text-foreground" />
         </div>
@@ -1791,20 +1789,20 @@ function RecentUsersSection({
     <section>
       <div className="flex items-center gap-1.5 mb-2">
         <Users className="h-3 w-3 text-primary" />
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Usuários recentes</p>
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">Usuários recentes</p>
       </div>
-      <div className="glass-card rounded-2xl p-3 space-y-2">
+      <div className="cartao rounded-2xl p-3 space-y-2">
         {loading ? (
           <>
             <Skeleton className="h-9 w-full rounded-xl" />
             <Skeleton className="h-9 w-full rounded-xl" />
           </>
         ) : error ? (
-          <p className="text-[11px] text-destructive flex items-center gap-1">
+          <p className="text-xs text-destructive flex items-center gap-1">
             <AlertCircle className="h-3 w-3" /> Falha ao carregar usuários
           </p>
         ) : users.length === 0 ? (
-          <p className="text-[11px] text-muted-foreground italic py-2 text-center">
+          <p className="text-xs text-muted-foreground italic py-2 text-center">
             {hasNullOnly
               ? "🤖 Sessões agendadas / sistema — sem usuários identificados"
               : "Nenhuma sessão com usuários identificados ainda."}
@@ -1830,13 +1828,13 @@ function RecentUsersSection({
                       className="h-7 w-7 rounded-full object-cover shrink-0"
                     />
                   ) : (
-                    <div className="h-7 w-7 rounded-full bg-primary/15 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
+                    <div className="h-7 w-7 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-bold shrink-0">
                       {initials}
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-semibold text-foreground truncate">{displayName}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">
+                    <p className="text-xs font-semibold text-foreground truncate">{displayName}</p>
+                    <p className="text-xs text-muted-foreground truncate">
                       {p?.email ? `${p.email} · ` : ""}{relTime(u.lastAt)}
                     </p>
                   </div>
@@ -1846,7 +1844,7 @@ function RecentUsersSection({
             {users.length > 5 && !showAll && (
               <button
                 onClick={() => setShowAll(true)}
-                className="w-full text-[10px] font-medium text-primary hover:text-primary/80 pt-1"
+                className="w-full text-xs font-medium text-primary hover:text-primary/80 pt-1"
               >
                 Ver todos ({users.length})
               </button>

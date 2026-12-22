@@ -76,8 +76,8 @@ export default function ChannelFilesPanel({ endpoint, open, onClose }: Props) {
 
   return (
     <PainelDoChat aberto={open} aoFechar={onClose} titulo="Arquivos" largura="w-80">
-        <div className="aurora-glow h-14 border-b border-border/30 flex items-center justify-between px-4 shrink-0">
-          <h3 className="font-display font-bold text-sm text-foreground relative z-10">
+        <div className="cabecalho-do-painel h-14 border-b border-border/30 flex items-center justify-between px-4 shrink-0">
+          <h3 className="font-bold text-sm text-foreground relative z-10">
             Arquivos {items.length > 0 && <span className="text-muted-foreground font-normal">· {items.length}</span>}
           </h3>
           <button
@@ -89,7 +89,7 @@ export default function ChannelFilesPanel({ endpoint, open, onClose }: Props) {
         </div>
 
         <div className="p-3 border-b border-border/30 space-y-2">
-          <div className="glass-input flex items-center gap-2 px-3">
+          <div className="campo-composto flex items-center gap-2 px-3">
             <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <input
               value={search}
@@ -107,7 +107,7 @@ export default function ChannelFilesPanel({ endpoint, open, onClose }: Props) {
               <button
                 key={opt.id}
                 onClick={() => setFilter(opt.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] border transition-colors ${
+                className={`px-2.5 py-1 rounded-full text-xs border transition-colors ${
                   filter === opt.id
                     ? "border-primary/50 bg-primary/15 text-foreground"
                     : "border-border/40 bg-secondary/30 text-muted-foreground hover:text-foreground"
@@ -132,7 +132,7 @@ export default function ChannelFilesPanel({ endpoint, open, onClose }: Props) {
             ) : (
               grouped.map((group) => (
                 <div key={group.key} className="space-y-1.5">
-                  <h4 className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">
+                  <h4 className="text-xs uppercase tracking-wider font-semibold text-muted-foreground px-1">
                     {group.label}
                   </h4>
                   <div className="space-y-1">
@@ -196,7 +196,7 @@ function FileRow({ file, url, renovar, urlAgora }: FileRowProps) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium text-foreground">{file.name}</p>
-          <p className="text-[10px] text-muted-foreground truncate">
+          <p className="text-xs text-muted-foreground truncate">
             {file.author_name ? `${file.author_name} · ` : ""}
             {isValid(date) ? format(date, "d 'de' MMM, HH:mm", { locale: ptBR }) : ""}
             {file.size ? ` · ${formatFileSize(file.size)}` : ""}

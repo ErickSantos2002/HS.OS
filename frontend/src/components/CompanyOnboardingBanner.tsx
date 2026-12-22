@@ -21,8 +21,8 @@ export function CompanyOnboardingBanner() {
   if (!show) return null;
 
   return (
-    <div className="mx-4 mt-3 flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-2.5">
-      <Building2 className="h-4 w-4 text-amber-400 shrink-0" />
+    <div className="mx-4 mt-3 flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/5 px-4 py-2.5">
+      <Building2 className="h-4 w-4 text-warning shrink-0" />
       <p className="text-xs text-foreground flex-1">
         Complete o perfil da empresa para que seus agentes conheçam o negócio.
       </p>

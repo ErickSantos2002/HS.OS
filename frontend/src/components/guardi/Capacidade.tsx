@@ -37,7 +37,7 @@ export default function Capacidade({ agentId, aberto }: { agentId: string; abert
           type="button"
           onClick={() => void atualizar()}
           disabled={carregando}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 px-2.5 py-1 text-[11px] text-muted-foreground hover:bg-secondary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 px-2.5 py-1 text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
           title="Perguntar de novo a cada sistema"
         >
           <RefreshCw className={`h-3 w-3 ${carregando ? "animate-spin" : ""}`} />
@@ -108,11 +108,11 @@ function CartaoDoSistema({ s, aberto, aoAlternar }: { s: SistemaDaCapacidade; ab
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-baseline justify-between gap-2">
             <span className="truncate text-sm font-semibold text-foreground">{s.nome}</span>
-            <span className={`shrink-0 text-[11px] ${s.estado === "ok" ? "text-muted-foreground" : "text-amber-700 dark:text-amber-300"}`}>
+            <span className={`shrink-0 text-xs ${s.estado === "ok" ? "text-muted-foreground" : "text-warning"}`}>
               {resumoDoSistema(s)}
             </span>
           </span>
-          {s.papel && <span className="block truncate text-[11px] text-muted-foreground">seu papel lá: {s.papel}</span>}
+          {s.papel && <span className="block truncate text-xs text-muted-foreground">seu papel lá: {s.papel}</span>}
           {s.assuntos.length > 0 && (
             <span className="mt-2 flex flex-wrap gap-1" aria-label={`Assuntos: ${s.assuntos.map((a) => a.titulo).join(", ")}`}>
               {s.assuntos.map((a) => (
@@ -131,7 +131,7 @@ function CartaoDoSistema({ s, aberto, aoAlternar }: { s: SistemaDaCapacidade; ab
             <p className="text-sm text-muted-foreground">O seu login não alcança nada aqui pelo Guardi.</p>
           )}
           {s.assuntos.length > 0 && (
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p className="text-xs leading-snug text-muted-foreground">
               {temNaHora
                 ? <>O que tem <Zap className="inline h-3 w-3 align-[-2px]" aria-label="raio" /> sai na hora; o resto vira um cartão para você confirmar.</>
                 : temConfirmacao(s) ? "O que ele faz aqui vira um cartão no chat: só acontece quando você confirma." : null}
@@ -164,13 +164,13 @@ function BlocoDoAssunto({ a }: { a: AssuntoDaCapacidade }) {
       <dl className="mt-2.5 space-y-2 text-sm">
         {a.ve.length > 0 && (
           <div className="flex min-w-0 gap-2">
-            <dt className="w-7 shrink-0 pt-px text-[11px] font-semibold text-muted-foreground">Vê</dt>
+            <dt className="w-7 shrink-0 pt-px text-xs font-semibold text-muted-foreground">Vê</dt>
             <dd className="min-w-0 break-words leading-snug text-foreground/90">{frase(a.ve)}</dd>
           </div>
         )}
         {a.faz.length > 0 && (
           <div className="flex min-w-0 gap-2">
-            <dt className="w-7 shrink-0 pt-1 text-[11px] font-semibold text-muted-foreground">Faz</dt>
+            <dt className="w-7 shrink-0 pt-1 text-xs font-semibold text-muted-foreground">Faz</dt>
             <dd className="flex min-w-0 flex-wrap gap-1.5">
               {a.faz.map((f) => {
                 const naHora = a.na_hora.includes(f);

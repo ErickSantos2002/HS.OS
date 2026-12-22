@@ -31,7 +31,7 @@ export function SkillsTab() {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="glass-card rounded-2xl p-4">
+          <div key={i} className="cartao rounded-2xl p-4">
             <Skeleton className="h-5 w-full mb-2" />
             <Skeleton className="h-4 w-2/3" />
           </div>
@@ -42,7 +42,7 @@ export function SkillsTab() {
 
   if (error || !skills.length) {
     return (
-      <div className="glass-card rounded-2xl py-12 text-center">
+      <div className="cartao rounded-2xl py-12 text-center">
         <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
         <p className="text-sm text-muted-foreground">{error || "Nenhuma skill encontrada."}</p>
       </div>
@@ -62,7 +62,7 @@ export function SkillsTab() {
             className="pl-9 h-9 rounded-full text-xs bg-secondary/30 border-border/40"
           />
         </div>
-        <Badge variant="secondary" className="rounded-full text-[10px]">
+        <Badge variant="secondary" className="rounded-full text-xs">
           {filtered.length} de {skills.length} skills
         </Badge>
       </div>
@@ -71,25 +71,25 @@ export function SkillsTab() {
       {grouped.map(([category, catSkills]) => (
         <div key={category}>
           <h3 className="text-xs font-display font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            {category} <span className="text-[10px] font-normal">({catSkills.length})</span>
+            {category} <span className="text-xs font-normal">({catSkills.length})</span>
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {catSkills.map((skill) => (
-              <div key={skill.name} className="glass-card rounded-xl p-3 hover:bg-secondary/20 transition-colors">
+              <div key={skill.name} className="cartao rounded-xl p-3 hover:bg-secondary/20 transition-colors">
                 <div className="flex items-center gap-2 mb-1.5">
                   <Zap className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span className="text-xs font-display font-semibold text-foreground truncate">{skill.name}</span>
                   <Badge
                     variant={skill.type === "custom" ? "default" : "secondary"}
-                    className="ml-auto text-[9px] rounded-full shrink-0"
+                    className="ml-auto text-xs rounded-full shrink-0"
                   >
                     {skill.type}
                   </Badge>
                 </div>
-                <p className="text-[11px] text-muted-foreground line-clamp-2 ml-5.5">{skill.description}</p>
+                <p className="text-xs text-muted-foreground line-clamp-2 ml-5.5">{skill.description}</p>
                 {skill.requiresCredentials && (
                   <div className="mt-1.5 ml-5.5">
-                    <Badge variant="outline" className="text-[9px] text-warning rounded-full">🔑 {skill.requiresCredentials}</Badge>
+                    <Badge variant="outline" className="text-xs text-warning rounded-full">🔑 {skill.requiresCredentials}</Badge>
                   </div>
                 )}
               </div>
@@ -99,7 +99,7 @@ export function SkillsTab() {
       ))}
 
       {filtered.length === 0 && (
-        <div className="glass-card rounded-2xl py-8 text-center">
+        <div className="cartao rounded-2xl py-8 text-center">
           <p className="text-xs text-muted-foreground">Nenhuma skill corresponde à busca.</p>
         </div>
       )}

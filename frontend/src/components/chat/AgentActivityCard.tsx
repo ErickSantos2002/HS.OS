@@ -52,7 +52,7 @@ function StepIcon({ status }: { status: string }) {
   const s = normalizeStatus(status);
   if (s === "done") {
     return (
-      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">
+      <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-success/15 text-success">
         <Check className="h-2.5 w-2.5" />
       </span>
     );
@@ -84,9 +84,9 @@ function ActivityStatusBadge({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium uppercase tracking-wide",
         s === "running" && "border-primary/40 bg-primary/10 text-primary",
-        s === "done" && "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
+        s === "done" && "border-success/40 bg-success/10 text-success",
         s === "pending" && "border-muted-foreground/30 bg-muted/30 text-muted-foreground"
       )}
     >
@@ -157,7 +157,7 @@ export const AgentActivityBucketCard = React.memo(function AgentActivityBucketCa
         className={cn(
           "relative overflow-hidden rounded-xl border border-border/40 bg-card transition-all",
           aggregateRunning &&
-            "shadow-[0_0_32px_-8px_hsl(var(--primary)/0.35),inset_0_0_0_1px_hsl(var(--primary)/0.08)]"
+            "border-primary/40"
         )}
       >
         {aggregateRunning && (
@@ -174,11 +174,11 @@ export const AgentActivityBucketCard = React.memo(function AgentActivityBucketCa
         >
           <div className="min-w-0 flex-1 flex items-center gap-2 flex-wrap">
             <ActivityStatusBadge status={aggregateStatus} />
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {activities.length}{" "}
               {activities.length === 1 ? "atividade" : "atividades"}
             </span>
-            <span className="text-[10px] text-muted-foreground ml-auto">
+            <span className="text-xs text-muted-foreground ml-auto">
               {relativeTime(latest.updated_at)}
             </span>
           </div>
@@ -217,15 +217,15 @@ export const AgentActivityBucketCard = React.memo(function AgentActivityBucketCa
                       <span className="text-xs font-medium text-foreground/90 truncate">
                         {title}
                       </span>
-                      <span className="text-[9px] text-muted-foreground uppercase tracking-wide">
+                      <span className="text-xs text-muted-foreground uppercase tracking-wide">
                         {a.activity_type}
                       </span>
-                      <span className="text-[10px] text-muted-foreground ml-auto">
+                      <span className="text-xs text-muted-foreground ml-auto">
                         {relativeTime(a.updated_at)}
                       </span>
                     </div>
                     {stepLabel && stepLabel !== title && (
-                      <div className="mt-0.5 text-[11px] text-muted-foreground truncate">
+                      <div className="mt-0.5 text-xs text-muted-foreground truncate">
                         {stepLabel}
                       </div>
                     )}

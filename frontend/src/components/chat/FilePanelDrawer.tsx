@@ -39,7 +39,7 @@ export function FilePanelDrawer({ onClose }: Props) {
             <FolderOpen className="h-4 w-4 text-primary" />
             <span className="truncate">{folderName ?? "Pasta local"}</span>
           </SheetTitle>
-          <SheetDescription className="text-[11px] font-mono text-muted-foreground truncate">
+          <SheetDescription className="text-xs font-mono text-muted-foreground truncate">
             /{currentPath}
           </SheetDescription>
         </SheetHeader>

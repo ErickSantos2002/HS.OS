@@ -49,7 +49,7 @@ export function CartaoDeDocumento({ id, fallback }: { id: string; fallback: Reac
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-foreground">{data.title || "Sem título"}</span>
         <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{trechoDoDocumento(data.content ?? "") || "Documento vazio."}</span>
-        <span className="mt-1 block text-[10px] uppercase tracking-wide text-muted-foreground/70">Base de conhecimento · atualizado {quando}</span>
+        <span className="mt-1 block text-xs uppercase tracking-wide text-muted-foreground">Base de conhecimento · atualizado {quando}</span>
       </span>
     </span>
   );

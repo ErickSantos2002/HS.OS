@@ -95,14 +95,13 @@ function ArtifactCard({
           </div>
           <div className="min-w-0">
             <div className="text-sm font-medium text-foreground truncate">{a.title}</div>
-            <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
               {isLive ? (
                 <>
                   <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
                   </span>
-                  <span className="uppercase tracking-wide text-emerald-500 font-semibold">Ao vivo</span>
+                  <span className="uppercase tracking-wide text-success font-semibold">Ao vivo</span>
                   <span className="opacity-60">·</span>
                   <span>
                     {a.refresh_interval < 60
@@ -162,7 +161,7 @@ function ArtifactCard({
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground">
+      <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex items-center gap-1.5">
           {a.agent_id ? (
             <>

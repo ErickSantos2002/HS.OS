@@ -37,7 +37,7 @@ export function corpoDaFicha(f: Ficha) {
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <h4 className="text-[10px] font-display font-bold uppercase tracking-[0.18em] text-muted-foreground">{titulo}</h4>
+      <h4 className="text-xs font-display font-bold uppercase tracking-[0.18em] text-muted-foreground">{titulo}</h4>
       {children}
     </div>
   );
@@ -105,7 +105,7 @@ export default function FichaDoAgente({ agentId }: { agentId: string }) {
   const vazia = !ficha.responsabilidades.length && !ficha.quando_chamar && !ficha.quando_nao_chamar;
 
   return (
-    <section className="glass-card rounded-2xl p-4 space-y-4">
+    <section className="cartao rounded-2xl p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-display font-bold text-foreground">Ficha</h3>
         {!editando && (

@@ -95,7 +95,7 @@ function SyncDot({ status }: { status: SkillSyncStatus | "unassigned" }) {
     status === "error" ? "Erro" :
     "Não atribuído";
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
       <span className={`h-2 w-2 rounded-full ${cls}`} />
       {label}
     </span>
@@ -106,7 +106,7 @@ function AgentAvatar({ name, avatar_url, size = 24 }: { name: string; avatar_url
   const initial = (name?.[0] ?? "?").toUpperCase();
   return (
     <div
-      className="rounded-full ring-2 ring-background overflow-hidden bg-primary/20 flex items-center justify-center text-[10px] font-semibold text-primary shrink-0"
+      className="rounded-full ring-2 ring-background overflow-hidden bg-primary/20 flex items-center justify-center text-xs font-semibold text-primary shrink-0"
       style={{ width: size, height: size }}
       title={name}
     >
@@ -391,15 +391,15 @@ function InstallSkillDialog({
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">Nome da skill</label>
               <Input value={gitName} onChange={(e) => setGitName(e.target.value)} placeholder="Ex: Marketing Social Skills" />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Opcional — se vazio, usamos o nome do repositório.
               </p>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">URL do repositório Git</label>
               <Input value={gitUrl} onChange={(e) => setGitUrl(e.target.value)} placeholder="https://github.com/owner/skill-repo" />
-              <p className="text-[11px] text-muted-foreground">
-                A skill é registrada como pendente — {lider} executa <code className="text-[10px] bg-secondary/40 px-1 rounded">openclaw skills install</code> no próximo ciclo.
+              <p className="text-xs text-muted-foreground">
+                A skill é registrada como pendente — {lider} executa <code className="text-xs bg-secondary/40 px-1 rounded">openclaw skills install</code> no próximo ciclo.
               </p>
             </div>
           </TabsContent>
@@ -412,8 +412,8 @@ function InstallSkillDialog({
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
                 <p className="text-xs font-medium text-foreground">Padrão para todos os agentes</p>
-                <p className="text-[11px] text-muted-foreground">
-                  Vai para <code className="text-[10px] bg-secondary/40 px-1 rounded">defaults.skills</code> do openclaw.json.
+                <p className="text-xs text-muted-foreground">
+                  Vai para <code className="text-xs bg-secondary/40 px-1 rounded">defaults.skills</code> do openclaw.json.
                 </p>
               </div>
               <Switch checked={isDefault} onCheckedChange={setIsDefault} />
@@ -433,7 +433,7 @@ function InstallSkillDialog({
                         key={a.id}
                         type="button"
                         onClick={() => toggleAgent(a.id)}
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] transition-colors ${
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-xs transition-colors ${
                           active
                             ? "bg-primary/15 border-primary/40 text-primary"
                             : "border-border/40 text-muted-foreground hover:text-foreground"
@@ -654,19 +654,19 @@ function ManageSkillDialog({
               </div>
             )}
             {editingName == null && skill.is_default && (
-              <Badge variant="outline" className="text-[10px] rounded-full gap-1">
+              <Badge variant="outline" className="text-xs rounded-full gap-1">
                 <Star className="h-2.5 w-2.5" /> Padrão
               </Badge>
             )}
           </DialogTitle>
           <DialogDescription className="flex items-center gap-2 mt-1">
-            <span className="font-mono text-[11px]">slug: {skill.slug}</span>
+            <span className="font-mono text-xs">slug: {skill.slug}</span>
             <span>·</span>
-            <Badge variant="outline" className={`text-[10px] rounded-full gap-1 ${sourceMeta.cls}`}>
+            <Badge variant="outline" className={`text-xs rounded-full gap-1 ${sourceMeta.cls}`}>
               <SourceIcon className="h-2.5 w-2.5" /> {sourceMeta.label}
             </Badge>
             <span>·</span>
-            <span className="text-[11px] font-mono text-muted-foreground">v{skill.version}</span>
+            <span className="text-xs font-mono text-muted-foreground">v{skill.version}</span>
           </DialogDescription>
         </DialogHeader>
 
@@ -683,7 +683,7 @@ function ManageSkillDialog({
               Super agentes que usam
             </h3>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-muted-foreground">Padrão para todos</span>
+              <span className="text-xs text-muted-foreground">Padrão para todos</span>
               <Switch
                 checked={skill.is_default}
                 onCheckedChange={toggleDefault}
@@ -707,7 +707,7 @@ function ManageSkillDialog({
                     type="button"
                     onClick={() => toggleAgent(a.id)}
                     disabled={busy === `toggle-${a.id}` || busy === `retry-${a.id}`}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] transition-colors disabled:opacity-50 ${
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-xs transition-colors disabled:opacity-50 ${
                       active
                         ? "bg-primary/15 border-primary/40 text-primary"
                         : "border-border/40 text-muted-foreground hover:text-foreground"
@@ -741,7 +741,7 @@ function ManageSkillDialog({
                       <TooltipContent className="max-w-xs">
                         <div className="space-y-1">
                           <p>Erro: {errorText ?? "falha ao sincronizar"}</p>
-                          <p className="text-[11px] text-muted-foreground">Clique para tentar novamente</p>
+                          <p className="text-xs text-muted-foreground">Clique para tentar novamente</p>
                         </div>
                       </TooltipContent>
                     </Tooltip>
@@ -796,7 +796,7 @@ function ManageSkillDialog({
             </div>
           </div>
           {editingContent == null ? (
-            <pre className="text-[11px] font-mono bg-secondary/20 border border-border/30 rounded-lg p-3 max-h-64 overflow-auto whitespace-pre-wrap break-words">
+            <pre className="text-xs font-mono bg-secondary/20 border border-border/30 rounded-lg p-3 max-h-64 overflow-auto whitespace-pre-wrap break-words">
               {skill.content}
             </pre>
           ) : (
@@ -813,7 +813,7 @@ function ManageSkillDialog({
           <div className="flex items-center justify-between rounded-lg border border-destructive/20 bg-destructive/5 p-3 gap-3">
             <div className="space-y-0.5 min-w-0">
               <p className="text-xs font-medium text-destructive">Excluir skill</p>
-              <p className="text-[11px] text-muted-foreground">Remove a skill e todas as associações com agentes.</p>
+              <p className="text-xs text-muted-foreground">Remove a skill e todas as associações com agentes.</p>
             </div>
             <Button
               variant="outline"
@@ -956,7 +956,7 @@ export default function SkillsPage() {
         </div>
 
         {aba === "openclaw" && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Skills que vêm com o OpenClaw. São só leitura — servem para saber o que os
             agentes conseguem fazer, não para gerenciar aqui.
           </p>
@@ -1001,7 +1001,7 @@ export default function SkillsPage() {
           {agentFilter !== "all" && (
             <button
               onClick={() => setAgentFilter("all")}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-border/40 bg-secondary/30 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-border/40 bg-secondary/30 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               <X className="h-3 w-3" />
               Limpar agente
@@ -1017,7 +1017,7 @@ export default function SkillsPage() {
               className="pl-9 h-9 rounded-full bg-secondary/30 border-border/40 text-xs"
             />
           </div>
-          <Badge variant="secondary" className="text-[10px] rounded-full">
+          <Badge variant="secondary" className="text-xs rounded-full">
             {filtered.length} de {skills.length}
           </Badge>
         </div>
@@ -1028,12 +1028,12 @@ export default function SkillsPage() {
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         ) : error ? (
-          <div className="glass-card rounded-2xl p-8 text-center space-y-2">
+          <div className="cartao rounded-2xl p-8 text-center space-y-2">
             <AlertCircle className="h-6 w-6 text-destructive mx-auto" />
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="glass-card rounded-2xl p-12 text-center space-y-3">
+          <div className="cartao rounded-2xl p-12 text-center space-y-3">
             <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
               <Puzzle className="h-6 w-6 text-primary" />
             </div>
@@ -1062,7 +1062,7 @@ export default function SkillsPage() {
                   tabIndex={0}
                   onClick={() => setDetalhe(skill)}
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetalhe(skill); } }}
-                  className="glass-card rounded-2xl p-4 space-y-3 hover:bg-secondary/20 transition-colors flex flex-col cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="cartao rounded-2xl p-4 space-y-3 hover:bg-secondary/20 transition-colors flex flex-col cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
@@ -1079,9 +1079,9 @@ export default function SkillsPage() {
                           </Tooltip>
                         )}
                       </div>
-                      <p className="text-[11px] font-mono text-muted-foreground truncate">{skill.slug}</p>
+                      <p className="text-xs font-mono text-muted-foreground truncate">{skill.slug}</p>
                     </div>
-                    <Badge variant="outline" className={`text-[10px] rounded-full gap-1 shrink-0 ${meta.cls}`}>
+                    <Badge variant="outline" className={`text-xs rounded-full gap-1 shrink-0 ${meta.cls}`}>
                       <Icon className="h-2.5 w-2.5" />
                       {meta.label}
                     </Badge>
@@ -1093,10 +1093,10 @@ export default function SkillsPage() {
 
                   <div className="flex items-center justify-between gap-1.5 mt-auto pt-2">
                     {agents.length === 0 ? (
-                      <span className="text-[11px] text-muted-foreground italic">Sem agentes</span>
+                      <span className="text-xs text-muted-foreground italic">Sem agentes</span>
                     ) : (
                       <span
-                        className="inline-flex items-center gap-1 text-[11px] text-muted-foreground"
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground"
                         title={agents.map((l) => l.agent.name).join(", ")}
                       >
                         <Bot className="h-3 w-3" />
@@ -1114,7 +1114,7 @@ export default function SkillsPage() {
                         return (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-success bg-success/10 border border-success/30 rounded-full px-2 py-0.5">
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-success bg-success/10 border border-success/30 rounded-full px-2 py-0.5">
                                 <CheckCircle2 className="h-2.5 w-2.5" />
                                 Ativa
                               </span>
@@ -1127,7 +1127,7 @@ export default function SkillsPage() {
                         return (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-destructive bg-destructive/10 border border-destructive/30 rounded-full px-2 py-0.5">
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-destructive bg-destructive/10 border border-destructive/30 rounded-full px-2 py-0.5">
                                 <AlertCircle className="h-2.5 w-2.5" />
                                 Erro
                               </span>
@@ -1136,7 +1136,7 @@ export default function SkillsPage() {
                               <div className="space-y-1">
                                 <p>Falha ao sincronizar com o gateway</p>
                                 {firstError?.sync_error && (
-                                  <p className="text-[11px] text-muted-foreground">{firstError.sync_error}</p>
+                                  <p className="text-xs text-muted-foreground">{firstError.sync_error}</p>
                                 )}
                               </div>
                             </TooltipContent>
@@ -1146,7 +1146,7 @@ export default function SkillsPage() {
                       return (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-warning bg-warning/10 border border-warning/30 rounded-full px-2 py-0.5">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-warning bg-warning/10 border border-warning/30 rounded-full px-2 py-0.5">
                               <CircleDashed className="h-2.5 w-2.5 animate-spin-slow" />
                               {synced}/{agents.length}
                             </span>
@@ -1166,9 +1166,9 @@ export default function SkillsPage() {
                       excluir dão 404. O caminho de edição delas é o arquivo. */}
                   {skill.somente_leitura ? (
                     <div className="rounded-lg border border-border/40 bg-secondary/20 px-2.5 py-2 space-y-1">
-                      <p className="text-[10px] text-muted-foreground leading-snug">{meta.ajuda}</p>
+                      <p className="text-xs text-muted-foreground leading-snug">{meta.ajuda}</p>
                       {skill.arquivo && (
-                        <p className="text-[10px] font-mono text-muted-foreground/80 break-all">
+                        <p className="text-xs font-mono text-muted-foreground/80 break-all">
                           {skill.arquivo}
                         </p>
                       )}

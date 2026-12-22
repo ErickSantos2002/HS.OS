@@ -52,7 +52,7 @@ export default function FileAttachmentCard({ name, url, size, mimeType, onPrevie
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium text-foreground">{name}</p>
-          {size != null && <p className="text-[10px] text-muted-foreground">{formatFileSize(size)}</p>}
+          {size != null && <p className="text-xs text-muted-foreground">{formatFileSize(size)}</p>}
         </div>
       </button>
 

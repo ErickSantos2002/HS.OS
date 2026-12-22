@@ -83,16 +83,16 @@ export default function CreateChannelDialog({ open, onOpenChange, onCreate }: Pr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card border-border/30 bg-card max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-xl">
-        <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
-          <DialogTitle className="font-display text-lg font-bold text-foreground">Criar Canal</DialogTitle>
+      <DialogContent className="cartao border-border/30 bg-card max-h-[85vh] overflow-y-auto p-0 gap-0 rounded-xl">
+        <DialogHeader className="px-6 py-4 border-b border-border/30">
+          <DialogTitle className="text-lg font-bold text-foreground">Criar Canal</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-5 p-6">
           {/* Nome */}
           <div className="space-y-2">
             <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Nome</Label>
-            <div className="glass-input px-3 py-0">
+            <div className="campo-composto px-3 py-0">
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -160,7 +160,7 @@ export default function CreateChannelDialog({ open, onOpenChange, onCreate }: Pr
                     >
                       <div className={`h-6 w-6 rounded-full shrink-0 overflow-hidden flex items-center justify-center ${
                         selected ? "ring-2 ring-primary/30" : ""
-                      } bg-gradient-to-br from-primary/40 to-primary/10`}>
+                      } bg-primary/15`}>
                         {person.avatar_url ? (
                           <img src={person.avatar_url} alt="" className="h-full w-full object-cover" />
                         ) : (
@@ -206,7 +206,7 @@ export default function CreateChannelDialog({ open, onOpenChange, onCreate }: Pr
                     }`}
                   >
                     <div className={`h-6 w-6 rounded-full shrink-0 flex items-center justify-center ${
-                      selected ? "ring-2 ring-primary/30 bg-gradient-to-br from-primary/60 to-primary/20" : "bg-secondary/40"
+                      selected ? "ring-2 ring-primary/30 bg-primary/25" : "bg-secondary/40"
                     }`}>
                       <AgentIcon agentId={agentId} className="h-3 w-3" />
                     </div>
@@ -221,7 +221,7 @@ export default function CreateChannelDialog({ open, onOpenChange, onCreate }: Pr
           <button
             onClick={handleCreate}
             disabled={!name.trim() || creating}
-            className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-display font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-bold text-sm transition-colors hover:bg-[var(--action-hover)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {creating ? (
               <>

@@ -166,7 +166,7 @@ export function JanelaDeLembrete() {
     return (
       <div
         role="status"
-        className="fixed inset-x-0 bottom-4 z-[100] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-2 rounded-2xl border border-primary/40 bg-card px-3 py-2 shadow-2xl"
+        className="fixed inset-x-0 bottom-4 z-[100] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-2 rounded-2xl border border-primary/40 bg-card px-3 py-2 shadow-lg"
       >
         <AlarmClock className="h-4 w-4 shrink-0 text-primary" />
         <button
@@ -188,7 +188,7 @@ export function JanelaDeLembrete() {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="janela-lembrete-titulo"
-        className="w-full max-w-sm space-y-4 rounded-2xl border border-primary/40 bg-card p-5 shadow-2xl"
+        className="w-full max-w-sm space-y-4 rounded-2xl border border-primary/40 bg-card p-5 shadow-lg"
       >
         <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-primary">
           <AlarmClock className="h-4 w-4" />

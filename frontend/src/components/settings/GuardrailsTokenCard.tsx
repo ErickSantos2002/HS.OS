@@ -42,7 +42,7 @@ export default function GuardrailsTokenCard() {
       <div className="flex items-center gap-2">
         <Shield className="h-4 w-4 text-primary" />
         <h3 className="text-sm font-display font-bold">Guardrails API</h3>
-        <span className="ml-auto text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+        <span className="ml-auto text-xs font-mono uppercase tracking-wider text-muted-foreground">
           administrador
         </span>
       </div>
@@ -54,11 +54,11 @@ export default function GuardrailsTokenCard() {
 
       <div className="space-y-2">
         <div>
-          <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
+          <div className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">
             Endpoint
           </div>
           <div className="flex items-center gap-2">
-            <code className="flex-1 text-[11px] font-mono bg-muted/40 rounded-md px-2 py-1.5 truncate">
+            <code className="flex-1 text-xs font-mono bg-muted/40 rounded-md px-2 py-1.5 truncate">
               {ENDPOINT_URL}
             </code>
             <Button size="sm" variant="ghost" onClick={() => copy(ENDPOINT_URL, "Endpoint")}>
@@ -68,11 +68,11 @@ export default function GuardrailsTokenCard() {
         </div>
 
         <div>
-          <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1">
+          <div className="text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">
             GUARDRAILS_API_TOKEN
           </div>
           <div className="flex items-center gap-2">
-            <code className="flex-1 text-[11px] font-mono bg-muted/40 rounded-md px-2 py-1.5 truncate">
+            <code className="flex-1 text-xs font-mono bg-muted/40 rounded-md px-2 py-1.5 truncate">
               {token ? (visible ? token : "•".repeat(64)) : "— oculto —"}
             </code>
             {token && (
@@ -94,7 +94,7 @@ export default function GuardrailsTokenCard() {
         </div>
       </div>
 
-      <p className="text-[10px] text-muted-foreground leading-relaxed pt-1 border-t border-border/40">
+      <p className="text-xs text-muted-foreground leading-relaxed pt-1 border-t border-border/40">
         No VPS, salve em <code className="font-mono">/root/.openclaw/.env</code> como{" "}
         <code className="font-mono">GUARDRAILS_API_TOKEN=…</code> e referencie no <code className="font-mono">TOOLS.md</code>.
         Para rotacionar, gere um novo valor pelo painel de Secrets do Lovable Cloud.

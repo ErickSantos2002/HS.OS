@@ -90,12 +90,12 @@ export default function CartaoAprovacaoEmail({ id }: { id: string }) {
   return (
     <div className="mt-2 w-full max-w-xl rounded-xl border border-primary/30 bg-card/80 p-3 text-sm">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-display font-semibold"><Mail className="h-4 w-4 text-primary" /> E-mail para aprovar</span>
-        {p && <span className={`text-[11px] ${p.status === "enviado" ? "text-success" : p.status === "pendente" ? "text-primary" : "text-muted-foreground"}`}>{rotuloStatus(p.status)}</span>}
+        <span className="flex items-center gap-1.5 font-semibold"><Mail className="h-4 w-4 text-primary" /> E-mail para aprovar</span>
+        {p && <span className={`text-xs ${p.status === "enviado" ? "text-success" : p.status === "pendente" ? "text-primary" : "text-muted-foreground"}`}>{rotuloStatus(p.status)}</span>}
       </div>
 
       {erro && <p className="mb-2 text-xs text-destructive">{erro}</p>}
-      {aviso && <p className="mb-2 rounded-md bg-amber-500/10 px-2 py-1 text-xs text-amber-500">{aviso}</p>}
+      {aviso && <p className="mb-2 rounded-md bg-warning/10 px-2 py-1 text-xs text-warning">{aviso}</p>}
 
       {p && (
         <>

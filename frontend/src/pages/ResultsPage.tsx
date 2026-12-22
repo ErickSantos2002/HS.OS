@@ -57,16 +57,15 @@ function GlowStatCard({
   iconGradient: string;
 }) {
   return (
-    <div className={cn("glass-card-glow bg-card p-4 md:p-5 rounded-xl", glowClass)}>
-      <div className="glass-card-glow-effect" />
+    <div className={cn("cartao relative bg-card p-4 md:p-5 rounded-xl", glowClass)}>
       <div className="relative z-10 flex items-center justify-between">
         <div className="space-y-1 min-w-0 flex-1">
-          <p className="text-[10px] md:text-xs text-muted-foreground uppercase tracking-wider">{label}</p>
+          <p className="text-xs md:text-xs text-muted-foreground uppercase tracking-wider">{label}</p>
           <p className="text-2xl font-bold font-display text-foreground">{value}</p>
-          <p className="text-[10px] md:text-xs text-muted-foreground">{sub}</p>
+          <p className="text-xs md:text-xs text-muted-foreground">{sub}</p>
         </div>
         <div className={cn("h-10 w-10 md:h-11 md:w-11 rounded-xl flex items-center justify-center shadow-lg shrink-0", iconGradient)}>
-          <Icon className="h-5 w-5 text-foreground" />
+          <Icon className="h-5 w-5 text-primary-foreground" />
         </div>
       </div>
     </div>
@@ -100,10 +99,10 @@ export default function ResultsPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       {/* Header Aurora */}
-      <div className="aurora-glow rounded-xl px-5 py-4 bg-card">
+      <div className="rounded-xl px-5 py-4 bg-card">
         <div className="relative z-10 flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-            <Trophy className="h-5 w-5 text-foreground" />
+            <Trophy className="h-5 w-5 text-primary-foreground" />
           </div>
           <div>
             <h1 className="text-lg font-display font-bold text-foreground">Resultados</h1>
@@ -119,7 +118,7 @@ export default function ResultsPage() {
           value={isLoading ? "—" : String(totalCount)}
           sub="Período selecionado"
           icon={CheckCircle2}
-          iconGradient="bg-gradient-to-br from-chart-2/80 to-chart-2/40"
+          iconGradient="bg-chart-2"
         />
         <GlowStatCard
           label="Economia estimada"
@@ -127,7 +126,7 @@ export default function ResultsPage() {
           sub="Soma dos valores do período filtrado"
           icon={DollarSign}
           glowClass="glow-success"
-          iconGradient="bg-gradient-to-br from-success/80 to-success/40"
+          iconGradient="bg-success"
         />
         <GlowStatCard
           label="Resultados este mês"
@@ -208,7 +207,7 @@ export default function ResultsPage() {
             </SelectContent>
           </Select>
 
-          <div className="glass-input flex items-center rounded-full px-4 text-xs text-muted-foreground">
+          <div className="campo-composto flex items-center rounded-full px-4 text-xs text-muted-foreground">
             {isLoading ? "Carregando resultados..." : `${results.length} registros exibidos`}
           </div>
         </div>
@@ -269,7 +268,7 @@ export default function ResultsPage() {
                             <span>
                               {formatCurrency(computed)}
                               {isEstimated && (
-                                <span className="ml-1 text-[10px] text-muted-foreground font-sans">(estimado)</span>
+                                <span className="ml-1 text-xs text-muted-foreground font-sans">(estimado)</span>
                               )}
                             </span>
                           );

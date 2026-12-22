@@ -29,9 +29,9 @@ function formatAgo(ms: number): string {
 
 function livenessColor(elapsedMs: number): { dot: string; label: string; warn: boolean } {
   const min = elapsedMs / 60_000;
-  if (min < 3) return { dot: "bg-emerald-500", label: "🟢", warn: false };
-  if (min < 5) return { dot: "bg-amber-500", label: "🟡", warn: true };
-  return { dot: "bg-red-500", label: "🔴", warn: true };
+  if (min < 3) return { dot: "bg-success", label: "🟢", warn: false };
+  if (min < 5) return { dot: "bg-warning", label: "🟡", warn: true };
+  return { dot: "bg-destructive", label: "🔴", warn: true };
 }
 
 const HeartbeatPanel = React.memo(function HeartbeatPanel({ agentId, active }: HeartbeatPanelProps) {
@@ -100,13 +100,13 @@ const HeartbeatPanel = React.memo(function HeartbeatPanel({ agentId, active }: H
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <span className={cn("inline-block h-1.5 w-1.5 rounded-full", live.dot, elapsed < 180_000 && "animate-pulse")} />
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className={cn("inline-block h-1.5 w-1.5 rounded-full", live.dot)} />
         <span>
           Última atualização: {formatAgo(elapsed)}
         </span>
         {live.warn && elapsed > 300_000 && (
-          <span className="inline-flex items-center gap-1 text-red-500 ml-1">
+          <span className="inline-flex items-center gap-1 text-destructive ml-1">
             <AlertTriangle className="h-3 w-3" />
             O agente pode ter travado.
           </span>

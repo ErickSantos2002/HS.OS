@@ -71,7 +71,7 @@ export default function AgentsPage() {
 
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-2 text-xs text-destructive glass-card rounded-2xl px-4 py-3 border border-destructive/30">
+        <div className="flex items-center gap-2 text-xs text-destructive cartao rounded-2xl px-4 py-3 border border-destructive/30">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {error}
           <button onClick={refetch} className="ml-auto text-foreground hover:text-primary transition-colors">
             <RefreshCw className="h-3.5 w-3.5" />
@@ -82,7 +82,7 @@ export default function AgentsPage() {
       {/* Loading */}
       {loading && agents.length === 0 && (
         <div className="flex-1 flex items-center justify-center min-h-[400px]">
-          <div className="glass-card rounded-2xl p-8 flex flex-col items-center gap-3">
+          <div className="cartao rounded-2xl p-8 flex flex-col items-center gap-3">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <span className="text-xs text-muted-foreground font-display">Carregando frota...</span>
           </div>
@@ -106,7 +106,7 @@ export default function AgentsPage() {
           </div>
 
           {/* Right: Fleet Roster */}
-          <div className="hidden lg:flex w-80 flex-shrink-0 glass-card rounded-2xl p-3">
+          <div className="hidden lg:flex w-80 flex-shrink-0 cartao rounded-2xl p-3">
             <FleetRoster agents={filtered} avatars={avatars} selectedId={selectedId} onSelect={goToAgent} people={people} />
           </div>
 

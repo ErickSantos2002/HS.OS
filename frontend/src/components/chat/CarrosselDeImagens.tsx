@@ -76,7 +76,7 @@ export function CarrosselDeImagens({ imagens: guardadas, onAbrir }: {
 
   return (
     <div className="mt-1 w-full min-w-0">
-      <div className="mb-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
         <Images className="h-3.5 w-3.5" aria-hidden />
         <span>{imagens.length} imagens</span>
         <button type="button" onClick={() => onAbrir(atual)} className="ml-auto underline-offset-2 hover:text-foreground hover:underline">
@@ -104,7 +104,7 @@ export function CarrosselDeImagens({ imagens: guardadas, onAbrir }: {
             </button>
           ))}
         </div>
-        <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10.5px] text-white tabular-nums">
+        <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 font-mono text-xs text-white tabular-nums">
           {atual + 1}/{imagens.length}
         </span>
         {atual > 0 && (
@@ -242,7 +242,7 @@ export function GaleriaDeImagens({ imagens: guardadas, indice, onFechar }: {
               ))}
             </div>
           )}
-          <p className="mt-1.5 text-center text-[11px] text-white/45">← → no teclado · arraste para o lado · Esc fecha</p>
+          <p className="mt-1.5 text-center text-xs text-white/45">← → no teclado · arraste para o lado · Esc fecha</p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
