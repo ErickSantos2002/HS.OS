@@ -38,6 +38,7 @@ from app.coletor_uso import SEM_DOBRA
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, normalizar_agent_id, usuario_atual
 from app.gateway import config as cfg
+from app.agentes import dnos, dnos_ciclo
 from app.gateway.client import (APOSENTADOS, agents_list_em_cache, ErroGateway, TETO_ARQUIVO_AGENTE, excede_o_teto,
                                 teto_do_agente, teto_do_arquivo, tools_aposentado,
                                 obter_cliente)
@@ -1044,6 +1045,13 @@ async def atualizar(
         campos["model"] = None
     if any(c in para_o_gateway for c in _CAMPOS_DO_GATEWAY):
         await _sincronizar_no_gateway(alvo["oid"], para_o_gateway)
+    try:
+        await dnos_ciclo.ao_mudar_status(agent_id, campos.get("status"))
+    except ErroGateway as e:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            f"O gateway recusou a alteração e nada foi salvo: {e}",
+        )
 
     virou_lider = campos.pop("is_leader", None)
 
@@ -1780,8 +1788,12 @@ async def _atualizar_roster_do_lider(lider_id: str | None) -> None:
             "  FROM public.agent_profiles "
             # ⚠️ Sem bot pessoal: são 23, e o AGENTS.md dela vive a ~500
             # caracteres do teto — o roster os poria todos lá (05/11/2026).
+            # Nem os do DN.OS: não leem a empresa, e ela mandaria pergunta de
+            # número a quem não tem banco.
             " WHERE status IS DISTINCT FROM 'inactive' AND dono_id IS NULL "
-            " ORDER BY is_leader DESC, name"
+            "   AND agent_id <> ALL($1::text[]) "
+            " ORDER BY is_leader DESC, name",
+            list(dnos.CATALOGO),
         )
     if not linhas:
         return

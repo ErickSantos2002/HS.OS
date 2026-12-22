@@ -62,13 +62,16 @@ def sem_bloco(atual: str) -> str:
 
 
 async def carregar(conn) -> tuple[list, list, list]:
+    from app.agentes.dnos import CATALOGO  # tardio: `dnos` usa as marcas daqui
     pessoas = await conn.fetch(
         "SELECT p.full_name, p.cargo, p.departamento, p.email FROM public.profiles p "
         "  JOIN auth.users u ON u.id = p.id "
         " WHERE u.is_active AND p.email ILIKE '%@healthsafetytech.com' AND p.email NOT ILIKE 'teste%'")
     especialistas = await conn.fetch(
         "SELECT agent_id, name, specialty FROM public.agent_profiles "
-        " WHERE dono_id IS NULL AND status IS DISTINCT FROM 'inactive' ORDER BY sort_order, name")
+        # Os do DN.OS ficam fora: seriam dez linhas a mais em todo turno de todo agente.
+        " WHERE dono_id IS NULL AND status IS DISTINCT FROM 'inactive' "
+        "   AND agent_id <> ALL($1::text[]) ORDER BY sort_order, name", list(CATALOGO))
     bots = await conn.fetch(
         "SELECT a.agent_id, a.name, p.full_name AS dono FROM public.agent_profiles a "
         "  JOIN public.profiles p ON p.id = a.dono_id ORDER BY p.full_name")

@@ -109,3 +109,14 @@ pergunta passou a devolver o número certo.
 
 **A conferência de uma skill é a resposta do agente, não a listagem do gateway.** `skills.status`
 mostrando o nome só diz que o arquivo chegou.
+
+## Agentes do DN.OS (22/12/2026)
+
+19 agentes trazidos do pacote do DN.OS, no molde do Radar (`app/agentes/dnos/`, spec
+`docs/superpowers/specs/2026-12-22-agentes-dnos-design.md`).
+
+- **Pausado é fora do gateway**, com os arquivos guardados (`app/agentes/dnos_ciclo.py`). Para eles, o
+  botão da ficha liga e pausa de verdade; para os outros agentes o `status` ainda muda só no banco.
+- Escopo: só `web_search` e o alerta. Dar um sistema a um deles pede tirar a internet antes.
+- Não entram no roster da Nina nem no bloco do time (`CATALOGO` nas duas consultas).
+- Religar não regrava arquivo de workspace que já tem a marca `hsos:dnos`.

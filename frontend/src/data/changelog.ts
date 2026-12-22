@@ -30,6 +30,20 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.55.0",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "novidade",
+        text: "Dez agentes novos para a diretoria: Kira (marketing), Noah (qualidade), Tina (compliance), Bia (atendimento), Malu (sucesso do cliente), Otto (compras), Gael (parcerias), Íris (comunidade), Nara (eventos) e Ravi (produto). Eles pesquisam na internet e preparam textos, planos e listas, mas não leem os sistemas da empresa.",
+      },
+      {
+        kind: "novidade",
+        text: "Mais nove agentes ficam cadastrados e pausados, porque o time atual já cobre o trabalho deles ou porque dependem do estúdio de vídeo. O administrador ativa ou pausa cada um pela ficha do agente.",
+      },
+    ],
+  },
+  {
     version: "2.54.0",
     date: "2026-12-22",
     changes: [
