@@ -87,7 +87,7 @@ export default function SkillDetalheDialog({
             {skill.emoji && <span>{skill.emoji}</span>}
             {skill.name}
             {skill.is_default && (
-              <Badge variant="outline" className="text-[10px] rounded-full">
+              <Badge variant="outline" className="text-xs rounded-full">
                 sempre no contexto
               </Badge>
             )}
@@ -99,17 +99,17 @@ export default function SkillDetalheDialog({
 
         <div className="space-y-5">
           {skill.arquivo && (
-            <p className="text-[11px] font-mono text-muted-foreground break-all flex items-start gap-1.5">
+            <p className="text-xs font-mono text-muted-foreground break-all flex items-start gap-1.5">
               <FileText className="h-3 w-3 mt-0.5 shrink-0" />
               {skill.arquivo}
             </p>
           )}
 
           <section className="space-y-2">
-            <h4 className="text-[10px] font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
+            <h4 className="text-xs font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
               Quem pode usar
             </h4>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Desligar em todos desativa a skill. Um agente com alguma skill desligada
               passa a ter lista fixa — skill nova do OpenClaw não chega nele até você
               religar tudo.
@@ -136,7 +136,7 @@ export default function SkillDetalheDialog({
           </section>
 
           <section className="space-y-2">
-            <h4 className="text-[10px] font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
+            <h4 className="text-xs font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
               Conteúdo
             </h4>
             {carregando ? (
@@ -144,7 +144,7 @@ export default function SkillDetalheDialog({
                 <Loader2 className="h-4 w-4 animate-spin" /> Lendo o arquivo…
               </div>
             ) : conteudo ? (
-              <pre className="text-[11px] leading-relaxed font-mono whitespace-pre-wrap bg-secondary/30 border border-border/40 rounded-xl p-4 max-h-[45vh] overflow-y-auto text-foreground/90">
+              <pre className="text-xs leading-relaxed font-mono whitespace-pre-wrap bg-secondary/30 border border-border/40 rounded-xl p-4 max-h-[45vh] overflow-y-auto text-foreground/90">
                 {conteudo}
               </pre>
             ) : (

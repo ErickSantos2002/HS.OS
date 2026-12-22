@@ -2109,7 +2109,7 @@ export default function ChatPage() {
         {/* Header - compact on desktop */}
         <div className="border-b border-border/40 flex items-center justify-between gap-3 px-4 py-2.5 shrink-0">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <AgentChatAvatar sizeClass="h-8 w-8 shrink-0" ringClass={`ring-2 ring-border/50 ${isAgentWorking ? "agent-working-pulse" : ""}`.trim()} agentId={effectiveAgentId} />
+            <AgentChatAvatar sizeClass="h-8 w-8 shrink-0" ringClass="ring-2 ring-border/50" agentId={effectiveAgentId} />
             <div className="min-w-0">
               <span className="block truncate text-sm font-bold text-foreground">{selectedAgent?.name ?? "Selecione um agente"}</span>
               {isAgentWorking && <p className="truncate text-xs leading-tight text-primary">digitando...</p>}
@@ -2645,7 +2645,7 @@ function IndicadorDaAba({ indicador }: { indicador: ReturnType<typeof indicadorD
     return <span role="img" aria-label="Há conversa marcada como não lida" className="h-2 w-2 rounded-full bg-destructive" />;
   }
   return (
-    <span className="min-w-[16px] h-[16px] rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none px-1">
+    <span className="min-w-[16px] h-[16px] rounded-full bg-destructive text-destructive-foreground text-xs font-bold flex items-center justify-center leading-none px-1">
       {indicador.texto}
     </span>
   );

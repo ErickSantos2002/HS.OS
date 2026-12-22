@@ -46,9 +46,9 @@ function statusLabel(agente: GatewayAgent) {
 }
 function statusBadgeColor(agente: GatewayAgent) {
   const situacao = situacaoDe(agente);
-  if (situacao === "trabalhando") return { bg: "hsl(160, 84%, 39%)", text: "#fff" };
-  if (situacao === "parado") return { bg: "hsl(0, 0%, 30%)", text: "hsl(0,0%,75%)" };
-  return { bg: "hsl(38, 80%, 45%)", text: "#fff" };
+  if (situacao === "trabalhando") return { bg: "hsl(var(--success))", text: "hsl(var(--success-foreground))" };
+  if (situacao === "parado") return { bg: "hsl(var(--muted))", text: "hsl(var(--muted-foreground))" };
+  return { bg: "hsl(var(--warning))", text: "hsl(var(--warning-foreground))" };
 }
 
 /**
@@ -158,9 +158,9 @@ function getInitials(name: string | null) {
 const SETTINGS_KEY = "neural_map_positions_pct";
 type SavedPositions = Record<string, { x: number; y: number }>;
 
-const HUMAN_COLOR = "hsl(185, 70%, 50%)";
-const HUMAN_COLOR_DIM = "hsl(185, 50%, 20%)";
-const HUMAN_GLOW = "0 0 14px hsl(185 70% 50% / 0.35)";
+const HUMAN_COLOR = "hsl(var(--info))";
+const HUMAN_COLOR_DIM = "hsl(var(--info) / 0.2)";
+const HUMAN_GLOW = "0 0 14px hsl(var(--info) / 0.35)";
 const HEXAGON_CLIP = "polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%)";
 
 export default function NeuralMap({ agents, avatars, selectedId, onSelect, people = [] }: Props) {
@@ -449,7 +449,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
         <button onClick={handleZoomOut} className="p-1.5 rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground" title="Zoom out">
           <ZoomOut className="h-3.5 w-3.5" />
         </button>
-        <span className="text-[10px] font-mono text-muted-foreground w-10 text-center">{zoomPercent}%</span>
+        <span className="text-xs font-mono text-muted-foreground w-10 text-center">{zoomPercent}%</span>
         <button onClick={handleZoomIn} className="p-1.5 rounded hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground" title="Zoom in">
           <ZoomIn className="h-3.5 w-3.5" />
         </button>
@@ -486,7 +486,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: `radial-gradient(ellipse at 50% 50%, hsl(231 100% 62% / ${radialAlpha}) 0%, transparent 60%)`,
+          background: `radial-gradient(ellipse at 50% 50%, hsl(var(--primary) / ${radialAlpha}) 0%, transparent 60%)`,
         }}
       />
 
@@ -511,14 +511,14 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
             <g key={`edge-${agent.id}`}>
               <line
                 x1={centerPos.x} y1={centerPos.y} x2={x} y2={y}
-                stroke={isSelected ? "hsl(231, 100%, 62%)" : color}
+                stroke={isSelected ? "hsl(var(--primary))" : color}
                 strokeWidth={isSelected ? 2.5 : 1.2}
                 strokeOpacity={agent.status === "inactive" ? 0.12 : 0.35}
                 filter="url(#line-glow)"
               />
               <line
                 x1={centerPos.x} y1={centerPos.y} x2={x} y2={y}
-                stroke={isSelected ? "hsl(231, 100%, 72%)" : color}
+                stroke={isSelected ? "hsl(var(--primary))" : color}
                 strokeWidth={isSelected ? 1.5 : 0.8}
                 strokeOpacity={agent.status === "inactive" ? 0.08 : 0.6}
                 strokeDasharray="4 6"
@@ -571,7 +571,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
           {dirty && (
             <button
               onClick={handleSave}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-mono font-bold rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono font-bold rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <Save className="h-3 w-3" /> SALVAR LAYOUT
             </button>
@@ -579,7 +579,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
           {Object.keys(customPositions).length > 0 && (
             <button
               onClick={handleReset}
-              className="px-2.5 py-1.5 text-[10px] font-mono font-bold rounded-md bg-secondary text-muted-foreground hover:text-foreground border border-border transition-colors"
+              className="px-2.5 py-1.5 text-xs font-mono font-bold rounded-md bg-secondary text-muted-foreground hover:text-foreground border border-border transition-colors"
             >
               REORGANIZAR
             </button>
@@ -599,9 +599,6 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
             style={{ left: centerPos.x, top: centerPos.y }}
           >
             <div className="absolute inset-[-12px] rounded-full opacity-20 pointer-events-none" style={{ background: `radial-gradient(circle, ${cColor}, transparent 70%)` }} />
-            {situacaoDe(center) === "trabalhando" && (
-              <div className="absolute inset-[-8px] rounded-full animate-ping opacity-10 pointer-events-none" style={{ backgroundColor: cColor }} />
-            )}
             <div
               className="relative flex items-center justify-center rounded-full border-2 transition-all duration-300 overflow-hidden"
               style={{
@@ -621,11 +618,11 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
               </div>
             </div>
             <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 pointer-events-none">
-              <span className="text-[11px] font-display font-bold text-foreground whitespace-nowrap tracking-wide">
+              <span className="text-xs font-display font-bold text-foreground whitespace-nowrap tracking-wide">
                 {center.name.toUpperCase()}
               </span>
               <span
-                className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-sm whitespace-nowrap tracking-wider"
+                className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-sm whitespace-nowrap tracking-wider"
                 style={{ backgroundColor: sBadge.bg, color: sBadge.text }}
               >
                 {statusLabel(center)}
@@ -650,9 +647,6 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
             className="absolute -translate-x-1/2 -translate-y-1/2 z-10 group cursor-grab active:cursor-grabbing"
             style={{ left: x, top: y }}
           >
-            {agent.status === "active" && (
-              <div className="absolute inset-[-6px] rounded-full animate-pulse opacity-15 pointer-events-none" style={{ backgroundColor: color }} />
-            )}
             <div
               className={`relative flex items-center justify-center rounded-full border-2 transition-all duration-300 overflow-hidden ${
                 isSelected ? "scale-[1.2]" : "hover:scale-110"
@@ -662,7 +656,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
                 height: satR * 2,
                 borderColor: agent.status === "inactive" ? inactiveBorder : color,
                 boxShadow: isSelected
-                  ? `0 0 28px hsl(231 100% 62% / 0.6)`
+                  ? `0 0 28px hsl(var(--primary) / 0.6)`
                   : agent.status === "inactive"
                   ? "none"
                   : agentGlow(idx),
@@ -678,7 +672,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
             </div>
             </div>
             <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 pointer-events-none">
-              <span className={`text-[9px] font-display font-semibold whitespace-nowrap transition-colors ${
+              <span className={`text-xs font-display font-semibold whitespace-nowrap transition-colors ${
                 isSelected ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"
               }`}>
                 {agent.name}
@@ -740,7 +734,7 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
                 {hasAvatar ? (
                   <img src={person.avatar_url!} alt={person.full_name ?? ""} className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-[10px] font-bold" style={{ color: HUMAN_COLOR }}>
+                  <span className="text-xs font-bold" style={{ color: HUMAN_COLOR }}>
                     {getInitials(person.full_name)}
                   </span>
                 )}
@@ -748,12 +742,12 @@ export default function NeuralMap({ agents, avatars, selectedId, onSelect, peopl
             </div>
             {/* Label */}
             <div className="absolute -bottom-7 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 pointer-events-none">
-              <span className="text-[9px] font-display font-semibold text-muted-foreground group-hover:text-foreground whitespace-nowrap transition-colors">
+              <span className="text-xs font-display font-semibold text-muted-foreground group-hover:text-foreground whitespace-nowrap transition-colors">
                 {person.full_name ?? person.email.split("@")[0]}
               </span>
               <span
                 className="text-[7px] font-mono font-bold px-1 py-px rounded-sm whitespace-nowrap tracking-wider"
-                style={{ backgroundColor: "hsl(185, 60%, 25%)", color: HUMAN_COLOR }}
+                style={{ backgroundColor: "hsl(var(--info) / 0.15)", color: HUMAN_COLOR }}
               >
                 HUMANO
               </span>

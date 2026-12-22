@@ -283,7 +283,7 @@ export default function AnalyticsPage() {
         <>
           <div className="pt-4 first:pt-0">
             <h2 className="text-[13px] font-display font-semibold uppercase tracking-[0.14em] text-muted-foreground">Panorama</h2>
-            <p className="text-xs text-muted-foreground/70 mt-1">Quanto está sendo consumido e como isso evoluiu</p>
+            <p className="text-xs text-muted-foreground mt-1">Quanto está sendo consumido e como isso evoluiu</p>
           </div>
 
           {/* Line chart */}
@@ -363,7 +363,7 @@ export default function AnalyticsPage() {
 
           <div className="pt-4 first:pt-0">
             <h2 className="text-[13px] font-display font-semibold uppercase tracking-[0.14em] text-muted-foreground">Para onde vai o consumo</h2>
-            <p className="text-xs text-muted-foreground/70 mt-1">Quem gasta, em qual modelo e em que tipo de trabalho</p>
+            <p className="text-xs text-muted-foreground mt-1">Quem gasta, em qual modelo e em que tipo de trabalho</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -470,7 +470,7 @@ export default function AnalyticsPage() {
 
           <div className="pt-4 first:pt-0">
             <h2 className="text-[13px] font-display font-semibold uppercase tracking-[0.14em] text-muted-foreground">Onde investigar</h2>
-            <p className="text-xs text-muted-foreground/70 mt-1">As tarefas e as chamadas individuais que mais pesaram</p>
+            <p className="text-xs text-muted-foreground mt-1">As tarefas e as chamadas individuais que mais pesaram</p>
           </div>
 
           {/* Operacional: "ontem gastou mais — o quê?" */}
@@ -547,7 +547,7 @@ export default function AnalyticsPage() {
 
           <div className="pt-4 first:pt-0">
             <h2 className="text-[13px] font-display font-semibold uppercase tracking-[0.14em] text-muted-foreground">Pessoas</h2>
-            <p className="text-xs text-muted-foreground/70 mt-1">Interação humano × agente no período</p>
+            <p className="text-xs text-muted-foreground mt-1">Interação humano × agente no período</p>
           </div>
 
           {/* Atividade por usuário */}

@@ -98,7 +98,7 @@ export function WikiHome({
   // ─── View: Documents inside a selected space ─────────────────
   if (activeSpace) {
     const Icon = SPACE_ICONS[activeSpace.icon ?? DEFAULT_SPACE_ICON] ?? FileText;
-    const color = activeSpace.color ?? "#3D61FF";
+    const color = activeSpace.color ?? "#1885c8";
     return (
       <div className="flex h-full w-full items-center justify-center overflow-y-auto p-6">
         <div className="relative w-full max-w-3xl rounded-xl border border-border bg-card">
@@ -241,7 +241,7 @@ export function WikiHome({
             <div className="flex items-center justify-between">
               <label className="text-sm text-muted-foreground">Espaços</label>
               {spaces.length > 0 && (
-                <span className="text-xs text-muted-foreground/70">
+                <span className="text-xs text-muted-foreground">
                   {spaces.length} {spaces.length === 1 ? "espaço" : "espaços"}
                 </span>
               )}
@@ -250,7 +250,7 @@ export function WikiHome({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {spaces.map((space) => {
                 const Icon = SPACE_ICONS[space.icon ?? DEFAULT_SPACE_ICON] ?? FileText;
-                const color = space.color ?? "#3D61FF";
+                const color = space.color ?? "#1885c8";
                 return (
                   <button
                     key={space.id}
@@ -305,7 +305,7 @@ export function WikiHome({
                 {visibleRecents.map((r) => {
                   const space = spaces.find((s) => s.id === r.spaceId);
                   const Icon = space ? (SPACE_ICONS[space.icon ?? DEFAULT_SPACE_ICON] ?? FileText) : FileText;
-                  const color = space?.color ?? "#3D61FF";
+                  const color = space?.color ?? "#1885c8";
                   return (
                     <button
                       key={r.id}

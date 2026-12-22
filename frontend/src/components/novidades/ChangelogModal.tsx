@@ -10,9 +10,9 @@ import { APP_VERSION, formatBuildDate } from "@/lib/app-version";
 import { cn } from "@/lib/utils";
 
 const TIPOS: Record<TipoMudanca, { rotulo: string; Icone: typeof Sparkles; classe: string }> = {
-  novidade: { rotulo: "Novidade", Icone: Sparkles, classe: "border-sky-500/40 bg-sky-500/10 text-sky-400" },
-  melhoria: { rotulo: "Melhoria", Icone: Zap, classe: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" },
-  correcao: { rotulo: "Corrigido", Icone: Wrench, classe: "border-orange-500/40 bg-orange-500/10 text-orange-400" },
+  novidade: { rotulo: "Novidade", Icone: Sparkles, classe: "border-info/40 bg-info/10 text-info" },
+  melhoria: { rotulo: "Melhoria", Icone: Zap, classe: "border-success/40 bg-success/10 text-success" },
+  correcao: { rotulo: "Corrigido", Icone: Wrench, classe: "border-warning/40 bg-warning/10 text-warning-texto" },
 };
 
 function dataBr(iso: string): string {
@@ -47,7 +47,7 @@ export function ChangelogModal({ aberto, aoFechar }: { aberto: boolean; aoFechar
                 </span>
                 <span className="text-xs text-muted-foreground">{dataBr(v.date)}</span>
                 {i === 0 && (
-                  <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400">
+                  <span className="rounded border border-success/40 bg-success/10 px-1.5 py-0.5 text-xs text-success">
                     Versão atual
                   </span>
                 )}
@@ -62,7 +62,7 @@ export function ChangelogModal({ aberto, aoFechar }: { aberto: boolean; aoFechar
                     >
                       <span
                         className={cn(
-                          "mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                          "mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
                           t.classe,
                         )}
                       >
@@ -79,7 +79,7 @@ export function ChangelogModal({ aberto, aoFechar }: { aberto: boolean; aoFechar
         </div>
 
         <div
-          className="border-t border-border/60 px-6 py-3 text-center text-[11px] text-muted-foreground"
+          className="border-t border-border/60 px-6 py-3 text-center text-xs text-muted-foreground"
           title={`Build ${APP_VERSION} · ${formatBuildDate()}`}
         >
           HS.OS — desenvolvido internamente pela equipe

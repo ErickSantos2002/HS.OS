@@ -149,7 +149,7 @@ export default function CreatedArtifactsTab() {
             <div className="flex items-center gap-2">
               <Code2 className="h-3.5 w-3.5 text-primary shrink-0" />
               <span className="text-sm font-medium truncate">{a.title}</span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-secondary text-muted-foreground font-mono">
+              <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground font-mono">
                 {typeBadge[a.type] || a.type.toUpperCase()}
               </span>
             </div>

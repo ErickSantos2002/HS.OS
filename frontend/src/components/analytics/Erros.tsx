@@ -31,7 +31,7 @@ function Kpis({ r }: { r: RelatorioDeErros }) {
       rotulo: "Erros no período",
       valor: String(r.resumo.erros),
       extra: (
-        <span className={r.resumo.erros > r.anterior.erros ? "text-amber-500" : "text-muted-foreground"}>
+        <span className={r.resumo.erros > r.anterior.erros ? "text-warning-texto" : "text-muted-foreground"}>
           período anterior: {r.anterior.erros}
         </span>
       ),
@@ -55,9 +55,9 @@ function Kpis({ r }: { r: RelatorioDeErros }) {
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {itens.map((i) => (
         <div key={i.rotulo} className={cn(CARTAO, "grid gap-0.5 py-4")}>
-          <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{i.rotulo}</span>
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">{i.rotulo}</span>
           <span className="font-display text-2xl font-bold tabular-nums text-foreground">{i.valor}</span>
-          <span className="text-[11px]">{i.extra}</span>
+          <span className="text-xs">{i.extra}</span>
         </div>
       ))}
     </div>
@@ -150,7 +150,7 @@ export default function Erros({ desde, ate }: { desde: string; ate: string }) {
 
           {r.resumo.erros === 0 ? (
             <div className={cn(CARTAO, "p-8 text-center")}>
-              <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-emerald-500" />
+              <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-success" />
               <p className="text-sm font-medium text-foreground">Nenhum erro neste período</p>
               <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
                 Nenhum pedido, canal, varredura, briefing ou ação terminou em erro para alguém.
@@ -163,7 +163,7 @@ export default function Erros({ desde, ate }: { desde: string; ate: string }) {
               <div className={CARTAO}>
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 id="erros-grupos" className="font-display text-sm font-semibold text-foreground">O que mais se repete</h3>
-                  <span className="text-[11px] text-muted-foreground">mesmo motivo, mesmo agente e mesmo recurso viram uma linha</span>
+                  <span className="text-xs text-muted-foreground">mesmo motivo, mesmo agente e mesmo recurso viram uma linha</span>
                 </div>
                 <div className="overflow-x-auto">
                   <table aria-labelledby="erros-grupos" className="w-full text-xs">
@@ -192,14 +192,14 @@ export default function Erros({ desde, ate }: { desde: string; ate: string }) {
                   </table>
                 </div>
                 {visto.grupos.length > 15 && (
-                  <p className="mt-2 text-[11px] text-muted-foreground">Mais {visto.grupos.length - 15} grupos com menos repetições.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">Mais {visto.grupos.length - 15} grupos com menos repetições.</p>
                 )}
               </div>
 
               <div className={CARTAO}>
                 <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 id="erros-lista" className="font-display text-sm font-semibold text-foreground">Cada erro</h3>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {visto.lista.length} {visto.lista.length === 1 ? "erro" : "erros"}, do mais recente para o mais antigo
                   </span>
                 </div>
@@ -223,7 +223,7 @@ export default function Erros({ desde, ate }: { desde: string; ate: string }) {
                           <td className="px-2 py-1.5 text-foreground">
                             {e.rotulo}
                             {(e.detalhe || e.referencia) && (
-                              <span className="block max-w-md break-words font-mono text-[10px] text-muted-foreground">
+                              <span className="block max-w-md break-words font-mono text-xs text-muted-foreground">
                                 {e.detalhe}{e.referencia ? ` · ref ${e.referencia}` : ""}
                               </span>
                             )}
@@ -235,7 +235,7 @@ export default function Erros({ desde, ate }: { desde: string; ate: string }) {
                   </table>
                 </div>
                 {r.lista.length >= 200 && (
-                  <p className="mt-2 text-[11px] text-muted-foreground">Mostrando os 200 mais recentes. Diminua o período para ver os outros.</p>
+                  <p className="mt-2 text-xs text-muted-foreground">Mostrando os 200 mais recentes. Diminua o período para ver os outros.</p>
                 )}
               </div>
             </>

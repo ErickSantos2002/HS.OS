@@ -108,7 +108,7 @@ export function GatewayTab({
     return (
       <div className="space-y-4">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="glass-card rounded-2xl p-6">
+          <div key={i} className="cartao rounded-2xl p-6">
             <div className="flex items-center gap-4">
               <Skeleton className="h-12 w-12 rounded-xl" />
               <div className="space-y-2 flex-1"><Skeleton className="h-5 w-48" /><Skeleton className="h-4 w-32" /></div>
@@ -136,10 +136,10 @@ export function GatewayTab({
   const statusLabel =
     gatewayOnline === null ? "SEM DADOS" : !gatewayOnline ? "OFFLINE" : restarting ? "REINICIANDO" : "ONLINE";
   const statusGlow = statusLabel === "ONLINE"
-    ? "border-success/40 shadow-[0_0_24px_-6px_hsl(var(--success)/0.3)]"
+    ? "border-success/40"
     : statusLabel === "OFFLINE"
-    ? "border-destructive/40 shadow-[0_0_24px_-6px_hsl(var(--destructive)/0.3)]"
-    : "border-warning/40 shadow-[0_0_24px_-6px_hsl(var(--warning)/0.3)]";
+    ? "border-destructive/40"
+    : "border-warning/40";
   const statusDotColor = statusLabel === "ONLINE" ? "bg-success" : statusLabel === "OFFLINE" ? "bg-destructive" : "bg-warning";
 
   const totalAgents = agentStats?.length ?? 0;
@@ -152,8 +152,7 @@ export function GatewayTab({
   return (
     <div className="space-y-5">
       {/* ── STATUS HERO ── */}
-      <div className={`glass-card-glow rounded-2xl border-2 ${statusGlow}`}>
-        <div className="glass-card-glow-effect" />
+      <div className={`cartao relative rounded-2xl border-2 ${statusGlow}`}>
         <div className="relative z-10 p-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
@@ -163,7 +162,7 @@ export function GatewayTab({
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-display font-bold text-foreground">Gateway OpenClaw</h2>
-                  <Badge variant="outline" className="text-[10px] font-bold uppercase rounded-full border-current gap-1">
+                  <Badge variant="outline" className="text-xs font-bold uppercase rounded-full border-current gap-1">
                     <span className={`h-2 w-2 rounded-full ${statusDotColor} inline-block`} />
                     {statusLabel}
                   </Badge>
@@ -199,7 +198,7 @@ export function GatewayTab({
                     {restarting ? "Reiniciando..." : "Reiniciar Gateway"}
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="glass-card rounded-2xl">
+                <DialogContent className="cartao rounded-2xl">
                   <DialogHeader>
                     <DialogTitle className="font-display">Reiniciar Gateway?</DialogTitle>
                     <DialogDescription>Tem certeza? Os agentes ficam offline por ~30 segundos durante o reinício.</DialogDescription>
@@ -223,8 +222,8 @@ export function GatewayTab({
           { icon: MessageSquare, label: "Mensagens hoje", value: totalMsgs.toLocaleString("pt-BR"), color: "text-foreground" },
           { icon: AlertTriangle, label: "Erros hoje", value: String(totalErrors), color: totalErrors > 0 ? "text-destructive" : "text-success" },
         ].map((s) => (
-          <div key={s.label} className="glass-card rounded-2xl p-4 space-y-1">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+          <div key={s.label} className="cartao rounded-2xl p-4 space-y-1">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1">
               <s.icon className="h-3.5 w-3.5" /> {s.label}
             </span>
             <span className={`text-2xl font-mono font-bold block ${s.color}`}>{s.value}</span>
@@ -233,8 +232,7 @@ export function GatewayTab({
       </div>
 
       {/* ── HEALTH TIMELINE ── */}
-      <div className="glass-card-glow rounded-2xl">
-        <div className="glass-card-glow-effect" />
+      <div className="cartao relative rounded-2xl">
         <div className="relative z-10 p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
@@ -247,7 +245,7 @@ export function GatewayTab({
                   {uptimePct.toFixed(1)}% uptime
                 </span>
               )}
-              <Badge variant="outline" className="text-[10px] rounded-full font-mono">
+              <Badge variant="outline" className="text-xs rounded-full font-mono">
                 {totalChecks} checks
               </Badge>
             </div>
@@ -272,7 +270,7 @@ export function GatewayTab({
                       />
                       {/* Tooltip */}
                       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-20">
-                        <div className="bg-card border border-border/50 rounded-lg px-2.5 py-1.5 shadow-lg text-[10px] font-mono whitespace-nowrap">
+                        <div className="bg-card border border-border/50 rounded-lg px-2.5 py-1.5 shadow-lg text-xs font-mono whitespace-nowrap">
                           <div className="text-foreground">{formatDate(h.collected_at)}</div>
                           <div className={statusIndicaOnline(h.status) ? "text-success" : "text-destructive"}>
                             {h.status} {h.version ? `• v${h.version}` : ""}
@@ -282,7 +280,7 @@ export function GatewayTab({
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-between mt-3 text-[10px] text-muted-foreground font-mono">
+                <div className="flex justify-between mt-3 text-xs text-muted-foreground font-mono">
                   <span>← mais antigo</span>
                   <span>mais recente →</span>
                 </div>
@@ -290,7 +288,7 @@ export function GatewayTab({
 
               {/* Recent checks list */}
               <div className="space-y-0">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
+                <span className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2 block">
                   Últimas verificações
                 </span>
                 {healthHistory.slice(0, 5).map((h, i) => (
@@ -300,7 +298,7 @@ export function GatewayTab({
                     <span className="text-muted-foreground">{relativeTime(h.collected_at)}</span>
                     <span className="ml-auto flex items-center gap-2">
                       {h.version && <span className="font-mono text-xs text-muted-foreground">v{h.version}</span>}
-                      <Badge variant={statusIndicaOnline(h.status) ? "default" : "destructive"} className="text-[10px] rounded-full capitalize">
+                      <Badge variant={statusIndicaOnline(h.status) ? "default" : "destructive"} className="text-xs rounded-full capitalize">
                         {statusIndicaOnline(h.status) ? <CheckCircle2 className="h-2.5 w-2.5 mr-1" /> : <AlertTriangle className="h-2.5 w-2.5 mr-1" />}
                         {h.status}
                       </Badge>

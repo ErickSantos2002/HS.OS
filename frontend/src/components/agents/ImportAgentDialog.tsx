@@ -305,9 +305,9 @@ export default function ImportAgentDialog({ open, onOpenChange, onImported }: Pr
           {arquivo && (
             <div className="space-y-4">
               {/* Preview card */}
-              <div className="glass-card rounded-2xl p-4 flex items-center gap-3">
+              <div className="cartao rounded-2xl p-4 flex items-center gap-3">
                 <div
-                  className="h-12 w-12 rounded-2xl flex items-center justify-center border border-border bg-gradient-to-br from-card to-secondary"
+                  className="h-12 w-12 rounded-2xl flex items-center justify-center border border-border bg-secondary"
                   style={avatarStyle}
                 >
                   <Bot className="h-5 w-5 text-primary-foreground" />
@@ -317,9 +317,9 @@ export default function ImportAgentDialog({ open, onOpenChange, onImported }: Pr
                     {arquivo.agent.name}
                   </div>
                   {arquivo.agent.role && (
-                    <div className="text-[11px] text-muted-foreground truncate">{arquivo.agent.role}</div>
+                    <div className="text-xs text-muted-foreground truncate">{arquivo.agent.role}</div>
                   )}
-                  <div className="flex gap-2 mt-0.5 text-[10px] font-mono text-muted-foreground">
+                  <div className="flex gap-2 mt-0.5 text-xs font-mono text-muted-foreground">
                     {arquivo.agent.department && <span>{arquivo.agent.department}</span>}
                     <span>por {arquivo.agent.author || "HS.OS"}</span>
                   </div>
@@ -329,7 +329,7 @@ export default function ImportAgentDialog({ open, onOpenChange, onImported }: Pr
               {/* Connector status */}
               {connectorStatus.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-display font-bold text-muted-foreground uppercase tracking-wider">
+                  <p className="text-xs font-display font-bold text-muted-foreground uppercase tracking-wider">
                     Conectores necessários
                   </p>
                   <div className="space-y-1">
@@ -341,14 +341,14 @@ export default function ImportAgentDialog({ open, onOpenChange, onImported }: Pr
                           <AlertTriangle className="h-3.5 w-3.5 text-warning shrink-0" />
                         )}
                         <span className="text-foreground">{c.label}</span>
-                        <span className={`ml-auto text-[10px] font-mono ${c.connected ? "text-success" : "text-warning"}`}>
+                        <span className={`ml-auto text-xs font-mono ${c.connected ? "text-success" : "text-warning"}`}>
                           {c.connected ? "conectado" : "não conectado"}
                         </span>
                       </div>
                     ))}
                   </div>
                   {connectorStatus.some((c) => !c.connected) && (
-                    <div className="flex gap-2 text-[11px] text-muted-foreground bg-card/60 rounded-xl px-3 py-2 mt-2">
+                    <div className="flex gap-2 text-xs text-muted-foreground bg-card/60 rounded-xl px-3 py-2 mt-2">
                       <Info className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                       <span>
                         Os conectores não conectados podem ser configurados depois em
@@ -365,7 +365,7 @@ export default function ImportAgentDialog({ open, onOpenChange, onImported }: Pr
             <button
               onClick={closeAll}
               disabled={importing}
-              className="px-4 py-2 text-xs rounded-full glass-card hover:border-border/60 transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-xs rounded-full cartao hover:border-border/60 transition-colors disabled:opacity-50"
             >
               Cancelar
             </button>

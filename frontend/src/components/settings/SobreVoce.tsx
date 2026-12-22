@@ -93,7 +93,7 @@ export default function SobreVoce() {
               onChange={(e) => e.target.value && mudar({ silencio_ate: e.target.value })} />
           </div>
         )}
-        {silencio && <p className="mt-1 text-[11px] text-muted-foreground">As mensagens ficam na conversa. Lembretes tocam mesmo assim.</p>}
+        {silencio && <p className="mt-1 text-xs text-muted-foreground">As mensagens ficam na conversa. Lembretes tocam mesmo assim.</p>}
       </div>
       <button disabled={ocupado || JSON.stringify(c) === JSON.stringify(salvo)} onClick={() => void salvar()}
         className="rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50">

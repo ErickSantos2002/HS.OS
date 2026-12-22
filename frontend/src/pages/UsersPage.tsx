@@ -154,9 +154,9 @@ const statusConfig: Record<string, { label: string; icon: React.ReactNode; varia
 };
 
 function presenceDot(p: AgentRow["presence"]) {
-  if (p === "online") return { dot: "bg-emerald-500", label: "Online" };
-  if (p === "recent") return { dot: "bg-amber-500", label: "Recente" };
-  if (p === "configuring") return { dot: "bg-sky-500 animate-pulse", label: "Configurando" };
+  if (p === "online") return { dot: "bg-success", label: "Online" };
+  if (p === "recent") return { dot: "bg-warning", label: "Recente" };
+  if (p === "configuring") return { dot: "bg-info", label: "Configurando" };
   return { dot: "bg-muted-foreground", label: "Offline" };
 }
 
@@ -596,11 +596,11 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
   return (
     <div className="p-6 space-y-6 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="aurora-glow rounded-2xl px-5 py-4">
+      <div className="rounded-2xl px-5 py-4">
         <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-lg font-display font-bold text-foreground flex items-center gap-2">
-              <div className="h-8 w-8 rounded-full bg-gradient-to-br from-primary/80 to-primary/40 flex items-center justify-center">
+              <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center">
                 <UserIcon className="h-4 w-4 text-foreground" />
               </div>
               Usuários
@@ -632,14 +632,14 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                   Criar Conta
                 </button>
               </DialogTrigger>
-              <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
-                <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
+              <DialogContent className="cartao border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
+                <DialogHeader className="px-6 py-4 border-b border-border/30">
                   <DialogTitle className="font-display font-bold text-foreground relative z-10">Criar conta de colaborador</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 p-6">
                   <div className="space-y-2">
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Nome</label>
-                    <div className="glass-input flex items-center gap-2 px-3">
+                    <div className="campo-composto flex items-center gap-2 px-3">
                       <UserIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                       <input
                         type="text"
@@ -649,11 +649,11 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                         className="w-full bg-transparent py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                       />
                     </div>
-                    <p className="text-[10px] text-muted-foreground">Será a identificação visual na plataforma.</p>
+                    <p className="text-xs text-muted-foreground">Será a identificação visual na plataforma.</p>
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Email</label>
-                    <div className="glass-input flex items-center gap-2 px-3">
+                    <div className="campo-composto flex items-center gap-2 px-3">
                       <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
                       <input
                         type="email"
@@ -666,7 +666,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Senha inicial</label>
-                    <div className="glass-input flex items-center gap-2 px-3">
+                    <div className="campo-composto flex items-center gap-2 px-3">
                       <Lock className="h-4 w-4 text-muted-foreground shrink-0" />
                       <input
                         type="text"
@@ -676,7 +676,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                         className="w-full bg-transparent py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                       />
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Visível de propósito — você precisa copiar e repassar pelo canal interno.
                       Não há e-mail de convite.
                     </p>
@@ -733,8 +733,8 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
           open={senhaTarget !== null}
           onOpenChange={(aberto) => { if (!aberto) { setSenhaTarget(null); setNovaSenha(""); } }}
         >
-          <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
-            <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
+          <DialogContent className="cartao border-border/30 bg-card max-w-md rounded-xl p-0 gap-0">
+            <DialogHeader className="px-6 py-4 border-b border-border/30">
               <DialogTitle className="font-display font-bold text-foreground relative z-10">
                 Definir senha
               </DialogTitle>
@@ -792,8 +792,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
       </div>
 
       {/* Table card */}
-      <div className="glass-card-glow glow-accent">
-        <div className="glass-card-glow-effect" />
+      <div className="cartao relative glow-accent">
         <div className="relative z-10">
           <div className="px-5 py-3 border-b border-border/40 flex items-center justify-between gap-3">
             <p className="text-sm font-display text-muted-foreground">
@@ -845,7 +844,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                               <button
                                 onClick={() => setAvatarTarget(r)}
                                 title="Editar foto"
-                                className="relative h-8 w-8 rounded-full bg-gradient-to-br from-primary/60 to-primary/20 flex items-center justify-center shrink-0 overflow-hidden group"
+                                className="relative h-8 w-8 rounded-full bg-primary/25 flex items-center justify-center shrink-0 overflow-hidden group"
                               >
                                 {r.avatar_url ? (
                                   <img src={r.avatar_url} alt={r.full_name} className="h-full w-full object-cover" />
@@ -962,7 +961,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                             <button
                               onClick={() => setAvatarTarget(r)}
                               title="Editar foto"
-                              className="relative h-8 w-8 rounded-full bg-gradient-to-br from-violet-500/70 to-indigo-600/40 flex items-center justify-center shrink-0 text-sm overflow-hidden group"
+                              className="relative h-8 w-8 rounded-full bg-primary/25 flex items-center justify-center shrink-0 text-sm overflow-hidden group"
                             >
                               {agentAvatars[r.openclaw_id ?? r.id] ? (
                                 <img src={agentAvatars[r.openclaw_id ?? r.id]} alt={r.name} className="h-full w-full object-cover" />
@@ -977,12 +976,12 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                               <p className="text-sm font-medium text-foreground">
                                 {r.name}
                                 {r.specialty && (
-                                  <span className="ml-2 text-[10px] text-muted-foreground font-normal">
+                                  <span className="ml-2 text-xs text-muted-foreground font-normal">
                                     · {r.specialty}
                                   </span>
                                 )}
                                 {r.is_leader && (
-                                  <span className="ml-2 inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 align-middle">
+                                  <span className="ml-2 inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full bg-warning/20 text-warning-texto border border-warning/30 align-middle">
                                     👑 Orquestrador
                                   </span>
                                 )}
@@ -991,7 +990,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                                 openclaw:{r.openclaw_id ?? r.id}
                               </p>
                               {r.leader_id && leaderMap[r.leader_id] && (
-                                <p className="text-[10px] text-muted-foreground mt-0.5 inline-flex items-center gap-1">
+                                <p className="text-xs text-muted-foreground mt-0.5 inline-flex items-center gap-1">
                                   <span className="opacity-60">Liderado por</span>
                                   <span>{leaderMap[r.leader_id].emoji}</span>
                                   <span className="text-foreground/80">{leaderMap[r.leader_id].name}</span>
@@ -1006,7 +1005,7 @@ export default function UsersPage({ embedded }: { embedded?: boolean } = {}) {
                         <TableCell className="text-muted-foreground/50">—</TableCell>
                         <TableCell className="text-muted-foreground/50">—</TableCell>
                         <TableCell>
-                          <Badge className="gap-1 rounded-full border-transparent bg-violet-500/20 text-violet-300 hover:bg-violet-500/30">
+                          <Badge className="gap-1 rounded-full border-transparent bg-primary/20 text-primary hover:bg-primary/30">
                             <Bot className="h-3 w-3" />
                             Agente IA
                           </Badge>

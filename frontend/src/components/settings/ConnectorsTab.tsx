@@ -695,7 +695,7 @@ export default function ConnectorsTab() {
                   {!esperandoGateway && (
                     <span className="text-xs text-muted-foreground tabular-nums">{doGrupo.length}</span>
                   )}
-                  <span className="text-xs text-muted-foreground/70 truncate">· {g.legenda}</span>
+                  <span className="text-xs text-muted-foreground truncate">· {g.legenda}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {esperandoGateway
@@ -913,7 +913,7 @@ function ServicoCard({ entrada: e, nomeAgente }: { entrada: Entrada; nomeAgente:
 
       {e.detalhe && (
         <p className={cn(
-          "text-[11px] leading-snug",
+          "text-xs leading-snug",
           e.estado === "atencao" ? "text-warning" : "text-muted-foreground",
         )}>
           {e.detalhe}
@@ -923,12 +923,12 @@ function ServicoCard({ entrada: e, nomeAgente }: { entrada: Entrada; nomeAgente:
       {!!e.pilulas?.length && (
         <div className="flex flex-wrap gap-1">
           {e.pilulas.slice(0, 3).map((m) => (
-            <span key={m} className="rounded-md bg-secondary/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            <span key={m} className="rounded-md bg-secondary/60 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
               {m}
             </span>
           ))}
           {e.pilulas.length > 3 && (
-            <span className="text-[10px] text-muted-foreground self-center">+{e.pilulas.length - 3}</span>
+            <span className="text-xs text-muted-foreground self-center">+{e.pilulas.length - 3}</span>
           )}
         </div>
       )}
@@ -936,12 +936,12 @@ function ServicoCard({ entrada: e, nomeAgente }: { entrada: Entrada; nomeAgente:
       {e.uso.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {e.uso.slice(0, 4).map((id) => (
-            <span key={id} className="inline-flex items-center gap-1 rounded-full bg-secondary/60 px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span key={id} className="inline-flex items-center gap-1 rounded-full bg-secondary/60 px-2 py-0.5 text-xs text-muted-foreground">
               <Bot className="h-2.5 w-2.5" />
               {e.grupo === "llm" ? id : nomeAgente(id)}
             </span>
           ))}
-          {e.uso.length > 4 && <span className="text-[10px] text-muted-foreground self-center">+{e.uso.length - 4}</span>}
+          {e.uso.length > 4 && <span className="text-xs text-muted-foreground self-center">+{e.uso.length - 4}</span>}
         </div>
       )}
 
@@ -1142,7 +1142,7 @@ function DialogoBanco({
       <Label className="text-xs text-muted-foreground">
         {rotulo}
         {guardadas.has(chave) && !cred[chave] && (
-          <span className="ml-2 text-[11px] text-muted-foreground/70">
+          <span className="ml-2 text-xs text-muted-foreground">
             já configurada — em branco mantém
           </span>
         )}
@@ -1214,7 +1214,7 @@ function DialogoBanco({
                 e falha na mão do agente — aconteceu no primeiro que publicamos.
                 O servidor recusa publicar assim, mas dizer antes é melhor. */}
             {sslmode === "prefer" && (
-              <p className="text-[11px] text-amber-500/90 leading-relaxed">
+              <p className="text-xs text-warning-texto leading-relaxed">
                 Se o servidor não tiver SSL, use <code className="font-mono">disable</code>.
                 O <code className="font-mono">prefer</code> funciona no teste daqui, mas o
                 agente falha — ele usa outro driver, que não rebaixa sozinho.
@@ -1245,7 +1245,7 @@ function DialogoBanco({
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               Isto só escolhe qual credencial usar. A garantia de verdade é o
               usuário do banco: um com <code className="font-mono">pg_read_all_data</code> e{" "}
               <code className="font-mono">default_transaction_read_only</code> recusa escrita
@@ -1264,7 +1264,7 @@ function DialogoBanco({
             </div>
           )}
           {!soLeitura && !temRw && (
-            <p className="text-[11px] text-amber-500/90">
+            <p className="text-xs text-warning-texto">
               Sem credencial de escrita cadastrada, este banco não pode ser publicado
               nesse modo.
             </p>
@@ -1272,7 +1272,7 @@ function DialogoBanco({
 
           <AgentPicker agents={agents} selected={agentes} onChange={setAgentes} />
           {agentes.length === 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Sem agente selecionado o banco fica cadastrado e ninguém o alcança.
               Acesso a banco é concessão explícita.
             </p>
@@ -1298,7 +1298,7 @@ function DialogoBanco({
                 {(resultado.schemas ?? []).map((s) => `${s.schema}: ${s.tabelas} tabelas`).join(" · ") || "nenhuma tabela visível"}
               </p>
               {(resultado.avisos ?? []).map((a, i) => (
-                <p key={i} className="text-amber-500/90 leading-relaxed">⚠️ {a}</p>
+                <p key={i} className="text-warning-texto leading-relaxed">⚠️ {a}</p>
               ))}
             </div>
           )}
@@ -1341,7 +1341,7 @@ function AgentPicker({
         <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
           <Bot className="h-3.5 w-3.5" /> Super agentes com acesso
         </Label>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {selected.length}/{agents.length}
         </span>
       </div>
@@ -1370,7 +1370,7 @@ function AgentPicker({
           <span className="text-xs text-muted-foreground">Nenhum agente cadastrado.</span>
         )}
       </div>
-      <p className="text-[10px] text-muted-foreground pt-1">
+      <p className="text-xs text-muted-foreground pt-1">
         Só os agentes selecionados poderão usar este conector.
       </p>
     </div>
@@ -1554,7 +1554,7 @@ function FieldInput({
       <Label className="text-xs text-muted-foreground">
         {field.label}
         {guardada && !value && (
-          <span className="ml-2 text-[11px] text-muted-foreground/70">
+          <span className="ml-2 text-xs text-muted-foreground">
             já configurada — deixe em branco para manter
           </span>
         )}
@@ -1899,11 +1899,11 @@ function CustomModal({
             </p>
             <p>
               Na skill, o agente busca as credenciais em{" "}
-              <code className="font-mono text-[11px]">
+              <code className="font-mono text-xs">
                 GET /integracoes/agent-credentials/&lt;id&gt;?provider=
                 {name ? name.toLowerCase().split(/\s+/)[0] : "nome"}
               </code>
-              . O parâmetro <code className="font-mono text-[11px]">provider</code> limita a resposta
+              . O parâmetro <code className="font-mono text-xs">provider</code> limita a resposta
               a esta conexão — sem ele, o agente recebe todas as credenciais dele de uma vez.
             </p>
             <p>

@@ -50,7 +50,7 @@ export default function PeriodoToolbar({
     cn(
       "inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-[13px] font-medium tracking-tight transition-all whitespace-nowrap",
       ativo
-        ? "bg-primary/10 text-primary border border-primary/30 shadow-[0_0_20px_-5px_hsl(var(--primary)/0.35)]"
+        ? "bg-primary/10 text-primary border border-primary/30"
         : "text-muted-foreground hover:text-foreground hover:bg-white/5 border border-transparent",
     );
 
@@ -113,7 +113,7 @@ export default function PeriodoToolbar({
             </button>
           </PopoverTrigger>
           <PopoverContent align="end" className="w-72 p-2">
-            <p className="px-2 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <p className="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">
               Dias com consumo
             </p>
             <div className="max-h-72 overflow-y-auto space-y-0.5">
@@ -136,7 +136,7 @@ export default function PeriodoToolbar({
                     <span className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden">
                       <span className="block h-full rounded-full bg-primary/60" style={{ width: `${pct}%` }} />
                     </span>
-                    <span className="text-[11px] tabular-nums text-muted-foreground w-14 text-right">
+                    <span className="text-xs tabular-nums text-muted-foreground w-14 text-right">
                       {new Intl.NumberFormat("pt-BR", { notation: "compact" }).format(d.tokens)}
                     </span>
                     {ativo && <Check className="h-3.5 w-3.5 shrink-0" />}

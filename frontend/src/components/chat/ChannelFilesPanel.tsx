@@ -76,7 +76,7 @@ export default function ChannelFilesPanel({ endpoint, open, onClose }: Props) {
 
   return (
     <PainelDoChat aberto={open} aoFechar={onClose} titulo="Arquivos" largura="w-80">
-        <div className="h-14 border-b border-border/30 flex items-center justify-between px-4 shrink-0">
+        <div className="cabecalho-do-painel h-14 border-b border-border/30 flex items-center justify-between px-4 shrink-0">
           <h3 className="font-bold text-sm text-foreground relative z-10">
             Arquivos {items.length > 0 && <span className="text-muted-foreground font-normal">· {items.length}</span>}
           </h3>

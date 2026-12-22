@@ -84,7 +84,7 @@ export default function MeuBot() {
           </div>
           <button disabled={ocupado || nome.trim() === b.prefixo} onClick={() => void salvar({ prefixo: nome })} className="shrink-0 rounded-full bg-primary px-3 py-1 text-xs text-primary-foreground disabled:opacity-50">Salvar nome</button>
         </div>
-        <p className="mt-1 text-[11px] text-muted-foreground">Clique na foto para trocar. O time e os outros agentes passam a conhecê-lo por esse nome.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Clique na foto para trocar. O time e os outros agentes passam a conhecê-lo por esse nome.</p>
       </div>
       <AvatarCropDialog
         open={!!fotoEmAjuste}

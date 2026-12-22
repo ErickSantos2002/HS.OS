@@ -152,7 +152,7 @@ export default function SessionsPage() {
   return (
     <div className="p-6 space-y-6">
       {/* Aurora header */}
-      <div className="aurora-glow rounded-2xl px-5 py-4">
+      <div className="rounded-2xl px-5 py-4">
         <div className="relative z-10 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
@@ -160,23 +160,23 @@ export default function SessionsPage() {
             </div>
             <div>
               <h1 className="text-lg font-display font-bold text-foreground">Sessões</h1>
-              <p className="text-[11px] text-muted-foreground">Histórico de conversas dos agentes</p>
+              <p className="text-xs text-muted-foreground">Histórico de conversas dos agentes</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={cleanupLegacySessions}
               disabled={isLoading || cleaning || legacyCount === 0}
-              className="flex items-center gap-2 px-3 py-2 text-sm rounded-full glass-card hover:border-destructive/40 transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-3 py-2 text-sm rounded-full cartao hover:border-destructive/40 transition-colors disabled:opacity-50"
               title="Apaga sessões fora do padrão dm:/channel:/broadcast:"
             >
-              <Trash2 className={`h-4 w-4 ${cleaning ? "animate-pulse" : ""}`} />
+              <Trash2 className={`h-4 w-4 ${cleaning ? "opacity-50" : ""}`} />
               Limpar antigas{legacyCount > 0 ? ` (${legacyCount})` : ""}
             </button>
             <button
               onClick={fetchSessions}
               disabled={isLoading}
-              className="flex items-center gap-2 px-3 py-2 text-sm rounded-full glass-card hover:border-primary/30 transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-3 py-2 text-sm rounded-full cartao hover:border-primary/30 transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} /> Atualizar
             </button>
@@ -185,7 +185,7 @@ export default function SessionsPage() {
       </div>
 
       {/* Kind filter tabs */}
-      <div className="glass-input flex gap-1 p-1 w-fit">
+      <div className="campo-composto flex gap-1 p-1 w-fit">
         {([
           ["all", "Todas"],
           ["dm", "DMs"],
@@ -208,7 +208,7 @@ export default function SessionsPage() {
       </div>
 
       {/* Filter tabs */}
-      <div className="glass-input flex gap-1 p-1 w-fit">
+      <div className="campo-composto flex gap-1 p-1 w-fit">
         <button
           onClick={() => setSelectedAgent("all")}
           className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
@@ -235,7 +235,7 @@ export default function SessionsPage() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 text-sm text-destructive glass-card rounded-2xl px-4 py-3 border border-destructive/30">
+        <div className="flex items-center gap-2 text-sm text-destructive cartao rounded-2xl px-4 py-3 border border-destructive/30">
           <WifiOff className="h-4 w-4" /> {error}
         </div>
       )}
@@ -245,15 +245,14 @@ export default function SessionsPage() {
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : filteredSessions.length === 0 && !error ? (
-        <div className="glass-card rounded-2xl p-12 text-center">
+        <div className="cartao rounded-2xl p-12 text-center">
           <MessageSquare className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
           <p className="text-sm text-muted-foreground">Nenhuma sessão encontrada</p>
         </div>
       ) : (
-        <div className="glass-card-glow glow-accent overflow-hidden rounded-2xl">
-          <div className="glass-card-glow-effect" />
+        <div className="cartao relative glow-accent overflow-hidden rounded-2xl">
           <div className="relative z-10">
-            <div className="aurora-glow px-5 py-3 border-b border-border/40 flex items-center gap-2">
+            <div className="px-5 py-3 border-b border-border/40 flex items-center gap-2">
               <MessageSquare className="h-4 w-4 text-primary" />
               <h2 className="text-sm font-display font-semibold text-foreground">Sessões</h2>
               <span className="ml-auto text-xs text-muted-foreground font-mono">{filteredSessions.length} de {sessions.length} sessão(ões)</span>
@@ -279,7 +278,7 @@ export default function SessionsPage() {
                         <td className="px-4 py-3 text-xs text-muted-foreground">{agent?.name ?? stripPrefix(s.agentId)}</td>
                         <td className="px-4 py-3">
                           {s.platform && (
-                            <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-lg bg-primary/10 text-primary border border-primary/30 uppercase">
+                            <span className="px-1.5 py-0.5 text-xs font-mono rounded-lg bg-primary/10 text-primary border border-primary/30 uppercase">
                               {s.platform}
                             </span>
                           )}
@@ -309,8 +308,8 @@ export default function SessionsPage() {
 
       {/* Session messages dialog */}
       <Dialog open={!!viewingSession} onOpenChange={(open) => !open && setViewingSession(null)}>
-        <DialogContent className="glass-card border-border/30 bg-card max-w-2xl rounded-xl p-0 gap-0">
-          <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
+        <DialogContent className="cartao border-border/30 bg-card max-w-2xl rounded-xl p-0 gap-0">
+          <DialogHeader className="px-6 py-4 border-b border-border/30">
             <DialogTitle className="font-display flex items-center gap-2 text-sm">
               <MessageSquare className="h-4 w-4 text-primary" />
               <span>Sessão {viewingSession?.id?.slice(0, 12)}...</span>
@@ -328,7 +327,7 @@ export default function SessionsPage() {
                 {sessionMessages.map((msg, i) => (
                   <div key={i} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
                     {msg.role !== "user" && (
-                      <div className="h-6 w-6 rounded-lg bg-gradient-to-br from-primary/80 to-primary/40 flex items-center justify-center shrink-0">
+                      <div className="h-6 w-6 rounded-lg bg-primary flex items-center justify-center shrink-0">
                         <Bot className="h-3 w-3 text-foreground" />
                       </div>
                     )}
@@ -339,7 +338,7 @@ export default function SessionsPage() {
                     }`}>
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                       {msg.timestamp && (
-                        <span className="text-[10px] opacity-60 font-mono block mt-1">
+                        <span className="text-xs opacity-60 font-mono block mt-1">
                           {new Date(msg.timestamp).toLocaleString("pt-BR")}
                         </span>
                       )}

@@ -69,7 +69,7 @@ export default function ExportAgentButton({ agentId, agentName, variant = "icon"
       <button
         onClick={handleExport}
         disabled={busy}
-        className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-full glass-card hover:border-primary/30 transition-colors disabled:opacity-50 ${className}`}
+        className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-full cartao hover:border-primary/30 transition-colors disabled:opacity-50 ${className}`}
       >
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
         <span className="font-display">{busy ? `Exportando... (${elapsedSec}s)` : "Exportar"}</span>
@@ -82,7 +82,7 @@ export default function ExportAgentButton({ agentId, agentName, variant = "icon"
       onClick={handleExport}
       disabled={busy}
       title={busy ? `Exportando... (${elapsedSec}s)` : "Exportar como .hsos"}
-      className={`inline-flex items-center justify-center h-7 w-7 rounded-lg glass-card hover:border-primary/30 hover:text-primary transition-colors disabled:opacity-50 ${className}`}
+      className={`inline-flex items-center justify-center h-7 w-7 rounded-lg cartao hover:border-primary/30 hover:text-primary transition-colors disabled:opacity-50 ${className}`}
     >
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
     </button>

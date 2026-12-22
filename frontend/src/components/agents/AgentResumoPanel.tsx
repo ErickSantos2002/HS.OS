@@ -22,9 +22,9 @@ interface Props {
 }
 
 const COR_DA_SITUACAO: Record<Situacao, string> = {
-  trabalhando: "hsl(160 84% 39%)",
-  parado: "hsl(0 0% 45%)",
-  fora: "hsl(38 92% 50%)",
+  trabalhando: "hsl(var(--success))",
+  parado: "hsl(var(--muted-foreground))",
+  fora: "hsl(var(--warning))",
 };
 
 export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
@@ -48,8 +48,7 @@ export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        <section className="glass-card-glow rounded-2xl p-4 relative">
-          <div className="glass-card-glow-effect" />
+        <section className="cartao relative rounded-2xl p-4 relative">
           <div className="relative z-10 flex items-start gap-3">
             <div className="shrink-0">
               {avatar ? (
@@ -61,7 +60,7 @@ export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
                 />
               ) : (
                 <div
-                  className="h-16 w-16 rounded-2xl flex items-center justify-center border-2 bg-gradient-to-br from-card to-secondary text-2xl"
+                  className="h-16 w-16 rounded-2xl flex items-center justify-center border-2 bg-secondary text-2xl"
                   style={{ borderColor: status.cor }}
                 >
                   {agent.emoji || <Bot className="h-7 w-7 text-muted-foreground" />}
@@ -81,9 +80,9 @@ export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
               )}
               <div className="flex items-center gap-1.5 mt-2">
                 <span className="h-2 w-2 rounded-full" style={{ background: status.cor }} />
-                <span className="text-[11px] font-mono text-muted-foreground">{status.texto}</span>
+                <span className="text-xs font-mono text-muted-foreground">{status.texto}</span>
                 {agent.department && (
-                  <span className="text-[11px] font-mono text-muted-foreground">
+                  <span className="text-xs font-mono text-muted-foreground">
                     · {agent.department}
                   </span>
                 )}
@@ -93,8 +92,8 @@ export default function AgentResumoPanel({ agent, avatar, onClose }: Props) {
         </section>
 
         {agent.description && (
-          <section className="glass-card rounded-2xl p-4">
-            <h4 className="text-[10px] font-display font-bold text-muted-foreground uppercase tracking-[0.2em] mb-2">
+          <section className="cartao rounded-2xl p-4">
+            <h4 className="text-xs font-display font-bold text-muted-foreground uppercase tracking-[0.2em] mb-2">
               O que ele faz
             </h4>
             <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-line">

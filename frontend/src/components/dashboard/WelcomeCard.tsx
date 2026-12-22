@@ -9,8 +9,7 @@ interface WelcomeCardProps {
 
 export default function WelcomeCard({ connected, error, onlineCount, totalCount }: WelcomeCardProps) {
   return (
-    <div className="glass-card-glow p-6 flex flex-col justify-between min-h-[200px] relative overflow-hidden rounded-2xl">
-      <div className="glass-card-glow-effect" style={{ width: 160, height: 160, top: -60, right: -60, opacity: 0.2 }} />
+    <div className="cartao relative p-6 flex flex-col justify-between min-h-[200px] overflow-hidden rounded-2xl">
 
       {/* Gradient decorative orb */}
       <div
@@ -32,20 +31,19 @@ export default function WelcomeCard({ connected, error, onlineCount, totalCount 
 
       <div className="relative z-10 flex items-center gap-3 mt-4">
         {error ?
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg glass-card">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg cartao">
             <WifiOff className="h-3 w-3 text-destructive" />
             <span className="text-xs font-mono text-destructive">Desconectado</span>
           </div> :
         connected ?
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg glass-card">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg cartao">
             <div className="relative">
               <div className="h-2 w-2 rounded-full bg-success" />
-              <div className="absolute inset-0 h-2 w-2 rounded-full bg-success animate-ping opacity-40" />
             </div>
             <span className="text-xs font-mono text-muted-foreground">Gateway Live</span>
           </div> :
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg glass-card">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg cartao">
             <div className="h-2 w-2 rounded-full bg-warning" />
             <span className="text-xs font-mono text-warning">Reconectando...</span>
           </div>

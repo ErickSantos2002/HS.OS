@@ -46,7 +46,7 @@ export default function MonitoringPage() {
   return (
     <div className="flex flex-col gap-6 p-4 md:p-6 max-w-7xl mx-auto w-full">
       {/* Header — Aurora glow */}
-      <div className="glass-card rounded-2xl p-5 md:p-6 aurora-glow">
+      <div className="cartao rounded-2xl p-5 md:p-6">
         <div className="relative z-10 flex items-center justify-between flex-wrap gap-3">
           <div className="space-y-1">
             <h1 className="text-xl md:text-2xl font-display font-bold text-foreground tracking-tight">
@@ -58,11 +58,11 @@ export default function MonitoringPage() {
           </div>
           <div className="flex items-center gap-3">
             <div className="flex flex-col items-end gap-0.5">
-              <span className="flex items-center gap-1.5 text-[10px] md:text-xs text-muted-foreground font-mono">
+              <span className="flex items-center gap-1.5 text-xs md:text-xs text-muted-foreground font-mono">
                 <Clock className="h-3 w-3" />
                 Consulta: {agoText}
               </span>
-              <span className="text-[10px] text-muted-foreground/70 font-mono">
+              <span className="text-xs text-muted-foreground font-mono">
                 Última coleta: {collectedAgoText}
               </span>
             </div>

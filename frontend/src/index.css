@@ -9,7 +9,7 @@
 /*
   Design System da Health & Safety — tokens em src/design-system/ (ver ORIGEM.md),
   variáveis do shadcn geradas em src/styles/ponte-ds.css (`npm run ponte:ds`).
-  As classes abaixo mantêm o nome herdado (glass-card, glass-input…) com o
+  As classes `cartao`, `campo-composto`, `botao-enviar` e `pilula-digitando` são o
   desenho do DS: superfície + borda de 1px, sem vidro, brilho nem gradiente.
 */
 
@@ -272,33 +272,17 @@
     color: hsl(var(--destructive));
   }
 
-  /* Glass card */
-  .glass-card,
+  /* Cartão */
   .cartao {
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-xl);
   transition: border-color var(--duration-fast, 150ms) ease;
 }
-  .glass-card:hover,
   .cartao:hover {
   border-color: hsl(var(--primary));
 }
 
-  /* Glass card with glow */
-  .glass-card-glow {
-  position: relative;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-xl);
-  transition: border-color var(--duration-fast, 150ms) ease;
-}
-  .glass-card-glow:hover {
-  border-color: hsl(var(--primary));
-}
-  .glass-card-glow-effect {
-  display: none;
-}
 
   /* Glow variants */
 
@@ -330,14 +314,6 @@
 
 
 
-
-  .agent-working-pulse {
-  animation: none;
-}
-
-  .agent-working-fade {
-  animation: none;
-}
 
   .agent-list-avatar {
     position: relative;
@@ -532,24 +508,13 @@
 /* ── Aurora / Stitch Chat Design ──────────────────────── */
 
 @layer components {
-  /* Aurora glow for headers */
-  .aurora-glow {
-    position: relative;
-    overflow: hidden;
-  }
-  .aurora-glow::before {
-  display: none;
-}
-
-  /* Glass pill input container */
-  .glass-input,
+  /* Campo com botões dentro */
   .campo-composto {
   background: hsl(var(--card));
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   transition: border-color var(--duration-fast, 150ms) ease;
 }
-  .glass-input:focus-within,
   .campo-composto:focus-within {
   border-color: hsl(var(--primary));
 }
@@ -613,8 +578,7 @@
   border-top-right-radius: var(--radius-sm);
 }
 
-  /* Typing glass pill */
-  .typing-pill,
+  /* Digitando */
   .pilula-digitando {
   display: inline-flex;
   align-items: center;
@@ -625,8 +589,7 @@
   border-radius: 9999px;
 }
 
-  /* Gradient circular send button */
-  .btn-send-gradient,
+  /* Botão de enviar */
   .botao-enviar {
   display: flex;
   align-items: center;
@@ -640,11 +603,9 @@
   transition: background-color var(--duration-fast, 150ms) ease;
   flex-shrink: 0;
 }
-  .btn-send-gradient:hover:not(:disabled),
   .botao-enviar:hover:not(:disabled) {
   background: var(--action-hover);
 }
-  .btn-send-gradient:disabled,
   .botao-enviar:disabled {
     opacity: 0.35;
   }

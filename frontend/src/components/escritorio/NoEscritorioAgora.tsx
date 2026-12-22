@@ -44,7 +44,7 @@ function BotaoEntrar() {
       href={ESCRITORIO_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors"
+      className="inline-flex items-center gap-1 shrink-0 rounded-md px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
     >
       Entrar
       <ExternalLink className="h-3 w-3" />
@@ -60,7 +60,7 @@ export function NoEscritorioAgora({ presenca }: { presenca: PresencaEscritorio |
   if (!presenca.conectado) {
     return (
       <div className="flex items-center justify-between gap-2 px-2 py-1.5 mb-1">
-        <span className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground/60 font-display">
+        <span className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground font-display">
           <Building2 className="h-3 w-3" />
           Escritório
         </span>
@@ -87,7 +87,7 @@ export function NoEscritorioAgora({ presenca }: { presenca: PresencaEscritorio |
           type="button"
           onClick={alternar}
           aria-expanded={aberto}
-          className="flex items-center gap-1 min-w-0 text-[10px] uppercase tracking-wider text-muted-foreground/60 hover:text-foreground font-display transition-colors"
+          className="flex items-center gap-1 min-w-0 text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground font-display transition-colors"
         >
           {aberto ? <ChevronDown className="h-3 w-3 shrink-0" /> : <ChevronRight className="h-3 w-3 shrink-0" />}
           <Building2 className="h-3 w-3 shrink-0" />
@@ -99,7 +99,7 @@ export function NoEscritorioAgora({ presenca }: { presenca: PresencaEscritorio |
       {aberto && (
         <div className="px-2">
           {pessoas.length === 0 ? (
-            <p className="text-xs text-muted-foreground/70 py-1">Ninguém agora</p>
+            <p className="text-xs text-muted-foreground py-1">Ninguém agora</p>
           ) : (
             <ul className="space-y-0.5">
               {visiveis.map((p) => (
@@ -108,13 +108,13 @@ export function NoEscritorioAgora({ presenca }: { presenca: PresencaEscritorio |
                     {p.avatar_url ? (
                       <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <span className="text-[9px] font-bold text-foreground">{iniciais(p.nome || p.email)}</span>
+                      <span className="text-xs font-bold text-foreground">{iniciais(p.nome || p.email)}</span>
                     )}
                   </div>
                   <span className="text-xs text-foreground truncate">{p.nome || p.email}</span>
                 </li>
               ))}
-              {resto > 0 && <li className="text-[11px] text-muted-foreground pl-8">+{resto}</li>}
+              {resto > 0 && <li className="text-xs text-muted-foreground pl-8">+{resto}</li>}
             </ul>
           )}
         </div>

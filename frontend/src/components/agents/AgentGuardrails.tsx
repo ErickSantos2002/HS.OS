@@ -30,13 +30,13 @@ export default function AgentGuardrails({ agentId }: Props) {
   const items = data ?? [];
 
   return (
-    <section className="glass-card rounded-2xl p-4 space-y-3">
+    <section className="cartao rounded-2xl p-4 space-y-3">
       <div className="flex items-center gap-2">
         <Shield className="h-3.5 w-3.5 text-primary" />
-        <h3 className="text-[10px] font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
+        <h3 className="text-xs font-display font-bold text-muted-foreground uppercase tracking-[0.2em]">
           Guardrails
         </h3>
-        <span className="ml-auto text-[10px] font-mono text-muted-foreground">
+        <span className="ml-auto text-xs font-mono text-muted-foreground">
           {isLoading ? "…" : items.length}
         </span>
       </div>
@@ -63,11 +63,11 @@ export default function AgentGuardrails({ agentId }: Props) {
                   <span className="text-xs font-display font-bold text-foreground flex-1 min-w-0">
                     {g.name}
                   </span>
-                  <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md border border-border/60 text-muted-foreground">
+                  <span className="text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md border border-border/60 text-muted-foreground">
                     {g.category}
                   </span>
                   <span
-                    className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
+                    className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md ${
                       isActive
                         ? "bg-success/15 text-success"
                         : "bg-muted/50 text-muted-foreground"
@@ -76,7 +76,7 @@ export default function AgentGuardrails({ agentId }: Props) {
                     {isActive ? "active" : "inactive"}
                   </span>
                 </div>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   {g.description}
                 </p>
               </li>

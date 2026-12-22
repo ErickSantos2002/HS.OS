@@ -72,12 +72,12 @@ export function BottomNav() {
               <span className="relative">
                 <tab.icon className={`h-5 w-5 ${active ? "text-primary" : ""}`} />
                 {tab.path === "/chat" && unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold px-0.5">
+                  <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-xs font-bold px-0.5">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
               </span>
-              <span className={`text-[10px] font-display ${active ? "font-bold" : "font-medium"}`}>
+              <span className={`text-xs font-display ${active ? "font-bold" : "font-medium"}`}>
                 {tab.label}
               </span>
               {active && (

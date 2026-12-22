@@ -59,7 +59,7 @@ function LinhaDoPedido({ p, guardi }: { p: PedidoPronto; guardi: string | null }
     <li className="flex flex-col gap-2 border-b border-border/60 py-2.5 last:border-0 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1 text-sm text-foreground">
         <TextoDoPedido texto={p.texto} />
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {p.sistema && <span className="rounded-full border border-border px-2 py-0.5">{p.sistema}</span>}
           {p.confirma && (
             <span className="inline-flex items-center gap-1">
@@ -93,8 +93,8 @@ function BlocoDoSetor({ s, guardi, aberto, destaque }: { s: Setor; guardi: strin
       <summary className="flex cursor-pointer list-none items-center gap-2">
         <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-90" />
         <span className="font-display text-sm font-semibold text-foreground">{s.nome}</span>
-        {destaque && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">seu setor</span>}
-        <span className="ml-auto hidden text-[11px] text-muted-foreground sm:inline">{s.pedidos.length} pedidos</span>
+        {destaque && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">seu setor</span>}
+        <span className="ml-auto hidden text-xs text-muted-foreground sm:inline">{s.pedidos.length} pedidos</span>
       </summary>
       <p className="mt-2 text-xs text-muted-foreground">{s.resumo}</p>
       <ul className="mt-1">
@@ -144,7 +144,7 @@ export default function ManualDoHSOS() {
           {PRIMEIRA_SEMANA.map((d) => (
             <li key={d.dia} className={cn(CARTAO, "flex flex-col gap-2")}>
               <div className="flex items-baseline gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-primary">{d.dia}</span>
+                <span className="text-xs font-medium uppercase tracking-wider text-primary">{d.dia}</span>
                 <span className="font-display text-sm font-semibold text-foreground">{d.titulo}</span>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">{d.texto}</p>

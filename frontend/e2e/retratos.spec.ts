@@ -51,6 +51,18 @@ const TELAS = [
   { rotulo: "agentes", rota: "/agents" },
   { rotulo: "wiki", rota: "/base-de-conhecimento" },
   { rotulo: "configuracoes", rota: "/settings?tab=profile" },
+  { rotulo: "ficha", rota: "/agents/midas" },
+  { rotulo: "times", rota: "/teams" },
+  { rotulo: "sessoes", rota: "/sessions" },
+  { rotulo: "skills", rota: "/skills" },
+  { rotulo: "resultados", rota: "/results" },
+  { rotulo: "artefatos", rota: "/artefatos" },
+  { rotulo: "agenda", rota: "/agenda" },
+  { rotulo: "pendencias", rota: "/pendencias" },
+  { rotulo: "monitoramento", rota: "/monitoring" },
+  { rotulo: "usuarios", rota: "/settings?tab=users" },
+  { rotulo: "empresa", rota: "/settings?tab=empresa" },
+  { rotulo: "conectores", rota: "/settings?tab=connectors" },
 ];
 
 for (const tema of ["light", "dark"] as const) {

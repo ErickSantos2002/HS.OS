@@ -57,7 +57,7 @@ export default function FleetProductivity({ agents }: { agents: Agent[] }) {
   return (
     <div className="space-y-4">
       {/* Area chart - Sales Overview style */}
-      <div className="glass-card overflow-hidden">
+      <div className="cartao overflow-hidden">
         <div className="px-5 pt-5 pb-2 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-display font-semibold text-foreground">Visão Geral de Interações</h3>
@@ -124,11 +124,11 @@ export default function FleetProductivity({ agents }: { agents: Agent[] }) {
 
       {/* Per-agent breakdown */}
       {sorted.length > 0 && (
-        <div className="glass-card overflow-hidden">
+        <div className="cartao overflow-hidden">
           <div className="px-5 py-4 border-b border-border flex items-center justify-between">
             <div>
               <span className="text-sm font-display font-semibold text-foreground">Carga por Agente</span>
-              <p className="text-[10px] text-muted-foreground mt-0.5">Distribuição de interações nos últimos 30 dias</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Distribuição de interações nos últimos 30 dias</p>
             </div>
           </div>
           <div className="divide-y divide-border/50">

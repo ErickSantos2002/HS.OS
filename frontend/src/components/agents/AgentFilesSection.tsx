@@ -114,24 +114,23 @@ export default function AgentFilesSection({ agentId }: Props) {
   }, [shortId, selecionado]);
 
   return (
-    <section id="agent-files" className="glass-card-glow rounded-2xl overflow-hidden">
-      <div className="glass-card-glow-effect" />
+    <section id="agent-files" className="cartao relative rounded-2xl overflow-hidden">
       <div className="relative z-10">
-        <div className="aurora-glow px-5 py-3 border-b border-border/40 flex items-center gap-3">
+        <div className="px-5 py-3 border-b border-border/40 flex items-center gap-3">
           <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center shrink-0">
             <FileText className="h-4 w-4 text-primary-foreground" />
           </div>
           <div className="flex-1 min-w-0">
             <h2 className="text-sm font-display font-bold text-foreground">Arquivos</h2>
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Workspace do agente, lido do gateway — somente leitura
             </p>
           </div>
-          <span className="text-[10px] text-muted-foreground font-mono">{arquivos.length}</span>
+          <span className="text-xs text-muted-foreground font-mono">{arquivos.length}</span>
           <button
             onClick={buscarLista}
             disabled={loading}
-            className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-full glass-card hover:border-primary/30 transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-full cartao hover:border-primary/30 transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
@@ -167,7 +166,7 @@ export default function AgentFilesSection({ agentId }: Props) {
                         }`}
                       >
                         <div className="font-mono text-xs text-foreground truncate">{f.name}</div>
-                        <div className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                        <div className="text-xs text-muted-foreground font-mono mt-0.5">
                           {typeof f.size === "number" ? formatSize(f.size) : "—"}
                         </div>
                       </button>
@@ -184,7 +183,7 @@ export default function AgentFilesSection({ agentId }: Props) {
                 {/* Não há mais `synced_at` para mostrar, e é a melhoria: o que
                     está na tela é o que está no disco agora, não uma cópia
                     de até um minuto atrás. */}
-                <span className="ml-auto text-[10px] text-muted-foreground font-mono">ao vivo</span>
+                <span className="ml-auto text-xs text-muted-foreground font-mono">ao vivo</span>
               </div>
               <ScrollArea className="h-[calc(60vh-41px)]">
                 {carregandoConteudo ? (

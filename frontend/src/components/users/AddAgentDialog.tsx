@@ -594,8 +594,8 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card border-border/30 bg-card max-w-lg rounded-xl p-0 gap-0">
-        <DialogHeader className="aurora-glow px-6 py-4 border-b border-border/30">
+      <DialogContent className="cartao border-border/30 bg-card max-w-lg rounded-xl p-0 gap-0">
+        <DialogHeader className="px-6 py-4 border-b border-border/30">
           <DialogTitle className="font-display font-bold text-foreground relative z-10 flex items-center gap-2">
             <span className="text-xl">{emoji}</span>
             Adicionar Agente IA
@@ -605,7 +605,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
             {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((n) => (
               <div key={n} className="flex items-center gap-1.5 flex-1">
                 <div
-                  className={`h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                  className={`h-5 w-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                     step >= n
                       ? "bg-primary text-primary-foreground"
                       : "bg-secondary/50 text-muted-foreground"
@@ -624,7 +624,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
           <p className="relative z-10 mt-2 text-xs text-muted-foreground">
             Passo {step} de {TOTAL_STEPS} · {STEP_TITLES[step]}
             {(step === 3 || step === 4 || step === 5 || step === 6) && (
-              <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-secondary/60 text-muted-foreground">
+              <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-secondary/60 text-muted-foreground">
                 {step === 6 ? "Opcional" : "Opcional"}
               </span>
             )}
@@ -651,7 +651,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={60}
                   placeholder="Ex: Nova"
-                  className="glass-input w-full px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md"
+                  className="campo-composto w-full px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md"
                 />
               </Field>
 
@@ -672,12 +672,12 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                     onBlur={checkIdExists}
                     maxLength={32}
                     placeholder="nova"
-                    className="glass-input flex-1 px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md font-mono"
+                    className="campo-composto flex-1 px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md font-mono"
                   />
                   {checkingId && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
                 </div>
                 {idExists && (
-                  <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 space-y-2">
+                  <div className="mt-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs text-warning-texto space-y-2">
                     <p className="flex items-start gap-2">
                       <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                       Este ID já existe no OpenClaw. Deseja importar a configuração existente em
@@ -688,14 +688,14 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                         type="button"
                         disabled={submitting}
                         onClick={importExisting}
-                        className="px-3 py-1.5 rounded-full bg-amber-500/30 hover:bg-amber-500/40 text-amber-100 text-xs font-medium disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-full bg-warning/30 hover:bg-warning/40 text-warning-texto text-xs font-medium disabled:opacity-50"
                       >
                         {submitting ? "Importando..." : "Importar existente"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setIdExists(false)}
-                        className="px-3 py-1.5 rounded-full border border-amber-500/40 text-amber-100 text-xs hover:bg-amber-500/10"
+                        className="px-3 py-1.5 rounded-full border border-warning/40 text-warning-texto text-xs hover:bg-warning/10"
                       >
                         Continuar criando mesmo assim
                       </button>
@@ -716,7 +716,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                     ) : (
                       <Camera className="h-5 w-5 text-muted-foreground" />
                     )}
-                    <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-[10px] text-white transition-opacity">
+                    <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-xs text-white transition-opacity">
                       Editar
                     </span>
                   </button>
@@ -727,7 +727,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                     <button
                       type="button"
                       onClick={() => setAvatarDataUrl(null)}
-                      className="text-[10px] text-muted-foreground hover:text-destructive underline"
+                      className="text-xs text-muted-foreground hover:text-destructive underline"
                     >
                       Remover
                     </button>
@@ -740,7 +740,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   value={emoji}
                   onChange={(e) => setEmoji(e.target.value.slice(0, 2) || "🤖")}
                   maxLength={2}
-                  className="glass-input w-20 px-3 py-2.5 text-lg text-center bg-transparent text-foreground focus:outline-none rounded-md"
+                  className="campo-composto w-20 px-3 py-2.5 text-lg text-center bg-transparent text-foreground focus:outline-none rounded-md"
                 />
               </Field>
 
@@ -750,7 +750,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   onChange={(e) => setSpecialty(e.target.value)}
                   maxLength={120}
                   placeholder="Ex: Suporte a clientes e retenção"
-                  className="glass-input w-full px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md"
+                  className="campo-composto w-full px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md"
                 />
               </Field>
 
@@ -761,7 +761,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   maxLength={500}
                   rows={2}
                   placeholder="Ex: Agente de atendimento pós-venda"
-                  className="glass-input w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
+                  className="campo-composto w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
                 />
               </Field>
             </>
@@ -788,7 +788,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                     ATRÁS do seletor aberto — daí ser tarja, e não nota de
                     rodapé. */}
                 {modelsAreFallback && (
-                  <p className="text-xs text-amber-500/90 mt-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+                  <p className="text-xs text-warning-texto mt-1 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2">
                     Ainda não confirmei quais modelos o gateway serve. Espere um
                     instante — se não carregar, o gateway está fora e a criação
                     não vai funcionar de qualquer forma.
@@ -801,7 +801,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                 error={errors.workspace}
                 hint="Derivado automaticamente do ID do agente. Cada agente tem seu próprio workspace no OpenClaw."
               >
-                <div className="glass-input w-full px-3 py-2.5 text-xs font-mono bg-transparent text-muted-foreground rounded-md flex items-center gap-2">
+                <div className="campo-composto w-full px-3 py-2.5 text-xs font-mono bg-transparent text-muted-foreground rounded-md flex items-center gap-2">
                   <span className="text-primary">📁</span>
                   <span className="truncate">
                     {agentId ? `/root/.openclaw/workspace-${agentId}` : "/root/.openclaw/workspace-{id}"}
@@ -824,7 +824,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   rows={3}
                   maxLength={500}
                   placeholder="Descreva o tom e estilo do agente. Ex: Direto e técnico, sem rodeios."
-                  className="glass-input w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
+                  className="campo-composto w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
                 />
               </Field>
             </>
@@ -841,7 +841,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   rows={4}
                   maxLength={600}
                   placeholder="Ex: Analisa métricas de Meta Ads, monitora budget de campanhas e alerta sobre anomalias de performance."
-                  className="glass-input w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
+                  className="campo-composto w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
                 />
               </Field>
 
@@ -858,7 +858,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                     }
                   }}
                   placeholder="Ex: Meta Ads"
-                  className="glass-input w-full px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md"
+                  className="campo-composto w-full px-3 py-2.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md"
                 />
                 {skillsTags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-2">
@@ -902,7 +902,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   <div className="space-y-4">
                     {integrationsByCategory.map(([cat, items]) => (
                       <div key={cat} className="space-y-1.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           {cat}
                         </p>
                         <div className="space-y-1">
@@ -932,11 +932,11 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                                 />
                                 <span className="text-base leading-none">{it.icon ?? "🔑"}</span>
                                 <span className="text-foreground flex-1 truncate">{it.name}</span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-secondary/60 text-muted-foreground shrink-0">
+                                <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary/60 text-muted-foreground shrink-0">
                                   {it.category}
                                 </span>
                                 {disabled && (
-                                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                                  <AlertTriangle className="h-3.5 w-3.5 text-warning-texto shrink-0" />
                                 )}
                               </label>
                             );
@@ -986,7 +986,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   rows={6}
                   maxLength={1500}
                   placeholder="Ex: Quero um agente direto ao ponto, que não enrola. Tom profissional mas sem formalidade excessiva. Especialista em dados, fala em números e porcentagens."
-                  className="glass-input w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
+                  className="campo-composto w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
                 />
               </Field>
 
@@ -997,7 +997,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   rows={3}
                   maxLength={600}
                   placeholder="Ex: Nunca tomar decisões financeiras sozinho. Sempre confirmar com o Rodrigo antes de publicar."
-                  className="glass-input w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
+                  className="campo-composto w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
                 />
               </Field>
             </>
@@ -1016,7 +1016,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   rows={6}
                   maxLength={1500}
                   placeholder="Ex: Todo dia às 9h, verificar o budget das campanhas Meta e me avisar se estiver acima de 80% do limite mensal. Toda segunda-feira, gerar relatório semanal de performance."
-                  className="glass-input w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
+                  className="campo-composto w-full px-3 py-2 text-sm bg-transparent text-foreground placeholder:text-muted-foreground focus:outline-none rounded-md resize-none"
                 />
               </Field>
 
@@ -1076,7 +1076,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
               {accessType === "specific_users" && (
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Usuários autorizados
                   </p>
                   {usersLoading ? (
@@ -1105,11 +1105,11 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                                 );
                               }}
                             />
-                            <div className="h-7 w-7 rounded-full bg-gradient-to-br from-primary/60 to-primary/20 flex items-center justify-center overflow-hidden shrink-0">
+                            <div className="h-7 w-7 rounded-full bg-primary/25 flex items-center justify-center overflow-hidden shrink-0">
                               {u.avatar_url ? (
                                 <img src={u.avatar_url} alt="" className="h-full w-full object-cover" />
                               ) : (
-                                <span className="text-[10px] font-bold">
+                                <span className="text-xs font-bold">
                                   {(u.full_name || u.email).charAt(0).toUpperCase()}
                                 </span>
                               )}
@@ -1118,11 +1118,11 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                               <p className="text-sm text-foreground truncate">
                                 {u.full_name || u.email}
                                 {isCreator && (
-                                  <span className="ml-1.5 text-[10px] text-primary">(você · sempre)</span>
+                                  <span className="ml-1.5 text-xs text-primary">(você · sempre)</span>
                                 )}
                               </p>
                               {u.full_name && (
-                                <p className="text-[10px] text-muted-foreground truncate">{u.email}</p>
+                                <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                               )}
                             </div>
                           </label>
@@ -1140,7 +1140,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
             <>
               <div className="rounded-xl border border-border/40 bg-secondary/20 p-5 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-full bg-gradient-to-br from-violet-500/70 to-indigo-600/40 flex items-center justify-center text-2xl">
+                  <div className="h-12 w-12 rounded-full bg-primary/25 flex items-center justify-center text-2xl">
                     {emoji}
                   </div>
                   <div>
@@ -1167,7 +1167,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
                 {(skillsTags.length > 0 || skillsDescription) && (
                   <div className="pt-3 border-t border-border/30 space-y-1.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Habilidades
                     </p>
                     {skillsTags.length > 0 && (
@@ -1175,7 +1175,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                         {skillsTags.map((t) => (
                           <span
                             key={t}
-                            className="text-[10px] px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30"
+                            className="text-xs px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/30"
                           >
                             {t}
                           </span>
@@ -1187,7 +1187,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
                 {selectedIntegrationRows.length > 0 && (
                   <div className="pt-3 border-t border-border/30 space-y-1.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Integrações
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -1207,7 +1207,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
                 {personaDescription && (
                   <div className="pt-3 border-t border-border/30">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                       Persona
                     </p>
                     <p className="text-xs text-foreground">
@@ -1218,7 +1218,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                 )}
 
                 <div className="pt-3 border-t border-border/30">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
                     Automações
                   </p>
                   <p className="text-xs text-foreground">
@@ -1279,7 +1279,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
                 {hasLeader && leaderOptions.length > 0 && (
                   <div className="space-y-2 pt-2 border-t border-border/30">
-                    <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Orquestrador
                     </label>
                     <Select value={selectedLeaderId} onValueChange={setSelectedLeaderId}>
@@ -1296,7 +1296,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                                 <span>{agent.emoji}</span>
                                 <span>{agent.name}</span>
                                 {agent.is_leader && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                  <span className="text-xs px-1.5 py-0.5 rounded-full bg-warning/20 text-warning-texto border border-warning/30">
                                     👑 Líder
                                   </span>
                                 )}
@@ -1306,14 +1306,14 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                         })()}
                       </SelectContent>
                     </Select>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       ℹ️ O orquestrador será informado sobre este agente e poderá coordená-lo.
                     </p>
                   </div>
                 )}
 
                 {leaderOptions.length === 0 && (
-                  <p className="text-[11px] text-muted-foreground italic">
+                  <p className="text-xs text-muted-foreground italic">
                     Nenhum outro agente disponível para coordenar.
                   </p>
                 )}
@@ -1321,7 +1321,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
 
               <p className="text-xs text-muted-foreground">
                 ⏱ {lider} levará alguns minutos para configurar o workspace completo do agente. O
-                status aparecerá como <span className="text-sky-400">🔵 Configurando</span> até a
+                status aparecerá como <span className="text-info">🔵 Configurando</span> até a
                 configuração ser concluída.
               </p>
             </>
@@ -1367,7 +1367,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
                   type="button"
                   onClick={submit}
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-violet-500 to-indigo-600 text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {submitting ? (
                     <>
@@ -1403,7 +1403,7 @@ export function AddAgentDialog({ open, onOpenChange, onCreated }: Props) {
               <button
                 type="button"
                 onClick={openChat}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-gradient-to-r from-violet-500 to-indigo-600 text-white hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm rounded-full bg-primary text-primary-foreground hover:bg-[var(--action-hover)] transition-colors"
               >
                 Abrir Chat com {name}
               </button>
@@ -1458,8 +1458,8 @@ function Field({
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-[11px] text-muted-foreground">{hint}</p>}
-      {error && <p className="text-[11px] text-destructive">{error}</p>}
+      {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
   );
 }
@@ -1468,7 +1468,7 @@ function SummaryLine({ label, value, mono }: { label: string; value: string; mon
   return (
     <div className="flex gap-2">
       <span className="text-muted-foreground min-w-[100px]">{label}:</span>
-      <span className={`text-foreground break-all ${mono ? "font-mono text-[11px]" : ""}`}>
+      <span className={`text-foreground break-all ${mono ? "font-mono text-xs" : ""}`}>
         {value || "—"}
       </span>
     </div>
@@ -1480,7 +1480,7 @@ type StepState = "pending" | "running" | "done" | "error";
 function StepRow({ state, label }: { state: StepState; label: string }) {
   const icon =
     state === "done" ? (
-      <Check className="h-4 w-4 text-emerald-500" />
+      <Check className="h-4 w-4 text-success" />
     ) : state === "running" ? (
       <Loader2 className="h-4 w-4 animate-spin text-primary" />
     ) : state === "error" ? (
@@ -1547,11 +1547,11 @@ function ProgressView({
         <StepRow state="done" label="Salvo na plataforma" />
         <StepRow state="done" label={`${lider} notificado`} />
       </div>
-      <div className="rounded-xl border border-sky-500/40 bg-sky-500/10 p-4 flex items-start gap-3">
+      <div className="rounded-xl border border-info/40 bg-info/10 p-4 flex items-start gap-3">
         <span className="text-xl">{emoji}</span>
         <div className="text-sm text-foreground">
           <p>
-            <span className="text-sky-400">🔵</span> <strong>{name}</strong> está sendo configurado.
+            <span className="text-info">🔵</span> <strong>{name}</strong> está sendo configurado.
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             {lider} finalizará o setup em alguns minutos.

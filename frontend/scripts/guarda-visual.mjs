@@ -23,6 +23,23 @@ export const EXCECOES = [
   "lib/live-artifacts-context.ts",
   "lib/tema-dos-graficos.ts",
   "lib/cor-do-agente.ts",
+  // Cor que é DADO ou peça que sai do sistema, não aparência de tela (Fase 2):
+  "lib/capacidade.ts", // uma cor por assunto
+  "celular/formato.ts", // cor do avatar por pessoa
+  "celular/Bolha.tsx", // cor por tipo de arquivo
+  "celular/Folhas.tsx", // cor por ação do menu de anexo
+  "components/wiki/CreateSpaceDialog.tsx", // cor que a pessoa escolhe
+  "components/wiki/mediaActions.ts", // janela avulsa, fora do app
+  "hooks/use-wiki-spaces.ts",
+  "hooks/use-branding.ts",
+  "pages/TeamsPage.tsx", // cor do time
+  "components/organograma/Organograma.tsx", // folha clara que se baixa em imagem
+  "pages/DocumentationPage.tsx", // PDF
+  "lib/artifact-export.ts", // PDF
+  "lib/artifact-extractor.ts", // página gerada por agente
+  "lib/design-system-yaml.ts", // texto, não estilo
+  "lib/dnos-documentation-yaml.ts",
+  "lib/chat-sender.ts",
   "test/",
 ];
 

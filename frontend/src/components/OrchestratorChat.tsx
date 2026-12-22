@@ -65,16 +65,16 @@ export function OrchestratorChat({ agents, onClose }: OrchestratorChatProps) {
   };
 
   return (
-    <div className="fixed inset-y-0 right-0 w-full max-w-md z-50 flex flex-col bg-card border-l border-border shadow-2xl">
+    <div className="fixed inset-y-0 right-0 w-full max-w-md z-50 flex flex-col bg-card border-l border-border shadow-lg">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-accent/80 to-primary/40 flex items-center justify-center">
+          <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center">
             <Bot className="h-3.5 w-3.5 text-foreground" />
           </div>
           <div>
             <h3 className="text-sm font-display font-semibold text-foreground">Criar via Orquestrador</h3>
-            <p className="text-[10px] text-muted-foreground">Descreva o agente que deseja criar</p>
+            <p className="text-xs text-muted-foreground">Descreva o agente que deseja criar</p>
           </div>
         </div>
         <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
@@ -84,7 +84,7 @@ export function OrchestratorChat({ agents, onClose }: OrchestratorChatProps) {
 
       {/* Agent selector */}
       <div className="px-4 py-2 border-b border-border">
-        <label className="text-[10px] text-muted-foreground uppercase tracking-wider">Orquestrador</label>
+        <label className="text-xs text-muted-foreground uppercase tracking-wider">Orquestrador</label>
         <select
           value={selectedAgent}
           onChange={(e) => setSelectedAgent(e.target.value)}
@@ -101,12 +101,12 @@ export function OrchestratorChat({ agents, onClose }: OrchestratorChatProps) {
         {messages.map((msg, i) => (
           <div key={i} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : ""}`}>
             {msg.role === "assistant" && (
-              <div className="h-6 w-6 rounded-lg bg-gradient-to-br from-primary/80 to-primary/40 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="h-6 w-6 rounded-lg bg-primary flex items-center justify-center shrink-0 mt-0.5">
                 <Bot className="h-3 w-3 text-foreground" />
               </div>
             )}
             <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${
-              msg.role === "user" ? "bg-primary text-primary-foreground" : "glass-card text-foreground"
+              msg.role === "user" ? "bg-primary text-primary-foreground" : "cartao text-foreground"
             }`}>
               <p className="whitespace-pre-wrap">{msg.content}</p>
             </div>

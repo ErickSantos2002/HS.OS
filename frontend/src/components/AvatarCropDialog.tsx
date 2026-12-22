@@ -123,7 +123,7 @@ export function AvatarCropDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
-      <DialogContent className="glass-card border-border/30 bg-card max-w-md rounded-xl">
+      <DialogContent className="cartao border-border/30 bg-card max-w-md rounded-xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="text-xs">
@@ -162,7 +162,7 @@ export function AvatarCropDialog({
           {imgSrc && (
             <div className="w-full px-2">
               <div className="flex items-center gap-3">
-                <span className="text-[10px] text-muted-foreground">Zoom</span>
+                <span className="text-xs text-muted-foreground">Zoom</span>
                 <Slider
                   min={1}
                   max={4}

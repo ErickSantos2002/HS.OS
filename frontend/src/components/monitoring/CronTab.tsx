@@ -29,7 +29,7 @@ export function CronTab({ data, isLoading }: CronTabProps) {
     return (
       <div className="space-y-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="glass-card rounded-2xl p-4"><Skeleton className="h-5 w-full" /></div>
+          <div key={i} className="cartao rounded-2xl p-4"><Skeleton className="h-5 w-full" /></div>
         ))}
       </div>
     );
@@ -42,7 +42,7 @@ export function CronTab({ data, isLoading }: CronTabProps) {
 
   if (!cronList.length) {
     return (
-      <div className="glass-card rounded-2xl py-12 text-center">
+      <div className="cartao rounded-2xl py-12 text-center">
         <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
         <p className="text-sm text-muted-foreground">
           Nenhum cron job configurado ou dados não disponíveis.
@@ -54,7 +54,7 @@ export function CronTab({ data, isLoading }: CronTabProps) {
   return (
     <div className="space-y-4">
       {/* Description */}
-      <div className="glass-card rounded-2xl p-4">
+      <div className="cartao rounded-2xl p-4">
         <div className="flex items-start gap-3">
           <div className="h-10 w-10 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
             <Timer className="h-5 w-5 text-primary" />
@@ -72,16 +72,16 @@ export function CronTab({ data, isLoading }: CronTabProps) {
 
       {/* Summary */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="glass-card rounded-2xl p-3 text-center">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Total</span>
+        <div className="cartao rounded-2xl p-3 text-center">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">Total</span>
           <span className="text-xl font-mono font-bold block text-foreground">{cronList.length}</span>
         </div>
-        <div className="glass-card rounded-2xl p-3 text-center">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Ativos</span>
+        <div className="cartao rounded-2xl p-3 text-center">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">Ativos</span>
           <span className="text-xl font-mono font-bold block text-success">{activeCount}</span>
         </div>
-        <div className="glass-card rounded-2xl p-3 text-center">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Com erro</span>
+        <div className="cartao rounded-2xl p-3 text-center">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">Com erro</span>
           <span className={`text-xl font-mono font-bold block ${errorCount > 0 ? "text-destructive" : "text-success"}`}>{errorCount}</span>
         </div>
       </div>
@@ -104,20 +104,19 @@ export function CronTab({ data, isLoading }: CronTabProps) {
           const cronDesc = descreverCron(cron.cron_expression || cron.expression);
 
           return (
-            <div key={cron.id || i} className="glass-card-glow rounded-2xl">
-              <div className="glass-card-glow-effect" />
+            <div key={cron.id || i} className="cartao relative rounded-2xl">
               <div className="relative z-10 p-4">
                 {/* Header */}
                 <div className="flex items-center gap-2 mb-2">
                   <Clock className="h-4 w-4 text-primary" />
                   <h3 className="text-sm font-display font-semibold text-foreground">{cron.name || cron.id || `Cron #${i + 1}`}</h3>
                   {cron.agent && (
-                    <Badge variant="outline" className="text-[10px] rounded-full border-primary/30 text-primary gap-1">
+                    <Badge variant="outline" className="text-xs rounded-full border-primary/30 text-primary gap-1">
                       <Bot className="h-2.5 w-2.5" />
                       {cron.agent}
                     </Badge>
                   )}
-                  <Badge variant={status.variant} className="ml-auto text-[10px] rounded-full">
+                  <Badge variant={status.variant} className="ml-auto text-xs rounded-full">
                     {status.variant === "default" && <CheckCircle2 className="h-2.5 w-2.5 mr-1" />}
                     {status.variant === "destructive" && <AlertCircle className="h-2.5 w-2.5 mr-1" />}
                     {status.label}
