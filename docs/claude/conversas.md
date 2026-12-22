@@ -238,3 +238,10 @@ ser `hsos-<uuid>` com linha em `agent_runs` da pessoa, e a pessoa tem de estar e
 por um especialista (o Radar lê a internet). Três travas, de propósito: o run do
 crachá (`em_turno_de_recado`), o banco (`recado_em_curso`, que não depende do run
 que o plugin mandou) e, sem crachá, `algum_turno_aberto` falhando fechado.
+
+⚠️ **O diário do Radar com data relativa é retido, e nos DOIS caminhos** (#2926,
+22/12/2026). A instrução proibia item "2w ago" e o modelo o entregou com ressalva.
+`radar_vigia.reter_sem_data` segura no `colher_resposta` e manda o texto ao admin;
+`_diario_retido` faz o mesmo no `/recuperar`, que senão o traria do gateway quando o
+destino abrisse a conversa. O semanal não é retido. Trava nova de entrega em varredura
+precisa cobrir os dois.

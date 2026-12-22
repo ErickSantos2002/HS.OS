@@ -282,3 +282,89 @@ def test_data_relativa_nao_prova_o_periodo():
 def test_recomendacao_e_para_o_time_da_hs():
     """O semanal de 14/12 recomendou "pedir ao time do Mestria" — o concorrente."""
     assert "time da Health & Safety" in rv.mensagem("radar_semanal", "", DESDE, "Nicholson")
+
+
+# ── Data relativa: a trava do diário (22/12/2026, cartão #2926) ──────────────
+#
+# A regra escrita não bastou: em 17/12 o diário deu como manchete um vídeo
+# "listado como 2w ago, sem data absoluta visível" — tratou a ressalva como se
+# ela liberasse o item. O código agora segura o que a instrução deixou passar.
+
+def test_reconhece_data_relativa_na_forma_da_listagem():
+    for t in ('vídeo listado como "2w ago"', "publicado 1mo ago", "3 weeks ago",
+              "Streamed 11 months ago", "sem data absoluta visível na listagem",
+              "lista consultada hoje; datas relativas"):
+        assert rv.data_relativa(t), t
+
+
+def test_prosa_com_data_de_verdade_passa():
+    """Segurar aviso bom é o outro jeito de errar: o vigia ficaria mudo."""
+    for t in ("Portaria publicada em 03/12/2026, com efeitos a partir de 16/12.",
+              "g1 Goiás, 10/12/2026 e 11/12/2026 (atualizada às 07h17 de hoje).",
+              "A condenação saiu há 2 anos; o recurso foi julgado em 15/12/2026.",
+              "Guia Prático rev. set/2026, consultado em 16/12/2026.", ""):
+        assert not rv.data_relativa(t), t
+
+
+class ConnReter:
+    def __init__(self, tipo, rodando=True):
+        self.tipo, self.rodando, self.retidos = tipo, rodando, 0
+
+    async def fetchval(self, sql, *a):
+        if sql == rv.SQL_TIPO_DO_RUN:
+            return self.tipo
+        assert sql == rv.SQL_RETER
+        if not self.rodando:
+            return None
+        self.rodando = False
+        self.retidos += 1
+        return "erro"
+
+
+def _reter(conn, texto):
+    avisos = []
+
+    async def avisar(*a, **k):
+        avisos.append(a)
+
+    return asyncio.run(rv.reter_sem_data(conn, "hsos-varredura-radar-9", texto, avisar=avisar)), avisos
+
+
+def test_diario_com_data_relativa_e_retido_e_o_admin_recebe_o_texto():
+    """O texto vai no alerta: se a trava errar, o aviso não se perde."""
+    conn = ConnReter("radar_diario")
+    retido, avisos = _reter(conn, 'Vídeo novo do concorrente ("2w ago").')
+    assert retido and conn.retidos == 1
+    assert len(avisos) == 1 and "Vídeo novo do concorrente" in avisos[0][2]
+
+
+def test_segunda_leitura_do_mesmo_run_continua_retida_sem_novo_alerta():
+    """Tela e coletor leem o mesmo run em workers diferentes: quem chega depois
+    acha a linha já fechada, e nem por isso pode entregar."""
+    retido, avisos = _reter(ConnReter("radar_diario", rodando=False), "2w ago")
+    assert retido and not avisos
+
+
+def test_semanal_nao_e_retido():
+    """O resumo da segunda sempre entrega: uma linha ruim não apaga a semana."""
+    conn = ConnReter("radar_semanal")
+    assert _reter(conn, "2w ago") == (False, [])
+    assert conn.retidos == 0
+
+
+def test_diario_limpo_nao_consulta_nem_retem():
+    assert _reter(None, "Portaria de 03/12/2026.") == (False, [])
+
+
+def test_instrucao_diz_que_ressalva_nao_libera_o_item():
+    for tipo in ("radar_diario", "radar_semanal"):
+        assert "ressalva" in rv.mensagem(tipo, "", DESDE, "Nicholson")
+    assert "só acompanhar" in rv.mensagem("radar_diario", "", DESDE, "Nicholson")
+
+
+def test_semanal_confere_todos_os_avisos_e_deixa_fora_o_sem_data():
+    """21/12: disse que o aviso de 17/12 era o único de concorrência (houve o de
+    15/12), repetiu o item sem data e trouxe fatos de 09 e 11/12."""
+    m = rv.mensagem("radar_semanal", "X-AVISO", DESDE, "Nicholson")
+    assert "um por um" in m and "sem data absoluta" in m
+    assert "votação" in m

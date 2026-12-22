@@ -1278,6 +1278,22 @@ def _eh_turno_de_varredura(msgs: list) -> bool:
     return (t or "").lstrip().startswith(CABECALHOS_VARREDURA)
 
 
+def _diario_retido(msgs: list) -> bool:
+    """A janela é um diário do Radar que a trava da data relativa segurou?
+
+    O texto retido continua no histórico do gateway; sem isto o `/recuperar` o
+    gravaria quando o destino abrisse a conversa (#2926).
+    """
+    from app.varredura import radar_vigia
+    if not msgs or msgs[0].get("role") != "user":
+        return False
+    c = msgs[0].get("content")
+    t = c if isinstance(c, str) else " ".join(
+        b.get("text", "") for b in (c or []) if isinstance(b, dict))
+    return ((t or "").lstrip().startswith(radar_vigia.CABECALHO_DIARIO)
+            and radar_vigia.data_relativa(_texto_da_janela(msgs)) is not None)
+
+
 def _texto_da_janela(msgs: list) -> str:
     """O texto que o `/recuperar` traria desta janela.
 
@@ -1416,7 +1432,7 @@ async def recuperar(
         for fim_ms, msgs in janelas:
             if fim_ms and fim_ms <= corte_ms:
                 continue
-            if not _turno_terminou(msgs):
+            if not _turno_terminou(msgs) or _diario_retido(msgs):
                 continue
             texto = _texto_a_recuperar(_texto_da_janela(msgs), existentes)
             if texto is None:
@@ -2111,6 +2127,16 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
                 logger.exception("Vigia do Radar: não gravei a falha do run %s.", run_id)
             _rastro(classe_da_falha(texto) or "desconhecida")
             return RespostaOut(status="erro", detalhe="Vigia do Radar: falha do provedor.")
+        if texto and run_id.startswith("hsos-varredura-radar-"):
+            from app.varredura import radar_vigia
+            try:
+                async with sessao(role="service_role") as conn:
+                    retido = await radar_vigia.reter_sem_data(conn, run_id, texto)
+            except Exception:  # noqa: BLE001 — na dúvida não entrega: o coletor volta
+                logger.exception("Vigia do Radar: não conferi as datas do run %s.", run_id)
+                return RespostaOut(status="executando")
+            if retido:
+                return RespostaOut(status="erro", detalhe="Vigia do Radar: item sem data, retido.")
         if not texto and varredura:
             # `NO_REPLY` da tarde sem novidade: o coletor encerra o run e nada
             # vai para a conversa. O registro já está na `varreduras`.

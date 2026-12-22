@@ -541,3 +541,47 @@ def test_resposta_de_verdade_antes_da_reserva_continua_entregue(ambiente):
         {"role": "assistant", "content": "Bom dia, Ellen.", "__openclaw": {"seq": 15}},
         _reserva(16)]
     assert c._texto_da_resposta(msgs, 10, recuo=False) == "Bom dia, Ellen."
+
+
+def test_diario_do_radar_com_data_relativa_nao_vai_ao_destino(ambiente, monkeypatch):
+    """17/12/2026 (#2926): item "2w ago" virou manchete para o Nicholson."""
+    from app.varredura import radar_vigia
+    vistos = []
+
+    async def reter(conn, run_id, texto, avisar=None):
+        vistos.append(run_id)
+        return True
+
+    monkeypatch.setattr(radar_vigia, "reter_sem_data", reter)
+    ambiente.gateway = Gateway({"status": "ok"}, [
+        {"role": "assistant", "content": 'Vídeo novo ("2w ago").', "__openclaw": {"seq": 12}}])
+    r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-8",
+                                      "agent:radar:x", 10, UID))
+    assert r.status == "erro" and vistos == ["hsos-varredura-radar-8"]
+    assert ambiente.publicados == [] and ambiente.conn.updates == []
+
+
+def test_trava_do_radar_que_falha_nao_entrega_e_tenta_de_novo(ambiente, monkeypatch):
+    from app.varredura import radar_vigia
+
+    async def reter(*a, **k):
+        raise RuntimeError("banco fora")
+
+    monkeypatch.setattr(radar_vigia, "reter_sem_data", reter)
+    ambiente.gateway = Gateway({"status": "ok"}, [
+        {"role": "assistant", "content": "2w ago", "__openclaw": {"seq": 12}}])
+    r = asyncio.run(c.colher_resposta(CFG, "radar", "hsos-varredura-radar-8",
+                                      "agent:radar:x", 10, UID))
+    assert r.status == "executando" and ambiente.publicados == []
+
+
+def test_recuperar_nao_traz_de_volta_o_diario_retido():
+    """Sem isto, a trava do coletor duraria até o destino abrir a conversa."""
+    def janela(cabecalho, texto):
+        return [{"role": "user", "content": f"{cabecalho}\n\nOlhe…",
+                 "__openclaw": {"seq": 1}},
+                {"role": "assistant", "content": texto, "__openclaw": {"seq": 2}}]
+    assert c._diario_retido(janela("[Vigia do Radar — diário]", 'vídeo "2w ago"'))
+    assert not c._diario_retido(janela("[Vigia do Radar — diário]", "Portaria de 03/12/2026."))
+    assert not c._diario_retido(janela("[Vigia do Radar — semana]", 'vídeo "2w ago"'))
+    assert not c._diario_retido(janela("me ajuda com isso", 'vídeo "2w ago"'))

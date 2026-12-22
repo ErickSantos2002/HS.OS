@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.49.2",
+    date: "2026-12-22",
+    changes: [
+      {
+        kind: "correcao",
+        text: "O vigia do Radar não manda mais no aviso diário publicação sem data comprovada, e o resumo de segunda confere todos os avisos da semana antes de fechar.",
+      },
+    ],
+  },
+  {
     version: "2.49.1",
     date: "2026-12-22",
     changes: [

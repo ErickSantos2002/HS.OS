@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from uuid import UUID
@@ -127,8 +128,26 @@ _COMUM = (
     "empregador. O \"o que fazer\" diz o que muda para a venda, sem inflar a obrigação.\n"
     "Data relativa não é data: \"1mo ago\", \"3w ago\" ou \"há 2 meses\" na listagem "
     "de um canal não provam que a publicação é do período. Sem data absoluta "
-    "dentro do período, o item não entra."
+    "dentro do período, o item não entra — nem com ressalva: escrever que a data "
+    "é relativa, ou que não há data visível, não libera o item. Abra a publicação "
+    "e ache a data; se não achar, deixe-o de fora sem mencioná-lo."
 )
+
+# ⚠️ **A instrução acima não bastou, e por isso existe esta trava** (#2926). Em
+# 17/12/2026, já com a regra no ar, o diário deu ao Nicholson como manchete um
+# vídeo "listado como 2w ago, sem data absoluta visível": o modelo tratou a
+# ressalva como se cumprisse a regra. Só as formas de listagem e a própria
+# ressalva; "há 2 anos" em prosa é português normal e passa.
+_DATA_RELATIVA = re.compile(
+    r"\b\d+\s*(?:s|m|h|d|w|y|mo|min|sec|wk|yr|second|minute|hour|day|week|month|year)s?\s+ago\b"
+    r"|\bsem data absoluta\b|\bdatas? relativas?\b", re.IGNORECASE)
+
+
+def data_relativa(texto: str) -> str | None:
+    """O trecho que denuncia item sem data comprovada, ou `None`."""
+    m = _DATA_RELATIVA.search(texto or "")
+    return m.group(0) if m else None
+
 
 _DIARIO = (
     "Olhe, no seu mapa do setor, o que foi publicado DESDE {desde} (inclusive): "
@@ -142,6 +161,8 @@ _DIARIO = (
     "Só traga o que PEDE AÇÃO — muda o que a Health & Safety vende, diz ou "
     "cobra. Para cada item: o fato, a fonte com data e o que fazer, em poucas "
     "linhas.\n"
+    "Se a sua conclusão sobre um item é \"nada a mudar agora\" ou só acompanhar, "
+    "ele não pede ação e fica de fora.\n"
     "Se nada pedir ação, responda SOMENTE `NO_REPLY` — sem nenhuma outra "
     "palavra, sem explicar que olhou."
 )
@@ -153,7 +174,8 @@ _SEMANAL = (
     "uma linha dizendo isso. No máximo 15 buscas. Feche com no máximo duas "
     "recomendações de ação, para o time da Health & Safety.\n"
     "Publicação anterior a {desde} NÃO entra em nenhum bloco, nem como \"sinal "
-    "novo\" de empresa: guia, cartilha ou vídeo antigo não é novidade da semana. "
+    "novo\" de empresa: guia, cartilha ou vídeo antigo não é novidade da semana, e "
+    "votação, despacho ou reunião de antes dessa data também não. "
     "E não apresente como descoberta o que o seu mapa já diz (ex.: quem já tem "
     "plataforma) — novidade é só o que muda o mapa."
 )
@@ -191,7 +213,10 @@ def mensagem(tipo: str, avisados_txt: str, desde: date, nome: str,
             f"O que você já avisou a {nome} nos últimos 14 dias, com a data de "
             f"entrega (mais recente primeiro). O que foi entregue desde {d} entra "
             "no resumo, no bloco certo, em uma ou duas linhas cada — é a semana "
-            "dele, não pesquise de novo. O que é anterior a essa data só volta "
+            "dele, não pesquise de novo. Confira os avisos um por um antes de "
+            "fechar: não diga que algo foi o único da semana sem olhar todos. "
+            "Item avisado sem data absoluta não volta ao resumo. "
+            "O que é anterior a essa data só volta "
             "se houver fato novo:\n" + avisados_txt.strip())
     elif avisados_txt.strip():
         partes.append(
@@ -249,6 +274,17 @@ SQL_SILENCIO = """
            entregue_em = now()
      WHERE run_id = $1 AND status = 'rodando'
        AND tipo IN ('radar_diario', 'radar_semanal')
+    RETURNING status
+"""
+
+SQL_TIPO_DO_RUN = "SELECT tipo FROM public.varreduras WHERE run_id = $1"
+
+# Status `erro`, e não um novo: o CHECK da tabela não conhece outro, e retido é
+# mesmo dia que não entregou. Sem `resumo_cifrado`: o que não chegou ao destino
+# não pode virar "já avisado".
+SQL_RETER = """
+    UPDATE public.varreduras SET status = 'erro', entregue_em = now()
+     WHERE run_id = $1 AND status = 'rodando' AND tipo = 'radar_diario'
     RETURNING status
 """
 
@@ -359,6 +395,23 @@ async def ao_silencio(conn, run_id: str, explicito: bool, avisar=None) -> str | 
                       f"{' (semanal com NO_REPLY)' if explicito else ''}: falha do provedor, "
                       "contexto ou busca. Ver o log do gateway.", avisar)
     return status
+
+
+async def reter_sem_data(conn, run_id: str, texto: str, avisar=None) -> bool:
+    """`True` quando o diário traz item sem data comprovada e não pode ser entregue.
+
+    O texto vai inteiro no alerta ao admin: se a trava errar, o aviso não se
+    perde. O semanal passa — uma linha ruim não apaga a semana. Quem lê o run
+    depois de a linha fechar (tela e coletor em workers diferentes) também
+    recebe `True`, sem segundo alerta."""
+    trecho = data_relativa(texto)
+    if not trecho or await conn.fetchval(SQL_TIPO_DO_RUN, run_id) != "radar_diario":
+        return False
+    if await conn.fetchval(SQL_RETER, run_id):
+        await alertar(f"Segurei o diário porque ele traz item sem data comprovada "
+                      f"(\"{trecho}\"). Se valer a pena, encaminhe você mesmo. "
+                      f"O texto era:\n\n{texto.strip()}", avisar)
+    return True
 
 
 async def fechar_vencidas(conn, avisar=None) -> int:
