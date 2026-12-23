@@ -48,6 +48,13 @@ function AppCelularComServicos() {
 export function CascaDoApp({ children }: { children: ReactNode }) {
   const isMobile = useIsMobile();
   const { pathname } = useLocation();
+  // Exportação do Estúdio pedida antes de recarregar (#2801): só quem tem uma em curso baixa o vigia.
+  useEffect(() => {
+    try {
+      const lista = localStorage.getItem("dnos-estudio-exportacoes");
+      if (lista && lista !== "[]") void import("@/lib/video/aviso-de-exportacoes").then((m) => m.ligarAvisosDeExportacao()).catch(() => {});
+    } catch { /* sem storage, nada a retomar */ }
+  }, []);
   return (
     <NovidadesProvider>
       {usaAppCelular(isMobile, pathname) ? <AppCelularComServicos /> : <AppLayout>{children}</AppLayout>}

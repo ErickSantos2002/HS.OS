@@ -5,6 +5,7 @@ const routeLabels: Record<string, string> = {
   "": "Dashboard",
   hsos: "HS.OS",
   chat: "Chat",
+  estudio: "Estúdio",
   results: "Resultados",
   agents: "Super agentes",
   teams: "Times",

@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Clapperboard,
   MessageSquare,
   BookOpen,
   Bot,
@@ -62,6 +63,7 @@ import { UserStatusBadge } from "@/components/UserStatusBadge";
 import { USER_STATUS_PRESETS } from "@/lib/user-status";
 import { ESCRITORIO_URL } from "@/lib/escritorio";
 import { useTemGuardi } from "@/hooks/use-tem-guardi";
+import { useAcessoAoEstudio } from "@/hooks/use-acesso-estudio";
 
 interface NavItem {
   title: string;
@@ -176,9 +178,12 @@ export function AppSidebar() {
   // depois de Chat e Escritório (o Escritório logo depois do Chat é trancado
   // por teste), no primeiro grupo dos dois menus.
   const menu = role === "administrador" ? menuAdmin : menuColaborador;
-  const dia: NavItem[] = temGuardi
-    ? [...menu.dia.slice(0, 2), { title: "Agenda", url: "/agenda", icon: CalendarClock }, ...menu.dia.slice(2)]
-    : menu.dia;
+  const usaEstudio = useAcessoAoEstudio(!!user)?.pode;
+  const dia: NavItem[] = menu.dia.flatMap((item, i) => [
+    item,
+    ...(i === 1 && temGuardi ? [{ title: "Agenda", url: "/agenda", icon: CalendarClock }] : []),
+    ...(item.url === "/agents" && usaEstudio ? [{ title: "Estúdio", url: "/estudio", icon: Clapperboard }] : []),
+  ]);
   const { pathname } = useLocation();
   const maisAceso = paginaNoMais(menu.mais, pathname);
 

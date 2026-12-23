@@ -25,6 +25,7 @@ export const EXCECOES = [
   "lib/cor-do-agente.ts",
   // Cor que é DADO ou peça que sai do sistema, não aparência de tela (Fase 2):
   "lib/capacidade.ts", // uma cor por assunto
+  "lib/estudio-projetos.ts", // cor que a pessoa escolhe para a pasta
   "celular/formato.ts", // cor do avatar por pessoa
   "celular/Bolha.tsx", // cor por tipo de arquivo
   "celular/Folhas.tsx", // cor por ação do menu de anexo

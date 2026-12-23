@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import {
-  AtSign, BellDot, BellOff, Bell, Check, CheckCheck, ChevronRight, Library, LogOut, MessageCircle, Search, Smartphone, User, AudioLines, Eraser } from "lucide-react";
+  AtSign, BellDot, BellOff, Bell, Check, CheckCheck, ChevronRight, Clapperboard, Library, LogOut, MessageCircle, Search, Smartphone, User, AudioLines, Eraser } from "lucide-react";
 import { pedirLimparConversa } from "@/lib/limpar-conversa";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { InstalarApp } from "@/components/InstalarApp";
 import { useNotificationsContext } from "@/components/NotificationsProvider";
 import { useAuthContext } from "@/contexts/auth-context";
+import { useAcessoAoEstudio } from "@/hooks/use-acesso-estudio";
 import { useAgents } from "@/hooks/use-agents";
 import { useResumoEmAudio } from "@/hooks/use-resumo-em-audio";
 import { useConversasMarcadas } from "@/hooks/use-conversas-marcadas";
@@ -267,6 +268,7 @@ const TEMAS: Array<[string, string]> = [["system", "Sistema"], ["light", "Claro"
 function Eu({ aoAbrir }: { aoAbrir: (t: Tela) => void }) {
   const { user, profile, role, signOut } = useAuthContext();
   const navigate = useNavigate();
+  const usaEstudio = useAcessoAoEstudio()?.pode;
   const { theme, setTheme } = useTheme();
   const { ligado: resumoLigado, alterar: alterarResumo } = useResumoEmAudio();
   const [notif, setNotif] = useState(() => isEnabled() && getPermission() === "granted");
@@ -331,6 +333,10 @@ function Eu({ aoAbrir }: { aoAbrir: (t: Tela) => void }) {
         <div className="cel-grupo">
           <h4>App</h4>
           <div style={{ padding: "4px 16px" }}><InstalarApp variante="entrada" /></div>
+          {usaEstudio && <button type="button" className="cel-op" onClick={() => navigate("/estudio")}>
+            <Clapperboard className="cel-i" /><span className="cel-tx"><b>Estúdio</b><span>Seus vídeos, pastas e envio para a Cora</span></span>
+            <ChevronRight className="cel-i" />
+          </button>}
           <button type="button" className="cel-op" onClick={() => navigate("/base-de-conhecimento")}>
             <Library className="cel-i" /><span className="cel-tx"><b>Documentos</b><span>Base de conhecimento e arquivos gerados pelos agentes</span></span>
             <ChevronRight className="cel-i" />

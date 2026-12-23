@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 
@@ -44,6 +45,10 @@ import PublicLiveArtifactPage from "./pages/PublicLiveArtifactPage";
 // ProfilePage removed – merged into SettingsPage
 // ChannelsPage merged into ChatPage
 import NotFound from "./pages/NotFound";
+
+// Fora do pacote inicial, para não pesar no primeiro acesso (trancado por estudio-peso.test.ts).
+// O PWA ainda guarda este pedaço em segundo plano, como os outros; o editor da entrega 3 precisa sair do precache.
+const EstudioPage = lazy(() => import("./pages/EstudioPage"));
 
 const queryClient = new QueryClient();
 setQueryClientForSender(queryClient);
@@ -220,6 +225,7 @@ const App = () => {
                               </ProtectedRoute>
                             }
                           />
+                          <Route path="/estudio/*" element={<Suspense fallback={null}><EstudioPage /></Suspense>} />
                           <Route path="/dnos" element={<Navigate to="/settings?tab=hsos" replace />} />
 
                           <Route

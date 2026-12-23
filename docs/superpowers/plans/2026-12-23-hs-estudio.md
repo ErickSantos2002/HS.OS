@@ -256,12 +256,12 @@ Trocas: cliente do Supabase → `frontend/src/lib/api`; `auth-context`, `use-age
 
 Referência visual: a prévia aprovada em 23/12/2026. "Continuar em segundo plano" e o editor abrindo só no computador fazem parte dela; o editor em si é a Entrega 3.
 
-- [ ] `estudio-projetos.test.ts` do pacote, com `pasta_id`, `arquivado` e `dono_id` vindo no próprio projeto
-- [ ] `estudio-lista.test.tsx`: aviso de originais que saem em N dias; pasta fechada com cadeado; estúdio fora → aviso com "Tentar de novo"; quem não é administrador não vê "Quem usa o Estúdio"
-- [ ] `estudio-novo-video.test.tsx`: cria, envia e inicia nessa ordem; o recado para a Cora só sai depois do iniciar; falha no envio mantém o que foi digitado
-- [ ] `estudio-peso.test.ts`: nada de `components/estudio` nem de `EstudioPage` é importado direto por quem entra no pacote inicial
-- [ ] `e2e/estudio.spec.ts`: lista, pasta, lixeira e celular, com a API falsa
-- [ ] vitest, `lint:teto`, `guarda:visual`, build (medir o pacote inicial antes e depois) e E2E → passam; commit
+- [x] `estudio-projetos.test.ts` do pacote, com `pasta_id`, `arquivado` e `dono_id` vindo no próprio projeto
+- [x] `estudio-lista.test.tsx`: aviso de originais que saem em N dias; pasta fechada com cadeado; estúdio fora → aviso com "Tentar de novo"; quem não é administrador não vê "Quem usa o Estúdio"
+- [x] `estudio-novo-video.test.tsx`: cria, envia e inicia nessa ordem; o recado para a Cora só sai depois do iniciar; falha no envio mantém o que foi digitado
+- [x] `estudio-peso.test.ts`: nada de `components/estudio` nem de `EstudioPage` é importado direto por quem entra no pacote inicial
+- [x] `e2e/estudio.spec.ts`: lista, pasta, lixeira e celular, com a API falsa
+- [x] vitest, `lint:teto`, `guarda:visual`, build (medir o pacote inicial antes e depois) e E2E → passam; commit
 
 ### Tarefa 2.3: cópia de segurança
 **Files:** Create: `estudio-video/copia-de-seguranca.mjs`, `estudio-video/restaurar.mjs`, timer no instalador; Modify: `backend/app/armazenamento.py` (`BUCKETS`), `backend/app/guardiao_backups.py`; Test: `estudio-video/testes/copia.test.mjs`, `backend/tests/test_estudio_final.py`

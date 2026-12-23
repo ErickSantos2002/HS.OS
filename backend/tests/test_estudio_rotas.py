@@ -213,6 +213,7 @@ def cliente(quem):
 EXEMPLOS = {
     ("PATCH", "/estudio/projetos/{projeto}"): {"nome": "Outro"},
     ("DELETE", "/estudio/projetos/{projeto}"): None,
+    ("POST", "/estudio/projetos/{projeto}/exportar"): {"qualidade": "leve"},
     ("POST", "/estudio/lixeira/{item}/restaurar"): None,
     ("DELETE", "/estudio/lixeira/{item}"): None,
     ("PATCH", "/estudio/pastas/{pasta}"): {"nome": "Outra"},
@@ -314,3 +315,13 @@ def test_so_administrador_ve_todas_as_pessoas(banco):
     assert c.get("/estudio/pessoas").json() == {"pessoas": [{"id": ANA, "nome": "Ana"}], "eu": ANA}
     assert c.get("/estudio/pessoas?todas=true").status_code == 403
     assert len(cliente(pessoa(ANA, "administrador")).get("/estudio/pessoas?todas=true").json()["pessoas"]) == 2
+
+
+def test_exportar_pede_o_final_sem_entregar_chave_de_edicao(banco, motor):
+    c = cliente(pessoa())
+    motor.respostas["gerar"] = {"trabalho": "t1", "url": "https://video.exemplo/a/chave"}
+    r1 = c.post("/estudio/projetos/da-ana/exportar", json={"qualidade": "leve"})
+    assert r1.json() == {"ja_estava": False}
+    assert motor.pedidos == [("gerar", {"projeto": "da-ana", "modo": "final", "da_tela": True, "qualidade": "leve", "autor": "ana"})]
+    motor.respostas["gerar"] = {"pendente": True}
+    assert c.post("/estudio/projetos/da-ana/exportar", json={}).status_code == 409

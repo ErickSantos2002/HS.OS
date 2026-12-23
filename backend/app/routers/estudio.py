@@ -244,6 +244,26 @@ async def apagar_projeto(projeto: str, usuario: Usuario = Depends(exige_estudio)
     return {"lixeira_dias": r.get("lixeira_dias")}
 
 
+class Exportar(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    qualidade: Literal["alta", "leve"] = "alta"
+
+
+@router.post("/projetos/{projeto}/exportar")
+async def exportar(projeto: str, dados: Exportar, usuario: Usuario = Depends(exige_estudio)):
+    """O final pedido pela tela. Passa por aqui, e não pelo link de edição, para
+    a lista nunca precisar de uma chave que também muda o vídeo."""
+    async with sessao(role="service_role") as conn:
+        if not await pode_ver(conn, usuario.id, projeto):
+            raise _sem_video()
+        autor = await _autor(conn, usuario.id)
+    r = await _motor("gerar", {"projeto": projeto, "modo": "final", "da_tela": True,
+                               "qualidade": dados.qualidade, "autor": autor})
+    if r.get("pendente"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este vídeo ainda está numa etapa anterior. Peça à Cora para seguir.")
+    return {"ja_estava": bool(r.get("ja_estava"))}
+
+
 # ── Lixeira ─────────────────────────────────────────────────────────────────
 
 @router.get("/lixeira")

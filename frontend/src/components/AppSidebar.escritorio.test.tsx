@@ -14,6 +14,7 @@ import { ESCRITORIO_URL } from "@/lib/escritorio";
 
 const papel = vi.hoisted(() => ({ atual: "colaborador" as string }));
 const guardi = vi.hoisted(() => ({ tem: false }));
+const estudio = vi.hoisted(() => ({ pode: false }));
 
 vi.mock("@/contexts/auth-context", () => ({
   useAuthContext: () => ({ role: papel.atual, profile: null, user: { id: "u", email: "a@x.com" }, signOut: async () => {} }),
@@ -28,6 +29,7 @@ vi.mock("@/hooks/use-branding", () => ({
   useThemedMark: () => null,
 }));
 vi.mock("@/hooks/use-tem-guardi", () => ({ useTemGuardi: () => guardi.tem }));
+vi.mock("@/hooks/use-acesso-estudio", () => ({ useAcessoAoEstudio: () => ({ pode: estudio.pode, admin: false, instalado: true }) }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }));
 
 import { AppSidebar } from "@/components/AppSidebar";
@@ -46,9 +48,24 @@ function montar() {
 beforeEach(() => {
   papel.atual = "colaborador";
   guardi.tem = false;
+  estudio.pode = false;
 });
 
 describe.each(["colaborador", "administrador"])("menu do %s", (role) => {
+  it("Estúdio só para quem usa, logo depois de Super agentes (#2801)", () => {
+    papel.atual = role;
+    estudio.pode = true;
+    montar();
+    const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
+    expect(hrefs.indexOf("/estudio")).toBe(hrefs.indexOf("/agents") + 1);
+  });
+
+  it("sem acesso, nada de Estúdio no menu", () => {
+    papel.atual = role;
+    montar();
+    expect(document.querySelector('a[href="/estudio"]')).toBeNull();
+  });
+
   it("tem o link Escritório, externo e em aba nova", () => {
     papel.atual = role;
     montar();
