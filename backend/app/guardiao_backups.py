@@ -36,6 +36,7 @@ from datetime import datetime, timedelta, timezone
 import asyncpg
 
 from app.database import sessao
+from app.estudio import servico
 
 logger = logging.getLogger(__name__)
 
@@ -48,12 +49,15 @@ PRAZO = timedelta(hours=26)
 ORIGENS = {
     "banco-hsos": "Backup do banco do HS.OS",
     "gateway": "Backup da VPS do gateway",
+    "estudio": "Cópia do HS.Estúdio",
 }
 
 # Onde olhar quando o alerta chega — cada roteiro está no plano de emergência.
 _ONDE_OLHAR = {
     "banco-hsos": ("Na VPS da aplicação: `journalctl -u hsos-backup -n 20` e "
                    "`ls -la /var/backups/hsos` (dump de 0 byte não é backup)."),
+    "estudio": ("Na VPS de vídeo: `journalctl -u hs-estudio-copia -n 30`. Roteiro em "
+                "`docs/claude/estudio.md`, \"Cópia de segurança\"."),
     "gateway": ("Na VPS do gateway: `journalctl -u backup-openclaw -n 20`. Se nunca "
                 "registrou, falta o token do registro — ver `vps-gateway/backup/README.md`."),
 }
@@ -116,8 +120,10 @@ async def conferir(agora: datetime | None = None) -> dict:
     """Uma passada: avisa, uma vez por dia, cada origem que está sem backup."""
     agora = agora or datetime.now(timezone.utc)
     avisos = []
+    # Sem estúdio configurado não há o que copiar: calado.
+    origens = [o for o in ORIGENS if o != "estudio" or await servico.instalado()]
     async with sessao(role="service_role") as conn:
-        for origem in ORIGENS:
+        for origem in origens:
             ultima = await conn.fetchrow(
                 "SELECT ok, em, detalhe FROM public.backups_execucao "
                 "WHERE origem = $1 ORDER BY em DESC LIMIT 1", origem)

@@ -266,14 +266,14 @@ Referência visual: a prévia aprovada em 23/12/2026. "Continuar em segundo plan
 ### Tarefa 2.3: cópia de segurança
 **Files:** Create: `estudio-video/copia-de-seguranca.mjs`, `estudio-video/restaurar.mjs`, timer no instalador; Modify: `backend/app/armazenamento.py` (`BUCKETS`), `backend/app/guardiao_backups.py`; Test: `estudio-video/testes/copia.test.mjs`, `backend/tests/test_estudio_final.py`
 
-Toda noite: `projeto.json`, bibliotecas, finais e, do banco, pastas e donos. Prefixo próprio no R2, com credencial que só alcança esse lugar. Final sobe também ao terminar.
+Toda noite: `projeto.json`, bibliotecas, finais e, do banco, pastas e donos. Prefixo próprio no R2, com credencial que só alcança esse lugar (feito sem credencial nenhuma na VPS: a API assina um endereço por arquivo). Final sobe também ao terminar.
 - **Provas:** a limpeza de 14 dias não apaga final que ainda não subiu; `GET /api/estudio/projetos/{id}/final` cai para o R2 quando a VPS não tem mais o arquivo; o guardião avisa se a cópia de ontem não existe; **restauração de verdade numa pasta vazia**, com lista, receita, bibliotecas e finais conferidos um a um.
 
-- [ ] `copia.test.mjs`, com um R2 de mentira por HTTP: sobe o que mudou, não repete o que já subiu, confere tamanho e SHA-256; falha no meio não marca como feita
-- [ ] Limpeza: final sem marca de "subiu" fica, e o motivo sai no log; com a marca, sai
-- [ ] `restaurar.mjs` numa pasta vazia: lista, receita, bibliotecas e finais iguais byte a byte; pasta com conteúdo é recusada
-- [ ] `test_estudio_final.py`: invisível → 404; motor tem → link dele; motor não tem → link do R2; nenhum → 404; `estudio` em `guardiao_backups.ORIGENS`, calado enquanto o estúdio não está instalado
-- [ ] Suítes dos dois lados → passam; commit
+- [x] `copia.test.mjs`, com um R2 de mentira por HTTP: sobe o que mudou, não repete o que já subiu, confere tamanho e SHA-256; falha no meio não marca como feita
+- [x] Limpeza: final sem marca de "subiu" fica, e o motivo sai no log; com a marca, sai
+- [x] `restaurar.mjs` numa pasta vazia: lista, receita, bibliotecas e finais iguais byte a byte; pasta com conteúdo é recusada
+- [x] `test_estudio_final.py`: invisível → 404; motor tem → link dele; motor não tem → link do R2; nenhum → 404; `estudio` em `guardiao_backups.ORIGENS`, calado enquanto o estúdio não está instalado
+- [x] Suítes dos dois lados → passam; commit
 
 ### Tarefa 2.4: envio grande
 **Files:** Modify: `frontend/src/lib/video/envio-para-estudio.ts`, o anexo do chat; Test: `envio-video-estudio.test.tsx`
@@ -333,7 +333,7 @@ Cores e letra do design system; logo oficial; avatares e telas com os agentes da
 - [ ] **Não funcionou: para aqui e volta ao Erick.** Funcionou: avisar que é a hora de contratar o Plus mensal (US$ 59)
 
 ### Tarefa 5.2: trava de crédito
-**Files:** Create: `backend/migrations/069_higgsfield.sql`, `backend/app/higgsfield/pedidos.py`, `backend/app/routers/mcp_higgsfield.py`, `backend/skills/hsos-higgsfield/SKILL.md`; Test: `backend/tests/test_higgsfield_pedidos.py`
+**Files:** Create: `backend/migrations/070_higgsfield.sql`, `backend/app/higgsfield/pedidos.py`, `backend/app/routers/mcp_higgsfield.py`, `backend/skills/hsos-higgsfield/SKILL.md`; Test: `backend/tests/test_higgsfield_pedidos.py`
 
 **Produces:** tabela `higgsfield_pedidos` (pessoa, projeto, modelo, texto, parâmetros, créditos previstos e gastos, estado `aguardando|aprovado|gerando|pronto|falhou|cancelado`); ferramentas `preparar_geracao` e `estado_da_geracao` no MCP; `POST /api/higgsfield/pedidos/{id}/aprovar`, só pela tela.
 - **Provas:** o MCP não tem ferramenta que gere: só o clique gera; aprova só quem pediu; dois cliques juntos → uma chamada (`UPDATE ... WHERE estado='aguardando' RETURNING`); pedido mudado depois do cartão → recusa; falha de rede depois de enviar → consulta o estado, nunca repete; preço mudou → pede de novo; saldo curto → diz quanto falta; turno automático não prepara nem aprova.

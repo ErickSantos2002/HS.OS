@@ -214,6 +214,7 @@ EXEMPLOS = {
     ("PATCH", "/estudio/projetos/{projeto}"): {"nome": "Outro"},
     ("DELETE", "/estudio/projetos/{projeto}"): None,
     ("POST", "/estudio/projetos/{projeto}/exportar"): {"qualidade": "leve"},
+    ("GET", "/estudio/projetos/{projeto}/final"): None,
     ("POST", "/estudio/lixeira/{item}/restaurar"): None,
     ("DELETE", "/estudio/lixeira/{item}"): None,
     ("PATCH", "/estudio/pastas/{pasta}"): {"nome": "Outra"},

@@ -29,6 +29,7 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | `servico.mjs` | Ouve só em `127.0.0.1` (era `0.0.0.0`) | Quem atende de fora é o Caddy, com HTTPS |
 | `servico.mjs` | Ação `rascunho`: a API abre o projeto com o endereço que ela escolheu. O link `novo` segue no motor, mas não chega à tela | Pelo original o projeto nascia sem dono |
 | `estudio-projetos` (função deles) | Virou `backend/app/routers/estudio.py` e `app/estudio/pastas.py`. A linha do projeto fica no banco enquanto ele está na lixeira | Vídeo sem pasta é só do dono, também na lixeira |
+| `copia-de-seguranca.mjs`, `restaurar.mjs` | Novos. O `servico.mjs` manda o final assim que ele fica pronto, a limpeza de 14 dias só apaga final que já está na cópia, e a ação `final` diz de onde baixar | No original nada saía da máquina |
 | `instalar-musicas-cc0.mjs`, `musicas-cc0.json` | Soma SHA-256 de cada faixa, conferida | Nenhum download sem conferir |
 | `baixar-fontes.mjs`, `fontes.json` | Novos, no lugar do `baixar` do instalador deles | Commit travado e soma conferida |
 | `lib/video.mjs`, `lib/camadas.js` | Gerados por nós | O `video.mjs` sai igual ao original. O `camadas.js` traz `adiantar` (monta o próximo efeito na folga), que já estava no fonte deles mas não no arquivo que empacotaram |

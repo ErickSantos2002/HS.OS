@@ -13,8 +13,9 @@ esac
 [ -f /etc/systemd/system/hs-estudio.service ] || { echo "erro: o HS.Estúdio não está instalado aqui" >&2; exit 3; }
 
 systemctl stop hs-estudio-musicas 2>/dev/null || true
+systemctl disable --now hs-estudio-copia.timer 2>/dev/null || true
 systemctl disable --now hs-estudio
-rm -f /etc/systemd/system/hs-estudio.service
+rm -f /etc/systemd/system/hs-estudio.service /etc/systemd/system/hs-estudio-copia.service /etc/systemd/system/hs-estudio-copia.timer
 systemctl daemon-reload
 systemctl disable --now caddy
 rm -rf /opt/hs-estudio

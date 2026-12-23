@@ -34,6 +34,7 @@ import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { detalheDoParado, fimQueFica, nomeDoMind, quemParou, tempoMaxDaAnalise } from "./parar.mjs";
+import { finalGuardado } from "./copia-de-seguranca.mjs";
 import { problemaDaFicha, problemaDaAprovacao, travaDoGerar, temLogo, capaTemTitulo, ORIGENS_DE_PESSOA, METODO as METODO_COPIAR_ESTILO } from "./copiar-estilo.mjs";
 import { momentosParaOlhar, naTelaEm, larguraDaFoto, resumirTexto, aplicarProposta, aplicarVarias, argumentosDoSom, catalogoDeMotion, cenaDoEfeito, catalogoParaAgentes, sonsAutomaticos, SONS_DE_EFEITO, lerProjeto, linhaDoTempo, estiloDoPedaco, presetEfetivo, montarBlocos, midiaEm, novoProjeto, proporMontagem, suspeitasDeErro, vaiAtras, usaPessoaRecortada, ESTILOS_DE_VIDEO, ESTILOS_DE_EDICAO, revisarMontagem, momentosDaFala, conferenciaAutomatica, ritmoDoEstilo, kitDoProjeto, validarRoteiro, efeitosComTextoPadrao, efeitosForaDoRoteiro, RECEITAS, MODELOS_DE_MOTION, ajustarArea, bordasComTexto, lerAreas, lerTrechos, parametrosEfetivos, PASSAGEM, cartaoDaTela, aspectoDoCartaoDaTela, enquadroDaArea } from "./lib/video.mjs";
 import { DESCRICAO, montarPedido, parametros } from "./ferramenta.mjs";
@@ -223,6 +224,7 @@ async function girar() {
   t.fim = Date.now();
   writeFileSync(join(pasta(t.projeto), `trabalho-${t.id}.json`), JSON.stringify({ ...t, processos: undefined }));
   guardarAviso(t);
+  if (t.tipo === "final" && t.estado === "pronto") copiarFinal(t.projeto);
   ocupado = false;
   void girar();
 }
@@ -805,6 +807,19 @@ async function entregarAvisos() {
   entregando = false;
   if (avisoNovo) { avisoNovo = false; void entregarAvisos(); return; }
   if (faltam) { proximaEntrega = setTimeout(() => void entregarAvisos(), ESPERA_DO_AVISO); proximaEntrega.unref?.(); }
+}
+
+/** O final vai para a cópia de segurança assim que fica pronto (#2801), num processo à parte e sem pressa. Se falhar,
+ *  a cópia da noite leva; até lá `limpar` não apaga o arquivo. */
+function copiarFinal(id) {
+  if (!PONTE_LIGADA) return;
+  spawn("nice", [...BAIXA, process.execPath, join(AQUI, "copia-de-seguranca.mjs"), "--dados", DADOS, "--final", id], { stdio: "inherit" })
+    .on("error", (e) => console.error(`cópia do final de ${id}:`, e.message));
+}
+/** O final de um projeto está ao alcance de quem baixa: aqui ou, depois da limpeza, na cópia. */
+function finalDisponivel(dir, final) {
+  if (!final) return { aqui: false, copia: null };
+  return { aqui: existsSync(join(dir, String(final.arquivo))), copia: finalGuardado(dir, final) };
 }
 
 // ---------- "Cora trabalhando" (29/11, Rodrigo: "cora está editando na dnestudio e não aparece aquela tela mostrando ela
@@ -3858,7 +3873,7 @@ function acaoListar() {
         criado: new Date((existsSync(join(dir, "pedido.json")) ? statSync(join(dir, "pedido.json")) : st).mtimeMs).toISOString(),
         autores: [...new Set(p.historico.map((h) => h.autor))],
         ultimo: ultimo ? { autor: ultimo.autor, resumo: ultimo.resumo, quando: ultimo.quando } : null,
-        tem_videos: temVideos, final: !!saidas.final, etapa: etapaDe(id, p, dir, saidas, temVideos),
+        tem_videos: temVideos, final: (({ aqui, copia }) => aqui || !!copia)(finalDisponivel(dir, saidas.final)), etapa: etapaDe(id, p, dir, saidas, temVideos),
         // 14/10: o andamento do final vem da máquina (a lista mostra "Exportando 42%" mesmo para quem não pediu)
         exportando: exportandoDe(id),
         historico: p.historico.slice(-5).reverse().map((h) => ({ autor: h.autor, resumo: h.resumo, quando: h.quando, desfeito: !!h.desfeito })),
@@ -3954,6 +3969,13 @@ const ACOES = {
       proximo: "acao usar_musica com projeto e musica (id); sob a voz deixe o volume vazio (5%, o padrão) — acima de 10% a música briga com a fala" };
   },
   usar_musica: (c, autor) => acaoUsarMusica(c, autor),
+  // de onde baixar o final (#2801): só a API pergunta, depois de conferir quem pode ver
+  final: (c) => {
+    const id = String(c.projeto || ""), dir = pasta(id);
+    if (!existsSync(join(dir, "projeto.json"))) throw Error("projeto não encontrado");
+    const { final } = lerJson(join(dir, "estado-saidas.json"), {}), { aqui, copia } = finalDisponivel(dir, final);
+    return { nome: lerP(id).nome, url: aqui ? `${base(id)}/${final.arquivo}` : null, copia: copia ? { sha256: copia.sha256, tamanho: copia.tamanho } : null };
+  },
   // biblioteca de b-roll (24/10)
   broll: (c) => {
     const lista = buscarBroll(c), ass = `${PUBLICO}/a/${assinar(ID_DO_BROLL)}/${ID_DO_BROLL}`;
@@ -4150,7 +4172,14 @@ function limpar() {
       }
       if (statSync(join(dir, "projeto.json")).mtimeMs > limite) continue;
       if ([...trabalhos.values()].some((t) => t.projeto === id && t.estado !== "pronto" && t.estado !== "erro")) continue;
+      // #2801: final que ainda não subiu para a cópia fica, sozinho, até ela dar certo (no original ia junto)
+      const { final } = lerJson(join(dir, "estado-saidas.json"), {}), { aqui, copia } = finalDisponivel(dir, final);
+      if (aqui && !copia) {
+        console.log(`[limpeza] ${id}: o final ainda não está na cópia de segurança e fica`);
+        for (const f of readdirSync(join(dir, "saidas"))) if (`saidas/${f}` !== final.arquivo) rmSync(join(dir, "saidas", f), { recursive: true, force: true });
+      }
       for (const sub of readdirSync(dir)) {
+        if (sub === "saidas" && aqui && !copia) continue;
         if (sub === "midias" || sub === "saidas" || sub === "proxies" || sub.startsWith("tmp-")) rmSync(join(dir, sub), { recursive: true, force: true });
       }
     } catch { /* projeto sem projeto.json (análise que falhou): fica para a próxima */ }
@@ -4231,7 +4260,7 @@ async function mensagemMcp(m, quem) {
       // apagar projeto é só pela tela do dn.os (botão Apagar, com confirmação): agente nunca apaga
       // login dos conectores (oauth_*) é só pela função do dn.os, que confere quem está logado: pelo MCP, um app
       // conectado não lista nem corta a conexão de ninguém (21/10)
-      const fazer = ["apagar", "rascunho", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
+      const fazer = ["apagar", "rascunho", "final", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
       const barrado = await estudioBarrado(c, quem);
       if (barrado) return ok({ content: [{ type: "text", text: JSON.stringify(barrado) }], isError: true });
       let resposta;

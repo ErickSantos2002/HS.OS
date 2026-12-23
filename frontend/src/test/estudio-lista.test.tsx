@@ -80,6 +80,20 @@ it("mover muda na hora; recusado, volta e diz o motivo", async () => {
   await waitFor(() => expect(pasta.value).toBe(""));
 });
 
+it("baixar o final usa a rota que também acha a cópia, e sem arquivo diz o motivo", async () => {
+  const clicou = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { baixou.push(this.href); });
+  const baixou: string[] = [];
+  respostas["/estudio/projetos/cap-1/final"] = { url: "https://r2.exemplo/x?nome=Capacete.mp4", de: "copia" };
+  abrir("/estudio?video=cap-1");
+  fireEvent.click(await screen.findByRole("button", { name: "Baixar final" }));
+  await waitFor(() => expect(baixou).toEqual(["https://r2.exemplo/x?nome=Capacete.mp4"]));
+  respostas["/estudio/projetos/cap-1/final"] = new ErroApi(404, "Este vídeo não tem um final guardado. Exporte de novo.");
+  fireEvent.click(screen.getByRole("button", { name: "Baixar final" }));
+  await waitFor(() => expect(m.erro).toHaveBeenCalledWith("Não consegui baixar agora", { description: "Este vídeo não tem um final guardado. Exporte de novo." }));
+  expect(baixou).toHaveLength(1);
+  clicou.mockRestore();
+});
+
 it("apagar pede confirmação", async () => {
   abrir();
   const opcoes = await menu("Ações de Extintor");

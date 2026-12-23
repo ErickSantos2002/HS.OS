@@ -184,10 +184,46 @@ ReadWritePaths=$DADOS
 [Install]
 WantedBy=multi-user.target
 UNIDADE
+# cópia de segurança (02:40 em Brasília). Persistent: máquina desligada na hora copia ao voltar
+cat > /etc/systemd/system/hs-estudio-copia.service <<UNIDADE
+[Unit]
+Description=HS.Estúdio: cópia de segurança
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=estudio
+EnvironmentFile=$AMBIENTE
+WorkingDirectory=$CASA
+ExecStart=$CASA/node/bin/node $CASA/copia-de-seguranca.mjs --dados $DADOS
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+TimeoutStartSec=6h
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=$DADOS
+UNIDADE
+cat > /etc/systemd/system/hs-estudio-copia.timer <<UNIDADE
+[Unit]
+Description=HS.Estúdio: cópia de segurança toda noite
+
+[Timer]
+OnCalendar=*-*-* 05:40:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIDADE
 sed "s|estudio.exemplo.com|${PUBLICO#https://}|" "$ORIGEM/Caddyfile" > /etc/caddy/Caddyfile
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile || falhar 1 "o Caddyfile não passou na conferência"
 systemctl daemon-reload
 systemctl enable -q hs-estudio caddy
+systemctl enable -q --now hs-estudio-copia.timer
 systemctl restart hs-estudio
 systemctl reload-or-restart caddy
 for _ in $(seq 30); do curl -fsS "http://127.0.0.1:$PORTA/saude" >/dev/null 2>&1 && break; sleep 1; done

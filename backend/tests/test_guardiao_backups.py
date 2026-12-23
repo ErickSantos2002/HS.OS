@@ -70,8 +70,41 @@ def test_assunto_cabe_no_limite_do_mcp_alerta():
 
 
 def test_toda_origem_tem_nome_legivel():
-    assert set(g.ORIGENS) == {"banco-hsos", "gateway"}
+    assert set(g.ORIGENS) == {"banco-hsos", "gateway", "estudio"}
+    assert set(g._ONDE_OLHAR) == set(g.ORIGENS)
     assert all(g.ORIGENS.values())
+
+
+def test_estudio_so_e_cobrado_depois_de_instalado(monkeypatch):
+    """Alerta diário de um sistema que não existe ensina a ignorar o alerta."""
+    import asyncio
+    from contextlib import asynccontextmanager
+    from app.routers import mcp_alerta
+
+    class Conn:
+        async def fetchrow(self, *_):
+            return None
+
+        async def fetchval(self, sql, *_):
+            return True if "INSERT" in sql else None
+
+        async def execute(self, *_):
+            pass
+
+    @asynccontextmanager
+    async def sessao(**_):
+        yield Conn()
+
+    async def nada(*_):
+        pass
+
+    monkeypatch.setattr(g, "sessao", sessao)
+    monkeypatch.setattr(mcp_alerta, "avisar_administradores", nada)
+    for tem in (False, True):
+        async def instalado(tem=tem):
+            return tem
+        monkeypatch.setattr(g.servico, "instalado", instalado)
+        assert ("estudio" in asyncio.run(g.conferir(AGORA))["avisos"]) is tem
 
 
 def test_chave_de_reserva_e_uma_por_origem_por_dia_em_brasilia():

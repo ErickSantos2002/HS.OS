@@ -2,7 +2,6 @@
 
 Ler antes de mexer em `estudio-video/`, `frontend/src/lib/video/` ou na VPS de vídeo.
 Desenho: `docs/superpowers/specs/2026-12-23-hs-estudio-design.md`. Plano: `docs/superpowers/plans/2026-12-23-hs-estudio.md`.
-Próxima entrega (a tela): `docs/superpowers/plans/2026-12-23-hs-estudio-entrega-2-comece-aqui.md`.
 O que veio do dn.os e o que mudamos nele: `estudio-video/ORIGEM.md`.
 
 ## Onde está
@@ -13,7 +12,31 @@ O que veio do dn.os e o que mudamos nele: `estudio-video/ORIGEM.md`.
 | Serviço | `hs-estudio` (systemd, usuário `estudio`), só em `127.0.0.1:8790`; de fora, Caddy |
 | Código / dados / chave | `/opt/hs-estudio` / `/var/lib/hs-estudio` / `/etc/hs-estudio.env` (0600, nunca imprimir) |
 
-⚠️ **Ainda não há cópia dos projetos fora da VPS** (entrega 2). Até lá, só vídeo de teste.
+## Cópia de segurança
+Toda noite, 02:40 em Brasília (`hs-estudio-copia.timer`): receitas dos projetos e da lixeira, bibliotecas, finais e, do
+banco, pastas e donos. O final sobe também assim que fica pronto. **Originais não vão.** Guarda 30 dias.
+
+- ⚠️ **A VPS de vídeo não tem credencial do R2, de propósito.** O token do R2 se restringe por bucket, não por prefixo, e
+  não tem modo "escreve sem apagar". Ela pede à API (`/estudio/ponte/copia/*`, segredo da ponte) um endereço assinado
+  por arquivo. Tudo cai em `estudio/` no bucket do HS.OS: `objetos/<sha256>` (nunca regravado) e `listas/<quando>.json`.
+- **Final sem cópia não é apagado** pela limpeza de 14 dias (`[limpeza]` no registro diz qual). Depois dela,
+  `GET /estudio/projetos/{id}/final` entrega o do R2.
+- **O guardião de backups cobra** (origem `estudio`, migração 069): falha com motivo, ou 26 h sem cópia boa. Cópia sem
+  nenhum projeto, quando a anterior tinha, é recusada: é disco trocado, não faxina.
+- Apagado de vez some da tela na hora e da cópia em 30 dias.
+
+```bash
+ssh hs-video 'systemctl start hs-estudio-copia; journalctl -u hs-estudio-copia -n 5 -o cat'
+```
+
+**Restaurar** (também é o teste; a pasta tem de estar vazia, e nada em uso é tocado):
+
+```bash
+ssh hs-video 'set -a; . /etc/hs-estudio.env; set +a; cd /opt/hs-estudio && node/bin/node restaurar.mjs --dados /var/lib/hs-estudio-restaurado'
+```
+
+Para valer: parar o `hs-estudio`, trocar a pasta de lugar com `/var/lib/hs-estudio`, `chown -R estudio:estudio`, criar
+`casa/` e subir. O `banco.json` traz pastas e donos daquela noite; o banco do HS.OS tem a cópia dele.
 
 ## Instalar ou atualizar
 Nada sobe sozinho. Da raiz do repositório, com tudo commitado:
@@ -80,6 +103,19 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
   conferir, pergunte algo que só o quadro mostra ("que cores você vê?"). Os outros agentes seguem no `deepseek-chat`.
 - ⚠️ Modelo novo na config demora a aparecer no `models.list` (catálogo publicado), e o teste de modelo do HS.OS diz
   `nao_registrado`. Quem diz a verdade é `openclaw models list --all --provider deepseek`, na VPS do gateway.
+
+## A tela (entrega 2)
+| O quê | Onde |
+|---|---|
+| Página, detalhe, trilho, lixeira, janelas | `frontend/src/pages/EstudioPage.tsx`, `components/estudio/` |
+| Regras sem React (filtro, árvore, dias que faltam) | `lib/estudio-projetos.ts` |
+| Envio de vídeo novo, fora do React: sair da página não para o envio | `lib/video/novo-video.ts` |
+| API: projetos, pastas, lixeira, exportar, final | `backend/app/routers/estudio.py`, `app/estudio/pastas.py` |
+
+- **A lista nunca traz o link de edição**: é chave de escrita por vídeo. Exportar passa pela API.
+- **O pacote inicial não pode importar a tela** (`estudio-peso.test.ts`). ⚠️ O PWA guarda todo pedaço em segundo plano:
+  o editor da entrega 3 precisa entrar em `globIgnores`.
+- Ordem ao publicar: migração, API, front, e o motor da mesma versão (a tela usa `rascunho` e `final`).
 
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.

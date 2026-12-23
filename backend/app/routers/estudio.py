@@ -12,13 +12,14 @@ import json
 import re
 import uuid
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.database import sessao
 from app.dependencies import Usuario, exige_papel, usuario_atual
-from app.estudio import pastas, servico, turnos
+from app.estudio import copia, pastas, servico, turnos
 from app.estudio.acesso import exige_estudio, novo_id, pode_usar, pode_ver
 
 router = APIRouter(prefix="/estudio", tags=["estudio"])
@@ -262,6 +263,23 @@ async def exportar(projeto: str, dados: Exportar, usuario: Usuario = Depends(exi
     if r.get("pendente"):
         raise HTTPException(status.HTTP_409_CONFLICT, "Este vídeo ainda está numa etapa anterior. Peça à Cora para seguir.")
     return {"ja_estava": bool(r.get("ja_estava"))}
+
+
+@router.get("/projetos/{projeto}/final")
+async def final(projeto: str, usuario: Usuario = Depends(exige_estudio)):
+    """Link de baixar o final: o da VPS de vídeo ou, depois que a limpeza de 14
+    dias o tirou de lá, o da cópia no R2."""
+    async with sessao(role="service_role") as conn:
+        if not await pode_ver(conn, usuario.id, projeto):
+            raise _sem_video()
+    r = await _motor("final", {"projeto": projeto})
+    nome = " ".join(re.sub(r"[^\w .,()-]", " ", str(r.get("nome") or "")).split())[:100] or "video"
+    nome += ".mp4"
+    if r.get("url"):
+        return {"url": f"{r['url']}?baixar={quote(nome)}", "de": "estudio"}
+    if url := await copia.url_do_final(r.get("copia"), nome):
+        return {"url": url, "de": "copia"}
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "Este vídeo não tem um final guardado. Exporte de novo.")
 
 
 # ── Lixeira ─────────────────────────────────────────────────────────────────

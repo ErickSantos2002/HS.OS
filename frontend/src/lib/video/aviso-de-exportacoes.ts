@@ -6,8 +6,12 @@ import { aoTerminarExportacao, iniciarVigiaDeExportacoes } from "@/lib/video/vig
 
 /** O motor manda o arquivo com nome: `<a download>` não vale para outro endereço. */
 export function baixarDoEstudio(url: string, nome: string) {
+  abrirDownload(`${url}${url.includes("?") ? "&" : "?"}baixar=${encodeURIComponent(nomeDoArquivo(nome))}`);
+}
+/** Endereço que já traz o nome do arquivo (rota `/final` e cópia no R2). */
+export function abrirDownload(url: string) {
   const a = document.createElement("a");
-  a.href = `${url}${url.includes("?") ? "&" : "?"}baixar=${encodeURIComponent(nomeDoArquivo(nome))}`;
+  a.href = url;
   a.target = "_blank"; a.rel = "noopener noreferrer";
   document.body.appendChild(a); a.click(); a.remove();
 }

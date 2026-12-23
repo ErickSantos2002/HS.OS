@@ -20,8 +20,9 @@ import { useAcessoAoEstudio } from "@/hooks/use-acesso-estudio";
 import { useAcoesDoEstudio, useEstudio } from "@/hooks/use-estudio";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { acima, comSubpastas, contar, diasParaSair, emArvore, falarDias, filtrar, type ProjetoNaLista } from "@/lib/estudio-projetos";
+import { api } from "@/lib/api";
 import { linkNovoDe } from "@/lib/estudio-links";
-import { baixarDoEstudio, ligarAvisosDeExportacao } from "@/lib/video/aviso-de-exportacoes";
+import { abrirDownload, ligarAvisosDeExportacao } from "@/lib/video/aviso-de-exportacoes";
 import { CORA, enviando, useEnvioDeVideo } from "@/lib/video/novo-video";
 import { registrarExportacao } from "@/lib/video/vigia-de-exportacoes";
 import { cn } from "@/lib/utils";
@@ -39,12 +40,8 @@ export default function EstudioPage() {
 }
 
 async function baixarFinal(v: ProjetoNaLista) {
-  const link = await linkNovoDe(v.projeto);
-  const url = "base" in link
-    ? await fetch(`${link.base}/estado.json`, { cache: "no-store" }).then((r) => r.json()).then((e) => e?.saidas?.final?.url as string | undefined).catch(() => undefined)
-    : undefined;
-  if (url) baixarDoEstudio(url, v.nome);
-  else toast.error("Não consegui baixar agora", { description: "O Estúdio não entregou o arquivo. Tente de novo em instantes." });
+  try { abrirDownload((await api<{ url: string }>(`/estudio/projetos/${encodeURIComponent(v.projeto)}/final`)).url); }
+  catch (e) { toast.error("Não consegui baixar agora", { description: e instanceof Error ? e.message : "Tente de novo em instantes." }); }
 }
 
 function Estudio({ admin }: { admin: boolean }) {
@@ -162,7 +159,7 @@ function Estudio({ admin }: { admin: boolean }) {
                 {saindo.length > 0 && (
                   <div className="mb-3.5 flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-sm" style={{ background: "var(--tint-warning)", color: "var(--on-tint-warning)" }}>
                     <Clock size={17} className="mt-0.5 shrink-0" aria-hidden />
-                    <span>{saindo.length === 1 ? "1 vídeo parado perde" : `${saindo.length} vídeos parados perdem`} os arquivos originais {falarDias(Math.min(...saindo.map((v) => diasParaSair(v, guardarDias)!)))}. O histórico fica guardado.</span>
+                    <span>{saindo.length === 1 ? "1 vídeo parado perde" : `${saindo.length} vídeos parados perdem`} os arquivos originais {falarDias(Math.min(...saindo.map((v) => diasParaSair(v, guardarDias)!)))}. O final e o histórico ficam guardados.</span>
                     <button type="button" className="ml-auto font-semibold underline" onClick={() => abrir(saindo.reduce((a, b) => (a.atualizado < b.atualizado ? a : b)).projeto)}>Ver</button>
                   </div>
                 )}

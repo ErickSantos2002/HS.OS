@@ -33,8 +33,11 @@ BUCKETS_PUBLICOS = {"agent-files", "wiki-uploads"}
 # `ponto-historico` (28/10/2026): os números mensais da régua de ponto, por
 # matrícula. Só o servidor lê e grava — nenhuma rota o serve. Fica no R2 e não
 # numa tabela para não cair ao alcance do `banco-hsos` da `nina`.
+# `estudio` (23/12/2026): cópia de segurança do HS.Estúdio (`app/estudio/copia.py`).
+# ⚠️ Bucket privado novo precisa entrar em `_pode_ler_privado` e em
+# `_SO_SERVIDOR_ESCREVE` (routers/storage.py): lá o padrão é liberar.
 BUCKETS_PRIVADOS = {"company-docs", "generated-documents", "anexos", "audio-messages",
-                    "ponto-historico"}
+                    "ponto-historico", "estudio"}
 BUCKETS = BUCKETS_PUBLICOS | BUCKETS_PRIVADOS
 
 TAMANHO_MAXIMO = 100 * 1024 * 1024
@@ -107,13 +110,13 @@ class R2:
             params["ResponseContentDisposition"] = f"{modo}; filename*=UTF-8''{quote(nome_download)}"
         return self.s3.generate_presigned_url("get_object", Params=params, ExpiresIn=segundos)
 
-    def url_put(self, chave: str, mime: str, tamanho: int, segundos: int) -> str:
+    def url_put(self, chave: str, mime: str, tamanho: int, segundos: int, md5: str | None = None) -> str:
         # `ContentLength` entra na assinatura: o R2 recusa corpo de tamanho
         # diferente do declarado. O `concluir` confere de novo do lado de cá.
         return self.s3.generate_presigned_url(
             "put_object",
             Params={"Bucket": self.bucket, "Key": chave, "ContentType": mime,
-                    "ContentLength": tamanho},
+                    "ContentLength": tamanho, **({"ContentMD5": md5} if md5 else {})},
             ExpiresIn=segundos,
         )
 
@@ -132,7 +135,7 @@ class R2:
         for pagina in pag.paginate(Bucket=self.bucket, Prefix=prefixo, **extra):
             for o in pagina.get("Contents", []):
                 itens.append({"chave": o["Key"], "nome": o["Key"].rsplit("/", 1)[-1],
-                              "tamanho": int(o["Size"])})
+                              "tamanho": int(o["Size"]), "modificado": o.get("LastModified")})
         return itens
 
 
@@ -141,6 +144,7 @@ class Memoria:
 
     def __init__(self):
         self.objetos: dict[str, tuple[bytes, str]] = {}
+        self.datas: dict = {}   # chave → quando mudou; só quem testa limpeza preenche
 
     def gravar(self, chave, dados, mime):
         self.objetos[chave] = (dados, mime)
@@ -156,7 +160,7 @@ class Memoria:
     def url_get(self, chave, segundos, nome_download, inline):
         return f"https://r2.invalido/{chave}?expira={segundos}"
 
-    def url_put(self, chave, mime, tamanho, segundos):
+    def url_put(self, chave, mime, tamanho, segundos, md5=None):
         return f"https://r2.invalido/{chave}?put=1&tamanho={tamanho}&expira={segundos}"
 
     def apagar(self, chave):
@@ -172,7 +176,8 @@ class Memoria:
                 continue
             if not recursivo and "/" in k[len(prefixo):]:
                 continue
-            itens.append({"chave": k, "nome": k.rsplit("/", 1)[-1], "tamanho": len(dados)})
+            itens.append({"chave": k, "nome": k.rsplit("/", 1)[-1], "tamanho": len(dados),
+                          "modificado": self.datas.get(k)})
         return itens
 
 
@@ -232,8 +237,9 @@ async def url_get(chave: str, segundos: int, nome_download: str | None = None,
     return await _rodar("url_get", chave, segundos, nome_download, inline)
 
 
-async def url_put(chave: str, mime: str, tamanho: int, segundos: int) -> str:
-    return await _rodar("url_put", chave, mime, tamanho, segundos)
+async def url_put(chave: str, mime: str, tamanho: int, segundos: int, md5: str | None = None) -> str:
+    """`md5` (base64) entra na assinatura: o R2 recusa conteúdo diferente."""
+    return await _rodar("url_put", chave, mime, tamanho, segundos, *((md5,) if md5 else ()))
 
 
 async def apagar(chave: str) -> None:

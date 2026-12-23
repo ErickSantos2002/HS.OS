@@ -17,10 +17,12 @@ import re
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Header, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
+
+from pydantic import ValidationError
 
 from app.database import sessao
-from app.estudio import turnos
+from app.estudio import copia, turnos
 from app.estudio.acesso import pode_usar, pode_ver, projeto_valido
 from app.gateway.client import chave_de_sessao
 from app.integracoes import ler_segredo
@@ -150,11 +152,14 @@ _ACOES = {"estudio_pronto": _pronto, "estudio_trabalhando": _trabalhando,
           "ferramenta_pode": _ferramenta_pode, "estudio_intencao": _intencao}
 
 
-@router.post("/ponte", include_in_schema=False)
-async def ponte(request: Request, x_webhook_secret: str | None = Header(default=None)):
+async def _conferir_segredo(x_webhook_secret: str | None = Header(default=None)) -> None:
     esperado = await ler_segredo("ESTUDIO_PONTE_SEGREDO")
     if not esperado or not hmac.compare_digest((x_webhook_secret or "").encode(), esperado.encode()):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+
+
+@router.post("/ponte", include_in_schema=False, dependencies=[Depends(_conferir_segredo)])
+async def ponte(request: Request):
     try:
         corpo = await request.json()
     except ValueError:
@@ -163,3 +168,44 @@ async def ponte(request: Request, x_webhook_secret: str | None = Header(default=
     if acao is None:
         raise _invalido("ação desconhecida")
     return await acao(corpo)
+
+
+# ── Cópia de segurança (`estudio-video/copia-de-seguranca.mjs`) ─────────────
+# O corpo vai como `Request` até o segredo passar: um 422 antes do 404 contaria
+# a quem procura que a porta existe.
+
+def _corpo(modelo):
+    async def ler(request: Request, _: None = Depends(_conferir_segredo)):
+        try:
+            return modelo.model_validate_json(await request.body() or b"{}")
+        except ValidationError as e:
+            raise HTTPException(422, str(e.errors()[0]["msg"])[:200]) from e
+    return ler
+
+
+@router.post("/ponte/copia/enviar", include_in_schema=False)
+async def copia_enviar(dados=Depends(_corpo(copia.Enviar))):
+    return await copia.enviar(dados)
+
+
+@router.post("/ponte/copia/fechar", include_in_schema=False)
+async def copia_fechar(depois: BackgroundTasks, dados=Depends(_corpo(copia.Fechar))):
+    r = await copia.fechar(dados)
+    depois.add_task(copia.limpar_sem_derrubar)
+    return r
+
+
+@router.post("/ponte/copia/falhou", include_in_schema=False)
+async def copia_falhou(dados=Depends(_corpo(copia.Falhou))):
+    await copia.registrar(False, None, dados.motivo)
+    return {"registrado": True}
+
+
+@router.post("/ponte/copia/lista", include_in_schema=False)
+async def copia_lista(dados=Depends(_corpo(copia.Lista))):
+    return await copia.lista(dados)
+
+
+@router.post("/ponte/copia/baixar", include_in_schema=False)
+async def copia_baixar(dados=Depends(_corpo(copia.Baixar))):
+    return await copia.baixar(dados)
