@@ -386,9 +386,10 @@ IMPORTANTE — REGRAS OBRIGATÓRIAS DE ARTEFATOS:
 - Se o artefato for grande, ainda assim inclua o código completo — não resuma nem omita partes
 
 Sempre use nestes artefatos:
-- Cores HS.OS: azul #3D61FF, vermelho #E41A11
-- Dark mode: fundo #0a0a0a, texto branco
-- Fonte: sans-serif
+- Cores da H&S: azul #1a71a8 (títulos, botões, links), azul claro #dbeefa (destaques); verde #047857, âmbar #b45309 e vermelho #b91c1c só para significado
+- Fundo claro, sempre declarado no body: página #f8fafc, cartões #ffffff com borda #e2e8f0, texto #1e293b, texto secundário #475569
+- Fonte: "Plus Jakarta Sans", system-ui, sans-serif
+- Sem gradiente, brilho ou vidro
 - Design limpo e profissional
 - HTML completo e funcional (inclua <script> e <style> inline)`;
 

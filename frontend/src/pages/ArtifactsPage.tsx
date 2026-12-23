@@ -37,11 +37,11 @@ const DEFAULT_TEMPLATE = `<!DOCTYPE html>
 <head>
   <meta charset="utf-8" />
   <style>
-    body { margin: 0; font-family: system-ui, sans-serif; background: #0a0a0a; color: #fff; padding: 24px; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #1e293b; padding: 24px; }
     h1 { margin: 0 0 12px; font-size: 20px; }
     ul { margin: 0; padding-left: 20px; }
-    li { padding: 6px 0; border-bottom: 1px solid #222; }
-    .stamp { color: #888; font-size: 12px; margin-top: 16px; }
+    li { padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
+    .stamp { color: #475569; font-size: 12px; margin-top: 16px; }
   </style>
 </head>
 <body>

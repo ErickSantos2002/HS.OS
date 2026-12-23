@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     # reconecta.
     MS_EMAIL_REDIRECT_URI: str = ""
     EMAIL_CHAVE_CIFRA: str = ""
+    # Só durante a troca da chave: abre o que a anterior fechou, nunca fecha.
+    # Vazia fora disso (`app/recifra.py`).
+    EMAIL_CHAVE_CIFRA_ANTERIOR: str = ""
 
     # Token de agente (spec 2026-11-05-bot-sistemas-internos): chave Ed25519
     # PRIVADA, PEM com "\n" escapado. Assina o JWT de 5 min com que o bot

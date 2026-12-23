@@ -126,3 +126,23 @@ vira uma linha em `registro_admin` (quem, o quê, em quem, antes e depois), lida
 - ⚠️ Só entram os campos declarados. Senha, chave e credencial ficam em `segredos` e saem como "alterado".
 - A tabela só aceita INSERT e SELECT pela aplicação, de propósito.
 - Script no gateway e banco direto não passam por aqui.
+
+## Trocar a `EMAIL_CHAVE_CIFRA`
+
+Ela fecha o refresh token do e-mail (`email_contas`), os resumos das varreduras e,
+por uma chave derivada, as credenciais dos conectores (`app/credenciais.py`). Troca
+sem reconectar ninguém (`app/recifra.py`, 23/12/2026):
+
+1. Gerar a chave e guardar no cofre de senhas. ⚠️ Perdida, todo mundo reconecta o
+   e-mail e as credenciais dos conectores são redigitadas.
+2. No EasyPanel (`hsos-api`): a chave atual passa a `EMAIL_CHAVE_CIFRA_ANTERIOR`, a
+   nova entra em `EMAIL_CHAVE_CIFRA`. Deploy.
+3. Como administrador, `POST /cifra/recifrar` com `{"aplicar": false}` (só conta) e
+   depois `{"aplicar": true}`. Repetir até `pode_tirar_a_anterior: true`.
+4. Conferir um e-mail pelo Guardi e uma consulta a banco. Tirar a
+   `EMAIL_CHAVE_CIFRA_ANTERIOR` e fazer o deploy de novo.
+
+⚠️ `nao_abrem` maior que zero **antes** da troca é dado já perdido; se aparecer só
+**depois**, a chave anterior foi colada errada: não tire nada, corrija a variável.
+⚠️ Backup do banco de antes da troca só abre com a chave velha. O `.env` de quem
+desenvolve também precisa da nova.

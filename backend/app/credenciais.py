@@ -41,9 +41,12 @@ def _fernet() -> Fernet:
     separa os domínios sem exigir variável nova no ambiente.
     """
     cifra._fernet()  # sem chave, ou chave inválida: `ErroCifra` com a mensagem de lá
-    mestra = cifra.settings.EMAIL_CHAVE_CIFRA.encode()
+    return _derivar(cifra.settings.EMAIL_CHAVE_CIFRA)
+
+
+def _derivar(mestra: str) -> Fernet:
     chave = HKDF(algorithm=hashes.SHA256(), length=32, salt=None,
-                 info=b"hsos-credenciais-conector-v1").derive(mestra)
+                 info=b"hsos-credenciais-conector-v1").derive(mestra.encode())
     return Fernet(base64.urlsafe_b64encode(chave))
 
 
@@ -61,8 +64,15 @@ def _fechar_valor(valor):
 
 def _abrir_valor(valor):
     if isinstance(valor, str) and valor.startswith(PREFIXO):
+        token = valor[len(PREFIXO):].encode()
+        anterior = cifra._anterior() and _derivar(cifra.settings.EMAIL_CHAVE_CIFRA_ANTERIOR)
         try:
-            return _fernet().decrypt(valor[len(PREFIXO):].encode()).decode()
+            try:
+                return _fernet().decrypt(token).decode()
+            except InvalidToken:
+                if not anterior:  # fora de uma troca de chave (`app/recifra.py`)
+                    raise
+                return anterior.decrypt(token).decode()
         except InvalidToken as e:
             raise ErroCifra("credencial que esta chave não abre") from e
     return valor
@@ -89,6 +99,23 @@ def _carregar(bruto):
         except ValueError:
             return None
     return bruto
+
+
+def na_chave_atual(estrutura) -> bool:
+    """`False` se algum valor cifrado só abre com a chave anterior (ou com nenhuma)."""
+    fernet, todos = _fernet(), True
+
+    def olhar(valor):
+        nonlocal todos
+        if isinstance(valor, str) and valor.startswith(PREFIXO):
+            try:
+                fernet.decrypt(valor[len(PREFIXO):].encode())
+            except InvalidToken:
+                todos = False
+        return valor
+
+    _aplicar(estrutura, olhar)
+    return todos
 
 
 def abrir(bruto):

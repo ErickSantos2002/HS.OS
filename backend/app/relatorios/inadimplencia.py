@@ -101,7 +101,7 @@ def planilha(empresas: list[dict]) -> bytes:
     for c, (titulo, _, larg) in enumerate(_COLUNAS, 1):
         cel = ws.cell(1, c, titulo)
         cel.font = Font(bold=True, color="FFFFFF")
-        cel.fill = PatternFill("solid", fgColor="3D61FF")
+        cel.fill = PatternFill("solid", fgColor="1A71A8")
         ws.column_dimensions[get_column_letter(c)].width = larg
     for lin, e in enumerate(empresas, 2):
         for c, (_, campo, _) in enumerate(_COLUNAS, 1):

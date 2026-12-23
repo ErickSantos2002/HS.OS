@@ -85,6 +85,7 @@ REGRAS: dict[tuple[str, str], Regra] = {
         "conectores", "publicou o banco para os agentes ligados a ele", antes=_CONECTOR, estado=("agents_using",)),
     ("PUT", "/gateway/config"): Regra("configuração", "mudou o endereço ou a chave do gateway", ("url",), ("token",)),
     ("POST", "/gateway/manutencao/{acao}"): Regra("configuração", "rodou manutenção no gateway"),
+    ("POST", "/cifra/recifrar"): Regra("configuração", "passou os dados cifrados para a chave atual", ("aplicar",)),
     ("POST", "/llm/provedores"): Regra(
         "configuração", "gravou o provedor de IA", ("base_url",), ("api_key",), alvo_do_corpo="provider_type"),
     ("POST", "/llm/provedores/remover"): Regra("configuração", "removeu o provedor de IA", alvo_do_corpo="provider_type"),

@@ -33,3 +33,4 @@ def _chave_de_cifra_descartavel(monkeypatch):
     primeiro CI, sem `.env`, reprovou (22/12/2026). E nenhum teste deve cifrar
     com a chave de verdade."""
     monkeypatch.setattr(_cifra.settings, "EMAIL_CHAVE_CIFRA", Fernet.generate_key().decode())
+    monkeypatch.setattr(_cifra.settings, "EMAIL_CHAVE_CIFRA_ANTERIOR", "")

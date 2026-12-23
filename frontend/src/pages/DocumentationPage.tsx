@@ -506,7 +506,7 @@ export default function DocumentationPage({ embedded }: { embedded?: boolean } =
               em um painel de preview dedicado (<code className="text-xs bg-secondary px-1 rounded">ArtifactPanel</code>).
             </P>
             <P>
-              • As cores institucionais utilizadas são <code className="text-xs bg-secondary px-1 rounded">#3D61FF</code> (azul primário) e <code className="text-xs bg-secondary px-1 rounded">#E41A11</code> (vermelho) sobre fundo dark <code className="text-xs bg-secondary px-1 rounded">#0a0a0a</code>.
+              • As cores institucionais utilizadas são as do Design System da H&S: <code className="text-xs bg-secondary px-1 rounded">#1a71a8</code> (azul) sobre fundo claro <code className="text-xs bg-secondary px-1 rounded">#f8fafc</code>.
             </P>
             <P>
               • URLs ou nomes de arquivo nunca substituem o código inline — o extrator detecta menções a arquivos .html órfãos
@@ -1209,8 +1209,8 @@ curl -X POST \\
             <SectionHeading id="ui-global" title="22. UI Global" />
             <SubHeading>Tema</SubHeading>
             <P>
-              Dark por padrão (Glass Aurora) com toggle dark/light no header (<code className="text-xs bg-secondary px-1 rounded">ThemeToggle</code>).
-              Cor primária <code className="text-xs bg-secondary px-1 rounded">#3D61FF</code>, background <code className="text-xs bg-secondary px-1 rounded">#0A0A0A</code>.
+              Claro por padrão (Design System da H&S), com troca claro/escuro no header (<code className="text-xs bg-secondary px-1 rounded">ThemeToggle</code>).
+              Cor de ação <code className="text-xs bg-secondary px-1 rounded">#1a71a8</code>, fundo <code className="text-xs bg-secondary px-1 rounded">#f8fafc</code>.
             </P>
             <SubHeading>Busca Global</SubHeading>
             <P>

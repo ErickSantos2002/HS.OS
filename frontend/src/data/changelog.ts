@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.57.1",
+    date: "2026-12-23",
+    changes: [
+      {
+        kind: "correcao",
+        text: "As páginas que os agentes montam na conversa saem nas cores da H&S, com fundo claro. Antes ainda usavam o azul e o fundo preto do visual antigo.",
+      },
+    ],
+  },
+  {
     version: "2.57.0",
     date: "2026-12-22",
     changes: [

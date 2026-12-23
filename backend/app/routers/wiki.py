@@ -128,7 +128,7 @@ class EspacoIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     description: str = ""
     icon: str = "BookOpen"
-    color: str = "#3D61FF"
+    color: str = "#1885c8"
     parent_id: str | None = None
 
 

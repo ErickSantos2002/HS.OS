@@ -1182,9 +1182,8 @@ export default function SettingsPage() {
                 <Palette className="h-4 w-4 text-primary" /> Design System (YAML)
               </h3>
               <p className="text-xs text-muted-foreground">
-                Exporte o Design System completo "Glass Aurora" da HS.OS em YAML — cores, tipografia,
-                tokens, variantes de botão, regras de chat, artifacts e mais. Ideal para colar como
-                contexto em LLMs (Claude, GPT, Gemini) ao gerar telas que respeitem a identidade.
+                Exporte o Design System da H&S em YAML: cores, tipografia e regras de uso. Cole como
+                contexto numa IA (Claude, GPT, Gemini) para gerar páginas com a identidade da empresa.
               </p>
               <div className="flex gap-2">
                 <button

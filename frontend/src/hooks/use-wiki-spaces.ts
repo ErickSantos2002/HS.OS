@@ -38,7 +38,7 @@ export function useCreateWikiSpace() {
           name: input.name,
           description: input.description ?? "",
           icon: input.icon ?? "BookOpen",
-          color: input.color ?? "#3D61FF",
+          color: input.color ?? "#1885c8",
           parent_id: input.parent_id ?? null,
         },
       });

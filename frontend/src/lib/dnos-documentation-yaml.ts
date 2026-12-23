@@ -321,9 +321,9 @@ artefatos:
     extrator: artifact-extractor detecta blocos automaticamente
     preview: Renderizado em ArtifactPanel dedicado
     cores_institucionais:
-      azul_primario: "#3D61FF"
-      vermelho: "#E41A11"
-      fundo_dark: "#0a0a0a"
+      azul: "#1a71a8"
+      fundo: "#f8fafc"
+      texto: "#1e293b"
     regra: >
       URLs ou nomes de arquivo nunca substituem código inline.
       O extrator detecta menções a arquivos .html órfãos e exibe fallback
@@ -1151,9 +1151,9 @@ settings:
 # ═══════════════════════════════════════════════════════════════════════════
 ui_global:
   tema:
-    descricao: Dark por padrão (Glass Aurora), com toggle dark/light no header (ThemeToggle)
-    primaria: "#3D61FF"
-    background: "#0A0A0A"
+    descricao: Claro por padrão (Design System da H&S), com troca claro/escuro no header (ThemeToggle)
+    primaria: "#1a71a8"
+    background: "#f8fafc"
   busca_global:
     componente: GlobalSearch (header, próximo ao toggle de tema)
     descricao: Mapeia IDs (agentes, canais, usuários) para nomes amigáveis
