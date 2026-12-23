@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala o HS.Estúdio numa VPS SÓ DELE (Ubuntu 24.04, x86_64). Rodar como root, de dentro desta pasta:
 #
-#   bash instalar-hs.sh --publico https://estudio.healthsafetytech.com --hsos https://hsos.healthsafetytech.com \
+#   bash instalar-hs.sh --publico https://hsestudio.healthsafetytech.com --hsos https://hsos.healthsafetytech.com \
 #        [--memoria 75%] [--nucleos N] [--modelo-fala medium|small] [--swap 4G] [--so-conferir]
 #
 # --so-conferir   só olha se a máquina serve; não muda nada.

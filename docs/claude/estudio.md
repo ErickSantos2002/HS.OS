@@ -1,0 +1,63 @@
+# HS.Estúdio — o motor de vídeo
+
+Ler antes de mexer em `estudio-video/`, `frontend/src/lib/video/` ou na VPS de vídeo.
+Desenho: `docs/superpowers/specs/2026-12-23-hs-estudio-design.md`. Plano: `docs/superpowers/plans/2026-12-23-hs-estudio.md`.
+O que veio do dn.os e o que mudamos nele: `estudio-video/ORIGEM.md`.
+
+## Onde está
+| | |
+|---|---|
+| VPS | só de vídeo, `ssh hs-video` (KVM 2: 2 núcleos, 8 GB, 96 GB), Ubuntu 24.04, no ar desde 23/12/2026 |
+| Endereço | `https://hsestudio.healthsafetytech.com` (`/saude` responde sem chave; `/api` e `/mcp` pedem a chave) |
+| Serviço | `hs-estudio` (systemd, usuário `estudio`), só em `127.0.0.1:8790`; de fora, Caddy |
+| Código / dados / chave | `/opt/hs-estudio` / `/var/lib/hs-estudio` / `/etc/hs-estudio.env` (0600, nunca imprimir) |
+
+⚠️ **Ainda não há cópia dos projetos fora da VPS** (entrega 2). Até lá, só vídeo de teste.
+
+## Instalar ou atualizar
+Nada sobe sozinho. Da raiz do repositório, com tudo commitado:
+
+```bash
+git -c core.autocrlf=false archive HEAD:estudio-video | ssh hs-video 'rm -rf /root/hs-estudio-origem && mkdir /root/hs-estudio-origem && tar -x -C /root/hs-estudio-origem'
+ssh hs-video 'cd /root/hs-estudio-origem && bash instalar-hs.sh --publico https://hsestudio.healthsafetytech.com --hsos https://hsos.healthsafetytech.com'
+```
+
+- ⚠️ Sem o `core.autocrlf=false`, o `git archive` no Windows põe CRLF e o bash recusa o script (`invalid option name`).
+- Pode rodar de novo: não troca a chave nem apaga dado. **Reinicia o serviço**: veja antes `"ocupado":false` em `/saude`.
+- `--so-conferir` só olha a máquina. Ele recusa OpenClaw, Docker, EasyPanel e Postgres: **nunca** contorne essa trava.
+- Aumentou a VPS? Rode de novo, para o motor usar os núcleos novos.
+- Mexeu em `frontend/src/lib/video`? `npm run motor:empacotar` (em `frontend/`), commit e instalar.
+
+## Medidas da KVM 2 (23/12/2026)
+Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.
+
+| | `medium`, 1 min | `medium`, 12 min | `small`, 1 min | `small`, 12 min | Trocar para a KVM 4 se |
+|---|---|---|---|---|---|
+| Análise | 36 s | 3 min 52 s | 11 s | 1 min 54 s | 12 min passar de 20 min |
+| Prévia | 18 s | 3 min 21 s | 18 s | 3 min 24 s | — |
+| Final | 47 s | 9 min 12 s | 47 s | 9 min 17 s | 1 min passar de 5 min |
+| Pico de memória | 3,4 GB | 2,6 GB | 1,1 GB | 1,4 GB | morrer mesmo com `small` |
+| Swap | 0 | 0 | 0 | 0 | — |
+| Disco durante o trabalho | 0,5 GB | 5,6 GB | 0,5 GB | 5,5 GB | envio recusado |
+
+Fica no `medium`. **O que estas medidas não provam:** bruto de celular em 4K/HEVC, efeitos, cenas animadas, recorte
+da pessoa e fila com várias pessoas pesam mais. Medir de novo na entrega 3, com vídeo real.
+
+Medir (os vídeos de teste ficam em `/var/lib/hs-estudio/medir`):
+
+```bash
+ssh hs-video 'cd /opt/hs-estudio && systemd-run --pty -p MemoryMax=75% node/bin/node $PWD/medir.mjs --videos /var/lib/hs-estudio/medir/fala-1min.mp4 --python $PWD/venv/bin/python --trabalho /var/lib/hs-estudio/medir/obra'
+```
+
+## Quando falha
+- **Falta de memória** mata só a análise ou o render; o serviço segue e o trabalho termina em erro com o motivo
+  (provado com teto de 900 MB). Ver: `journalctl -k | grep -i "killed process"`.
+- **Registro:** `journalctl -u hs-estudio -n 100`.
+- **Reinício da VPS:** serviço, Caddy, firewall e swap voltam sozinhos (13 s). O download das músicas não:
+  rodar o instalador de novo completa o que faltar.
+
+## Armadilhas
+- Sem voz no trecho, o Whisper **inventa** frase e ela vira legenda; os três programas de `analise/` conferem antes se há voz.
+- O ffmpeg 7+ trocou `-filter_complex_script` por `-/filter_complex` (`ffmpeg-opcoes.mjs`). A VPS usa o 6.1.
+- Tudo que se baixa tem soma travada (`baixados.txt`, `fontes.json`, `musicas-cc0.json`, `requisitos-python.txt`).
+- Testes com ffmpeg, Chrome e Whisper (`estudio-video/testes/`) **não rodam no CI**: rode antes de instalar.

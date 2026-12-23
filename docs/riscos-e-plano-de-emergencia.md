@@ -24,6 +24,7 @@
 | **Cloudflare R2** (`hsos-arquivos`) | Anexo, avatar e arquivo não abrem e não sobem. O chat em texto segue. | Gerenciado pela Cloudflare. |
 | **Microsoft Entra** (SSO) | Administrador não entra: desde o PK-04, admin só entra pelo "Entrar com Microsoft". O colaborador ainda entra por senha. | Porta de emergência `LOGIN_SENHA_ADMIN_EMERGENCIA`. O client secret **vence** (24 meses). |
 | **Sistemas que os agentes leem** (DataCore, TaskHS, HSGrowth, GestorHS…) | O agente daquele assunto responde sem dado ou com dado velho — o Midas, por exemplo, fica sem número. | Cada um com seu backup; fora deste documento. |
+| **VPS de vídeo** (`ssh hs-video`, desde 23/12/2026) — motor do HS.Estúdio | Só a edição de vídeo para; o resto do HS.OS não depende dela. | systemd religa. **Sem cópia dos projetos até a entrega 2** do estúdio. Reinstalar: `docs/claude/estudio.md`. |
 | **EasyPanel** | Não dá para fazer deploy; o que está no ar continua. | Código no GitHub. |
 
 ## 2. Os riscos, em ordem

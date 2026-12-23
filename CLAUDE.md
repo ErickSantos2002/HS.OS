@@ -143,6 +143,7 @@ estrutura.
 | [`migracao-supabase.md`](docs/claude/migracao-supabase.md) | o que restou do Supabase, Realtime (`Hub.publicar`, `/ws`), arquivos gerados |
 | [`config-compartilhada.md`](docs/claude/config-compartilhada.md) | config lida por dois sistemas (`TRIMESTRE_APURACAO`), régua de negócio |
 | [`rebrand.md`](docs/claude/rebrand.md) | o que ainda diz `dnos` e por quê, resolução do agente líder |
+| [`estudio.md`](docs/claude/estudio.md) | `estudio-video/`, `frontend/src/lib/video/`, VPS de vídeo (`ssh hs-video`), instalação e medidas |
 | [`escritoriohs.md`](docs/claude/escritoriohs.md) | `escritoriohs/`, firewall do hPanel, Coturn |
 
 ## Armadilhas que valem para qualquer mexida

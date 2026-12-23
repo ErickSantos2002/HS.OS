@@ -72,7 +72,7 @@ API HS.OS ◄──────────────(ponte: 4 ações, segred
 ```
 
 ### 1. VPS de vídeo
-- Ubuntu 24.04 limpo, data center no Brasil se houver. Endereço `estudio.healthsafetytech.com` com HTTPS.
+- Ubuntu 24.04 limpo, data center no Brasil se houver. Endereço `hsestudio.healthsafetytech.com` com HTTPS.
 - Instalador **nosso**, escrito a partir da leitura do `instalar.sh` da dn.ia; o deles nunca é executado.
   Binários baixados têm versão fixa e soma conferida.
 - Serviço com usuário sem privilégio, escutando só no loopback, atrás de um proxy. Firewall: 22, 80 e 443.

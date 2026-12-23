@@ -57,13 +57,13 @@ As entregas **0 e 1** estão prontas para executar. As **2 a 6** têm arquivos, 
 
 **Produces:** `extrair-estudio-dnos.py --pacote <pasta> --destino <pasta> [--so-listar] caminho...`, que lê a versão mais nova de cada arquivo pelo `catalogo.json` (`arquivos[caminho]` = lista de `[blob, de, até]`) e pelo `historico.pack`. Só lê; nunca executa nada do pacote.
 
-- [ ] Teste `toda importação relativa ou "@/" de src/lib/video resolve para um arquivo que existe`; ver falhar
-- [ ] Copiar o recorte e, com o script, os arquivos ausentes que `src/lib/video` importa
-- [ ] Dependências nas versões do original: `three ^0.170.0`, `culori ^4.0.2`, `opentype.js ^2.0.0`; `esbuild 0.21.5` em dev
-- [ ] `src/lib/video/cenas-prontas/catalogo` fora do ESLint (código de terceiro, MIT); o resto entra no teto sem aumentá-lo
-- [ ] `ORIGEM.md`: versão do pacote, tabela "de → para", licenças (Remocn MIT, fontes OFL, Kenney e músicas CC0), a ausência de licença da dn.ia e a lista de diferenças
-- [ ] `npm run test`, `npm run build`, `npm run lint:teto` → passam; o pacote inicial do build não muda, porque ninguém importa ainda
-- [ ] Commit `feat(estudio): código do estúdio de vídeo trazido do dn.os 1.1.1 (#2801)`
+- [x] Teste `toda importação relativa ou "@/" de src/lib/video resolve para um arquivo que existe`; ver falhar
+- [x] Copiar o recorte e, com o script, os arquivos ausentes que `src/lib/video` importa
+- [x] Dependências nas versões do original: `three ^0.170.0`, `culori ^4.0.2`, `opentype.js ^2.0.0`; `esbuild 0.21.5` em dev
+- [x] `src/lib/video/cenas-prontas/catalogo` fora do ESLint (código de terceiro, MIT); o resto entra no teto sem aumentá-lo
+- [x] `ORIGEM.md`: versão do pacote, tabela "de → para", licenças (Remocn MIT, fontes OFL, Kenney e músicas CC0), a ausência de licença da dn.ia e a lista de diferenças
+- [x] `npm run test`, `npm run build`, `npm run lint:teto` → passam; o pacote inicial do build não muda, porque ninguém importa ainda
+- [x] Commit `feat(estudio): código do estúdio de vídeo trazido do dn.os 1.1.1 (#2801)`
 
 ### Tarefa 0.2: refazer o empacotador do motor
 **Files:**
@@ -78,49 +78,49 @@ O que se sabe do original, lido nos arquivos gerados:
 - `camadas.js`: entrada `camadas-entrada.ts`, IIFE com nome global `DnosVideo`, minificado sem trocar os nomes; os `import()` das cenas embutidos no mesmo arquivo.
 - As cenas importam `remotion`, que aponta para `cenas-prontas/remotion.ts`. O Remotion verdadeiro não entra (a licença dele é paga para empresa).
 
-- [ ] Teste: `video.mjs` exporta exatamente os nomes de `motor-entrada.ts`; `camadas.js` define `DnosVideo` com `criarCamadaDeLegenda`, `criarCamadaDeEfeitos`, `escondeLegenda`, `esperarMotion` e `medirTextoNaTela`; nenhum dos dois contém caminho de máquina
-- [ ] Teste: gerar de novo a partir do fonte dá os mesmos bytes do arquivo versionado, para a tela e o motor não se separarem
-- [ ] Implementar com a API do esbuild
-- [ ] Comparar com o original, neste PC (ffmpeg e Chrome já instalados): mesmo `planoDeRender`, `catalogoDeMotion` e `catalogoParaAgentes`; no vídeo de teste, quadros a 1, 3 e 5 s com SSIM ≥ 0,99
-- [ ] Se um quadro divergir, achar a causa antes de seguir. **Esta comparação é a porta da compra da VPS**
-- [ ] Commit
+- [x] Teste: `video.mjs` exporta exatamente os nomes de `motor-entrada.ts`; `camadas.js` define `DnosVideo` com `criarCamadaDeLegenda`, `criarCamadaDeEfeitos`, `escondeLegenda`, `esperarMotion` e `medirTextoNaTela`; nenhum dos dois contém caminho de máquina
+- [x] Teste: gerar de novo a partir do fonte dá os mesmos bytes do arquivo versionado, para a tela e o motor não se separarem
+- [x] Implementar com a API do esbuild
+- [x] Comparar com o original, neste PC (ffmpeg e Chrome já instalados): mesmo `planoDeRender`, `catalogoDeMotion` e `catalogoParaAgentes`; no vídeo de teste, quadros a 1, 3 e 5 s com SSIM ≥ 0,99
+- [x] Se um quadro divergir, achar a causa antes de seguir. **Esta comparação é a porta da compra da VPS**
+- [x] Commit
 
 ### Tarefa 0.3: vídeo de teste e motor de ponta a ponta neste PC
 **Files:** Create: `estudio-video/testes/gerar-amostras.mjs`, `estudio-video/testes/ponta-a-ponta.test.mjs`
 
 **Produces:** `gerar-amostras.mjs --saida <pasta fora do repositório>` cria, só com ffmpeg e voz sintética, sem pessoa real: `fala-1min.mp4` (1080×1920), `fala-12min.mp4`, `rotacionado.mov` (rotação nos metadados), `fps-variavel.mp4`, `sem-fala.mp4`, `sem-som.mp4`.
 
-- [ ] Testes, com `node --test`: prévia, amostra e final de `fala-1min` abrem no ffprobe, em H.264/AAC e com a duração do plano ± 0,1 s
-- [ ] `rotacionado` sai em pé; `fps-variavel` termina com som e imagem a no máximo 0,1 s um do outro
-- [ ] `sem-fala` e `sem-som` terminam a análise com zero frases e sem erro
-- [ ] Os testes de análise pedem Python com faster-whisper; se não couber neste PC, rodam na VPS, na Tarefa 0.5, e isso fica anotado
-- [ ] Rodar também `parar.test.mjs` e `copiar-estilo.test.mjs`, do pacote
-- [ ] Commit
+- [x] Testes, com `node --test`: prévia, amostra e final de `fala-1min` abrem no ffprobe, em H.264/AAC e com a duração do plano ± 0,1 s
+- [x] `rotacionado` sai em pé; `fps-variavel` termina com som e imagem a no máximo 0,1 s um do outro
+- [x] `sem-fala` e `sem-som` terminam a análise com zero frases e sem erro
+- [x] Os testes de análise pedem Python com faster-whisper; se não couber neste PC, rodam na VPS, na Tarefa 0.5, e isso fica anotado
+- [x] Rodar também `parar.test.mjs` e `copiar-estilo.test.mjs`, do pacote
+- [x] Commit
 
 ### Tarefa 0.4: instalador nosso
 **Files:** Create: `estudio-video/instalar-hs.sh`, `estudio-video/desinstalar-hs.sh`, `estudio-video/Caddyfile`, `estudio-video/medir.mjs`; Test: `backend/tests/test_estudio_instalador.py`
 
-**Produces:** `instalar-hs.sh --publico https://estudio.healthsafetytech.com --hsos <endereço> [--memoria 6G] [--nucleos N] [--modelo-fala medium|small] [--swap 4G] [--so-conferir]`. Pode rodar de novo; não apaga dado nem troca a chave existente.
+**Produces:** `instalar-hs.sh --publico https://hsestudio.healthsafetytech.com --hsos <endereço> [--memoria 6G] [--nucleos N] [--modelo-fala medium|small] [--swap 4G] [--so-conferir]`. Pode rodar de novo; não apaga dado nem troca a chave existente.
 
-- [ ] Usuário `estudio` sem login; código em `/opt/hs-estudio`, dados em `/var/lib/hs-estudio`, segredo em `/etc/hs-estudio.env` (0600); serviço `hs-estudio` no loopback, porta 8790
-- [ ] `servico.mjs` hoje abre em `0.0.0.0` (última linha): passar para `127.0.0.1`, com teste, e anotar no `ORIGEM.md`
-- [ ] Caddy com HTTPS na frente; firewall 22, 80 e 443; atualização de segurança automática; SSH só por chave
-- [ ] DeepFilterNet com o SHA-256 do original; pacotes de Node e Python com versão travada; fontes com SHA-256 próprio
-- [ ] Recusa rodar se achar o OpenClaw, o Docker Swarm ou o Postgres na máquina: é a trava contra instalar na VPS errada
-- [ ] `medir.mjs` imprime uma linha JSON por vídeo: análise, prévia, final, pico de memória, uso de swap e disco
-- [ ] Testes de texto: portas, `127.0.0.1`, permissão do segredo, trava da máquina errada, nenhum download sem soma. `shellcheck` sem erro
-- [ ] Commit
+- [x] Usuário `estudio` sem login; código em `/opt/hs-estudio`, dados em `/var/lib/hs-estudio`, segredo em `/etc/hs-estudio.env` (0600); serviço `hs-estudio` no loopback, porta 8790
+- [x] `servico.mjs` hoje abre em `0.0.0.0` (última linha): passar para `127.0.0.1`, com teste, e anotar no `ORIGEM.md`
+- [x] Caddy com HTTPS na frente; firewall 22, 80 e 443; atualização de segurança automática; SSH só por chave
+- [x] DeepFilterNet com o SHA-256 do original; pacotes de Node e Python com versão travada; fontes com SHA-256 próprio
+- [x] Recusa rodar se achar o OpenClaw, o Docker Swarm ou o Postgres na máquina: é a trava contra instalar na VPS errada
+- [x] `medir.mjs` imprime uma linha JSON por vídeo: análise, prévia, final, pico de memória, uso de swap e disco
+- [x] Testes de texto: portas, `127.0.0.1`, permissão do segredo, trava da máquina errada, nenhum download sem soma. `shellcheck` sem erro
+- [x] Commit
 
 ### Tarefa 0.5: comprar, instalar e medir a KVM 2
 **Files:** Create: `docs/claude/estudio.md`; Modify: `CLAUDE.md` (tabela "Onde mora o detalhe"), `docs/riscos-e-plano-de-emergencia.md`
 
-- [ ] **Erick:** comprar a KVM 2 na Hostinger. Recomendado: **mensal**, R$ 59,99 no 1º mês e R$ 108,99 depois; Ubuntu 24.04 limpo; data center no Brasil, se oferecido. Conferir o preço na tela
-- [ ] Erick autoriza a chave SSH; entrada `hs-video` em `~/.ssh/config`; `estudio.healthsafetytech.com` apontado, com autorização
-- [ ] `--so-conferir`, depois instalar. Conferir `https://estudio.healthsafetytech.com/saude` → `{"ok":true,...}` e, de fora, a porta 8790 fechada
-- [ ] Reiniciar a VPS e ver o serviço voltar sozinho
-- [ ] Medir `fala-1min` e `fala-12min`, `medium` e, se faltar memória, `small`. Anotar em `docs/claude/estudio.md` ao lado do esperado e dos critérios de troca do desenho
-- [ ] Matar um render por memória de propósito (teto baixo e temporário) → o serviço segue e o projeto abre
-- [ ] Levar os números ao Erick. Se a KVM 2 não terminar `fala-1min`, antecipar a troca (Tarefa T)
+- [x] **Erick:** comprar a KVM 2 na Hostinger. Recomendado: **mensal**, R$ 59,99 no 1º mês e R$ 108,99 depois; Ubuntu 24.04 limpo; data center no Brasil, se oferecido. Conferir o preço na tela
+- [x] Erick autoriza a chave SSH; entrada `hs-video` em `~/.ssh/config`; `hsestudio.healthsafetytech.com` apontado, com autorização
+- [x] `--so-conferir`, depois instalar. Conferir `https://hsestudio.healthsafetytech.com/saude` → `{"ok":true,...}` e, de fora, a porta 8790 fechada
+- [x] Reiniciar a VPS e ver o serviço voltar sozinho
+- [x] Medir `fala-1min` e `fala-12min`, `medium` e, se faltar memória, `small`. Anotar em `docs/claude/estudio.md` ao lado do esperado e dos critérios de troca do desenho
+- [x] Matar um render por memória de propósito (teto baixo e temporário) → o serviço segue e o projeto abre
+- [x] Levar os números ao Erick. Se a KVM 2 não terminar `fala-1min`, antecipar a troca (Tarefa T)
 
 **Pronto:** um MP4 legendado feito na VPS, em cor neutra, e a tabela de medidas escrita.
 
