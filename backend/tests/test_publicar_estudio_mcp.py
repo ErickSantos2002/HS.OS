@@ -42,7 +42,7 @@ def _aplicado(patch):
 
 
 def _montar(conf=None):
-    return pub.montar_patch(conf or _conf(), "seg", "tok", {"ana-bot"}, set())
+    return pub.montar_patch(conf or _conf(), "seg", "tok")
 
 
 def test_entrada_da_cora_com_prazo_maior_que_a_espera():
@@ -60,12 +60,12 @@ def test_todos_os_outros_negam_no_mesmo_patch():
     aplicado = _aplicado(patch)
     for a in aplicado["agents"]["list"]:
         assert all(nega(a["tools"]["deny"], f"{NOME}__{f}") for f in cora_estudio.FERRAMENTAS), a["id"]
-    assert pub.conferir(aplicado, entrada, {"ana-bot"}, set())
+    assert pub.conferir(aplicado, entrada, _conf())
     # a releitura recusa quem escapou e entrada que não chegou
     for a in aplicado["agents"]["list"]:
         a["tools"]["deny"] = [d for d in a["tools"]["deny"] if "estudio" not in d]
-    assert not pub.conferir(aplicado, entrada, {"ana-bot"}, set())
-    assert not pub.conferir(_conf(), entrada, {"ana-bot"}, set())
+    assert not pub.conferir(aplicado, entrada, _conf())
+    assert not pub.conferir(_conf(), entrada, _conf())
 
 
 @pytest.mark.parametrize("formato", ["list", "entries"])
@@ -85,13 +85,29 @@ def test_o_ensaio_diz_o_que_muda_em_cada_agente(formato):
     assert "alsoAllow -some_daqui" in next(l for l in pub.mudancas(conf, patch) if "nina" in l)
 
 
+@pytest.mark.parametrize("formato", ["list", "entries"])
+def test_so_acrescenta_a_negacao_do_estudio(formato):
+    """No ensaio de 23/12/2026 o script realinhava TODAS as permissões: teria
+    aberto a emissão de nota (desligada, à espera do Financeiro) nos Guardis e
+    devolvido `publicar_pagina` a dez agentes, de carona na Cora."""
+    conf = _conf()
+    conf["agents"]["list"][0]["tools"]["deny"] = ["hsos-alerta__avisar_administrador", "hsos-antigo__x"]
+    conf["agents"]["list"][1]["tools"]["alsoAllow"] = ["so_o_que_ele_ja_tem"]
+    conf["agents"]["list"].append({"id": "sem-tools"})
+    if formato == "entries":
+        conf["agents"] = {"entries": {a.pop("id"): a for a in conf["agents"]["list"]}}
+    patch, _ = _montar(conf)
+    assert [l.split(None, 1)[1] for l in pub.mudancas(conf, patch)] == [f"deny +{NOME}__*"] * 3
+    assert "skills" not in str(patch["agents"]) or formato == "list"
+
+
 def test_a_releitura_recusa_se_outro_agente_perdeu_permissao():
     conf = _conf()
     patch, entrada = _montar(conf)
     aplicado = _aplicado(patch)
-    assert pub.conferir(aplicado, entrada, {"ana-bot"}, set(), antes=conf)
+    assert pub.conferir(aplicado, entrada, conf)
     aplicado["agents"]["list"][0]["tools"]["alsoAllow"] = []
-    assert not pub.conferir(aplicado, entrada, {"ana-bot"}, set(), antes=conf)
+    assert not pub.conferir(aplicado, entrada, conf)
 
 
 def test_publicar_de_novo_nao_tira_a_cora_do_ar():
@@ -103,13 +119,13 @@ def test_publicar_de_novo_nao_tira_a_cora_do_ar():
     assert set(cora_estudio.PROPRIAS) <= set(cora["alsoAllow"])
     assert not any(nega(cora["deny"], f"{NOME}__{f}") for f in cora_estudio.FERRAMENTAS)
     assert set(cora_estudio.NEGADAS) <= set(cora["deny"])
-    assert pub.conferir(_aplicado(patch), entrada, {"ana-bot"}, set())
+    assert pub.conferir(_aplicado(patch), entrada, conf)
 
 
 @pytest.mark.parametrize("seg,tok,falta", [("", "tok", "ANEXOS_MCP_SEGREDO"), ("seg", "", "GUARDRAILS_API_TOKEN")])
 def test_sem_segredo_recusa(seg, tok, falta):
     with pytest.raises(ValueError, match=falta):
-        pub.montar_patch(_conf(), seg, tok, {"ana-bot"}, set())
+        pub.montar_patch(_conf(), seg, tok)
 
 
 def test_ensaio_nao_mostra_assinatura_nem_chave():
