@@ -10,7 +10,8 @@ para todos.
 ⚠️ **O escopo é uma LISTA FECHADA: pesquisa na internet e o alerta.** Nada interno
 da empresa, pelo mesmo motivo do Radar (`radar.py`): quem lê a internet não pode
 ter à mão o que uma página maliciosa mandaria vazar. Nem `web_fetch` eles têm.
-Quem precisar de sistema ganha um desenho próprio, e aí a internet sai.
+Quem precisar de sistema ganha um desenho próprio, e aí a internet sai: é o caso
+da Cora, que edita vídeo (`cora_estudio.py`).
 
 ⚠️ **Sem `hsos-anexos-<id>`, de propósito.** Cada sessão conecta todos os
 `mcp.servers`; dez entradas a mais pesariam em todos os agentes, não só nestes.
@@ -24,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.agentes.radar import ALERTA, BUNDLE, DENY_OBRIGATORIO, PERFIL, _com_bloco, _sem_prefixo
+from app.agentes.dnos import cora_estudio
 from app.agentes.regras_base import com_regras_base
 from app.escopo_mcp import ferramentas_declaradas, nega
 from app.pessoas_chave import ERICK_ID, NICHOLSON_ID
@@ -141,6 +143,11 @@ def workspace(aid: str) -> str:
     return f"/root/.openclaw/workspace-{aid}"
 
 
+def marca(aid: str) -> str:
+    """O que diz que o AGENTS.md deste agente já é o nosso."""
+    return cora_estudio.MARCA if aid == "cora" else MARCA
+
+
 def avatar(aid: str) -> bytes:
     return (_PASTA / aid / "avatar.webp").read_bytes()
 
@@ -154,11 +161,11 @@ def arquivos(aid: str, blocos: dict[str, str]) -> dict[str, str]:
 
     def preenche(t: str) -> str:
         for k, v in {"ARTIGO": f.artigo, "NOME": f.nome, "EMOJI": f.emoji, "ID": aid,
-                     "ESPECIALIDADE": f.especialidade, "MARCA": MARCA}.items():
+                     "ESPECIALIDADE": f.especialidade, "MARCA": marca(aid)}.items():
             t = t.replace(f"@@{k}@@", v)
         return t
 
-    agentes = _com_bloco(preenche(_AGENTS), _MARCA_INICIO, _MARCA_FIM, blocos.get("empresa", ""))
+    agentes = _com_bloco(preenche(cora_estudio.AGENTS if aid == "cora" else _AGENTS), _MARCA_INICIO, _MARCA_FIM, blocos.get("empresa", ""))
     agentes = _com_bloco(agentes, MARCA_INICIO, MARCA_FIM, blocos.get("time", ""))
     alma = (_PASTA / aid / "SOUL.md").read_text(encoding="utf-8")
     return {
@@ -166,7 +173,7 @@ def arquivos(aid: str, blocos: dict[str, str]) -> dict[str, str]:
                        f"- **Função:** {f.especialidade}\n- **Empresa:** Health & Safety\n",
         "SOUL.md": com_regras_base(f"# SOUL.md — Quem é {f.artigo} {f.nome}\n\n{alma}"),
         "AGENTS.md": agentes,
-        "USER.md": preenche(_USER),
+        "USER.md": preenche(cora_estudio.USER if aid == "cora" else _USER),
         "MEMORY.md": f"# MEMORY.md — Memória de longo prazo ({f.nome})\n\n"
                      "Ainda vazia. Não guardo conversa; só o Erick grava aqui.\n",
     }
@@ -176,6 +183,8 @@ def escopo(aid: str, tools_da_origem: dict, servidores: dict) -> dict:
     """O `tools` que vai ao gateway. Do Midas vem só o deny que não é de internet."""
     from app.routers.integracoes import escopo_mcp_do_agente
 
+    if aid == "cora":
+        return cora_estudio.escopo_cora(tools_da_origem, servidores)
     deny = [d for d in (tools_da_origem or {}).get("deny") or [] if d != "web_search"]
     t = {"profile": PERFIL, "alsoAllow": [ALERTA, "web_search", BUNDLE],
          "deny": deny + [d for d in ("web_fetch", *DENY_OBRIGATORIO) if d not in deny]}
@@ -189,6 +198,8 @@ def fechado(aid: str, tools: dict, servidores: dict) -> bool:
     """O allow é EXATAMENTE pesquisa e alerta, e todo MCP restante está negado."""
     from app.routers.integracoes import SERVIDOR_ALERTA
 
+    if aid == "cora":
+        return cora_estudio.fechado_cora(tools, servidores)
     t = tools or {}
     allow = {_sem_prefixo(x) for x in t.get("alsoAllow") or []}
     deny = set(t.get("deny") or [])

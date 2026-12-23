@@ -1826,7 +1826,9 @@ _DENY_NAO_MCP = ("sessions_send", "sessions_spawn", "skill_workshop", "cron",
 # todo agente do zero. Não entra em `_DENY_NAO_MCP` porque aquela tupla
 # também é a trava dos especialistas, e negar `gateway` a eles é outra
 # decisão, que esta mudança não toma (05/11/2026).
-_DENY_PRESERVADO = _DENY_NAO_MCP + ("gateway",)
+# `read` (#2801): só a Cora o nega. Ela lê conteúdo de fora, e na VPS do gateway
+# ele abre qualquer arquivo.
+_DENY_PRESERVADO = _DENY_NAO_MCP + ("gateway", "read")
 
 # ⚠️ Internet (spec 2026-11-18-guardi-internet): ligar `tools.web.search` no
 # gateway entrega a busca a todo agente de perfil `coding` (ele traz
@@ -1904,6 +1906,7 @@ FERRAMENTAS_ANEXOS = ("ler_anexo", "enviar_arquivo")
 _PREFIXO_ANEXOS = "hsos-anexos-"
 _PREFIXO_RECADO = "hsos-recado-"
 _PREFIXO_PLANO = "hsos-plano-"
+_PREFIXO_ESTUDIO = "hsos-estudio-"
 # O servidor do plano também LÊ a caixa do dono (09/12/2026): mesma trava, e
 # enxergar a entrada já era agir na caixa do CEO — não há o que separar.
 FERRAMENTAS_PLANO = ("preparar_plano_de_envio", "email_caixas", "email_listar", "email_ler")
@@ -1964,6 +1967,10 @@ def escopo_mcp_do_agente(agent_id: str, tools: dict, servidores: dict) -> dict:
     if f"{_PREFIXO_PLANO}{agent_id}" in servidores:
         atuais += [x for x in plano if x not in atuais]
         atuais = [x for x in atuais if x != recado]
+    # O estúdio (#2801) também: a URL leva o HMAC da Cora. Só tira; quem dá é o
+    # escopo dela (`cora_estudio.py`), que ninguém mais tem.
+    atuais = [x for x in atuais if not _sem_prefixo(x).startswith(_PREFIXO_ESTUDIO)
+              or _sem_prefixo(x).startswith(f"{_PREFIXO_ESTUDIO}{agent_id}__")]
     t["alsoAllow"] = atuais
     deny = _deny_de_mcp(atuais, list(t.get("deny") or []), servidores)
     # Especialista (todo perfil que não é o `minimal` do Guardi) não tem

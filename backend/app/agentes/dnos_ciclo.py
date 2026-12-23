@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 
 from app.agentes import dnos
+from app.agentes.dnos import cora_estudio
 from app.gateway import agentes_config as ac
 from app.gateway.client import ErroGateway
 
@@ -82,6 +83,8 @@ async def ligar(ids: list[str], deps=None) -> None:
         a = ac.agente(conf, aid)
         if a and a.get("workspace") not in (None, dnos.workspace(aid)):
             raise ErroGateway(f"{aid} já existe com outro workspace; nada foi mudado.")
+    if "cora" in ids and cora_estudio.SERVIDOR not in ((conf.get("mcp") or {}).get("servers") or {}):
+        raise ErroGateway(f"{cora_estudio.SERVIDOR} ainda não está no gateway; publique antes de ligar a Cora.")
     novos: list[str] = []
     try:
         for aid in ids:
@@ -92,7 +95,7 @@ async def ligar(ids: list[str], deps=None) -> None:
         blocos = {"empresa": _bloco(origem, _MARCA_INICIO, _MARCA_FIM),
                   "time": _bloco(origem, MARCA_INICIO, MARCA_FIM)}
         for aid in ids:
-            if dnos.MARCA in await d.ler(aid, "AGENTS.md"):
+            if dnos.marca(aid) in await d.ler(aid, "AGENTS.md"):
                 continue
             # O AGENTS.md por último: é ele que leva a marca de "terminou".
             arq = dnos.arquivos(aid, blocos)

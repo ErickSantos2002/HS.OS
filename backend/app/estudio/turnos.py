@@ -77,7 +77,7 @@ def recado(projeto: str, falhou: bool, detalhe: str = "") -> str:
                 f"{detalhe or 'sem detalhe'}]\n{origem} Confira com editar_video acao \"estado\", "
                 f"projeto \"{projeto}\", explique o problema em uma ou duas frases e diga o que dá para fazer.")
     return (f"[HS.Estúdio, aviso automático: a análise do projeto {projeto} terminou]\n{origem} "
-            "Siga com o que combinaram nesta conversa (skill hsos-estudio-video): confira com editar_video "
+            "Siga com o que combinaram nesta conversa (guia_de_edicao parte \"edicao\"): confira com editar_video "
             f"acao \"estado\" e \"ler\", projeto \"{projeto}\", e monte a primeira versão. Se faltar uma "
             "resposta do briefing, pergunte só ela.")
 

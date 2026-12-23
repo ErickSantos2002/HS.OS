@@ -36,7 +36,8 @@ from app import anexos as ax
 from app import armazenamento as arm
 from app.database import sessao
 from app.dependencies import normalizar_agent_id
-from app.estudio import servico, turnos
+from app.estudio import guias, servico, turnos
+from app.estudio.catalogo import aparar
 from app.estudio.acesso import pode_usar, pode_ver, projeto_valido
 from app.integracoes import exige_segredo, ler_segredo
 from app.routers.anexos import buscar_anexo, membro_do_canal
@@ -50,6 +51,7 @@ router = APIRouter(prefix="/mcp", tags=["mcp"])
 
 _PROTOCOLO = "2024-11-05"
 FERRAMENTA = "editar_video"
+GUIA = "guia_de_edicao"
 # Um passo do motor (revisar, olhar) pode levar mais de um minuto. A entrada no
 # gateway tem `requestTimeoutMs` acima disto.
 ESPERA_S = 110
@@ -104,7 +106,7 @@ SQL_AUTOMATICO = """
 
 _DESCRICAO = (
     "HS.Estúdio: edita vídeo da empresa. Recebe os vídeos brutos, transcreve, corta pela fala, põe legenda, efeitos e "
-    "som, e gera prévia, amostra e final. Leia a skill hsos-estudio-video antes da primeira edição da conversa. "
+    "som, e gera prévia, amostra e final. Leia o guia_de_edicao, parte edicao, antes da primeira edição da conversa. "
     "O caminho: novo (midias) → estado com esperar=50 até a análise ficar pronta → ler → montar, e PARE para a pessoa "
     "aprovar o corte → propor etapa 2 (visual), PARE → propor etapa 3 (som e acabamento), PARE → gerar final. O vídeo que "
     "a pessoa anexou na conversa entra em midias como url \"anexo:<id>\", com o id da linha do anexo. Para ver como está, "
@@ -112,7 +114,10 @@ _DESCRICAO = (
     "inteiro, sem mudar nada. listar mostra os vídeos da pessoa. Para trechos longos de espera, encerre a resposta: você "
     "é chamada de novo quando a análise terminar.")
 
-_MARCA = ((re.compile(r"dnos-estudio-"), "hsos-estudio-"), (re.compile(r"\bdn\.estudio\b"), "HS.Estúdio"),
+_MARCA = ((re.compile(r"(?:\ba )?(?:\bskill )?\bdnos-estudio-(?:video|edicao)\b"), "guia_de_edicao (parte edicao)"),
+          (re.compile(r"(?:\ba )?(?:\bskill )?\bdnos-estudio-direcao\b"), "guia_de_edicao (parte direcao)"),
+          (re.compile(r"\bdn\.ia, Rock, CRM\b"), "Health & Safety, NR-35, calibração"),
+          (re.compile(r"\bdn\.estudio\b"), "HS.Estúdio"),
           (re.compile(r"\bdn\.os\b"), "HS.OS"))
 
 
@@ -128,6 +133,10 @@ def _montar_ferramenta() -> dict:
     params = copy.deepcopy(json.loads(_sem_marca(arquivo.read_text(encoding="utf-8")))["parametros"])
     props = {k: v for k, v in params["properties"].items() if k in _CAMPOS}
     props["acao"]["enum"] = sorted(ACOES_DA_CORA)
+    props["receita"]["description"] = ("catalogo: motion = as cenas animadas com o código (mande busca com o id); "
+                                       "animacoes = as animações prontas (mande busca com o que a fala precisa)")
+    props["busca"]["description"] = ("catalogo: ids separados por vírgula, para ver os campos de cada um. "
+                                     "legenda: nomes e termos a procurar, separados por vírgula")
     props["midias"] = {
         "type": "array", "description": "novo / anexar: os arquivos, na ordem",
         "items": {"type": "object", "additionalProperties": False, "required": ["url"], "properties": {
@@ -139,7 +148,13 @@ def _montar_ferramenta() -> dict:
                             "properties": props, "required": ["acao"]}}
 
 
-FERRAMENTAS = [_montar_ferramenta()]
+FERRAMENTAS = [_montar_ferramenta(), {
+    "name": GUIA,
+    "description": "O manual de edição de vídeo da casa. edicao: como operar o HS.Estúdio, do vídeo bruto ao final (leia "
+                   "antes da primeira edição da conversa). direcao: o que entra, onde e por quê (leia antes de propor o "
+                   "visual e antes de gerar).",
+    "inputSchema": {"type": "object", "additionalProperties": False, "required": ["parte"],
+                    "properties": {"parte": {"type": "string", "enum": list(guias.PARTES)}}}}]
 
 
 class _Recusa(Exception):
@@ -221,6 +236,15 @@ async def _listar(conn, pessoa: str) -> str:
         for p in todos if p.get("projeto") in visiveis][:60]}, ensure_ascii=False)
 
 
+def _catalogo_curto(pedido: dict, conteudo: list) -> list:
+    try:
+        curto = aparar(pedido, json.loads(conteudo[0]["text"]))
+    except (KeyError, IndexError, TypeError, ValueError):
+        logger.warning("Estúdio: catálogo em formato inesperado; foi como veio")
+        return conteudo
+    return [{"type": "text", "text": json.dumps(curto, ensure_ascii=False)}]
+
+
 async def _executar(agent_id: str, args: dict) -> tuple[list, bool]:
     inicio = datetime.now(timezone.utc)
     args, cr = await ler_cracha(args, agent_id)
@@ -270,6 +294,8 @@ async def _executar(agent_id: str, args: dict) -> tuple[list, bool]:
             await conn.execute(SQL_DESFAZER, projeto)
     if conteudo is None:
         raise _Recusa(_FORA)
+    if acao == "catalogo" and not erro:
+        conteudo = _catalogo_curto(pedido, conteudo)
     logger.info("Estúdio: %s em %s (pessoa=%s, erro=%s)", acao, projeto or "—", pessoa, erro)
     return [{**c, "text": _sem_marca(c["text"])} if c.get("type") == "text" else c for c in conteudo], erro
 
@@ -277,6 +303,11 @@ async def _executar(agent_id: str, args: dict) -> tuple[list, bool]:
 async def executar(agent_id: str, nome: str, args: dict) -> tuple[list, bool]:
     """Nunca levanta: erro volta como texto (`isError`)."""
     try:
+        if nome == GUIA:
+            parte = (args or {}).get("parte")
+            if parte not in guias.PARTES:
+                raise _Recusa("parte: use edicao ou direcao.")
+            return [{"type": "text", "text": guias.guia(parte)}], False
         if nome != FERRAMENTA:
             raise _Recusa(f"Ferramenta desconhecida: {nome}")
         return await _executar(normalizar_agent_id(agent_id), args or {})

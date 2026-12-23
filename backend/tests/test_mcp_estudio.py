@@ -262,10 +262,10 @@ def test_link_https_de_fora_passa(cena):
 # ── o que volta para o modelo ────────────────────────────────────────────────
 def test_imagem_chega_como_imagem(cena):
     img = {"type": "image", "data": "aGk=", "mimeType": "image/jpeg"}
-    cena.resposta = ([{"type": "text", "text": '{"ok": true, "proximo": "skill dnos-estudio-video, no dn.estudio do dn.os"}'}, img], False)
+    cena.resposta = ([{"type": "text", "text": '{"ok": true, "proximo": "siga a skill dnos-estudio-direcao no dn.estudio"}'}, img], False)
     conteudo, erro = cena.pedir(acao="olhar", projeto="da-ana")
     assert erro is False and conteudo[1] == img
-    assert conteudo[0]["text"] == '{"ok": true, "proximo": "skill hsos-estudio-video, no HS.Estúdio do HS.OS"}'
+    assert conteudo[0]["text"] == '{"ok": true, "proximo": "siga guia_de_edicao (parte direcao) no HS.Estúdio"}'
 
 
 def test_estudio_fora_vira_recado_e_nao_excecao(cena):
@@ -279,7 +279,7 @@ def test_estudio_fora_vira_recado_e_nao_excecao(cena):
 
 # ── a rota e o esquema ───────────────────────────────────────────────────────
 def test_esquema_so_oferece_o_que_e_aceito():
-    (f,) = m.FERRAMENTAS
+    f = m.FERRAMENTAS[0]
     p = f["inputSchema"]["properties"]
     assert set(p["acao"]["enum"]) == m.ACOES_DA_CORA
     assert m.ACOES_AUTOMATICAS <= m.ACOES_DA_CORA

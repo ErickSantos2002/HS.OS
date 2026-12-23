@@ -50,6 +50,7 @@ _CAMPOS_CONECTOR = ("name", "agents_using", "db_host", "db_base", "db_somente_le
 REGRAS: dict[tuple[str, str], Regra] = {
     ("PUT", "/agents/{agent_id}/acesso"): Regra(
         "acesso", "mudou quem usa o agente", ("access_type", "allowed_user_ids"), antes=_AGENTE),
+    ("PUT", "/estudio/acesso"): Regra("acesso", "mudou quem usa o HS.Estúdio", ("usuarios",)),
     ("PUT", "/email/caixas/{user_id}"): Regra("acesso", "mudou as caixas de e-mail da pessoa", ("caixas",)),
     ("PATCH", "/profiles/{user_id}"): Regra(
         "pessoas", "mudou o cadastro da pessoa", ("role", "status", "departamento", "cargo"), antes=_PESSOA, so_se_mudou=True),
@@ -127,7 +128,7 @@ _NOMES = {
     "skill_id": "SELECT name FROM public.skills WHERE id::text = $1",
     "cron_id": "SELECT name FROM public.agent_crons WHERE id::text = $1",
 }
-_LISTAS_DE_PESSOA = ("allowed_user_ids", "user_ids")
+_LISTAS_DE_PESSOA = ("allowed_user_ids", "user_ids", "usuarios")
 
 
 def achar(metodo: str, caminho: str) -> tuple[Regra, dict] | None:

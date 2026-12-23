@@ -3889,6 +3889,12 @@ const ACOES = {
   tirar_sons_automaticos: (c, autor) => acaoTirarSonsAutomaticos(c, autor),
   estilo_de_edicao: (c, autor) => acaoEstiloDeEdicao(c, autor),
   listar: () => acaoListar(),
+  // endereço de leitura novo de um projeto; quem chama já conferiu quem pode ver
+  link: (c) => {
+    if (!existsSync(pasta(c.projeto))) throw Error("projeto não encontrado");
+    const b = base(c.projeto);
+    return { base: b, expira_em: new Date(Number(/\/a\/(\d+)\./.exec(b)[1]) * 1000).toISOString() };
+  },
   apagar: (c, autor) => acaoApagar(c, autor),
   lixeira: (c) => acaoLixeira(c),
   restaurar: (c, autor) => acaoRestaurar(c, autor),
