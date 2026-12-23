@@ -3937,6 +3937,12 @@ const ACOES = {
     return { base: b, expira_em: new Date(Number(/\/a\/(\d+)\./.exec(b)[1]) * 1000).toISOString() };
   },
   rascunho: (c, autor) => acaoRascunho(c, autor),
+  // continuar um envio que parou (#2801): endereço de escrita, só antes de a análise começar. A API confere o dono.
+  retomar: (c) => {
+    const ped = lerJson(join(pasta(c.projeto), "pedido.json"), null);
+    if (!ped) throw Error("projeto não encontrado");
+    return ped.rascunho ? { base: base(c.projeto, "e"), comecou: false } : { base: null, comecou: true };
+  },
   apagar: (c, autor) => acaoApagar(c, autor),
   lixeira: (c) => acaoLixeira(c),
   restaurar: (c, autor) => acaoRestaurar(c, autor),
@@ -4095,6 +4101,7 @@ function acaoApagar(c, autor) {
   if (!existsSync(dir)) throw Error("projeto não encontrado");
   if ([...trabalhos.values()].some((t) => t.projeto === id && (t.estado === "na_fila" || t.estado === "rodando")))
     throw Error("o vídeo ainda está sendo processado; espere terminar para apagar");
+  if (c.so_rascunho && !lerJson(join(dir, "pedido.json"), null)?.rascunho) throw Error("a análise deste vídeo já começou; apague pela lista");
   const pastaId = /^[0-9a-f-]{36}$/.test(String(c.pasta_id || "")) ? String(c.pasta_id) : null;
   const item = mandarParaLixeira(id, { por: autor, pasta_id: pastaId, arquivado: c.arquivado === true });
   console.log(`[apagar] ${id} por ${autor} → lixeira/${item}`);
@@ -4157,15 +4164,16 @@ function limpar() {
     try {
       const dir = join(DADOS, "projetos", id);
       const midias = join(dir, "midias");
+      const pedidoArq = join(dir, "pedido.json"), rascunho = lerJson(pedidoArq, null)?.rascunho === true;
+      // #2801: envio que ninguém terminou vai inteiro para a lixeira depois de 1 dia sem chegar nada, mesmo com vídeo já
+      // completo: fora da lista, ninguém o via nem conseguia apagar, e cada um ocupa até 8 GB
+      const parado = rascunho && Math.max(statSync(pedidoArq).mtimeMs, ...(existsSync(midias) ? readdirSync(midias).map((f) => statSync(join(midias, f)).mtimeMs) : [])) < Date.now() - 86400_000;
       let apagouEnvio = false;
       if (existsSync(midias)) for (const f of readdirSync(midias)) if (f.endsWith(".parcial") && statSync(join(midias, f)).mtimeMs < Date.now() - 86400_000) { rmSync(join(midias, f), { force: true }); apagouEnvio = true; }
       // 14/10 (pedido do Rodrigo): envio abandonado leva o projeto junto. Se, sem o pedaço parado, não sobra nenhum
       // vídeo completo e o projeto nunca foi analisado, ele vai para a lixeira (some em LIXEIRA_DIAS, recuperável).
-      // também o projeto criado cujo envio nem começou (rascunho sem arquivo nenhum há mais de 1 dia)
-      const pedidoArq = join(dir, "pedido.json");
-      const rascunhoVazio = existsSync(pedidoArq) && lerJson(pedidoArq, null)?.rascunho === true && statSync(pedidoArq).mtimeMs < Date.now() - 86400_000
-        && !(existsSync(midias) && readdirSync(midias).length);
-      if ((apagouEnvio || rascunhoVazio) && !existsSync(join(dir, "projeto.json")) && !(existsSync(midias) && readdirSync(midias).some((f) => !f.endsWith(".parcial")))
+      const sobrou = existsSync(midias) && readdirSync(midias).some((f) => !f.endsWith(".parcial"));
+      if ((parado || (apagouEnvio && !sobrou)) && !existsSync(join(dir, "projeto.json"))
         && ![...trabalhos.values()].some((t) => t.projeto === id && t.estado !== "pronto" && t.estado !== "erro")) {
         mandarParaLixeira(id, { por: "estudio", motivo: "envio abandonado" });
         continue;
@@ -4260,7 +4268,7 @@ async function mensagemMcp(m, quem) {
       // apagar projeto é só pela tela do dn.os (botão Apagar, com confirmação): agente nunca apaga
       // login dos conectores (oauth_*) é só pela função do dn.os, que confere quem está logado: pelo MCP, um app
       // conectado não lista nem corta a conexão de ninguém (21/10)
-      const fazer = ["apagar", "rascunho", "final", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
+      const fazer = ["apagar", "rascunho", "retomar", "final", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
       const barrado = await estudioBarrado(c, quem);
       if (barrado) return ok({ content: [{ type: "text", text: JSON.stringify(barrado) }], isError: true });
       let resposta;
@@ -4582,9 +4590,16 @@ createServer(async (req, res) => {
         if (!conferirAssinatura(ass, id, true)) return responder(res, 403, { ok: false, erro: "link sem permissão de edição" });
         const ped = lerJson(join(pasta(id), "pedido.json"), null);
         if (!ped?.rascunho) return responder(res, 409, { ok: false, erro: "este projeto já começou; para mais mídias use o + em Mídia no editor" });
-        const nome = nomeLivre(id, url.searchParams.get("nome"));
+        // #2801: `n` é o lugar do arquivo no pedido. Resposta perdida no último pedaço fazia o reenvio cair num nome novo
+        // ("a-1.mp4"): subia tudo outra vez e o vídeo entrava duas vezes na montagem
+        const n = url.searchParams.get("n"), arqEnvios = join(pasta(id), "envios.json"), envios = lerJson(arqEnvios, {});
+        const total = Number(url.searchParams.get("total") ?? req.headers["content-length"]) || 0;
+        const ja = n !== null && envios[n]?.total === total && envios[n]?.pedido === url.searchParams.get("nome") ? envios[n].nome : null;
+        if (ja && existsSync(join(pasta(id), "midias", ja))) { req.resume(); return responder(res, 200, { ok: true, arquivo: ja }); }
+        const nome = ja ?? nomeLivre(id, url.searchParams.get("nome"));
         if (!EXT_DE_MIDIA.test(nome)) return responder(res, 400, { ok: false, erro: "mande vídeo (mp4, mov…), imagem ou áudio" });
         const destino = join(pasta(id), "midias", nome);
+        if (n !== null && !ja) writeFileSync(arqEnvios, JSON.stringify({ ...envios, [n]: { pedido: url.searchParams.get("nome"), total, nome } }));
         if (url.searchParams.get("offset") === "0") writeFileSync(join(pasta(id), "envio.json"), JSON.stringify({ arquivo: nome, total: Number(url.searchParams.get("total")) || 0, inicio: Date.now() }));
         const chegou = await receberArquivo(req, url, destino);
         if (!chegou.completo) return respostaDoPedaco(res, chegou);

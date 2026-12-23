@@ -90,7 +90,7 @@ describe("novo vídeo", () => {
     preencher(); enviar();
     fireEvent.click(await screen.findByRole("button", { name: "Cancelar envio" }));
     expect(sinal?.aborted).toBe(true);
-    expect(m.passos).toContain("DELETE /estudio/projetos/capacete-abc123");
+    expect(m.passos).toContain("DELETE /estudio/projetos/capacete-abc123?so_rascunho=true");
     expect(campo(/^Nome/).value).toBe("Capacete");
   });
 

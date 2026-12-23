@@ -9,10 +9,9 @@
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { api, lerUsuarioDoToken } from "@/lib/api";
+import { api, ErroApi, lerUsuarioDoToken } from "@/lib/api";
 import { appendToConversations } from "@/lib/chat-persistence";
 import { sendMessageInBackground } from "@/lib/chat-sender";
-import { linkNovoDe } from "@/lib/estudio-links";
 import { enviarArquivo } from "@/lib/video/envio";
 
 export const CORA = "cora";
@@ -162,7 +161,7 @@ async function comecarAnalise(links: string[]) {
 }
 
 const apagarRascunho = (projeto: string) => {
-  void api(`/estudio/projetos/${encodeURIComponent(projeto)}`, { method: "DELETE" }).catch(() => { /* o motor recolhe rascunho parado em 1 dia */ });
+  void api(`/estudio/projetos/${encodeURIComponent(projeto)}?so_rascunho=true`, { method: "DELETE" }).catch(() => { /* o motor recolhe rascunho parado em 1 dia */ });
 };
 const segurarAba = (e: BeforeUnloadEvent) => { e.preventDefault(); };
 
@@ -170,10 +169,10 @@ const segurarAba = (e: BeforeUnloadEvent) => { e.preventDefault(); };
 async function retomar() {
   const g = lerGuardado(), arquivos = g && mesmosArquivos(g, atual!.pedido.arquivos);
   if (!g || !arquivos) return;
-  const r = await linkNovoDe(g.projeto);
+  const r = await api<{ base: string | null; comecou: boolean }>(`/estudio/projetos/${encodeURIComponent(g.projeto)}/retomar`, { method: "POST" })
+    .catch((e) => { if (e instanceof ErroApi && e.status === 404) return null; throw e; });
   if (!atual) return; // cancelou enquanto perguntava
-  if ("problema" in r) {
-    if (r.problema === "fora") throw Error("O Estúdio não respondeu. Tente de novo em instantes.");
+  if (!r) {
     esquecerGuardado(g.projeto); // recolhido depois de um dia parado: começa outro
     return;
   }
@@ -181,7 +180,7 @@ async function retomar() {
   const enviado = arquivos.slice(0, g.arquivo).reduce((s, f) => s + f.size, 0) + g.confirmado;
   const { pedido } = atual;
   mudar({
-    projeto: g.projeto, etapa: "enviando", arquivo: g.arquivo, enviado,
+    projeto: g.projeto, etapa: r.comecou ? "avisando" : "enviando", arquivo: g.arquivo, enviado,
     pedido: { ...pedido, arquivos, nome: g.nome, pasta: g.pasta, recado: pedido.recado || g.recado, links: pedido.links.length ? pedido.links : g.links },
   });
 }
@@ -213,7 +212,7 @@ async function rodar() {
       for (let i = atual!.arquivo; i < pedido.arquivos.length; i++) {
         const f = pedido.arquivos[i];
         mudar({ arquivo: i });
-        await enviarArquivo(`${base}/upload?nome=${encodeURIComponent(f.name)}`, f, (fr) => mudar({ enviado: antes(i) + fr * f.size }),
+        await enviarArquivo(`${base}/upload?n=${i}&nome=${encodeURIComponent(f.name)}`, f, (fr) => mudar({ enviado: antes(i) + fr * f.size }),
           { inicio: confirmado, aoConfirmar: (n) => { confirmado = n; guardar(); }, sinal: este.signal });
         confirmado = 0;
         mudar({ arquivo: i + 1, enviado: antes(i + 1) });
@@ -264,7 +263,7 @@ export function cancelarEnvio(): PedidoDeVideo | null {
   window.removeEventListener("beforeunload", segurarAba);
   esquecerGuardado(projeto);
   mudar(null);
-  // depois de começar a análise o vídeo já é da pessoa: fica na lista
-  if (projeto && etapa === "enviando") apagarRascunho(projeto);
+  // depois de começar a análise o vídeo já é da pessoa: fica na lista (o motor confere)
+  if (projeto && (etapa === "enviando" || etapa === "iniciando")) apagarRascunho(projeto);
   return pedido;
 }

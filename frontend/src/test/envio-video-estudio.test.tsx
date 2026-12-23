@@ -15,7 +15,7 @@ vi.mock("@/lib/chat-sender", () => ({ sendMessageInBackground: m.mandar }));
 vi.mock("@/lib/opcoes-do-agente", () => ({ preencherResposta: m.preencher }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: m.erro, info: m.info } }));
 
-const MB = 1024 * 1024, BASE = "https://video.exemplo/a/x.e/";
+const MB = 1024 * 1024, BASE = "https://video.exemplo/a/x.e/", LEITURA = "https://video.exemplo/a/x.l/";
 /** Arquivo com tamanho de mentira: o pedaço vai no XHR falso, nenhum byte é lido. */
 function grande(nome = "bruto.mp4", tamanho = 150 * MB, data = 1000, type = "video/mp4") {
   const f = new File(["x"], nome, { type, lastModified: data });
@@ -39,6 +39,8 @@ class XhrFalso {
       const problema = cair(pedidos.length);
       if (problema?.status === 0) { this.onerror?.(); this.onloadend?.(); return; }
       const dizer = (s: number, j: object) => { this.status = s; this.responseText = JSON.stringify(j); this.onload?.(); this.onloadend?.(); };
+      // como no motor: a chave do `/link` só lê
+      if (!u.pathname.startsWith("/a/x.e/")) return dizer(403, { ok: false, erro: "link sem permissão de edição" });
       if (problema) return dizer(problema.status, { ok: false, erro: problema.erro });
       if (offset === 0) servidor[projeto] = 0;
       if ((servidor[projeto] ?? 0) !== offset) return dizer(409, { ok: false, recebido: servidor[projeto] ?? 0 });
@@ -48,14 +50,14 @@ class XhrFalso {
   }
 }
 
-let pode: boolean, sumiu: boolean, criados: number;
+let pode: boolean, sumiu: boolean, comecou: boolean, criados: number;
 /** "Reabrir a aba": o que estava na memória some, o localStorage fica. */
 async function abrirAba() { cleanup(); vi.resetModules(); esquecerLinks(); return import("@/lib/video/novo-video"); }
 let novo: Awaited<ReturnType<typeof abrirAba>>;
 const pedido = (arquivos: File[], recado = "40 segundos") => ({ nome: "Capacete", arquivos, links: [], recado, pasta: null });
 
 beforeEach(async () => {
-  localStorage.clear(); servidor = {}; pedidos = []; cair = () => null; pode = true; sumiu = false; criados = 0; m.chamadas.length = 0;
+  localStorage.clear(); servidor = {}; pedidos = []; cair = () => null; pode = true; sumiu = false; comecou = false; criados = 0; m.chamadas.length = 0;
   for (const f of [m.erro, m.info, m.preencher, m.mandar]) f.mockReset();
   m.gravar.mockReset().mockImplementation(async (_u, _a, msg) => msg);
   m.api.mockReset().mockImplementation(async (c: string, o?: { method?: string }) => {
@@ -63,7 +65,8 @@ beforeEach(async () => {
     if (c === "/estudio/acesso") return { pode, admin: false, instalado: true };
     if (c === "/estudio/projetos") { criados++; return { projeto: `cap-${criados}`, base: `${BASE}cap-${criados}` }; }
     const { ErroApi } = await import("@/lib/api");
-    if (c.endsWith("/link")) { if (sumiu) throw new ErroApi(404, "não está mais"); return { url: `${BASE}${c.split("/")[3]}` }; }
+    if (c.endsWith("/link")) { if (sumiu) throw new ErroApi(404, "não está mais"); return { url: `${LEITURA}${c.split("/")[3]}` }; }
+    if (c.endsWith("/retomar")) { if (sumiu) throw new ErroApi(404, "não existe"); return comecou ? { base: null, comecou } : { base: `${BASE}${c.split("/")[3]}`, comecou }; }
     return {};
   });
   vi.stubGlobal("XMLHttpRequest", XhrFalso);
@@ -175,6 +178,22 @@ describe("retomada", () => {
     expect(pedidos[0]).toBe("cap-2@0");
   });
 
+  it("a análise já tinha começado quando a aba fechou: só falta avisar a Cora", async () => {
+    await pelaMetade();
+    comecou = true;
+    novo.enviarVideo(pedido([grande()], ""));
+    await waitFor(() => expect(m.mandar).toHaveBeenCalledTimes(1));
+    expect([criados, pedidos, vi.mocked(fetch).mock.calls.length]).toEqual([1, [], 0]);
+  });
+
+  it("subiu tudo e a análise não começou: cancelar não deixa o vídeo ocupando a máquina", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ erro: "deu ruim" }) })));
+    novo.enviarVideo(pedido([grande()]));
+    await waitFor(() => expect(m.erro).toHaveBeenCalled());
+    novo.cancelarEnvio();
+    expect(m.chamadas).toContain("DELETE /estudio/projetos/cap-1?so_rascunho=true");
+  });
+
   it("a conversa lembra do envio parado, e descartar apaga o rascunho", async () => {
     await pelaMetade();
     const { EnvioParaOEstudio } = await import("@/components/chat/EnvioParaOEstudio");
@@ -183,7 +202,7 @@ describe("retomada", () => {
     expect(screen.getByText(/Escolha o mesmo arquivo de novo para continuar/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
     await waitFor(() => expect(screen.queryByText(/parou em/)).toBeNull());
-    expect(m.chamadas).toContain("DELETE /estudio/projetos/cap-1");
+    expect(m.chamadas).toContain("DELETE /estudio/projetos/cap-1?so_rascunho=true");
     expect(localStorage.length).toBe(0);
   });
 

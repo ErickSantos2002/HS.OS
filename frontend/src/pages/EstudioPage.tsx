@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { useAcessoAoEstudio } from "@/hooks/use-acesso-estudio";
 import { useAcoesDoEstudio, useEstudio } from "@/hooks/use-estudio";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { acima, comSubpastas, contar, diasParaSair, emArvore, falarDias, filtrar, type ProjetoNaLista } from "@/lib/estudio-projetos";
+import { acima, comSubpastas, contar, diasParaSair, emArvore, falarDias, filtrar, type Pasta, type ProjetoNaLista } from "@/lib/estudio-projetos";
 import { api } from "@/lib/api";
 import { linkNovoDe } from "@/lib/estudio-links";
 import { abrirDownload, ligarAvisosDeExportacao } from "@/lib/video/aviso-de-exportacoes";
@@ -37,6 +37,14 @@ export default function EstudioPage() {
   const acesso = useAcessoAoEstudio();
   if (!acesso) return <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" />Abrindo o Estúdio…</p>;
   return acesso.pode ? <Estudio admin={acesso.admin} /> : <Navigate to="/chat" replace />;
+}
+
+/** O mesmo que o banco faz (migração 070): apagar pasta nunca aumenta quem vê. */
+function paraOnde(p: Pasta, pastas: Pasta[]): string {
+  const deCima = p.visibilidade === "equipe" ? pastas.find((x) => x.id === p.pai_id) : undefined;
+  return deCima
+    ? `Os vídeos dela não são apagados: sobem para a pasta "${deCima.nome}".`
+    : "Os vídeos dela não são apagados: vão para Sem pasta, onde só quem enviou e o administrador veem.";
 }
 
 async function baixarFinal(v: ProjetoNaLista) {
@@ -181,7 +189,7 @@ function Estudio({ admin }: { admin: boolean }) {
         aoSalvar={async (m) => { const p = await acoes.criarPasta({ ...m, pai_id: daPasta.pai }); return !!p; }} />}
       {daPasta?.tipo === "quem_ve" && <JanelaDaPasta pasta={daPasta.pasta} pessoas={pessoas} eu={eu} aoFechar={() => setDaPasta(null)} aoSalvar={({ visibilidade, pessoas: quem }) => acoes.mudarPasta(daPasta.pasta.id, { visibilidade, pessoas: quem })} />}
       {daPasta?.tipo === "renomear" && <JanelaDeNome titulo="Renomear pasta" inicial={daPasta.pasta.nome} aoFechar={() => setDaPasta(null)} aoSalvar={(nome) => acoes.mudarPasta(daPasta.pasta.id, { nome })} />}
-      {daPasta?.tipo === "apagar" && <Confirmar aberta titulo={`Apagar a pasta "${daPasta.pasta.nome}"?`} texto="Os vídeos dela não são apagados: vão para Sem pasta, onde só quem enviou e o administrador veem." botao="Apagar pasta" aoFechar={() => setDaPasta(null)} aoConfirmar={() => acoes.apagarPasta(daPasta.pasta.id)} />}
+      {daPasta?.tipo === "apagar" && <Confirmar aberta titulo={`Apagar a pasta "${daPasta.pasta.nome}"?`} texto={paraOnde(daPasta.pasta, pastas)} botao="Apagar pasta" aoFechar={() => setDaPasta(null)} aoConfirmar={() => acoes.apagarPasta(daPasta.pasta.id)} />}
     </div>
   );
 }

@@ -55,6 +55,7 @@ SQL_CRIAR = """
 """
 SQL_TIRAR = "DELETE FROM public.estudio_projetos WHERE projeto_id = $1"
 SQL_GUARDADO = "SELECT pasta_id::text AS pasta_id, arquivado FROM public.estudio_projetos WHERE projeto_id = $1"
+SQL_E_DONO = "SELECT EXISTS (SELECT 1 FROM public.estudio_projetos WHERE projeto_id = $1 AND dono_id = $2::uuid)"
 SQL_NOME = "SELECT COALESCE(NULLIF(btrim(full_name), ''), email) FROM public.profiles WHERE id = $1::uuid"
 SQL_QUEM_USA = """
     SELECT p.id::text AS id, COALESCE(NULLIF(p.full_name, ''), p.email) AS nome,
@@ -203,6 +204,22 @@ async def criar_projeto(dados: ProjetoNovo, usuario: Usuario = Depends(exige_est
     return {"projeto": projeto, "base": r["base"]}
 
 
+@router.post("/projetos/{projeto}/retomar")
+async def retomar_envio(projeto: str, usuario: Usuario = Depends(exige_estudio)):
+    """O endereço de envio de um vídeo que parou no meio. ⚠️ É chave de escrita: só
+    para quem criou, e só enquanto a análise não começou. O `/link` é de leitura."""
+    async with sessao(role="service_role") as conn:
+        if not await conn.fetchval(SQL_E_DONO, projeto, usuario.id):
+            raise _sem_video()
+    try:
+        r = await servico.chamar("retomar", {"projeto": projeto})
+    except servico.EstudioRecusou as e:
+        raise _sem_video() from e
+    except servico.EstudioFora as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "O estúdio de vídeo está fora do ar.") from e
+    return {"base": r.get("base"), "comecou": bool(r.get("comecou"))}
+
+
 @router.patch("/projetos/{projeto}")
 async def mudar_projeto(projeto: str, dados: ProjetoMudanca, usuario: Usuario = Depends(exige_estudio)):
     mudou = dados.model_dump(exclude_unset=True)
@@ -230,8 +247,9 @@ async def mudar_projeto(projeto: str, dados: ProjetoMudanca, usuario: Usuario = 
 
 
 @router.delete("/projetos/{projeto}")
-async def apagar_projeto(projeto: str, usuario: Usuario = Depends(exige_estudio)):
-    """Vai para a lixeira do motor. ⚠️ A linha daqui fica: é ela que diz de quem
+async def apagar_projeto(projeto: str, so_rascunho: bool = False, usuario: Usuario = Depends(exige_estudio)):
+    """Vai para a lixeira do motor. `so_rascunho` é o "Cancelar envio": o motor
+    recusa se a análise já começou (outra aba pode ter terminado o envio). ⚠️ A linha daqui fica: é ela que diz de quem
     é o vídeo enquanto ele está lá, e em que pasta ele volta."""
     async with sessao(role="service_role") as conn:
         if not await pode_ver(conn, usuario.id, projeto):
@@ -240,7 +258,8 @@ async def apagar_projeto(projeto: str, usuario: Usuario = Depends(exige_estudio)
         autor = await _autor(conn, usuario.id)
     r = await _motor("apagar", {"projeto": projeto, "pela_tela": True, "autor": autor,
                                 "pasta_id": linha["pasta_id"] if linha else None,
-                                "arquivado": bool(linha and linha["arquivado"])})
+                                "arquivado": bool(linha and linha["arquivado"]),
+                                **({"so_rascunho": True} if so_rascunho else {})})
     await _avisar()
     return {"lixeira_dias": r.get("lixeira_dias")}
 

@@ -333,7 +333,7 @@ Cores e letra do design system; logo oficial; avatares e telas com os agentes da
 - [ ] **Não funcionou: para aqui e volta ao Erick.** Funcionou: avisar que é a hora de contratar o Plus mensal (US$ 59)
 
 ### Tarefa 5.2: trava de crédito
-**Files:** Create: `backend/migrations/070_higgsfield.sql`, `backend/app/higgsfield/pedidos.py`, `backend/app/routers/mcp_higgsfield.py`, `backend/skills/hsos-higgsfield/SKILL.md`; Test: `backend/tests/test_higgsfield_pedidos.py`
+**Files:** Create: `backend/migrations/071_higgsfield.sql`, `backend/app/higgsfield/pedidos.py`, `backend/app/routers/mcp_higgsfield.py`, `backend/skills/hsos-higgsfield/SKILL.md`; Test: `backend/tests/test_higgsfield_pedidos.py`
 
 **Produces:** tabela `higgsfield_pedidos` (pessoa, projeto, modelo, texto, parâmetros, créditos previstos e gastos, estado `aguardando|aprovado|gerando|pronto|falhou|cancelado`); ferramentas `preparar_geracao` e `estado_da_geracao` no MCP; `POST /api/higgsfield/pedidos/{id}/aprovar`, só pela tela.
 - **Provas:** o MCP não tem ferramenta que gere: só o clique gera; aprova só quem pediu; dois cliques juntos → uma chamada (`UPDATE ... WHERE estado='aguardando' RETURNING`); pedido mudado depois do cartão → recusa; falha de rede depois de enviar → consulta o estado, nunca repete; preço mudou → pede de novo; saldo curto → diz quanto falta; turno automático não prepara nem aprova.

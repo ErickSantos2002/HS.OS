@@ -19,6 +19,8 @@ const lerJson = (arq, padrao) => { try { return JSON.parse(readFileSync(arq, "ut
 const gravarJson = (arq, v) => { writeFileSync(`${arq}.tmp`, JSON.stringify(v)); renameSync(`${arq}.tmp`, arq); };
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const MARCA = "final-copia.json";
+/** Teto de um envio só do R2 (`TAMANHO_MAXIMO` em `backend/app/estudio/copia.py`). */
+const TETO = Number(process.env.ESTUDIO_COPIA_TETO || 5_000_000_000);
 const BIBLIOTECAS = ["biblioteca", "gabaritos", "consentimentos"];
 const FORA = new Set(["oauth.json", "copia.json", "banco.json"]);
 
@@ -73,12 +75,17 @@ function subir(url, arq, { tamanho, md5 }) {
   });
 }
 
-/** Garante que cada arquivo está no R2. Devolve os itens que não estão mais em lugar nenhum (só a marca sobrou). */
+const mtimeDe = (s) => Math.round(s.mtimeMs);
+/** O arquivo ainda é o que foi somado? Alguém pode editar ou apagar o projeto no meio da cópia. */
+const igual = (i) => { const s = ehArquivo(i.arq); return !!s && s.size === i.tamanho && mtimeDe(s) === i.mtime; };
+
+/** Garante que cada arquivo está no R2. `perdidos`: não estão mais em lugar nenhum (só a marca sobrou). `mudou`: algum
+ *  arquivo não é mais o que foi somado, e quem chamou tem de somar de novo. */
 async function garantir(itens) {
   const porSoma = new Map();
   for (const i of itens) if (!porSoma.has(i.sha256) || (!porSoma.get(i.sha256).arq && i.arq)) porSoma.set(i.sha256, i);
   const unicos = [...porSoma.values()], perdidos = new Set();
-  let enviados = 0, bytes = 0;
+  let enviados = 0, bytes = 0, mudou = false;
   for (let n = 0; n < unicos.length; n += 100) {
     const lote = unicos.slice(n, n + 100);
     const pedir = async (de) => (await pedirApi("enviar", { objetos: de.map((i) => ({ sha256: i.sha256, tamanho: i.tamanho, md5: i.md5 })) })).objetos;
@@ -88,8 +95,10 @@ async function garantir(itens) {
       if (!url) continue;
       if (!i.arq) { perdidos.add(i.sha256); continue; }
       for (let vez = 1; url; vez++) {
+        if (!igual(i)) { mudou = true; break; }
         try { await subir(url, i.arq, i); enviados++; bytes += i.tamanho; break; }
         catch (e) {
+          if (!igual(i)) { mudou = true; break; }
           if (vez === 3) throw Error(`${i.caminho}: ${e.message}`);
           await esperar(vez * Number(process.env.ESTUDIO_COPIA_ESPERA_MS || 5000));
           url = (await pedir([i]))[0].url; // o envio pode ter chegado e só a resposta se perdido
@@ -97,7 +106,7 @@ async function garantir(itens) {
       }
     }
   }
-  return { perdidos, enviados, bytes };
+  return { perdidos, enviados, bytes, mudou };
 }
 
 const ehArquivo = (arq) => { try { const s = lstatSync(arq); return s.isFile() ? s : null; } catch { return null; } };
@@ -126,16 +135,16 @@ export function oQueCopiar(dados) {
   return { arquivos, finais };
 }
 
-const mtimeDe = (s) => Math.round(s.mtimeMs);
 /** O final de um projeto como item da cópia: o arquivo ou, se a limpeza já o tirou, o que a marca diz dele. */
 async function itemDoFinal({ dir, final, caminho }) {
   const arq = join(dir, final.arquivo), s = ehArquivo(arq), marca = finalGuardado(dir, final);
   if (!s) return marca ? { caminho, sha256: marca.sha256, md5: marca.md5, tamanho: marca.tamanho, mtime: marca.mtime, dir } : null;
   const mtime = mtimeDe(s);
+  if (s.size > TETO) return { caminho, arq, tamanho: s.size, grande: true };
   if (marca && marca.tamanho === s.size && marca.mtime === mtime) return { caminho, arq, sha256: marca.sha256, md5: marca.md5, tamanho: s.size, mtime, dir };
   return { caminho, arq, ...(await somas(arq)), tamanho: s.size, mtime, dir, marcar: final };
 }
-const marcar = (i) => { if (i.marcar) gravarJson(join(i.dir, MARCA), { arquivo: i.marcar.arquivo, quando: i.marcar.quando, sha256: i.sha256, md5: i.md5, tamanho: i.tamanho, mtime: i.mtime }); };
+const marcar = (i) => { if (i.marcar && existsSync(i.dir)) gravarJson(join(i.dir, MARCA), { arquivo: i.marcar.arquivo, quando: i.marcar.quando, sha256: i.sha256, md5: i.md5, tamanho: i.tamanho, mtime: i.mtime }); };
 
 export async function copiarFinal(dados, projeto) {
   if (!/^[a-z0-9-]{3,64}$/.test(projeto)) throw Error("projeto inválido");
@@ -143,32 +152,47 @@ export async function copiarFinal(dados, projeto) {
   if (!final || !/^saidas\/[^/\\]+$/.test(String(final.arquivo))) throw Error(`${projeto} não tem final`);
   const i = await itemDoFinal({ dir, final, caminho: `projetos/${projeto}/${final.arquivo}` });
   if (!i?.arq) throw Error(`o final de ${projeto} não está mais aqui`);
-  const { bytes } = await garantir([i]);
+  if (i.grande) throw Error(`o final de ${projeto} passa de ${TETO / 1e9} GB e não cabe na cópia`);
+  const { bytes, mudou } = await garantir([i]);
+  if (mudou) throw Error(`o final de ${projeto} mudou durante a cópia`);
   marcar(i);
   return { projeto, bytes };
 }
 
 export async function copiarTudo(dados) {
-  const { arquivos, finais } = oQueCopiar(dados);
   // soma guardada por caminho: só relê o que mudou de tamanho ou de data
-  const ARQ = join(dados, "copia.json"), antes = lerJson(ARQ, {}), agora = {}, itens = [];
-  for (const caminho of arquivos) {
-    const arq = join(dados, caminho), s = ehArquivo(arq);
-    if (!s) continue; // saiu entre a lista e aqui
-    const v = antes[caminho], mtime = mtimeDe(s);
-    const soma = v && v.tamanho === s.size && v.mtime === mtime ? { sha256: v.sha256, md5: v.md5 } : await somas(arq);
-    agora[caminho] = { tamanho: s.size, mtime, ...soma };
-    itens.push({ caminho, arq, ...agora[caminho] });
+  const ARQ = join(dados, "copia.json");
+  let somados = lerJson(ARQ, {}), itens, r, enviados = 0, bytes = 0;
+  for (let vez = 1; ; vez++) {
+    const { arquivos, finais } = oQueCopiar(dados), agora = {};
+    itens = [];
+    for (const caminho of arquivos) {
+      const arq = join(dados, caminho), s = ehArquivo(arq);
+      if (!s) continue; // saiu entre a lista e aqui
+      if (s.size > TETO) { itens.push({ caminho, arq, tamanho: s.size, grande: true }); continue; }
+      const v = somados[caminho], mtime = mtimeDe(s);
+      const soma = v && v.tamanho === s.size && v.mtime === mtime ? { sha256: v.sha256, md5: v.md5 } : await somas(arq).catch((e) => { if (e.code === "ENOENT") return null; throw e; });
+      if (!soma) continue;
+      agora[caminho] = { tamanho: s.size, mtime, ...soma };
+      itens.push({ caminho, arq, ...agora[caminho] });
+    }
+    for (const f of finais) { const i = await itemDoFinal(f); if (i) itens.push(i); }
+    somados = agora;
+    r = await garantir(itens.filter((i) => !i.grande));
+    enviados += r.enviados; bytes += r.bytes;
+    if (!r.mudou) break;
+    if (vez === 5) throw Error("os arquivos não pararam de mudar durante a cópia");
   }
-  for (const f of finais) { const i = await itemDoFinal(f); if (i) itens.push(i); }
-  const { perdidos, enviados, bytes } = await garantir(itens);
-  const bons = itens.filter((i) => i.arq || !perdidos.has(i.sha256));
+  const bons = itens.filter((i) => !i.grande && (i.arq || !r.perdidos.has(i.sha256)));
   await pedirApi("fechar", { arquivos: bons.map(({ caminho, sha256, tamanho, mtime }) => ({ caminho, sha256, tamanho, mtime })) });
   bons.forEach(marcar);
-  gravarJson(ARQ, agora);
-  const sumidos = itens.filter((i) => !i.arq && perdidos.has(i.sha256));
+  gravarJson(ARQ, somados);
+  // o resto já está a salvo; o que ficou de fora sai como falha, para alguém ver
+  const grandes = itens.filter((i) => i.grande), sumidos = itens.filter((i) => !i.arq && r.perdidos.has(i.sha256));
   for (const i of sumidos) rmSync(join(i.dir, MARCA), { force: true });
-  if (sumidos.length) throw Error(`${sumidos.length} final(is) não estão mais nem aqui nem na cópia: ${sumidos.map((i) => i.caminho).join(", ").slice(0, 300)}`);
+  const nomes = (l) => l.map((i) => i.caminho).join(", ").slice(0, 180);
+  const faltou = [grandes.length && `passam de ${TETO / 1e9} GB e não cabem: ${nomes(grandes)}`, sumidos.length && `final que não está mais nem aqui nem na cópia: ${nomes(sumidos)}`].filter(Boolean);
+  if (faltou.length) throw Error(`a cópia foi feita, menos ${grandes.length + sumidos.length} arquivo(s). ${faltou.join("; ")}`);
   return { arquivos: bons.length, enviados, bytes };
 }
 

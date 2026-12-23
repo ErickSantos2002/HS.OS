@@ -13,7 +13,7 @@ import { RAIZ } from "./rodar-motor.mjs";
 import { comServico } from "./rodar-servico.mjs";
 
 const soma = (tipo, d, f = "hex") => createHash(tipo).update(d).digest(f);
-const r2 = new Map(); let chamadas = [], puts = [], defeito = null, listas = [];
+const r2 = new Map(); let chamadas = [], puts = [], defeito = null, listas = [], aoPedir = null;
 const corpoDe = (req) => new Promise((ok) => { const p = []; req.on("data", (d) => p.push(d)).on("end", () => ok(Buffer.concat(p))); });
 const servidor = createServer(async (req, res) => {
   const dados = await corpoDe(req), url = `http://127.0.0.1:${servidor.address().port}`;
@@ -33,6 +33,7 @@ const servidor = createServer(async (req, res) => {
   assert.equal(req.headers["x-webhook-secret"], "s");
   const acao = req.url.replace("/ponte/copia/", ""), c = JSON.parse(dados);
   chamadas.push([acao, c]);
+  if (acao === "enviar" && aoPedir) { const f = aoPedir; aoPedir = null; f(); }
   if (acao === "enviar") return dizer(200, { objetos: c.objetos.map((o) => ({ sha256: o.sha256, url: r2.has(o.sha256) ? null : `${url}/r2/${o.sha256}` })) });
   if (acao === "fechar") {
     const faltam = c.arquivos.filter((a) => r2.get(a.sha256)?.length !== a.tamanho).map((a) => a.sha256);
@@ -47,10 +48,11 @@ const servidor = createServer(async (req, res) => {
 await new Promise((ok) => servidor.listen(0, "127.0.0.1", ok));
 const pastas = [];
 after(() => { servidor.close(); for (const p of pastas) rmSync(p, { recursive: true, force: true, maxRetries: 5 }); });
-beforeEach(() => { r2.clear(); listas = []; chamadas = []; puts = []; defeito = null; });
+beforeEach(() => { r2.clear(); listas = []; chamadas = []; puts = []; defeito = null; aoPedir = null; });
 
-const rodar = (script, ...args) => new Promise((ok) => {
-  const p = spawn(process.execPath, [join(RAIZ, script), ...args], { env: { ...process.env, ESTUDIO_COPIA_ESPERA_MS: "10", AGENT_REPLY_WEBHOOK_SECRET: "s", HSOS_PONTE_URL: `http://127.0.0.1:${servidor.address().port}/ponte` } });
+const rodar = (script, ...args) => rodarCom({}, script, ...args);
+const rodarCom = (env, script, ...args) => new Promise((ok) => {
+  const p = spawn(process.execPath, [join(RAIZ, script), ...args], { env: { ...process.env, ESTUDIO_COPIA_ESPERA_MS: "10", ...env, AGENT_REPLY_WEBHOOK_SECRET: "s", HSOS_PONTE_URL: `http://127.0.0.1:${servidor.address().port}/ponte` } });
   let texto = ""; p.stdout.on("data", (d) => { texto += d; }); p.stderr.on("data", (d) => { texto += d; });
   p.on("close", (codigo) => ok({ codigo, texto }));
 });
@@ -143,6 +145,24 @@ test("final que sumiu dos dois lados: avisa uma vez e não promete mais", async 
   assert.equal(r.codigo, 1); assert.match(chamadas.at(-1)[1].motivo, /capacete-1a2b3c\/saidas\/final-1\.mp4/);
   assert.equal(existsSync(join(dir, "final-copia.json")), false);
   assert.equal((await rodar("copia-de-seguranca.mjs", "--dados", dados)).codigo, 0);
+});
+
+test("arquivo acima do teto do R2 fica de fora, o resto é copiado, e a noite não conta como boa", async () => {
+  const dados = cheia();
+  const r = await rodarCom({ ESTUDIO_COPIA_TETO: "200000" }, "copia-de-seguranca.mjs", "--dados", dados);
+  assert.equal(r.codigo, 1);
+  assert.equal(nomes().length, 7); assert.ok(!nomes().some((n) => n.includes("final-1")));
+  assert.equal(chamadas.at(-1)[0], "falhou"); assert.match(chamadas.at(-1)[1].motivo, /capacete-1a2b3c\/saidas\/final-1\.mp4/);
+  assert.equal(existsSync(join(dados, "projetos/capacete-1a2b3c/final-copia.json")), false);
+});
+
+test("alguém edita um projeto e apaga outro no meio da cópia: ela termina com o que vale agora", async () => {
+  const dados = cheia(); projeto(dados, "vai-sair-1a2b3c", { final: null });
+  aoPedir = () => { por(dados, "gosto.json", { regras: ["mudou no meio da cópia"] }); rmSync(join(dados, "projetos/vai-sair-1a2b3c"), { recursive: true }); };
+  const r = await rodar("copia-de-seguranca.mjs", "--dados", dados);
+  assert.equal(r.codigo, 0, r.texto);
+  assert.ok(!nomes().some((n) => n.includes("vai-sair")));
+  assert.equal(listas.at(-1).arquivos.find((a) => a.caminho === "gosto.json").sha256, soma("sha256", readFileSync(join(dados, "gosto.json"))));
 });
 
 test("restaurar numa pasta vazia devolve tudo igual, byte a byte e com a data; pasta com conteúdo é recusada", async () => {

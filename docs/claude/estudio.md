@@ -24,6 +24,9 @@ banco, pastas e donos. O final sobe também assim que fica pronto. **Originais n
 - **O guardião de backups cobra** (origem `estudio`, migração 069): falha com motivo, ou 26 h sem cópia boa. Cópia sem
   nenhum projeto, quando a anterior tinha, é recusada: é disco trocado, não faxina.
 - Apagado de vez some da tela na hora e da cópia em 30 dias.
+- ⚠️ **Arquivo acima de 5 GB não entra** (teto de um envio só do R2): o resto é copiado e a noite sai como falha, com o
+  nome dele. Antes um só final desse tamanho parava a cópia inteira.
+- Projeto editado ou apagado no meio da cópia: ela soma de novo (até 5 vezes) e fecha com o que vale na hora.
 
 ```bash
 ssh hs-video 'systemctl start hs-estudio-copia; journalctl -u hs-estudio-copia -n 5 -o cat'
@@ -117,11 +120,18 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
   lista: vale o limite comum.
 - **Retomar depois de fechar a aba**: o navegador não devolve o arquivo; a pessoa escolhe de novo e nome, tamanho e data
   dizem se é o mesmo. O `localStorage` guarda o projeto, nunca o link (é chave de escrita). O motor recolhe envio parado
-  há 1 dia. A trava `hsos-estudio-envio` (Web Locks) impede duas abas de mandarem o mesmo vídeo.
+  há 1 dia, mesmo com arquivo já completo. A trava `hsos-estudio-envio` (Web Locks) impede duas abas de mandarem o mesmo vídeo.
+- ⚠️ **`/link` só lê; para continuar um envio é `POST /projetos/{id}/retomar`**, só do dono e só antes de a análise
+  começar. A primeira versão usava o `/link` e o motor respondia 403: os testes passavam porque o servidor falso
+  aceitava qualquer chave. O falso agora recusa como o motor.
+- ⚠️ **Todo `/upload` leva `n`, o lugar do arquivo no pedido** (`envios.json`). Sem ele, resposta perdida no último
+  pedaço criava `a-1.mp4`: 8 GB de novo e o vídeo duas vezes na montagem.
+- **Apagar pasta nunca aumenta quem vê** (migração 070): de pasta fechada os vídeos vão para "sem pasta"; com subpasta
+  que abriria, o banco recusa.
 - **A lista nunca traz o link de edição**: é chave de escrita por vídeo. Exportar passa pela API.
 - **O pacote inicial não pode importar a tela** (`estudio-peso.test.ts`). ⚠️ O PWA guarda todo pedaço em segundo plano:
   o editor da entrega 3 precisa entrar em `globIgnores`.
-- Ordem ao publicar: migração, API, front, e o motor da mesma versão (a tela usa `rascunho` e `final`).
+- Ordem ao publicar: migração, API, front, e o motor da mesma versão (a tela usa `rascunho`, `retomar` e `final`).
 
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.

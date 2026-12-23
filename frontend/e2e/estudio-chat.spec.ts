@@ -166,7 +166,7 @@ for (const [nome, largura, tema] of [["computador", 1366, "light"], ["computador
       "GET /estudio/acesso": { pode: true, admin: false, instalado: true },
       "GET /estudio/em-andamento": { projeto: null },
       "POST /estudio/projetos": { projeto: "palestra-1", base },
-      "GET /estudio/projetos/palestra-1/link": { url: base },
+      "POST /estudio/projetos/palestra-1/retomar": { base, comecou: false },
     });
     const anexar = async () => {
       const escolha = page.waitForEvent("filechooser");

@@ -94,6 +94,19 @@ it("baixar o final usa a rota que também acha a cópia, e sem arquivo diz o mot
   clicou.mockRestore();
 });
 
+it("apagar pasta diz para onde os vídeos vão de verdade", async () => {
+  const p = (id: string, nome: string, visibilidade: string, pai_id: string | null) => ({ id, nome, cor: null, ordem: 0, visibilidade, criado_por: "ana", pai_id });
+  respostas["/estudio/pastas"] = { pastas: [p("p1", "Treinamentos", "equipe", null), p("p2", "Altura", "equipe", "p1"), p("p3", "Reservada", "so_eu", "p1")] };
+  abrir("/estudio?pasta=p1");
+  for (const [nome, texto] of [["Altura", /sobem para a pasta "Treinamentos"/], ["Reservada", /vão para Sem pasta/]] as const) {
+    fireEvent.click(within(await menu(`Ações da pasta ${nome}`)).getByRole("menuitem", { name: "Apagar pasta" }));
+    const janela = await screen.findByRole("dialog");
+    expect(within(janela).getByText(texto)).toBeTruthy();
+    fireEvent.click(within(janela).getByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
+});
+
 it("apagar pede confirmação", async () => {
   abrir();
   const opcoes = await menu("Ações de Extintor");

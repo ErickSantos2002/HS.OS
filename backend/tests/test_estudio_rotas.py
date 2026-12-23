@@ -47,6 +47,8 @@ class Banco:
             return None
         if sql == r.SQL_NOME:
             return "Ana Souza"
+        if sql == r.SQL_E_DONO:
+            return self.linhas.get(a[0]) == a[1]
         if sql.startswith("UPDATE public.estudio_projetos"):
             self.organizou = (sql, a)
             return a[0]
@@ -212,6 +214,7 @@ def cliente(quem):
 # Um pedido bem formado por rota; o que muda é só a pessoa não ver o alvo.
 EXEMPLOS = {
     ("PATCH", "/estudio/projetos/{projeto}"): {"nome": "Outro"},
+    ("POST", "/estudio/projetos/{projeto}/retomar"): None,
     ("DELETE", "/estudio/projetos/{projeto}"): None,
     ("POST", "/estudio/projetos/{projeto}/exportar"): {"qualidade": "leve"},
     ("GET", "/estudio/projetos/{projeto}/final"): None,
@@ -291,6 +294,22 @@ def test_mover_arquivar_e_renomear(banco, motor):
     c.patch("/estudio/projetos/da-ana", json={"pasta_id": None})
     assert "pasta_id = $3::uuid" in banco.organizou[0] and banco.organizou[1] == ("da-ana", ANA, None)
     assert c.patch("/estudio/projetos/da-ana", json={"dono_id": BIA}).status_code == 422
+
+
+def test_chave_de_envio_so_para_quem_criou_mesmo_que_outro_veja(banco, motor):
+    banco.linhas["da-bia"] = BIA
+    banco.ve.add((ANA, "da-bia"))
+    motor.respostas["retomar"] = {"base": "https://video.exemplo/a/chave", "comecou": False}
+    c = cliente(pessoa())
+    assert c.post("/estudio/projetos/da-bia/retomar").status_code == 404 and motor.pedidos == []
+    assert cliente(pessoa(ANA, "administrador")).post("/estudio/projetos/da-bia/retomar").status_code == 404
+    assert c.post("/estudio/projetos/da-ana/retomar").json() == {"base": "https://video.exemplo/a/chave", "comecou": False}
+    assert motor.pedidos == [("retomar", {"projeto": "da-ana"})]
+
+
+def test_cancelar_envio_so_apaga_rascunho(banco, motor):
+    cliente(pessoa()).delete("/estudio/projetos/da-ana?so_rascunho=true")
+    assert motor.pedidos[-1][1]["so_rascunho"] is True
 
 
 def test_apagar_guarda_de_quem_e_e_so_o_dono_acha_na_lixeira(banco, motor):
