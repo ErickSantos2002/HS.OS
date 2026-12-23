@@ -2,7 +2,7 @@
 
 ## ▶ 23/12/2026 — pendências pequenas fechadas; estúdio (#2801) em andamento
 
-**Em produção:** 2.58.1. **No ar, mas desligada:** nota no Tiny pelo Guardi (#2793, prazo 08/01).
+**Em produção:** 2.59.0. **No ar, mas desligada:** nota no Tiny pelo Guardi (#2793, prazo 08/01).
 Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: Tarefa 6 de
 `docs/superpowers/plans/2026-12-23-emitir-nota-pelo-guardi.md` e fim de `docs/claude/guardi.md`.
 
@@ -13,9 +13,10 @@ Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: T
 `docs/superpowers/plans/2026-12-23-hs-estudio.md`; guia: `docs/claude/estudio.md`.
 - **Falta na entrega 1:** a prova com três vídeos reais (a Cora já lê imagem, com `deepseek-flash`) e a memória do
   gateway no dia seguinte. O Marketing entra depois da prova.
-- **Próximo passo: entrega 2, a tela do Estúdio.** Comece por
-  `docs/superpowers/plans/2026-12-23-hs-estudio-entrega-2-comece-aqui.md`.
-- A cópia dos projetos fora da VPS de vídeo é da entrega 2: até lá, só vídeo que se pode perder.
+- **Entrega 2 (a tela, a cópia noturna e o envio grande) no ar em 23/12/2026**, migrações 069 e 070 aplicadas. Conferido
+  em produção: cópia (92 arquivos), restauração idêntica numa pasta vazia, envio de 1,26 GB com interrupção e retomada
+  (pela API, não pela tela). **Falta:** um vídeo grande de verdade pela tela e a cópia sozinha de 24/12, 02:40.
+- **Próximo passo: entrega 3** (o editor), no plano.
 - ⚠️ Os scripts do pacote do DN.OS (`setup.sh`, `instalar.sh`) nunca rodam nas VPS da HS.
 
 ## ▶ 09/12/2026 — Novo visual (TaskHS 2889): Fase 0 feita
