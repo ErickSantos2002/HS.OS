@@ -51,6 +51,7 @@ PUBLICAS = {
     ("GET", "/escritorio/meu-status"): "token da sala na query (o WA não manda cabeçalho)",
     ("GET", "/escritorio-wa/api/capabilities"): "WorkAdventure pergunta antes de autenticar; devolve {}",
     ("GET", "/warroom/feed"): "TV da sala: WARROOM_TOKEN ou sessão, conferidos por dentro",
+    ("POST", "/estudio/ponte"): "o motor de vídeo; x-webhook-secret conferido por dentro, 404 sem ele (test_estudio_ponte)",
     ("WS", "/ws"): "JWT na query (o navegador não manda cabeçalho no WebSocket); fecha 1008",
 }
 
