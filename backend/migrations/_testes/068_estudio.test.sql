@@ -112,6 +112,42 @@ DO $$ DECLARE t uuid; p uuid; BEGIN
   ASSERT p = pg_temp.u(6), 'o vídeo sobe um nível, não some';
 END $$;
 
+-- 5. o que a API da tela pede (Entrega 2)
+INSERT INTO public.estudio_pastas (id, nome, visibilidade, criado_por) VALUES
+    ('aaaaaaaa-0000-0000-0000-000000000001', 'Equipe da Ana', 'equipe', pg_temp.u(2)),
+    ('aaaaaaaa-0000-0000-0000-000000000002', 'Fechada do Beto', 'so_eu', pg_temp.u(3));
+INSERT INTO public.estudio_projetos (projeto_id, dono_id, pasta_id) VALUES
+    ('da-ana-aberto', pg_temp.u(2), 'aaaaaaaa-0000-0000-0000-000000000001');
+SET LOCAL ROLE authenticated;
+SET LOCAL app.current_user_id = '33333333-3333-3333-3333-333333333333';
+DO $$ DECLARE n int; BEGIN
+  -- vídeo de outro em pasta da equipe: arquiva e muda de pasta, mas não tira para "sem pasta" (sumiria para todos)
+  UPDATE public.estudio_projetos SET arquivado = true, atualizado_por = pg_temp.u(3), atualizado_em = now() WHERE projeto_id = 'da-ana-aberto';
+  GET DIAGNOSTICS n = ROW_COUNT; ASSERT n = 1, 'quem vê arquiva';
+  BEGIN
+    UPDATE public.estudio_projetos SET pasta_id = NULL WHERE projeto_id = 'da-ana-aberto';
+    ASSERT false, 'não se tira o vídeo do outro de uma pasta';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  UPDATE public.estudio_projetos SET arquivado = true WHERE projeto_id = 'solto-ana';
+  GET DIAGNOSTICS n = ROW_COUNT; ASSERT n = 0, 'vídeo invisível não é alcançado';
+  DELETE FROM public.estudio_pastas WHERE id = 'aaaaaaaa-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS n = ROW_COUNT; ASSERT n = 0, 'só quem criou apaga a pasta';
+  UPDATE public.estudio_pastas SET nome = 'Outro nome' WHERE id = 'aaaaaaaa-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS n = ROW_COUNT; ASSERT n = 1, 'pasta da equipe qualquer um renomeia';
+  PERFORM pg_notify('hsos_mudancas', '{"tabela": "estudio"}');
+END $$;
+SET LOCAL app.current_user_id = '22222222-2222-2222-2222-222222222222';
+DO $$ DECLARE n int; BEGIN
+  SELECT count(*) INTO n FROM public.estudio_pastas WHERE id = 'aaaaaaaa-0000-0000-0000-000000000002';
+  ASSERT n = 0, 'a pasta fechada do Beto não aparece para a Ana';
+  -- ⚠️ a RLS do projeto deixa: o dono sempre vê o próprio vídeo. É a API que confere a pasta antes (`pastas.exigir`).
+  UPDATE public.estudio_projetos SET pasta_id = 'aaaaaaaa-0000-0000-0000-000000000002' WHERE projeto_id = 'solto-ana';
+  GET DIAGNOSTICS n = ROW_COUNT; ASSERT n = 1;
+  DELETE FROM public.estudio_pastas WHERE id = 'aaaaaaaa-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS n = ROW_COUNT; ASSERT n = 1, 'quem criou apaga';
+END $$;
+RESET ROLE;
+
 ROLLBACK;
 
 \echo 'OK — 068 passou'

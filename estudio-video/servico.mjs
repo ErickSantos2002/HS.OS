@@ -2146,7 +2146,7 @@ const erroComStatus = (msg, status) => Object.assign(Error(msg), { status });
 function conferirEspaco(bytes) {
   try {
     const d = statfsSync(DADOS), livre = d.bavail * d.bsize;
-    if (livre - bytes < FOLGA_DE_DISCO) throw erroComStatus(`sem espaço na máquina de vídeo para este arquivo (${(bytes / 1e9).toFixed(1)} GB; livres ${(livre / 1e9).toFixed(0)} GB, e ${FOLGA_DE_DISCO / 1e9} GB ficam de reserva para o dn.os). Apague vídeos antigos ou avise o time`, 507);
+    if (livre - bytes < FOLGA_DE_DISCO) throw erroComStatus(`sem espaço na máquina de vídeo para este arquivo (${(bytes / 1e9).toFixed(1)} GB; livres ${(livre / 1e9).toFixed(0)} GB, e ${FOLGA_DE_DISCO / 1e9} GB ficam de reserva). Apague vídeos antigos ou avise o administrador`, 507);
   } catch (e) { if (String(e?.message).startsWith("sem espaço")) throw e; }
 }
 async function receberArquivo(req, url, destino, limite = ARQUIVO_MAX) {
@@ -3921,6 +3921,7 @@ const ACOES = {
     const b = base(c.projeto);
     return { base: b, expira_em: new Date(Number(/\/a\/(\d+)\./.exec(b)[1]) * 1000).toISOString() };
   },
+  rascunho: (c, autor) => acaoRascunho(c, autor),
   apagar: (c, autor) => acaoApagar(c, autor),
   lixeira: (c) => acaoLixeira(c),
   restaurar: (c, autor) => acaoRestaurar(c, autor),
@@ -4035,6 +4036,19 @@ const ACOES = {
     animacoes_prontas: resumoDasAnimacoes(),
     presets_dnia: lerPresets().map(({ id, nome, descricao, quando, look, transicao, progresso, efeitos }) => ({ id, nome, descricao, quando, look, transicao, barra_de_progresso: progresso, efeitos_que_combinam: efeitos })), como_usar: "estilo de edição (pacote inteiro): acao estilo_de_edicao com estilo; estilo de vídeo (só cor/transição/barra): operar → {tipo: estilo_de_video, estilo}; efeito: operar → {tipo: efeito, receita, parametros}; legenda/look sozinhos: trocar_preset / aplicar_estilo imagem.look; transição: operar → transicao" }),
 };
+
+// ---------- projeto aberto pela tela (#2801): o endereço vem da API do HS.OS, que já gravou de quem ele é.
+function acaoRascunho(c, autor) {
+  const id = String(c.projeto || "");
+  if (!/^[a-z0-9-]{3,64}$/.test(id)) throw Error("projeto inválido");
+  if (existsSync(pasta(id))) throw erroComStatus("já existe um projeto com esse endereço", 409);
+  conferirEspaco(Math.max(0, Number(c.bytes) || 0));
+  mkdirSync(join(pasta(id), "midias"), { recursive: true }); mkdirSync(join(pasta(id), "saidas"), { recursive: true });
+  writeFileSync(join(pasta(id), "pedido.json"), JSON.stringify({ nome: String(c.nome || "Vídeo").trim().slice(0, 80) || "Vídeo", origem: "estudio", autor, rascunho: true }));
+  // é a Cora que recebe o aviso no fim da análise
+  writeFileSync(join(pasta(id), "origem.json"), JSON.stringify({ chat: null, agente: "cora", quando: new Date().toISOString() }));
+  return { projeto: id, base: base(id, "e") };
+}
 
 // ---------- apagar (13/10, pedido do Rodrigo): o projeto sai da lista na hora. A pasta vai para a lixeira
 // (DADOS/lixeira) e some de vez em LIXEIRA_DIAS.
@@ -4217,7 +4231,7 @@ async function mensagemMcp(m, quem) {
       // apagar projeto é só pela tela do dn.os (botão Apagar, com confirmação): agente nunca apaga
       // login dos conectores (oauth_*) é só pela função do dn.os, que confere quem está logado: pelo MCP, um app
       // conectado não lista nem corta a conexão de ninguém (21/10)
-      const fazer = ["apagar", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
+      const fazer = ["apagar", "rascunho", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
       const barrado = await estudioBarrado(c, quem);
       if (barrado) return ok({ content: [{ type: "text", text: JSON.stringify(barrado) }], isError: true });
       let resposta;

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
+from secrets import token_hex
 
 from fastapi import Depends, HTTPException, status
 
@@ -23,6 +25,12 @@ _PROJETO = re.compile(r"[a-z0-9-]{3,64}")
 def projeto_valido(projeto_id) -> bool:
     """O mesmo formato que o motor usa no nome da pasta do projeto."""
     return isinstance(projeto_id, str) and _PROJETO.fullmatch(projeto_id) is not None
+
+
+def novo_id(nome) -> str:
+    base = unicodedata.normalize("NFKD", str(nome or "")).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"[^a-z0-9]+", "-", base).strip("-")[:40].strip("-") or "video"
+    return f"{base}-{token_hex(3)}"
 
 
 async def _pergunta(conn, sql: str, *args) -> bool:

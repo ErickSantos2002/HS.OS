@@ -22,11 +22,9 @@ import hmac
 import json
 import logging
 import re
-import unicodedata
 from datetime import datetime, timezone
 from ipaddress import ip_address
 from pathlib import Path
-from secrets import token_hex
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -38,7 +36,7 @@ from app.database import sessao
 from app.dependencies import normalizar_agent_id
 from app.estudio import guias, servico, turnos
 from app.estudio.catalogo import aparar
-from app.estudio.acesso import pode_usar, pode_ver, projeto_valido
+from app.estudio.acesso import novo_id, pode_usar, pode_ver, projeto_valido
 from app.integracoes import exige_segredo, ler_segredo
 from app.routers.anexos import buscar_anexo, membro_do_canal
 from app.routers.mcp_anexos import assinatura_do_agente
@@ -222,12 +220,6 @@ async def _midias(conn, pessoa: str, itens) -> list[dict]:
     return prontas
 
 
-def _id_novo(nome) -> str:
-    base = unicodedata.normalize("NFKD", str(nome or "")).encode("ascii", "ignore").decode().lower()
-    base = re.sub(r"[^a-z0-9]+", "-", base).strip("-")[:40].strip("-") or "video"
-    return f"{base}-{token_hex(3)}"
-
-
 async def _listar(conn, pessoa: str) -> str:
     visiveis = {l["projeto_id"] for l in await conn.fetch(SQL_VISIVEIS, pessoa)}
     todos = (await servico.chamar("listar", {})).get("projetos") or []
@@ -277,7 +269,7 @@ async def _executar(agent_id: str, args: dict) -> tuple[list, bool]:
             else:
                 pedido.pop("midias")
         if acao == "novo":
-            projeto = pedido["id"] = _id_novo(pedido.get("nome"))
+            projeto = pedido["id"] = novo_id(pedido.get("nome"))
             await conn.execute(SQL_CRIAR, projeto, pessoa)
         if fixo is None:
             await conn.execute(SQL_ANOTAR, turno, pessoa, projeto, cr.sessao, inicio)

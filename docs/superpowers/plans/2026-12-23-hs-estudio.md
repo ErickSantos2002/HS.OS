@@ -240,13 +240,13 @@ Uma rota por ação que a tela usa da `estudio-projetos` (305 linhas): projetos 
 - O aviso vai por `pg_notify('hsos_mudancas')` com `tabela: "estudio"`, sem id: a API tem 2 processos, e `hub.publicar` direto só alcança as telas ligadas ao mesmo. É a `escuta_banco` que chama o `Hub.publicar` nos dois.
 - `GET /projetos/{projeto}/link` segue em 403: o cartão do chat distingue "sem acesso" de "não existe mais".
 
-- [ ] Motor, `estudio-video/testes/rascunho.test.mjs`: `rascunho` com id escolhido devolve `base` que aceita upload; id repetido é recusado; `bytes` acima do espaço é recusado sem criar pasta; pelo MCP a ação não existe
-- [ ] `test_estudio_rotas.py`: `test_projeto_invisivel_e_404_em_toda_rota` percorre `router.routes` com `{` no caminho, por HTTP; rota sem corpo de exemplo na tabela do teste reprova
-- [ ] Listar só o visível e sem `editor`; criar grava o dono antes do motor e desfaz na recusa; nenhuma chamada ao motor com conexão aberta (o banco falso conta as abertas)
-- [ ] Apagar guarda a linha; lixeira esconde a dos outros; apagar de vez tira a linha
-- [ ] `test_estudio_pastas.py`: invisível → 404; visível sem permissão → 403; frase do gatilho → 409; aviso nas quatro escritas; mover vídeo para pasta que a pessoa não vê → 404
-- [ ] As mesmas regras no Postgres: casos novos em `backend/migrations/_testes/068_estudio.test.sql`
-- [ ] `python -m pytest tests -q` → passa; commit `feat(estudio): API da tela, pastas e lixeira (#2801)`
+- [x] Motor, `estudio-video/testes/rascunho.test.mjs`: `rascunho` com id escolhido devolve `base` que aceita upload; id repetido é recusado; `bytes` acima do espaço é recusado sem criar pasta; pelo MCP a ação não existe
+- [x] `test_estudio_rotas.py`: `test_projeto_invisivel_e_404_em_toda_rota` percorre `router.routes` com `{` no caminho, por HTTP; rota sem corpo de exemplo na tabela do teste reprova
+- [x] Listar só o visível e sem `editor`; criar grava o dono antes do motor e desfaz na recusa; nenhuma chamada ao motor com conexão aberta (o banco falso conta as abertas)
+- [x] Apagar guarda a linha; lixeira esconde a dos outros; apagar de vez tira a linha
+- [x] `test_estudio_pastas.py`: invisível → 404; visível sem permissão → 403; frase do gatilho → 409; aviso nas quatro escritas; mover vídeo para pasta que a pessoa não vê → 404
+- [x] As mesmas regras no Postgres: casos novos em `backend/migrations/_testes/068_estudio.test.sql`
+- [x] `python -m pytest tests -q` → passa; commit `feat(estudio): API da tela, pastas e lixeira (#2801)`
 
 ### Tarefa 2.2: página e lista
 **Files:** Create: `frontend/src/pages/EstudioPage.tsx`, `frontend/src/components/estudio/` (lista, lixeira, abas, andamento, exportar, confirmar, avisos); Modify: `frontend/src/App.tsx` (rota `/estudio/*`, `lazy`), o menu; Test: os testes do pacote, `frontend/src/test/estudio-peso.test.ts`, `frontend/e2e/estudio.spec.ts`

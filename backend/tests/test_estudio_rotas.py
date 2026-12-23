@@ -4,21 +4,28 @@ O link assinado abre o vídeo sem login por 7 dias: assinar para quem não pode
 ver o projeto entrega o vídeo dos outros. E a lista de acesso e a Cora andam
 juntas: a pessoa que entrava no estúdio sem enxergar a Cora não tinha por onde
 pedir a edição.
+
+⚠️ `test_projeto_invisivel_e_404_em_toda_rota` lê a lista de rotas: rota nova
+com `{` no caminho sem exemplo na tabela reprova. Uma esquecida entrega o vídeo
+de uma pasta fechada a quem souber o endereço.
 """
 import asyncio
 import json
 from contextlib import asynccontextmanager
 
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
 from app import registro
-from app.dependencies import Usuario
-from app.estudio import servico
+from app.dependencies import Usuario, usuario_atual
+from app.estudio import acesso as regra_de_acesso
+from app.estudio import pastas, servico
 from app.routers import estudio as r
 
 ANA = "22222222-2222-2222-2222-222222222222"
 BIA = "33333333-3333-3333-3333-333333333333"
+PASTA = "55555555-5555-5555-5555-555555555555"
 
 
 class Banco:
@@ -26,8 +33,23 @@ class Banco:
         self.usa, self.ve = {ANA}, {(ANA, "da-ana")}
         self.pessoas, self.gravado, self.cora = {ANA, BIA}, None, "nada"
         self.atual = None
+        self.abertas, self.papeis, self.linhas, self.avisos = 0, [], {"da-ana": ANA}, 0
+        self.pasta_visivel = set()
+
+    async def fetchrow(self, sql, *a):
+        assert sql == r.SQL_GUARDADO
+        return {"pasta_id": PASTA, "arquivado": True} if a[0] in self.linhas else None
 
     async def fetchval(self, sql, *a):
+        if sql == pastas.SQL_VE:
+            return a[0] in self.pasta_visivel
+        if sql == pastas.SQL_APAGAR:
+            return None
+        if sql == r.SQL_NOME:
+            return "Ana Souza"
+        if sql.startswith("UPDATE public.estudio_projetos"):
+            self.organizou = (sql, a)
+            return a[0]
         if "estudio_pode_usar" in sql:
             return a[0] in self.usa
         if "estudio_pode_ver" in sql:
@@ -37,6 +59,12 @@ class Banco:
         raise AssertionError(sql)
 
     async def fetch(self, sql, *a):
+        if sql == r.SQL_ORGANIZACAO:
+            return [{"projeto_id": p, "dono_id": d, "dono": "Ana Souza", "arquivado": False, "pasta_id": None,
+                     "ve": (a[0], p) in self.ve} for p, d in self.linhas.items()]
+        if sql == r.SQL_QUEM_USA:
+            return [{"id": ANA, "nome": "Ana", "usa": True, "admin": False},
+                    {"id": BIA, "nome": "Bia", "usa": False, "admin": False}]
         assert sql == r.SQL_PESSOAS
         return [{"id": p} for p in a[0] if p in self.pessoas]
 
@@ -45,6 +73,13 @@ class Banco:
             self.gravado = json.loads(a[0])
         elif sql == r.SQL_ACESSO_DA_CORA:
             self.cora = a
+        elif sql == pastas.SQL_AVISAR:
+            self.avisos += 1
+        elif sql == r.SQL_CRIAR:
+            self.linhas[a[0]] = a[1]
+            self.criou_em = a[2]
+        elif sql == r.SQL_TIRAR:
+            self.linhas.pop(a[0], None)
         else:
             raise AssertionError(sql)
 
@@ -54,13 +89,19 @@ def banco(monkeypatch):
     b = Banco()
 
     @asynccontextmanager
-    async def sessao(**_):
-        yield b
+    async def sessao(**papel):
+        b.abertas += 1
+        b.papeis.append(papel)
+        try:
+            yield b
+        finally:
+            b.abertas -= 1
 
     async def instalado():
         return True
 
-    monkeypatch.setattr(r, "sessao", sessao)
+    for modulo in (r, pastas, regra_de_acesso):
+        monkeypatch.setattr(modulo, "sessao", sessao)
     monkeypatch.setattr(servico, "instalado", instalado)
     return b
 
@@ -140,3 +181,136 @@ def test_so_administrador_muda_o_acesso_e_fica_no_registro():
     assert any(getattr(d.call, "papeis", None) == ("administrador",) for d in rota.dependant.dependencies)
     regra, _ = registro.achar("PUT", "/estudio/acesso")
     assert regra.campos == ("usuarios",)
+
+
+# ── A tela: projetos e lixeira ──────────────────────────────────────────────
+
+@pytest.fixture
+def motor(banco, monkeypatch):
+    """O motor de mentira. ⚠️ Reprova chamada com conexão do banco aberta: são 10
+    por processo, e o motor pode levar 20 s para responder."""
+    m = type("Motor", (), {"pedidos": [], "erro": None, "respostas": {}})()
+    m.pedidos = []
+
+    async def chamar(acao, corpo, **_):
+        assert banco.abertas == 0, f"{acao} chamado com conexão aberta"
+        m.pedidos.append((acao, corpo))
+        if m.erro:
+            raise m.erro
+        return m.respostas.get(acao, {})
+    monkeypatch.setattr(servico, "chamar", chamar)
+    return m
+
+
+def cliente(quem):
+    app = FastAPI()
+    app.include_router(r.router)
+    app.dependency_overrides[usuario_atual] = lambda: quem
+    return TestClient(app)
+
+
+# Um pedido bem formado por rota; o que muda é só a pessoa não ver o alvo.
+EXEMPLOS = {
+    ("PATCH", "/estudio/projetos/{projeto}"): {"nome": "Outro"},
+    ("DELETE", "/estudio/projetos/{projeto}"): None,
+    ("POST", "/estudio/lixeira/{item}/restaurar"): None,
+    ("DELETE", "/estudio/lixeira/{item}"): None,
+    ("PATCH", "/estudio/pastas/{pasta}"): {"nome": "Outra"},
+    ("DELETE", "/estudio/pastas/{pasta}"): None,
+}
+# O cartão do chat distingue "sem acesso" de "não existe mais" (`estudio-links.ts`).
+RESPONDE_403 = {("GET", "/estudio/projetos/{projeto}/link")}
+ROTAS_COM_ALVO = sorted((m, x.path) for x in r.router.routes for m in x.methods if "{" in x.path)
+
+
+@pytest.mark.parametrize("metodo,caminho", ROTAS_COM_ALVO)
+def test_projeto_invisivel_e_404_em_toda_rota(banco, motor, metodo, caminho):
+    alvo = caminho.format(projeto="da-bia", item="da-bia--1766500000000", pasta=PASTA) \
+        if (metodo, caminho) in EXEMPLOS or (metodo, caminho) in RESPONDE_403 else pytest.fail("rota nova sem exemplo")
+    resposta = cliente(pessoa()).request(metodo, alvo, json=EXEMPLOS.get((metodo, caminho)))
+    assert resposta.status_code == (403 if (metodo, caminho) in RESPONDE_403 else 404), resposta.text
+    assert motor.pedidos == [] and banco.avisos == 0
+
+
+@pytest.mark.parametrize("metodo,caminho", sorted(
+    (m, x.path) for x in r.router.routes for m in x.methods if x.path not in ("/estudio/acesso", "/estudio/em-andamento")))
+def test_fora_da_lista_nao_passa_de_nenhuma_porta(banco, motor, metodo, caminho):
+    corpo = {"nome": "x"} if metodo in ("POST", "PATCH") else None
+    alvo = caminho.format(projeto="da-ana", item="da-ana--1766500000000", pasta=PASTA)
+    assert cliente(pessoa(BIA)).request(metodo, alvo, json=corpo).status_code == 403
+    assert motor.pedidos == []
+
+
+def test_lista_so_o_que_a_pessoa_ve_e_sem_chave_de_edicao(banco, motor):
+    banco.linhas["da-bia"] = BIA
+    motor.respostas["listar"] = {"guardar_dias": 14, "novo": {"url": "https://video.exemplo/a/chave/novo"}, "projetos": [
+        {"projeto": p, "nome": p, "editor": "https://video.exemplo/a/chave", "base": "x"} for p in ("da-ana", "da-bia", "sem-linha")]}
+    r1 = cliente(pessoa()).get("/estudio/projetos").json()
+    assert [p["projeto"] for p in r1["projetos"]] == ["da-ana"] and r1["guardar_dias"] == 14
+    assert r1["projetos"][0]["dono"] == "Ana Souza" and "chave" not in json.dumps(r1)
+    # sem linha no banco: só o administrador, como em `estudio_pode_ver`
+    r2 = cliente(pessoa(ANA, "administrador")).get("/estudio/projetos").json()
+    assert [p["projeto"] for p in r2["projetos"]] == ["da-ana", "sem-linha"]
+
+
+def test_projeto_novo_tem_dono_antes_de_o_motor_saber(banco, motor):
+    motor.respostas["rascunho"] = {"base": "https://video.exemplo/a/chave/x"}
+    banco.pasta_visivel.add(PASTA)
+    resposta = cliente(pessoa()).post("/estudio/projetos", json={"nome": "Calibração NR-35", "bytes": 9, "pasta_id": PASTA})
+    assert resposta.status_code == 201
+    projeto = resposta.json()["projeto"]
+    assert projeto.startswith("calibracao-nr-35-") and banco.linhas[projeto] == ANA and banco.criou_em == PASTA
+    assert motor.pedidos == [("rascunho", {"projeto": projeto, "nome": "Calibração NR-35", "bytes": 9, "autor": "ana"})]
+
+
+@pytest.mark.parametrize("erro,codigo", [(servico.EstudioRecusou("sem espaço na máquina"), 409), (servico.EstudioFora("x"), 503)])
+def test_motor_recusou_o_projeto_nao_fica_fantasma(banco, motor, erro, codigo):
+    motor.erro = erro
+    resposta = cliente(pessoa()).post("/estudio/projetos", json={"nome": "Grande", "bytes": 9})
+    assert resposta.status_code == codigo and set(banco.linhas) == {"da-ana"}
+    if codigo == 409:
+        assert resposta.json()["detail"] == "sem espaço na máquina"
+
+
+def test_nem_criar_nem_mover_para_pasta_que_a_pessoa_nao_ve(banco, motor):
+    c = cliente(pessoa())
+    assert c.post("/estudio/projetos", json={"nome": "x", "pasta_id": PASTA}).status_code == 404
+    # ⚠️ junto com o nome: a recusa vem antes de renomear no motor
+    assert c.patch("/estudio/projetos/da-ana", json={"nome": "y", "pasta_id": PASTA}).status_code == 404
+    assert motor.pedidos == [] and set(banco.linhas) == {"da-ana"}
+
+
+def test_mover_arquivar_e_renomear(banco, motor):
+    c = cliente(pessoa())
+    banco.pasta_visivel.add(PASTA)
+    assert c.patch("/estudio/projetos/da-ana", json={"nome": "Novo", "pasta_id": PASTA, "arquivado": True}).status_code == 200
+    assert motor.pedidos == [("operar", {"projeto": "da-ana", "autor": "ana", "operacoes": [{"tipo": "renomear", "nome": "Novo"}]})]
+    assert banco.organizou[1] == ("da-ana", ANA, PASTA, True) and banco.avisos == 1
+    c.patch("/estudio/projetos/da-ana", json={"pasta_id": None})
+    assert "pasta_id = $3::uuid" in banco.organizou[0] and banco.organizou[1] == ("da-ana", ANA, None)
+    assert c.patch("/estudio/projetos/da-ana", json={"dono_id": BIA}).status_code == 422
+
+
+def test_apagar_guarda_de_quem_e_e_so_o_dono_acha_na_lixeira(banco, motor):
+    c = cliente(pessoa())
+    motor.respostas["apagar"] = {"lixeira_dias": 15}
+    assert c.delete("/estudio/projetos/da-ana").json() == {"lixeira_dias": 15}
+    assert motor.pedidos[-1][1] == {"projeto": "da-ana", "pela_tela": True, "autor": "ana", "pasta_id": PASTA, "arquivado": True}
+    assert "da-ana" in banco.linhas and banco.avisos == 1
+
+    banco.linhas["da-bia"] = BIA
+    motor.respostas["lixeira"] = {"lixeira_dias": 15, "itens": [
+        {"item": f"{p}--1766500000000", "projeto": p, "pasta_id": PASTA} for p in ("da-ana", "da-bia", "sem-linha")]}
+    assert c.get("/estudio/lixeira").json()["itens"] == [{"item": "da-ana--1766500000000", "projeto": "da-ana"}]
+
+    assert c.post("/estudio/lixeira/da-ana--1766500000000/restaurar").json() == {"projeto": "da-ana"}
+    assert "da-ana" in banco.linhas
+    assert c.delete("/estudio/lixeira/da-ana--1766500000000").status_code == 200
+    assert "da-ana" not in banco.linhas
+
+
+def test_so_administrador_ve_todas_as_pessoas(banco):
+    c = cliente(pessoa())
+    assert c.get("/estudio/pessoas").json() == {"pessoas": [{"id": ANA, "nome": "Ana"}], "eu": ANA}
+    assert c.get("/estudio/pessoas?todas=true").status_code == 403
+    assert len(cliente(pessoa(ANA, "administrador")).get("/estudio/pessoas?todas=true").json()["pessoas"]) == 2
