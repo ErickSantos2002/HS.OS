@@ -951,7 +951,7 @@ async function acaoNovo(c) {
           trab.etapa = n > 1 ? `vídeo ${i + 1} de ${n}: começando` : "começando"; trab.pct = Math.round((100 * i) / n);
           const saida = join(dir, `analise-${mid}.json`);
           await rodar(PYTHON, [join(AQUI, "analise/analisar.py"), "--midia", arq, "--id", mid, "--saida", saida,
-            "--termos", c.termos || "dn.ia, dn.os", "--threads", THREADS, "--modelo", MODELO_FALA],
+            "--termos", c.termos || "Health & Safety", "--threads", THREADS, "--modelo", MODELO_FALA],
             // 24/11: teto proporcional à duração (o fixo de 40 min derrubou um vídeo de 84 min em 28%, 23/11)
             { tempoMax: tempoMaxDaAnalise(info.duracao), aoLer: lerProgresso(trab, { de: (100 * i) / n, peso: 100 / n, prefixo: n > 1 ? `vídeo ${i + 1} de ${n}: ` : "" }) });
           analise = JSON.parse(readFileSync(saida, "utf8"));
@@ -1067,7 +1067,7 @@ const ERROS_CONHECIDOS = { dna: "dn.ia", denia: "dn.ia", dnia: "dn.ia", yaki: "I
 /** Palavras da legenda do vídeo que parecem nome errado: termos do projeto + erros conhecidos. */
 function nomesParaConferir(id) {
   const ped = lerJson(join(pasta(id), "pedido.json"), {}) ?? {};
-  const termos = String(ped.termos || "dn.ia, dn.os").split(",").map((x) => x.trim()).filter((x) => x.length >= 3).join(", ");
+  const termos = String(ped.termos || "Health & Safety").split(",").map((x) => x.trim()).filter((x) => x.length >= 3).join(", ");
   // palavra que já é um nome certo (IA, dn.ia, Cora…) não é erro de outro nome ("IA" não é "Lia")
   const certos = new Set([...Object.values(ERROS_CONHECIDOS), ...termos.split(",")].map((x) => semAcento(x.trim())).filter(Boolean));
   const vistos = new Set(), out = [];
@@ -2630,7 +2630,7 @@ async function acaoRetranscrever(c, autor) {
   const t = enfileirar(p.id, "retranscricao", async (trab) => {
     trab.etapa = `transcrevendo ${de.toFixed(1)}–${ate.toFixed(1)} s`;
     const out = await rodar(PYTHON, [join(AQUI, "analise/retranscrever.py"), "--midia", join(pasta(p.id), "midias", m.arquivo), "--de", String(de), "--ate", String(ate),
-      "--modelo", MODELO_FALA, "--termos", ped.termos || "dn.ia, dn.os", "--threads", THREADS], { tempoMax: 10 * 60_000 });
+      "--modelo", MODELO_FALA, "--termos", ped.termos || "Health & Safety", "--threads", THREADS], { tempoMax: 10 * 60_000 });
     const r = JSON.parse(out.trim().split("\n").pop());
     const atual = lerP(p.id); // pode ter mudado enquanto esperava na fila
     const [res] = aplicarVarias(atual, [{ tipo: "trocar_transcricao", midia: m.id, de, ate, palavras: r.palavras }], autor || "estudio");
@@ -2711,7 +2711,7 @@ async function examinarJanelas(p, janelas, { retranscrever = false } = {}) {
     writeFileSync(arq, JSON.stringify(js.map((j, i) => ({ id: `j${i}`, de: j.de, ate: j.ate }))));
     try {
       const out = await rodar(PYTHON, [join(AQUI, "analise/examinar.py"), "--midia", join(pasta(p.id), "midias", m.arquivo), "--janelas", arq,
-        ...(retranscrever ? ["--retranscrever", "--modelo", MODELO_FALA, "--termos", ped.termos || "dn.ia, dn.os"] : []), "--threads", THREADS], { tempoMax: 20 * 60_000 });
+        ...(retranscrever ? ["--retranscrever", "--modelo", MODELO_FALA, "--termos", ped.termos || "Health & Safety"] : []), "--threads", THREADS], { tempoMax: 20 * 60_000 });
       for (const x of JSON.parse(out.trim().split("\n").pop())) saida.push({ ...x, midia });
     } finally { rmSync(arq, { force: true }); }
   }
@@ -4715,5 +4715,5 @@ createServer(async (req, res) => {
     if (res.headersSent) { console.error("erro depois de responder:", e?.message ?? e); res.destroy(); return; }
     responder(res, e?.status ?? 500, { ok: false, erro: String(e?.message ?? e).slice(0, 800) });
   }
-}).listen(PORTA, "0.0.0.0", () => { console.log(`estúdio ouvindo em ${PORTA} · dados em ${DADOS}`); retomarAnalisesInterrompidas(); });
+}).listen(PORTA, "127.0.0.1", () => { console.log(`estúdio ouvindo em ${PORTA} · dados em ${DADOS}`); retomarAnalisesInterrompidas(); });
 

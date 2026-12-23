@@ -21,7 +21,7 @@ p.add_argument("--midia", required=True)
 p.add_argument("--id", required=True)
 p.add_argument("--saida", required=True)
 p.add_argument("--modelo", default="medium")
-p.add_argument("--termos", default="dn.ia, dn.os")
+p.add_argument("--termos", default="Health & Safety")
 p.add_argument("--threads", type=int, default=2)
 a = p.parse_args()
 t0 = time.time()
@@ -48,14 +48,16 @@ def ffprobe(arq):
     giro = next((sd.get("rotation") for sd in v.get("side_data_list", []) if "rotation" in sd), v.get("tags", {}).get("rotate", 0))
     w, h = v.get("width"), v.get("height")
     if abs(int(float(giro or 0))) % 180 == 90: w, h = h, w
-    return float(d["format"]["duration"]), w, h, round(float(n) / float(dd or 1), 3)
+    tem_som = any(s["codec_type"] == "audio" for s in d["streams"])
+    return float(d["format"]["duration"]), w, h, round(float(n) / float(dd or 1), 3), tem_som
 
-duracao, largura, altura, fps = ffprobe(a.midia)
+duracao, largura, altura, fps, tem_som = ffprobe(a.midia)
 
 # ---------- som: decodifica uma vez (16 kHz mono) para a fala e para as pausas
-raw = subprocess.run(["ffmpeg", "-v", "error", "-i", a.midia, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+raw = b"" if not tem_som else subprocess.run(["ffmpeg", "-v", "error", "-i", a.midia, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
                      capture_output=True, check=True).stdout
 som = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768
+if not len(som): som = np.zeros(int(duracao * 16000), dtype=np.float32)  # sem trilha de som (HS.OS)
 
 # ---------- pausas pela energia (janelas de 50 ms, limiar relativo ao próprio arquivo)
 J = 800
@@ -76,8 +78,12 @@ etapas["pausas"] = round(time.time() - t0, 1)
 # ---------- fala
 t1 = time.time()
 from faster_whisper import WhisperModel
-modelo = WhisperModel(a.modelo, device="cpu", compute_type="int8", cpu_threads=a.threads)
-segs, _ = modelo.transcribe(som, language="pt", word_timestamps=True, vad_filter=False, initial_prompt=a.termos)
+from faster_whisper.vad import get_speech_timestamps
+# HS.OS (23/12/2026): sem voz nenhuma, o Whisper inventa frases com as palavras de `--termos` e elas viravam legenda.
+segs = []
+if get_speech_timestamps(som):
+    modelo = WhisperModel(a.modelo, device="cpu", compute_type="int8", cpu_threads=a.threads)
+    segs, _ = modelo.transcribe(som, language="pt", word_timestamps=True, vad_filter=False, initial_prompt=a.termos)
 progresso(5, "transcrevendo a fala")
 palavras = []
 for s in segs:  # gerador: cada trecho sai quando fica pronto, e o fim dele diz quanto da fala já foi

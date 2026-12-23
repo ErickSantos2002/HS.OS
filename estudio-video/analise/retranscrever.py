@@ -16,7 +16,7 @@ p.add_argument("--midia", required=True)
 p.add_argument("--de", type=float, required=True)
 p.add_argument("--ate", type=float, required=True)
 p.add_argument("--modelo", default="medium")
-p.add_argument("--termos", default="dn.ia, dn.os")
+p.add_argument("--termos", default="Health & Safety")
 p.add_argument("--threads", type=int, default=2)
 a = p.parse_args()
 if not (0 <= a.de < a.ate) or a.ate - a.de > 90:
