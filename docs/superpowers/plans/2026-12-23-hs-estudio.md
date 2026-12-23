@@ -1,0 +1,320 @@
+# HS.Estúdio — plano de implementação
+
+> **Para quem executar:** SUB-SKILL OBRIGATÓRIA: superpowers:subagent-driven-development (recomendada) ou superpowers:executing-plans, tarefa por tarefa. Cada passo tem `- [ ]` para marcar.
+
+**Goal:** criar e editar vídeo dentro do HS.OS, pelo chat com a Cora e por um editor, com tudo o que o dn.estudio faz.
+
+**Architecture:** a tela e as regras de acesso ficam no HS.OS; o processamento, num serviço Node numa VPS só de vídeo. A Cora e o Claude conectado nunca falam direto com essa VPS: passam pela API, que confere quem pede. O motor usa o mesmo `frontend/src/lib/video` da tela, empacotado por script.
+
+**Tech Stack:** FastAPI, asyncpg, Postgres; React 18, Vite 5, esbuild 0.21, three 0.170; Node 20+, playwright-core, ffmpeg, Python (faster-whisper, opencv, onnxruntime, sherpa-onnx); Caddy; Cloudflare R2; OpenClaw 2026.10.34.
+
+**Spec:** `docs/superpowers/specs/2026-12-23-hs-estudio-design.md`
+
+**Origem do código:** `~/projetos/dnos-estudio-1.1.1` (recorte) e `~/projetos/dnos-pacote-1.1.1/pacote-dnos/` (completo: `catalogo.json` + `historico.pack`). Abaixo, `$ORIGEM` é o recorte.
+
+## Global Constraints
+- pt-BR em código, comentário, tela e commit. Commit e push direto na `main`; push não publica.
+- Repositório público: nenhum segredo, dado de cliente, vídeo de teste ou endereço IP.
+- `setup.sh` e `instalar.sh` da dn.ia nunca são executados. Motor de vídeo nunca na VPS de apps nem na do gateway.
+- Com autorização do Erick, a cada vez: compra, deploy, migração em produção, mudança em VPS, escrita no gateway. Prévia aprovada antes de publicar tela.
+- Sem Supabase no que for portado: login, banco e arquivos são os do HS.OS.
+- Portar fiel; cada diferença do original entra em `estudio-video/ORIGEM.md`.
+- VPS começa em KVM 2 (2 núcleos, 8 GB, 100 GB). Nada no código supõe o tamanho: é opção do instalador.
+- Pacote inicial do front não cresce mais que 20 KB compactado.
+- Cor sai de token do design system, menos dentro do vídeo. Changelog no topo de `frontend/src/data/changelog.ts` a cada entrega visível.
+- `#2793` (nota no Tiny) segue desligado: um deploy do estúdio leva esse código junto, sem ligar nada.
+
+## Review Focus
+1. Celular grava com rotação ou taxa de quadros variável → vídeo sai em pé e com som no tempo certo (Tarefa 0.3).
+2. Vídeo sem fala, ou sem trilha de som → análise termina e a Cora diz o que há; não falha nem inventa legenda (Tarefa 0.3).
+3. Internet cai no meio de um envio de 3 GB → continua de onde parou; não recomeça (Tarefa 2.4).
+4. Duas pessoas falam com a Cora ao mesmo tempo → cada uma só alcança os próprios projetos (Tarefa 1.3).
+5. Clique duplo em "Gerar final" ou "Aprovar créditos" → um só trabalho, uma só cobrança (Tarefas 1.5 e 5.2).
+
+## Como este plano se divide
+As entregas **0 e 1** estão prontas para executar. As **2 a 6** têm arquivos, contratos, regras e critério de pronto decididos; no começo de cada uma, os passos de teste são escritos com o que a anterior ensinou, sem mudar o que está decidido aqui. O que mudar volta ao Erick.
+
+| Entrega | Pronto quando | Prazo |
+|---|---|---|
+| 0 | Motor na KVM 2, com os números medidos | 29/12/2026 |
+| 1 | Erick e Nicholson editam um vídeo pelo chat | 05/01/2027 |
+| 2 | Tela, pastas, envio grande e cópia de segurança | 08/01/2027 |
+| 3 | Editor; Marketing começa; segunda medição da KVM 2 | 14/01/2027 |
+| 4 | Vídeo com a cara da H&S e catálogo | 20/01/2027 |
+| 5 | Higgsfield | 25/01/2027 |
+| 6 | Restante da paridade, manual e decisão sobre a KVM 4 | 01/02/2027 |
+
+---
+
+# Entrega 0 — motor funcionando e medido
+
+### Tarefa 0.1: trazer o código
+**Files:**
+- Create: `scripts/extrair-estudio-dnos.py`, `estudio-video/` (cópia de `$ORIGEM/vps/estudio-video`, sem `instalar.sh`), `estudio-video/ORIGEM.md`
+- Create: `frontend/src/lib/video/`, `frontend/src/lib/estudio-{abas,autor,cartao,no-chat,projetos,renovar,resumo}.ts`
+- Modify: `frontend/package.json` (e lock), `frontend/eslint.config.js`
+- Test: `frontend/src/test/estudio-importacoes.test.ts` e os testes de `src/lib/video` que vieram com o pacote
+
+**Produces:** `extrair-estudio-dnos.py --pacote <pasta> --destino <pasta> [--so-listar] caminho...`, que lê a versão mais nova de cada arquivo pelo `catalogo.json` (`arquivos[caminho]` = lista de `[blob, de, até]`) e pelo `historico.pack`. Só lê; nunca executa nada do pacote.
+
+- [ ] Teste `toda importação relativa ou "@/" de src/lib/video resolve para um arquivo que existe`; ver falhar
+- [ ] Copiar o recorte e, com o script, os arquivos ausentes que `src/lib/video` importa
+- [ ] Dependências nas versões do original: `three ^0.170.0`, `culori ^4.0.2`, `opentype.js ^2.0.0`; `esbuild 0.21.5` em dev
+- [ ] `src/lib/video/cenas-prontas/catalogo` fora do ESLint (código de terceiro, MIT); o resto entra no teto sem aumentá-lo
+- [ ] `ORIGEM.md`: versão do pacote, tabela "de → para", licenças (Remocn MIT, fontes OFL, Kenney e músicas CC0), a ausência de licença da dn.ia e a lista de diferenças
+- [ ] `npm run test`, `npm run build`, `npm run lint:teto` → passam; o pacote inicial do build não muda, porque ninguém importa ainda
+- [ ] Commit `feat(estudio): código do estúdio de vídeo trazido do dn.os 1.1.1 (#2801)`
+
+### Tarefa 0.2: refazer o empacotador do motor
+**Files:**
+- Create: `estudio-video/scripts/empacotar-motor.mjs`, `estudio-video/scripts/comparar-motores.mjs`
+- Modify: `estudio-video/lib/video.mjs`, `estudio-video/lib/camadas.js` (passam a ser gerados aqui)
+- Test: `frontend/src/test/estudio-motor-empacotado.test.ts`
+
+**Produces:** `npm run motor:empacotar` (em `frontend/`); `comparar-motores.mjs --a <lib original> --b <lib nova> --projeto <json> --midias <pasta>`.
+
+O que se sabe do original, lido nos arquivos gerados:
+- `video.mjs`: entrada `motor-entrada.ts`, ESM para Node, tudo embutido, sem minificar.
+- `camadas.js`: entrada `camadas-entrada.ts`, IIFE com nome global `DnosVideo`, minificado sem trocar os nomes; os `import()` das cenas embutidos no mesmo arquivo.
+- As cenas importam `remotion`, que aponta para `cenas-prontas/remotion.ts`. O Remotion verdadeiro não entra (a licença dele é paga para empresa).
+
+- [ ] Teste: `video.mjs` exporta exatamente os nomes de `motor-entrada.ts`; `camadas.js` define `DnosVideo` com `criarCamadaDeLegenda`, `criarCamadaDeEfeitos`, `escondeLegenda`, `esperarMotion` e `medirTextoNaTela`; nenhum dos dois contém caminho de máquina
+- [ ] Teste: gerar de novo a partir do fonte dá os mesmos bytes do arquivo versionado, para a tela e o motor não se separarem
+- [ ] Implementar com a API do esbuild
+- [ ] Comparar com o original, neste PC (ffmpeg e Chrome já instalados): mesmo `planoDeRender`, `catalogoDeMotion` e `catalogoParaAgentes`; no vídeo de teste, quadros a 1, 3 e 5 s com SSIM ≥ 0,99
+- [ ] Se um quadro divergir, achar a causa antes de seguir. **Esta comparação é a porta da compra da VPS**
+- [ ] Commit
+
+### Tarefa 0.3: vídeo de teste e motor de ponta a ponta neste PC
+**Files:** Create: `estudio-video/testes/gerar-amostras.mjs`, `estudio-video/testes/ponta-a-ponta.test.mjs`
+
+**Produces:** `gerar-amostras.mjs --saida <pasta fora do repositório>` cria, só com ffmpeg e voz sintética, sem pessoa real: `fala-1min.mp4` (1080×1920), `fala-12min.mp4`, `rotacionado.mov` (rotação nos metadados), `fps-variavel.mp4`, `sem-fala.mp4`, `sem-som.mp4`.
+
+- [ ] Testes, com `node --test`: prévia, amostra e final de `fala-1min` abrem no ffprobe, em H.264/AAC e com a duração do plano ± 0,1 s
+- [ ] `rotacionado` sai em pé; `fps-variavel` termina com som e imagem a no máximo 0,1 s um do outro
+- [ ] `sem-fala` e `sem-som` terminam a análise com zero frases e sem erro
+- [ ] Os testes de análise pedem Python com faster-whisper; se não couber neste PC, rodam na VPS, na Tarefa 0.5, e isso fica anotado
+- [ ] Rodar também `parar.test.mjs` e `copiar-estilo.test.mjs`, do pacote
+- [ ] Commit
+
+### Tarefa 0.4: instalador nosso
+**Files:** Create: `estudio-video/instalar-hs.sh`, `estudio-video/desinstalar-hs.sh`, `estudio-video/Caddyfile`, `estudio-video/medir.mjs`; Test: `backend/tests/test_estudio_instalador.py`
+
+**Produces:** `instalar-hs.sh --publico https://estudio.healthsafetytech.com --hsos <endereço> [--memoria 6G] [--nucleos N] [--modelo-fala medium|small] [--swap 4G] [--so-conferir]`. Pode rodar de novo; não apaga dado nem troca a chave existente.
+
+- [ ] Usuário `estudio` sem login; código em `/opt/hs-estudio`, dados em `/var/lib/hs-estudio`, segredo em `/etc/hs-estudio.env` (0600); serviço `hs-estudio` no loopback, porta 8790
+- [ ] `servico.mjs` hoje abre em `0.0.0.0` (última linha): passar para `127.0.0.1`, com teste, e anotar no `ORIGEM.md`
+- [ ] Caddy com HTTPS na frente; firewall 22, 80 e 443; atualização de segurança automática; SSH só por chave
+- [ ] DeepFilterNet com o SHA-256 do original; pacotes de Node e Python com versão travada; fontes com SHA-256 próprio
+- [ ] Recusa rodar se achar o OpenClaw, o Docker Swarm ou o Postgres na máquina: é a trava contra instalar na VPS errada
+- [ ] `medir.mjs` imprime uma linha JSON por vídeo: análise, prévia, final, pico de memória, uso de swap e disco
+- [ ] Testes de texto: portas, `127.0.0.1`, permissão do segredo, trava da máquina errada, nenhum download sem soma. `shellcheck` sem erro
+- [ ] Commit
+
+### Tarefa 0.5: comprar, instalar e medir a KVM 2
+**Files:** Create: `docs/claude/estudio.md`; Modify: `CLAUDE.md` (tabela "Onde mora o detalhe"), `docs/riscos-e-plano-de-emergencia.md`
+
+- [ ] **Erick:** comprar a KVM 2 na Hostinger. Recomendado: **mensal**, R$ 59,99 no 1º mês e R$ 108,99 depois; Ubuntu 24.04 limpo; data center no Brasil, se oferecido. Conferir o preço na tela
+- [ ] Erick autoriza a chave SSH; entrada `hs-video` em `~/.ssh/config`; `estudio.healthsafetytech.com` apontado, com autorização
+- [ ] `--so-conferir`, depois instalar. Conferir `https://estudio.healthsafetytech.com/saude` → `{"ok":true,...}` e, de fora, a porta 8790 fechada
+- [ ] Reiniciar a VPS e ver o serviço voltar sozinho
+- [ ] Medir `fala-1min` e `fala-12min`, `medium` e, se faltar memória, `small`. Anotar em `docs/claude/estudio.md` ao lado do esperado e dos critérios de troca do desenho
+- [ ] Matar um render por memória de propósito (teto baixo e temporário) → o serviço segue e o projeto abre
+- [ ] Levar os números ao Erick. Se a KVM 2 não terminar `fala-1min`, antecipar a troca (Tarefa T)
+
+**Pronto:** um MP4 legendado feito na VPS, em cor neutra, e a tabela de medidas escrita.
+
+---
+
+# Entrega 1 — editar pelo chat com a Cora
+
+### Tarefa 1.1: banco e regra de acesso
+**Files:** Create: `backend/migrations/068_estudio.sql`, `backend/app/estudio/__init__.py`, `backend/app/estudio/acesso.py`; Test: `backend/tests/test_estudio_acesso.py`
+
+**Produces:**
+- Tabelas `estudio_pastas`, `estudio_projetos`, `estudio_looks` (juntando as 5 migrações do original) e `estudio_turnos(turn_id uuid PK, user_id uuid, projeto_id text, tipo text CHECK (tipo IN ('pessoa','automatico')), session_key text, criado_em timestamptz)`. `estudio_projetos` ganha `dono_id uuid`.
+- Funções SQL `estudio_pode_usar(uuid) RETURNS boolean` e `estudio_pode_ver(uuid, text) RETURNS boolean`, ambas `STABLE`.
+- Python: `async def pode_usar(conn, user_id: str) -> bool`; `async def pode_ver(conn, user_id: str, projeto_id: str) -> bool`; `async def exige_estudio(...) -> Usuario` (403).
+
+- [ ] Testes: fora da lista → 403; administrador entra sem estar nela; `app_settings.estudio_acesso` ausente ou inválido → só administrador; erro de banco → recusa
+- [ ] Testes: projeto em pasta "só eu" de outra pessoa → `False` **também para administrador**; sem pasta → só o dono e administradores
+- [ ] Implementar; RLS nas três tabelas, com as mesmas funções
+- [ ] `~/aplicar-hsos-068.py`, com `perfil="admin"` e conferência do efeito; rodar com autorização
+- [ ] Commit
+
+### Tarefa 1.2: cliente do serviço e ponte
+**Files:** Create: `backend/app/estudio/servico.py`, `backend/app/routers/estudio_ponte.py`; Modify: `backend/app/main.py`, `backend/.env.example`, `estudio-video/servico.mjs`; Test: `backend/tests/test_estudio_ponte.py`, `estudio-video/testes/avisos.test.mjs`
+
+**Interfaces:**
+- Env: `ESTUDIO_URL`, `ESTUDIO_TOKEN`, `ESTUDIO_PONTE_SEGREDO` (na VPS: `HSOS_PONTE_URL`, `AGENT_REPLY_WEBHOOK_SECRET`).
+- `async def chamar(acao: str, corpo: dict, *, espera: float = 60) -> dict`; erros `EstudioFora` e `EstudioRecusou(mensagem)`.
+- `POST /api/estudio/ponte`, cabeçalho `x-webhook-secret`, com o corpo do original: `estudio_pronto {projeto, agent_id, resultado, detalhe, quando}` → `{ok, aguarde?|novo_turno?}`; `estudio_trabalhando {projeto, agent_id, turn_id?}`; `estudio_intencao {turn_id, pular, video_em_copiar_estilo}`; `ferramenta_pode {ferramenta, turn_id|user_id}` → `{ok, pode, turno}`.
+- `assinar` **não** é portada: a API resolve o anexo antes de chamar o serviço (1.3), sabendo de quem é o pedido.
+
+- [ ] Testes: segredo ausente ou errado → 404; `estudio_pronto` repetido com o mesmo `quando` → um só turno; conversa ocupada → `aguarde`; projeto sem conversa → `{ok: false, motivo: "sem_conversa"}`; `ferramenta_pode` com turno desconhecido → `pode: false`
+- [ ] O turno acordado usa a sessão da pessoa, `run_id` `hsos-estudio-<uuid>`, e grava `estudio_turnos` com `tipo='automatico'` e aquele projeto
+- [ ] No serviço: `BRIDGE` sai de `HSOS_PONTE_URL`; aviso vai para fila em disco, repetido até a entrega ou 24 h; `ferramenta_pode` sem resposta → **recusa**
+- [ ] Teste do serviço: ponte fora por duas tentativas, processo reiniciado, ponte volta → um aviso entregue
+- [ ] `estudio_intencao` usa o provedor de LLM do HS.OS; sem ele, `copiar_estilo: null` e `pular_aprovacao: false`
+- [ ] Commit
+
+### Tarefa 1.3: MCP da Cora
+**Files:** Create: `backend/app/routers/mcp_estudio.py`; Modify: `vps-gateway/plugin-cracha/index.js` e `cracha.test.mjs`, `backend/app/main.py`; Test: `backend/tests/test_mcp_estudio.py`
+
+**Interfaces:**
+- Consumes: `ler_cracha` (`mcp_email.py`), `assinatura_do_agente`, `SQL_RUN_DA_PESSOA` (`mcp_recado.py`), `pode_ver`, `servico.chamar`.
+- Produces: `POST /mcp/estudio/{agent_id}/{assinatura}`, assinatura de `"estudio:" + id`; ferramenta `editar_video`, com o esquema de `estudio-video/ferramenta.mjs` lido de um JSON gerado (`npm run motor:empacotar` também o gera); `ACOES_AUTOMATICAS = {"estado", "ler", "momentos", "olhar", "ver", "montar", "propor", "revisar", "conferir"}`; `ACOES_DA_CORA`, lista fechada; as `oauth_*` e as de administração ficam de fora.
+
+- [ ] Testes: sem crachá → recusa; `run` que não é da pessoa em `agent_runs` → recusa; `turn_id` e `autor` mandados pelo modelo são trocados pelos do crachá
+- [ ] Testes: pessoa A não lê, edita nem **vê em `listar` ou `lixeira`** projeto só de B, com as duas em turno ao mesmo tempo; projeto novo grava `dono_id`
+- [ ] Testes: turno `hsos-estudio-` só no projeto dele e só em `ACOES_AUTOMATICAS`; `gerar` final e `apagar` → recusa
+- [ ] `anexo:<uuid>` vira link do R2 de 4 h só se a pessoa alcança o anexo; `caminho` de arquivo local é sempre recusado; link externo só `https` e nunca para endereço interno
+- [ ] Imagem que o serviço devolve chega ao modelo como conteúdo `image` do MCP
+- [ ] `ALVO` do plugin passa a `/^(?:mcp__)?hsos-(?:email|bot|recado|plano|estudio|higgsfield)-/`, com teste
+- [ ] Commit
+
+### Tarefa 1.4: a Cora
+**Files:** Create: `backend/app/agentes/dnos/cora_estudio.py`, `backend/skills/hsos-estudio-video/SKILL.md`, `backend/skills/hsos-estudio-direcao/SKILL.md`; Modify: `backend/app/agentes/dnos/__init__.py`, `backend/app/agentes/dnos_ciclo.py`; Test: `backend/tests/test_cora_estudio.py`
+
+**Produces:** `escopo_cora(tools_da_origem: dict, servidores: dict) -> dict`; `fechado_cora(tools: dict, servidores: dict) -> bool`. `dnos.escopo` e `dnos.fechado` desviam para elas quando `aid == "cora"`.
+
+- [ ] Testes: a Cora permite só o alerta, `hsos-estudio-cora` e a leitura de skill; `web_search` e `web_fetch` negados; todo outro MCP negado
+- [ ] Teste: **pausar e religar pela ficha mantém esse escopo**; os outros 18 agentes ficam com o escopo idêntico ao de hoje
+- [ ] Teste: `hsos-estudio-cora` negado a todos os agentes que não são ela
+- [ ] `AGENTS.md` dela: ponteiro curto para as skills, dentro do teto de `docs/claude/agentes-arquivos-e-skills.md`; o texto não promete internet
+- [ ] Skills sem marca da dn.ia nem ferramenta que não temos; o que chega depois (músicas, B-roll, vozes, Higgsfield) sai até a entrega dele
+- [ ] Acesso à Cora (`access_type='specific_users'`) segue `estudio_acesso`; a mesma ação ajusta os dois
+- [ ] Commit
+
+### Tarefa 1.5: cartões no chat
+**Files:** Create: `frontend/src/components/chat/CartaoDoEstudio.tsx`, `VideoNoEstudio.tsx`, `frontend/src/hooks/use-acesso-estudio.ts`, `backend/app/routers/estudio.py`; Modify: o lugar que desenha os blocos do chat e o equivalente em `frontend/src/celular/`, `frontend/src/data/changelog.ts`; Test: os `estudio-cartao*.test.tsx` do pacote, adaptados, `frontend/e2e/estudio-chat.spec.ts`, `backend/tests/test_estudio_rotas.py`
+
+**Produces:** `GET /api/estudio/acesso` → `{pode, admin, instalado}`; `GET /api/estudio/projetos/{id}/link` → `{url, expira_em}`, assinado pelo serviço e só depois de `pode_ver`.
+
+- [ ] Bloco `estudio-video` vira cartão nas cinco formas: montagem, proposta, dois ganchos, amostra e final. Bloco quebrado vira texto simples
+- [ ] Botão manda a mensagem da pessoa e trava depois do clique; teste de clique duplo → uma mensagem
+- [ ] Cartão antigo com link vencido pede outro sozinho; sem acesso, mostra "sem acesso", não erro
+- [ ] Serviço fora → cartão diz isso e o chat segue
+- [ ] Funciona em 375 px de largura e nos temas claro e escuro
+- [ ] Prévia aprovada pelo Erick; changelog; commit
+
+### Tarefa 1.6: ligar e conferir
+- [ ] Medir a memória do gateway antes. Com autorização: plugin do crachá, `hsos-estudio-cora`, skills e deploy de 2.58.0
+- [ ] Ligar a Cora para Erick e Nicholson. Medir a memória outra vez, depois de uma hora e no dia seguinte
+- [ ] **Prova do modelo:** três vídeos reais curtos, com quem aparece de acordo. Conferir se `deepseek-flash` recebe a imagem de verdade (perguntar por um detalhe que só ela mostra) e se escolhe bem corte e visual. Se não, propor Sonnet 5.6, com o custo medido
+- [ ] Uma pessoa fora da lista não vê a Cora nem abre o link da API
+- [ ] Atualizar `docs/claude/estudio.md`, `gateway-operacao.md` e `docs/CONTINUAR-AQUI.md`; comentar no cartão #2801
+
+**Pronto:** Erick manda um vídeo no chat, aprova o corte e baixa o final.
+
+---
+
+# Entrega 2 — tela, pastas, envio grande e cópia de segurança
+
+### Tarefa 2.1: API da tela
+**Files:** Modify: `backend/app/routers/estudio.py`; Create: `backend/app/estudio/pastas.py`; Test: `backend/tests/test_estudio_rotas.py`, `test_estudio_pastas.py`
+
+Uma rota por ação que a tela usa da `estudio-projetos` (305 linhas): projetos (listar, novo, renomear, mover, arquivar, apagar), lixeira (listar, restaurar, apagar de vez), pastas (CRUD, quem vê, até 3 níveis), pessoas e acesso (`PUT /api/estudio/acesso`, só administrador).
+- **Provas:** toda rota com `{id}` tem um teste de pasta invisível → 404, gerado a partir da lista de rotas, para rota nova não escapar; tirar alguém da lista tira também a Cora; mexer em pasta avisa pelo `Hub.publicar(topico, tipo, dados)`.
+
+### Tarefa 2.2: página e lista
+**Files:** Create: `frontend/src/pages/EstudioPage.tsx`, `frontend/src/components/estudio/` (lista, lixeira, abas, andamento, exportar, confirmar, avisos); Modify: `frontend/src/App.tsx` (rota `/estudio/*`, `lazy`), o menu; Test: os testes do pacote, `frontend/src/test/estudio-peso.test.ts`, `frontend/e2e/estudio.spec.ts`
+
+Trocas: cliente do Supabase → `frontend/src/lib/api`; `auth-context`, `use-agents` e `use-branding` → os do HS.OS; `campos`, `carregando-marca`, `painel` e `trilho-redimensionavel` → componentes do design system.
+- **Provas:** o pacote inicial cresce no máximo 20 KB compactado; as cenas só baixam ao abrir um projeto que as usa; no celular a tela explica que o editor é de computador e mostra os vídeos; VPS fora → aviso na tela, e o resto do HS.OS normal.
+
+### Tarefa 2.3: cópia de segurança
+**Files:** Create: `estudio-video/copia-de-seguranca.mjs`, `estudio-video/restaurar.mjs`, timer no instalador; Modify: `backend/app/armazenamento.py` (`BUCKETS`), `backend/app/guardiao_backups.py`; Test: `estudio-video/testes/copia.test.mjs`, `backend/tests/test_estudio_final.py`
+
+Toda noite: `projeto.json`, bibliotecas, finais e, do banco, pastas e donos. Prefixo próprio no R2, com credencial que só alcança esse lugar. Final sobe também ao terminar.
+- **Provas:** a limpeza de 14 dias não apaga final que ainda não subiu; `GET /api/estudio/projetos/{id}/final` cai para o R2 quando a VPS não tem mais o arquivo; o guardião avisa se a cópia de ontem não existe; **restauração de verdade numa pasta vazia**, com lista, receita, bibliotecas e finais conferidos um a um.
+
+### Tarefa 2.4: envio grande
+**Files:** Modify: `frontend/src/lib/video/envio-para-estudio.ts`, o anexo do chat; Test: `envio-video-estudio.test.tsx`
+
+Até 100 MB, anexo comum. Acima, até 8 GB, pedaços de 50 MB direto para a VPS, com 409 e retomada (o serviço já faz).
+- **Provas:** corta a rede no meio e continua; fecha e reabre a aba e continua; arquivo que deixaria menos de 15 GB livres → recusa antes de enviar, dizendo o motivo; quem está fora da lista vê o limite comum.
+
+**Pronto:** prévia aprovada, deploy, restauração feita, e um vídeo de mais de 1 GB enviado pela tela.
+
+---
+
+# Entrega 3 — editor, e o Marketing começa
+
+### Tarefa 3.1: editor
+**Files:** Create: `frontend/src/components/estudio/` (`PlayerDoProjeto`, `LinhaDoTempoDoProjeto`, `PainelDeAjustes`, catálogos de legenda, efeito, transição e edição, `JanelaDeExportar`, `PreviaNoComputador`), `frontend/src/hooks/use-projeto-de-video.ts`; Test: os do pacote, `frontend/e2e/estudio-editor.spec.ts`
+
+Prévia, linha do tempo, legenda, áudio, cor, transições, histórico com desfazer e exportar trecho. Área de edição sempre escura.
+- **Provas:** o quadro da prévia e o do final no mesmo segundo têm SSIM ≥ 0,97; gravação com versão velha → 409 e pedido para recarregar, sem perder o que a pessoa fez; a Cora editando acende a moldura na tela; vídeo de 12 min abre e arrasta sem travar; tudo pelo teclado.
+
+### Tarefa 3.2: abrir ao Marketing
+- [ ] Prévia aprovada; deploy; incluir as pessoas do Marketing na lista
+- [ ] Acompanhar uma pessoa fazendo um vídeo do começo ao fim, sem ajudar; anotar onde parou
+- [ ] **Segunda medição da KVM 2**, já com uso real, contra os critérios de troca. Tempo de fila por dia fica em `docs/claude/estudio.md`
+
+**Pronto:** um vídeo real do Marketing publicado por eles.
+
+---
+
+# Entrega 4 — cara da H&S e catálogo
+
+### Tarefa 4.1: identidade
+**Files:** Modify: `presets.ts`, `identidade-dnia.ts` → `identidade-hs.ts`, `logo-dnia-*.ts` → `logo-hs-*.ts`, `avatares-minds.ts`, `tela-de-produto.ts`, `estilos-de-video.ts`, `estudio-video/regras.md`; Test: `frontend/src/test/estudio-marca.test.ts`
+
+Cores e letra do design system; logo oficial; avatares e telas com os agentes da HS; exemplos do setor de segurança do trabalho, sem cliente real. Id interno pode ficar, listado em `docs/claude/rebrand.md`.
+- **Provas:** nenhum texto que chega à tela, ao catálogo, ao vídeo ou às skills contém `dn.ia`, `dnia`, `dn.os` ou nome de agente deles (a exceção é a lista do `rebrand.md`); projeto da entrega 1 continua abrindo; folha com um quadro de cada estilo **aprovada pelo Erick**.
+
+### Tarefa 4.2: catálogo
+12 estilos, presets próprios, efeitos, as cenas prontas, vídeo só de animação e vídeo de produto. Script grava um quadro de cada cena.
+- **Provas:** toda chave de `catalogo-animacoes.json` tem carregador e gera quadro sem erro; cena que falhar sai do catálogo e entra numa lista, em vez de quebrar o vídeo.
+
+---
+
+# Entrega 5 — Higgsfield
+
+### Tarefa 5.1: provar o login antes de contratar
+**Files:** Create: `backend/app/higgsfield/cliente.py`, `backend/app/routers/higgsfield.py`; Test: `backend/tests/test_higgsfield_cliente.py`
+
+- [ ] Reler na fonte: preço, créditos por modelo, termos de uso comercial e servidor MCP oficial. O desenho registra que a página oficial de preços não abriu em 23/12
+- [ ] Login OAuth da conta da empresa pela API, feito pelo Erick; token cifrado como os de e-mail e renovado sozinho; consultar saldo e modelos, sem gerar nada
+- [ ] **Não funcionou: para aqui e volta ao Erick.** Funcionou: avisar que é a hora de contratar o Plus mensal (US$ 59)
+
+### Tarefa 5.2: trava de crédito
+**Files:** Create: `backend/migrations/069_higgsfield.sql`, `backend/app/higgsfield/pedidos.py`, `backend/app/routers/mcp_higgsfield.py`, `backend/skills/hsos-higgsfield/SKILL.md`; Test: `backend/tests/test_higgsfield_pedidos.py`
+
+**Produces:** tabela `higgsfield_pedidos` (pessoa, projeto, modelo, texto, parâmetros, créditos previstos e gastos, estado `aguardando|aprovado|gerando|pronto|falhou|cancelado`); ferramentas `preparar_geracao` e `estado_da_geracao` no MCP; `POST /api/higgsfield/pedidos/{id}/aprovar`, só pela tela.
+- **Provas:** o MCP não tem ferramenta que gere: só o clique gera; aprova só quem pediu; dois cliques juntos → uma chamada (`UPDATE ... WHERE estado='aguardando' RETURNING`); pedido mudado depois do cartão → recusa; falha de rede depois de enviar → consulta o estado, nunca repete; preço mudou → pede de novo; saldo curto → diz quanto falta; turno automático não prepara nem aprova.
+
+### Tarefa 5.3: tela e uso
+Cartão com ideia, formato, custo e saldo; resultado entra direto no projeto e vai para o R2; imagem, vídeo, áudio e dublagem; uso do mês por pessoa. Rosto de pessoa só com pedido expresso.
+- **Provas:** a soma da tela bate com o saldo do Higgsfield; uma geração real pequena, aprovada pelo Erick.
+
+---
+
+# Entrega 6 — restante da paridade
+
+### Tarefa 6.1: bibliotecas e recursos
+Um commit por linha, cada um com a rota, a tela, a ação liberada na Cora, o trecho da skill e o teste: biblioteca da marca (no R2; `midia-da-marca` passa a aceitar só link assinado por nós); B-roll; músicas CC0; vozes (só com autorização registrada da pessoa, e apagável); regras de edição; vídeos aprovados; copiar estilo; dois ganchos; versões; anúncio estático.
+
+### Tarefa 6.2: Claude conectado
+**Files:** Create: `backend/app/routers/mcp_estudio_pessoa.py`, `frontend/src/pages/EstudioConectarPage.tsx`; Test: `backend/tests/test_mcp_estudio_pessoa.py`
+
+OAuth com PKCE pela API do HS.OS, no lugar do `oauth.mjs` do serviço, que fica desligado. O `/mcp` da VPS só aceita a chave da API.
+- **Provas:** mesma regra de pasta da tela; sair da lista corta a conexão na hora; a pessoa vê e desfaz as próprias conexões; não gasta crédito.
+
+### Tarefa 6.3: paridade, manual e decisão da VPS
+- [ ] Percorrer a tabela de paridade do desenho com um vídeo real por linha; a que falhar volta para tarefa
+- [ ] Manual em Configurações → Manual, com telas do HS.OS; skill e `docs/claude/estudio.md` atualizados
+- [ ] Conferência com o Marketing: continuam com Grok e Flow?
+- [ ] Levar ao Erick e ao Nicholson os números da KVM 2 e a recomendação
+
+---
+
+# Tarefa T — trocar a KVM 2 pela KVM 4
+Quando um critério do desenho for atingido, ou por decisão na 6.3.
+
+- [ ] Mostrar ao Erick o critério atingido, com os números, e pedir a troca
+- [ ] Avisar quem usa; esperar a fila esvaziar; cópia de segurança e snapshot
+- [ ] Anotar IP e versão do sistema. **Erick** faz a troca no painel (VPS → ⋮ → Upgrade), conferindo na tela o valor e o que acontece com o período pago
+- [ ] Conferir IP, DNS, `/saude`, disco e lista de projetos. Se algo não voltou, restaurar pelo snapshot ou pela cópia
+- [ ] Rodar `instalar-hs.sh` com `--memoria 12G --modelo-fala medium`; repetir a medição e anotar ao lado da KVM 2
