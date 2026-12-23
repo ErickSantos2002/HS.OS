@@ -1,6 +1,7 @@
 # Emitir nota de produto pelo Guardi (Tiny) — desenho
 
-TaskHS #2793. **Estado: rascunho, à espera da aprovação do Erick.** Nada de código antes disso.
+TaskHS #2793. **Estado: aprovado pelo Erick em 23/12/2026**, com o
+pedido de aprender o padrão das notas que o time já emitiu (seção "Como o time faz hoje").
 
 ## Por quê
 Quem está no Financeiro monta a nota à mão no Tiny. O pedido é que a pessoa descreva a nota ao
@@ -28,6 +29,71 @@ pessoa, dentro do Tiny).
 
 Por que dois e não um: o que vai à SEFAZ é o que o Tiny montou, não o que a pessoa ditou. Num cartão
 só, ela confirmaria sem ver natureza e CFOP finais.
+
+## Como o time faz hoje
+Medido em 23/12/2026 na cópia do DataCore: notas de saída autorizadas dos 12 meses anteriores (perto
+de 1.500). Só leitura. Valores, clientes e conta bancária ficam fora daqui: o repositório é público.
+
+| Tipo | Parte das notas | Natureza (fora de PE / em PE) |
+|---|---|---|
+| Retorno de conserto | 51% | 6916 / 5916 |
+| Venda | 41% | 6102 ou 6108 / 5102 |
+| Outra saída (na maioria, módulo do Phoebus) | 4% | 6949 |
+| Demonstração | 2% | 6912 / 5912 |
+| Remessa para conserto | 1% | 6915 |
+| Locação | menos de 1% | 6908 |
+
+**A primeira versão faz retorno de conserto e venda: 92% das notas.** Demonstração é a próxima, por
+ser simples. "Outra saída" espera: o motivo varia demais para virar regra.
+
+### Vale para as duas
+- Série 1, finalidade normal, regime 3. O CFOP do item acompanha a natureza da nota.
+- Quase sempre um item só (91% no retorno, 84% na venda). NCM 9027.89.99 para aparelho e 9027.90.99
+  para acessório, sempre vindo do cadastro do produto.
+
+### Retorno de conserto
+- Sem frete (`S`) em praticamente todas; sem forma de pagamento; vendedor quase sempre vazio.
+- Sem destaque de ICMS.
+- Observação, nesta ordem: nota de remessa do cliente (número, série, folha), data de emissão, chave
+  de acesso, `SN` dos aparelhos e o texto fixo: "Retorno de material encaminhado para conserto sem
+  movimentação de estoque. / 50-Suspensão ICMS. / Não tributado IPI."
+- Todas citam a nota de remessa e 94% trazem a chave de 44 dígitos.
+- Em 90% há um número de série por aparelho. O valor varia para o mesmo aparelho: **não sai do
+  catálogo, a pessoa informa** (ou vem da nota de remessa).
+
+### Venda
+- **Natureza:** PE → 5102. Fora de PE, cliente com inscrição estadual → 6102 (97%); sem inscrição ou
+  pessoa física → 6108 (75%). É sugestão: a exceção existe, então o cartão mostra e a pessoa troca.
+- **Frete:** varia (destinatário, sem frete ou emitente). Perguntar sempre.
+- **Pagamento:** boleto na grande maioria, com 21 ou 30 dias na frente. Perguntar.
+- **Vendedor:** sempre preenchido.
+- Observação, nesta ordem: solicitante, pedido do cliente (quando há), `P.C.`, `SN`, prazo para
+  pagamento, bloco comercial opcional (incluso, valor da próxima calibração, garantia), dados
+  bancários, impostos incidentes e aviso de multa.
+- O prazo do texto e a condição de pagamento batem em 95% das notas que trazem prazo: o servidor
+  escreve um a partir do outro.
+- O banco do texto mudou de agosto para cá e, em dezembro, dois convivem. Sai de configuração, nunca
+  da skill nem do código.
+
+### O que o estudo mostrou de errado
+- ⚠️ **Venda em PE:** o texto diz "ICMS 12%", mas a nota calcula 20,5% (26 de 29 notas). O imposto
+  está na nota; errado é o texto copiado das vendas para fora. Aqui o texto sai da UF: 20,5% em PE e
+  12% fora. Confirmar com o Financeiro.
+- **Chave da remessa digitada errada:** cerca de 110 das 757 notas de retorno (15%) trazem uma chave que
+  não fecha: falta ou sobra número, ou o dígito não confere. Por isso a chave é validada na hora.
+- **"IGMP" no lugar de "IGPM"** na cláusula de reajuste de mais de 260 vendas.
+- Uma nota de demonstração saiu com o texto de retorno de conserto. Com o texto montado pelo servidor
+  conforme o tipo, isso não acontece.
+
+**Conferência:** com as regras já escritas, o servidor sugeriu a mesma natureza que o time usou em 1.340
+de 1.371 notas (98%); em todos os retornos e, nas vendas, em 95%.
+
+### Regras que viram código
+1. **Quem escreve a observação é o servidor**, por tipo. O Guardi só passa os campos.
+2. A **chave da nota de remessa** é validada (44 dígitos e dígito verificador). Dela o servidor tira
+   CNPJ, série, número e mês, e confere com o cliente e com o que a pessoa disse.
+3. Quantidade diferente do total de números de série vira **aviso no cartão**, não trava.
+4. A pessoa pode mandar o XML ou o PDF da remessa: o Guardi já lê anexo e preenche sozinho.
 
 ## Abordagens
 | | Como | Problema |
@@ -80,11 +146,12 @@ Lida em 23/12/2026 (api-docs.erp.olist.com). A conferir com uma nota real acompa
 4. Não achei ambiente de teste. Alternativa a perguntar: a conta pode emitir em homologação?
 
 ## Perguntas para o Financeiro (na volta das férias)
-1. Quais notas de produto vocês mais fazem? (venda, remessa para conserto, locação, demonstração...)
-2. Em cada uma, qual natureza de operação vocês escolhem no Tiny?
-3. O que vocês sempre conferem antes de emitir?
+O estudo já respondeu quais notas são mais feitas e a natureza de cada uma. Falta:
+1. Cliente de fora sem inscrição estadual: quando é 6102 e quando é 6108?
+2. O que é o número "P.C." da observação e onde ele nasce? (não é a proposta do HSGrowth)
+3. Qual banco vai na observação hoje, e quando usar cada um? E o texto de ICMS em PE: pode sair 20,5%?
 4. O que costuma dar rejeição na SEFAZ?
-5. A nota nasce de um pedido ou proposta, ou é digitada do zero?
+5. No retorno, o valor do aparelho é sempre o da nota de remessa do cliente?
 6. Quem pode emitir? Existe valor a partir do qual outra pessoa precisa conferir?
 7. Depois de emitida, para onde vão o PDF e o XML?
 
