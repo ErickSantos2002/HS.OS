@@ -22,6 +22,9 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 |---|---|---|
 | `instalar.sh` | Não trazido | Nunca roda nas VPS da HS; o nosso é `instalar-hs.sh` |
 | `frontend/src/lib/video/efeitos.ts` | `let fx` virou `const` | Regra do nosso lint; mesmo comportamento |
+| `motor.mjs` | `file://` montado com `pathToFileURL` | No Windows as fontes não abriam, e os testes rodam aqui |
+| `motor.mjs`, `ffmpeg-opcoes.mjs` | A opção do grafo de filtros segue a versão do ffmpeg | A que eles usam saiu do ffmpeg novo |
+| `baixar-fontes.mjs`, `fontes.json` | Novos, no lugar do `baixar` do instalador deles | Commit travado e soma conferida |
 | `lib/video.mjs`, `lib/camadas.js` | Gerados por nós | O `video.mjs` sai igual ao original. O `camadas.js` traz `adiantar` (monta o próximo efeito na folga), que já estava no fonte deles mas não no arquivo que empacotaram |
 | `frontend/src/test/video/` | Caminhos, e o nome de uma pessoa da transcrição virou "Fulana" | Repositório público |
 

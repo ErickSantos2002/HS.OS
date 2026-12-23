@@ -1,0 +1,100 @@
+{
+  "commit": "ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9",
+  "fontes": [
+    {
+      "arquivo": "Sora-SemiBold.ttf",
+      "caminho": "sora/Sora[wght].ttf",
+      "sha256": "84ff7096ae3ec6c8be47d906d1a0ba4de7f2ce78c615275c77301964a316e16c"
+    },
+    {
+      "arquivo": "BebasNeue-Regular.ttf",
+      "caminho": "bebasneue/BebasNeue-Regular.ttf",
+      "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73"
+    },
+    {
+      "arquivo": "PlayfairDisplay-Regular.ttf",
+      "caminho": "playfairdisplay/PlayfairDisplay[wght].ttf",
+      "sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6"
+    },
+    {
+      "arquivo": "PlayfairDisplay-Italic.ttf",
+      "caminho": "playfairdisplay/PlayfairDisplay-Italic[wght].ttf",
+      "sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b"
+    },
+    {
+      "arquivo": "Anton-Regular.ttf",
+      "caminho": "anton/Anton-Regular.ttf",
+      "sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab"
+    },
+    {
+      "arquivo": "Poppins-ExtraBold.ttf",
+      "caminho": "poppins/Poppins-ExtraBold.ttf",
+      "sha256": "f2ab17c1a63a0ecc12c2461848fc8a469395e3cd2d641803e889c643d9f958e1"
+    },
+    {
+      "arquivo": "ArchivoBlack-Regular.ttf",
+      "caminho": "archivoblack/ArchivoBlack-Regular.ttf",
+      "sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180"
+    },
+    {
+      "arquivo": "Montserrat.ttf",
+      "caminho": "montserrat/Montserrat[wght].ttf",
+      "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7"
+    },
+    {
+      "arquivo": "Nunito.ttf",
+      "caminho": "nunito/Nunito[wght].ttf",
+      "sha256": "bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207"
+    },
+    {
+      "arquivo": "DMSerifDisplay-Regular.ttf",
+      "caminho": "dmserifdisplay/DMSerifDisplay-Regular.ttf",
+      "sha256": "8cc3643535edf039aa5d95440a8542735e9197e4f4b8d9303e980fefbf5ab616"
+    },
+    {
+      "arquivo": "DMSerifDisplay-Italic.ttf",
+      "caminho": "dmserifdisplay/DMSerifDisplay-Italic.ttf",
+      "sha256": "df74c0ac387baeaeb0fe4f2324e1668e6a3ed8c09cd9796fe162c71753e19e45"
+    },
+    {
+      "arquivo": "SpaceMono-Bold.ttf",
+      "caminho": "spacemono/SpaceMono-Bold.ttf",
+      "sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59"
+    },
+    {
+      "arquivo": "PlusJakartaSans.ttf",
+      "caminho": "plusjakartasans/PlusJakartaSans[wght].ttf",
+      "sha256": "89b3fb38aa0d275d7a731d0d817a4f1622b316b4d7fbdedcf02ee9099ff68bc8"
+    },
+    {
+      "arquivo": "InstrumentSerif-Regular.ttf",
+      "caminho": "instrumentserif/InstrumentSerif-Regular.ttf",
+      "sha256": "498efd461f6ddfcb7a111bf9a565709d2085d48201d501ead960d93e84ffbb88"
+    },
+    {
+      "arquivo": "InstrumentSerif-Italic.ttf",
+      "caminho": "instrumentserif/InstrumentSerif-Italic.ttf",
+      "sha256": "08939b8bdf534afec24ae0ef5e03f948940cd9a8fe08e7fecbad040e62327385"
+    },
+    {
+      "arquivo": "MrsSaintDelafield-Regular.ttf",
+      "caminho": "mrssaintdelafield/MrsSaintDelafield-Regular.ttf",
+      "sha256": "67a7abc298ce9d368b2c00fcbff52ec54be948889b8a59032ae80ca3322e5b34"
+    },
+    {
+      "arquivo": "PressStart2P-Regular.ttf",
+      "caminho": "pressstart2p/PressStart2P-Regular.ttf",
+      "sha256": "034c77f1f05ec89421e4a63f0e3a4ca1ecf852cc6d2bf611f126f275728e017d"
+    },
+    {
+      "arquivo": "CaveatBrush-Regular.ttf",
+      "caminho": "caveatbrush/CaveatBrush-Regular.ttf",
+      "sha256": "e565bd7bffd895ca64f8d1cb77c816b9b38d9c010246386a07c9648592f6f282"
+    },
+    {
+      "arquivo": "Inter.ttf",
+      "caminho": "inter/Inter[opsz,wght].ttf",
+      "sha256": "29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031"
+    }
+  ]
+}

@@ -17,7 +17,11 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, platform } from "node:os";
 import { join, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { opcaoDoGrafo } from "./ffmpeg-opcoes.mjs";
+const OPCAO_DO_GRAFO = opcaoDoGrafo();
+/** Endereço file:// que vale também no Windows e com espaço no caminho (HS.OS, 23/12/2026). */
+const urlDe = (caminho) => pathToFileURL(caminho).href;
 import { lerProjeto, planoDeRender, montarBlocos, fontesLocais, comRostos, AREA_SEGURA, dividirPorCamada, expressaoDeZoom, expressaoDoCentroDoZoom, expressaoDaJanela, videosDaOutraMetade, videosPorCima, vaiAtras, FONTES_DOS_EFEITOS, RECEITAS, gradeDoEstilo, grafoFfmpeg, resumirTexto, legendaContaLinhas, filtroDaCamera, trilhaDoRosto, expressaoDaTrilha } from "./lib/video.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -123,7 +127,7 @@ function urlDaMidia(m) {
   if (m.tipo === "imagem" && tipo && (usadasEmCena.has(m.id) || usadasEmCena.has(m.arquivo))) {
     try { const b = readFileSync(arq); if (b.length <= 8e6) return `data:${tipo};base64,${b.toString("base64")}`; } catch { /* sem o arquivo: segue com o caminho */ }
   }
-  return `file://${arq}`;
+  return `${urlDe(arq)}`;
 }
 const midiasDaCamada = Object.fromEntries(projeto.midias.map((m) => [m.id, { url: urlDaMidia(m), tipo: m.tipo, ...(m.largura && m.altura ? { aspecto: m.largura / m.altura } : {}) }]));
 // a cena pode citar a imagem pelo nome do arquivo em vez do id (m3): vale também
@@ -172,8 +176,8 @@ async function gravarLegenda(cfg = { nome: "legenda", pasta: pastaLeg, efeitos, 
   const executavel = candidatos.find((c) => existsSync(c));
   if (!executavel) throw Error("Navegador não encontrado: passe --chromium ou DNOS_CHROMIUM.");
   const abrir = () => chromium.launch({ executablePath: executavel, headless: true, args: ARGS_DO_NAVEGADOR });
-  const facesDosEfeitos = cfg.comFontes ? FONTES_DOS_EFEITOS.map((f) => `@font-face{font-family:"${f.familia}";font-weight:${f.variavel ? "100 900" : f.peso};font-style:${f.italico ? "italic" : "normal"};src:url("file://${FONTES}/${f.arquivo}")}`).join("\n") : "";
-  const html = `<!doctype html><meta charset="utf-8"><style>${fontesLocais(leg, `file://${FONTES}`)}
+  const facesDosEfeitos = cfg.comFontes ? FONTES_DOS_EFEITOS.map((f) => `@font-face{font-family:"${f.familia}";font-weight:${f.variavel ? "100 900" : f.peso};font-style:${f.italico ? "italic" : "normal"};src:url("${urlDe(FONTES)}/${f.arquivo}")}`).join("\n") : "";
+  const html = `<!doctype html><meta charset="utf-8"><style>${fontesLocais(leg, `${urlDe(FONTES)}`)}
 ${facesDosEfeitos}
 html,body{margin:0;background:transparent;width:${W}px;height:${H}px;overflow:hidden}#quadro{position:relative;width:${W}px;height:${H}px}</style>
 <div id="quadro"></div><script>window.__dnosMotor=true;window.__dnosEndereco=${JSON.stringify(String(process.env.DNOS_URL || "").replace(/\/$/, ""))};${readFileSync(join(AQUI, "lib/camadas.js"), "utf8")}</script>`;
@@ -206,7 +210,7 @@ html,body{margin:0;background:transparent;width:${W}px;height:${H}px;overflow:hi
     // alcança. Toda cena de tela cheia saía sem os últimos 87 px: uma faixa do vídeo aparecia embaixo (9% da prévia,
     // 4,5% do final). O quadro continua W×H e a foto é recortada nele; só a janela fica mais alta.
     const pagina = await navegador.newPage({ viewport: { width: W, height: H + FOLGA_DA_JANELA }, deviceScaleFactor: 1 });
-    await pagina.goto(`file://${arquivoHtml}`);
+    await pagina.goto(`${urlDe(arquivoHtml)}`);
     await pagina.evaluate(({ blocos, leg, escala, efeitos, ctx }) => {
       const quadro = document.getElementById("quadro");
       const legenda = DnosVideo.criarCamadaDeLegenda(quadro, blocos, leg, escala);
@@ -285,7 +289,7 @@ for (const x of todosOsEfeitos) {
           `[m2]boxblur=${R}:1,lut=y='if(gt(val,18),255,0)'[mg]`, `color=c=white:s=${W}x${H},format=rgba[branco]`, `[branco][mg]alphamerge[contorno]`,
           `[f0][m1]alphamerge[pessoa]`, `[contorno][pessoa]overlay=0:0:shortest=1,format=rgba[v]`].join(";"),
         "-map", "[v]", "-frames:v", "1", png]);
-      x.parametros = { ...x.parametros, quadro_url: `file://${png}`, quadro_recortado: true };
+      x.parametros = { ...x.parametros, quadro_url: `${urlDe(png)}`, quadro_recortado: true };
       continue;
     } catch (e) { console.error(`aviso: adesivo ${x.id} sem recorte (${String(e?.message ?? e).slice(0, 120)}); vai o quadro inteiro`); }
   }
@@ -293,7 +297,7 @@ for (const x of todosOsEfeitos) {
     await rodar(`quadro parado ${x.id}`, "ffmpeg", ["-hide_banner", "-loglevel", "error", "-y",
       ...(tipoDe.get(t.midia) === "imagem" ? ["-loop", "1", "-i", entrada] : ["-ss", String(r3(t.de + dt * v)), "-i", entrada]),
       "-filter_complex", [`[0:v]${base}[b]`, ...cor.filtros, `${cor.saida}format=yuvj420p[v]`].join(";"), "-map", "[v]", "-frames:v", "1", "-q:v", "3", saida]);
-    x.parametros = { ...x.parametros, quadro_url: `file://${saida}` };
+    x.parametros = { ...x.parametros, quadro_url: `${urlDe(saida)}` };
   } catch (e) { console.error(`aviso: sem o quadro parado de ${x.id} (${String(e?.message ?? e).slice(0, 120)})`); }
 }
 const legendaPronta = gravarLegenda();
@@ -576,10 +580,10 @@ if (capa) {
       const executavel = [arg.chromium, process.env.DNOS_CHROMIUM, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].filter(Boolean).find((c) => existsSync(c));
       const nav = await chromium.launch({ executablePath: executavel, headless: true, args: ARGS_DO_NAVEGADOR });
       const pag = await nav.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-      const faces = FONTES_DOS_EFEITOS.map((f) => `@font-face{font-family:"${f.familia}";font-weight:${f.variavel ? "100 900" : f.peso};font-style:${f.italico ? "italic" : "normal"};src:url("file://${FONTES}/${f.arquivo}")}`).join("\n");
+      const faces = FONTES_DOS_EFEITOS.map((f) => `@font-face{font-family:"${f.familia}";font-weight:${f.variavel ? "100 900" : f.peso};font-style:${f.italico ? "italic" : "normal"};src:url("${urlDe(FONTES)}/${f.arquivo}")}`).join("\n");
       const html = join(TRABALHO, "capa.html");
       writeFileSync(html, `<!doctype html><meta charset="utf-8"><style>${faces}html,body{margin:0;background:transparent;width:${W}px;height:${H}px;overflow:hidden}#quadro{position:relative;width:${W}px;height:${H}px}</style><div id="quadro"></div><script>window.__dnosEndereco=${JSON.stringify(String(process.env.DNOS_URL || "").replace(/\/$/, ""))};${readFileSync(join(AQUI, "lib/camadas.js"), "utf8")}</script>`);
-      await pag.goto(`file://${html}`);
+      await pag.goto(`${urlDe(html)}`);
       await pag.evaluate(async ({ titulo, destaque, escala }) => {
         await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
         const fx = DnosVideo.criarCamadaDeEfeitos(document.getElementById("quadro"), [{ id: "capa", receita: "titulo-abertura", inicio: 0, fim: 3, parametros: { titulo: titulo ?? "", destaque: destaque ?? "" } }], escala, { duracaoVideo: 3, inicioJanela: 0 });
@@ -816,7 +820,7 @@ writeFileSync(join(TRABALHO, "final.txt"), grafoFinal);
 progresso(85, "juntando tudo");
 await rodar("juntar tudo", "ffmpeg", ["-hide_banner", "-loglevel", "error", "-y",
   ...entradasDaImagem, "-reinit_filter", "0", "-framerate", String(FPS), "-i", join(pastaLeg, "%05d.png"), "-i", join(TRABALHO, "som.wav"), ...entradasDasMetades, ...entradaDaMusica, ...entradasDaPessoa, ...entradasPorCima, ...entradaDaCapa, ...entradasDosSons,
-  "-filter_complex_script", join(TRABALHO, "final.txt"),
+  OPCAO_DO_GRAFO, join(TRABALHO, "final.txt"),
   "-map", "[v]", ...(SEM_SOM ? ["-an"] : ["-map", "[a]"]), "-r", String(FPS), "-c:v", "libx264", ...(final ? ["-preset", PRESET_FINAL, "-crf", "18"] : ["-preset", "veryfast", "-crf", "26"]),
   "-threads", THREADS, ...(SEM_SOM ? [] : ["-c:a", "aac", "-b:a", final ? "192k" : "128k"]), "-movflags", "+faststart", "-t", String(plano.duracao), SAIDA]);
 
