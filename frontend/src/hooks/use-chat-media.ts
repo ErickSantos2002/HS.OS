@@ -9,6 +9,8 @@ import {
 import { toast } from "sonner";
 import { DestinoAnexo, enviarAnexo } from "@/lib/anexos";
 
+type VideoGrande = MediaAttachment & { _paraEstudio?: File };
+
 /* ── SpeechRecognition type shim ── */
 type SpeechRecognitionType = typeof window extends { SpeechRecognition: infer T } ? T : any;
 
@@ -17,7 +19,9 @@ function getSpeechRecognition(): SpeechRecognitionType | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-export function useChatMedia() {
+/** `agentId`: na conversa com a Cora, vídeo acima do limite vai para o HS.Estúdio. */
+export function useChatMedia(agentId?: string | null) {
+  const comACora = agentId?.replace(/^openclaw:/, "") === "cora";
   /* ── Staged attachments (pending send) ── */
   const [staged, setStagedState] = useState<MediaAttachment[]>([]);
   // ⚠️ **O anexo existe antes do próximo render.** Colar mais de 10 mil
@@ -119,7 +123,12 @@ export function useChatMedia() {
   /* ── Process a single file (image or any other) ── */
   const processFile = useCallback(async (file: File) => {
     if (!isAcceptedFile(file)) {
-      toast.error(`Arquivo "${file.name}" excede o limite de 50MB.`);
+      const recebe = comACora && await import("@/lib/video/envio-para-estudio").then((x) => x.oEstudioRecebe(file), () => false);
+      if (recebe === true) {
+        addStaged({ type: "file", mimeType: file.type || "video/mp4", base64: "", name: file.name, size: file.size, _paraEstudio: file } as VideoGrande);
+      } else {
+        toast.error(typeof recebe === "string" ? recebe : `"${file.name}" passa do limite de ${MAX_UPLOAD_SIZE / 1024 / 1024} MB.`);
+      }
       return;
     }
 
@@ -146,7 +155,7 @@ export function useChatMedia() {
         toast.error(`Erro ao processar "${file.name}".`);
       }
     }
-  }, [compressImage, addStaged]);
+  }, [compressImage, addStaged, comACora]);
 
   /* ── Stage a large pasted text block as a .txt attachment (Claude-style) ── */
   const PASTED_TEXT_THRESHOLD = 10000;
@@ -201,6 +210,21 @@ export function useChatMedia() {
 
     return "";
   }, []);
+
+  /* ── Vídeo grande: a mensagem inteira vai pelo Estúdio ── */
+  /** `null` = não há vídeo grande e a mensagem segue o caminho comum; `false` = não foi, e nada sai do campo. */
+  const mandarAoEstudio = useCallback(async (texto: string): Promise<boolean | null> => {
+    const grandes = stagedRef.current.flatMap((a) => (a as VideoGrande)._paraEstudio ?? []);
+    if (!grandes.length) return null;
+    const { mandarDoChat } = await import("@/lib/video/envio-para-estudio");
+    if (!mandarDoChat(grandes, texto)) {
+      toast.error("Espere o envio do outro vídeo terminar.");
+      return false;
+    }
+    setStaged((prev) => prev.filter((a) => !(a as VideoGrande)._paraEstudio));
+    if (stagedRef.current.length) toast.info("O vídeo foi para o Estúdio. Os outros anexos ficaram no campo para a próxima mensagem.");
+    return true;
+  }, [setStaged]);
 
   /* ── Upload staged files to storage and return finalized attachments ── */
   const finalizeStaged = useCallback(async (destino: DestinoAnexo): Promise<MediaAttachment[]> => {
@@ -475,6 +499,7 @@ export function useChatMedia() {
     handlePasteOrDrop,
     stagePastedText,
     finalizeStaged,
+    mandarAoEstudio,
     recording,
     recordingTime,
     transcript,

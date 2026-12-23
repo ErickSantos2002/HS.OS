@@ -283,10 +283,10 @@ Até 100 MB, anexo comum. Acima, até 8 GB, pedaços de 50 MB direto para a VPS,
 
 O pedaço é de 16 MB (`lib/video/envio.ts`), não de 50: a Cloudflare corta o pedido em cerca de 100 s.
 
-- [ ] `envio-video-estudio.test.tsx`: até 100 MB segue como anexo; acima, cria pela API e envia; fora da lista → frase do limite comum e nenhum pedido ao estúdio
-- [ ] Rede cortada: o 409 com `recebido` diz de onde continuar; reabrir a aba e escolher o mesmo arquivo (nome, tamanho e data) continua, outro arquivo começa do zero
-- [ ] 507 e recusa de espaço param o envio, sem nova tentativa, com o motivo na tela
-- [ ] Suítes → passam; commit
+- [x] `envio-video-estudio.test.tsx`: até 100 MB segue como anexo; acima, cria pela API e envia; fora da lista → frase do limite comum e nenhum pedido ao estúdio
+- [x] Rede cortada: o 409 com `recebido` diz de onde continuar; reabrir a aba e escolher o mesmo arquivo (nome, tamanho e data) continua, outro arquivo começa do zero
+- [x] 507 e recusa de espaço param o envio, sem nova tentativa, com o motivo na tela
+- [x] Suítes → passam; commit
 
 **Pronto:** prévia aprovada, deploy, restauração feita, e um vídeo de mais de 1 GB enviado pela tela.
 

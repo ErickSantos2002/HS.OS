@@ -7,15 +7,17 @@
  * que ainda não chegou. E tentar de novo recomeça da etapa que falhou, no mesmo
  * projeto: recriar deixava um rascunho órfão e reenviava gigabytes.
  */
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { api, lerUsuarioDoToken } from "@/lib/api";
 import { appendToConversations } from "@/lib/chat-persistence";
 import { sendMessageInBackground } from "@/lib/chat-sender";
+import { linkNovoDe } from "@/lib/estudio-links";
 import { enviarArquivo } from "@/lib/video/envio";
 
 export const CORA = "cora";
-export const TETO_POR_ARQUIVO = 8 * 1024 ** 3;
+/** `ARQUIVO_MAX` do motor. */
+export const TETO_POR_ARQUIVO = 8_000_000_000;
 /** O que o motor aceita (`EXT_DE_MIDIA` em `estudio-video/servico.mjs`). */
 const MIDIA = /\.(mp4|mov|m4v|webm|mkv|avi|jpe?g|png|webp|mp3|wav|m4a)$/i;
 
@@ -42,6 +44,86 @@ const assinar = (o: () => void) => { ouvintes.add(o); return () => { ouvintes.de
 export const useEnvioDeVideo = () => useSyncExternalStore(assinar, () => atual);
 export const enviando = (e: EnvioDeVideo | null) => !!e && !e.erro && e.etapa !== "pronto";
 export const esquecerEnvio = () => { if (!enviando(atual)) mudar(null); };
+
+// ---------- o envio que sobrevive ao fechar da aba. O navegador não devolve o arquivo: a pessoa escolhe de novo, e
+// nome, tamanho e data dizem se é o mesmo. O link do vídeo não é guardado: é chave de escrita; pede-se outro.
+interface Guardado {
+  projeto: string; nome: string; recado: string; links: string[]; pasta: string | null;
+  arquivos: { nome: string; tamanho: number; data: number }[]; arquivo: number; confirmado: number;
+}
+const TRAVA = "hsos-estudio-envio";
+const chave = () => `hsos.estudio.envio.${lerUsuarioDoToken() ?? ""}`;
+function lerGuardado(): Guardado | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(chave()) ?? "null") as Guardado | null;
+    return g?.projeto && Array.isArray(g.arquivos) ? g : null;
+  } catch { return null; }
+}
+function guardar() {
+  if (!atual?.projeto) return;
+  const { projeto, arquivo, pedido: p } = atual;
+  const g: Guardado = {
+    projeto, nome: p.nome, recado: p.recado, links: p.links, pasta: p.pasta, arquivo, confirmado,
+    arquivos: p.arquivos.map((f) => ({ nome: f.name, tamanho: f.size, data: f.lastModified })),
+  };
+  try { localStorage.setItem(chave(), JSON.stringify(g)); } catch { /* sem espaço no navegador: só não retoma */ }
+}
+/** Só o registro deste projeto: outra aba pode estar enviando outro. */
+function esquecerGuardado(projeto: string | null) {
+  try { if (projeto && lerGuardado()?.projeto === projeto) localStorage.removeItem(chave()); } catch { /* idem */ }
+}
+async function emOutraAba(): Promise<boolean> {
+  const l = await navigator.locks?.query().catch(() => null);
+  return !!l?.held?.some((x) => x.name === TRAVA);
+}
+/** Segura a trava enquanto esta aba envia. Fechar a aba solta sozinho. */
+function travar(): () => void {
+  let soltar = () => {};
+  const fim = new Promise<void>((ok) => { soltar = ok; });
+  void navigator.locks?.request(TRAVA, () => fim);
+  return soltar;
+}
+/** Os arquivos do pedido na ordem do envio guardado, ou null se não são exatamente os mesmos. */
+function mesmosArquivos(g: Guardado, arquivos: File[]): File[] | null {
+  if (g.arquivos.length !== arquivos.length) return null;
+  const sobra = [...arquivos];
+  const achados = g.arquivos.map((a) => {
+    const i = sobra.findIndex((f) => f.name === a.nome && f.size === a.tamanho && f.lastModified === a.data);
+    return i < 0 ? null : sobra.splice(i, 1)[0];
+  });
+  return achados.every((f): f is File => !!f) ? achados : null;
+}
+
+/** Envio que ficou pela metade e não está andando em aba nenhuma. */
+export function useEnvioPendente(): { nome: string; pct: number } | null {
+  const envio = useEnvioDeVideo();
+  const andando = !!envio && envio.etapa !== "pronto";
+  const [pendente, setPendente] = useState<{ nome: string; pct: number } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    const olhar = async () => {
+      const g = andando ? null : lerGuardado();
+      const parado = g && !(await emOutraAba()) ? g : null;
+      if (!vivo) return;
+      const total = parado?.arquivos.reduce((s, a) => s + a.tamanho, 0) ?? 0;
+      const feito = parado ? parado.arquivos.slice(0, parado.arquivo).reduce((s, a) => s + a.tamanho, 0) + parado.confirmado : 0;
+      setPendente(parado ? { nome: parado.nome, pct: Math.round((feito / Math.max(1, total)) * 100) } : null);
+    };
+    const mexeu = () => { void olhar(); };
+    mexeu();
+    window.addEventListener("storage", mexeu);
+    ouvintes.add(mexeu);
+    return () => { vivo = false; window.removeEventListener("storage", mexeu); ouvintes.delete(mexeu); };
+  }, [andando]);
+  return pendente;
+}
+export function descartarPendente() {
+  const g = lerGuardado();
+  if (!g) return;
+  apagarRascunho(g.projeto);
+  esquecerGuardado(g.projeto);
+  ouvintes.forEach((o) => o());
+}
 
 /** Por que este arquivo não serve, ou null. */
 export function recusaDoArquivo(f: Pick<File, "name" | "size">): string | null {
@@ -84,12 +166,38 @@ const apagarRascunho = (projeto: string) => {
 };
 const segurarAba = (e: BeforeUnloadEvent) => { e.preventDefault(); };
 
+/** Mesmo arquivo de um envio que parou: segue no mesmo vídeo, de onde o motor já tem. */
+async function retomar() {
+  const g = lerGuardado(), arquivos = g && mesmosArquivos(g, atual!.pedido.arquivos);
+  if (!g || !arquivos) return;
+  const r = await linkNovoDe(g.projeto);
+  if (!atual) return; // cancelou enquanto perguntava
+  if ("problema" in r) {
+    if (r.problema === "fora") throw Error("O Estúdio não respondeu. Tente de novo em instantes.");
+    esquecerGuardado(g.projeto); // recolhido depois de um dia parado: começa outro
+    return;
+  }
+  base = r.base; confirmado = g.confirmado;
+  const enviado = arquivos.slice(0, g.arquivo).reduce((s, f) => s + f.size, 0) + g.confirmado;
+  const { pedido } = atual;
+  mudar({
+    projeto: g.projeto, etapa: "enviando", arquivo: g.arquivo, enviado,
+    pedido: { ...pedido, arquivos, nome: g.nome, pasta: g.pasta, recado: pedido.recado || g.recado, links: pedido.links.length ? pedido.links : g.links },
+  });
+}
+
 async function rodar() {
-  const { pedido } = atual!;
   const este = (cancelador = new AbortController());
-  const antes = (i: number) => pedido.arquivos.slice(0, i).reduce((s, f) => s + f.size, 0);
+  const antes = (i: number) => atual!.pedido.arquivos.slice(0, i).reduce((s, f) => s + f.size, 0);
+  let soltar = () => {};
   window.addEventListener("beforeunload", segurarAba);
   try {
+    if (await emOutraAba()) throw Error("Um vídeo já está sendo enviado em outra aba do HS.OS.");
+    if (este.signal.aborted) return;
+    soltar = travar();
+    if (atual!.etapa === "criando") await retomar();
+    if (este.signal.aborted) return;
+    const { pedido } = atual!;
     if (atual!.etapa === "criando") {
       const r = await api<{ projeto: string; base: string }>("/estudio/projetos", {
         method: "POST", body: { nome: pedido.nome, bytes: atual!.total, pasta_id: pedido.pasta },
@@ -97,6 +205,7 @@ async function rodar() {
       if (este.signal.aborted) { apagarRascunho(r.projeto); return; }
       base = r.base;
       mudar({ projeto: r.projeto, etapa: "enviando" });
+      guardar();
     }
     if (atual!.etapa === "enviando") {
       comecouCom = antes(atual!.arquivo) + confirmado;
@@ -105,9 +214,10 @@ async function rodar() {
         const f = pedido.arquivos[i];
         mudar({ arquivo: i });
         await enviarArquivo(`${base}/upload?nome=${encodeURIComponent(f.name)}`, f, (fr) => mudar({ enviado: antes(i) + fr * f.size }),
-          { inicio: confirmado, aoConfirmar: (n) => { confirmado = n; }, sinal: este.signal });
+          { inicio: confirmado, aoConfirmar: (n) => { confirmado = n; guardar(); }, sinal: este.signal });
         confirmado = 0;
         mudar({ arquivo: i + 1, enviado: antes(i + 1) });
+        guardar();
       }
       mudar({ etapa: "iniciando" });
     }
@@ -116,24 +226,28 @@ async function rodar() {
       mudar({ etapa: "avisando" });
     }
     await avisarCora(recadoParaCora(pedido, atual!.projeto!));
+    esquecerGuardado(atual!.projeto);
     mudar({ etapa: "pronto" });
     toast.success(`"${pedido.nome}" chegou ao Estúdio`, { description: "A Cora está analisando e avisa na conversa." });
   } catch (e) {
     if (este.signal.aborted) return;
     const erro = e instanceof Error ? e.message : String(e);
     mudar({ erro });
-    toast.error(`O envio de "${pedido.nome}" parou`, { description: erro });
+    toast.error(`O envio de "${atual!.pedido.nome}" parou`, { description: erro });
   } finally {
-    window.removeEventListener("beforeunload", segurarAba);
+    soltar();
+    if (cancelador === este) window.removeEventListener("beforeunload", segurarAba);
   }
 }
 
-export function enviarVideo(pedido: PedidoDeVideo) {
-  if (enviando(atual)) return;
+/** `false` = já há um envio em andamento nesta aba. */
+export function enviarVideo(pedido: PedidoDeVideo): boolean {
+  if (enviando(atual)) return false;
   base = null; confirmado = 0; comecouCom = 0;
   atual = { pedido, etapa: "criando", projeto: null, arquivo: 0, enviado: 0, total: pedido.arquivos.reduce((s, f) => s + f.size, 0), desde: Date.now(), erro: null };
   mudar({});
   void rodar();
+  return true;
 }
 
 export function tentarDeNovo() {
@@ -147,6 +261,8 @@ export function cancelarEnvio(): PedidoDeVideo | null {
   if (!atual) return null;
   const { pedido, projeto, etapa } = atual;
   cancelador?.abort();
+  window.removeEventListener("beforeunload", segurarAba);
+  esquecerGuardado(projeto);
   mudar(null);
   // depois de começar a análise o vídeo já é da pessoa: fica na lista
   if (projeto && etapa === "enviando") apagarRascunho(projeto);

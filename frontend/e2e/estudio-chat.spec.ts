@@ -3,7 +3,9 @@
  * celular. A API e o motor são falsos; o que se confere é o que a pessoa vê e a
  * mensagem que sai dela.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, truncateSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { COLAB, logado } from "./apoio";
 
@@ -131,4 +133,71 @@ for (const tema of ["light", "dark"]) {
       });
     }
   }
+}
+
+/** Vídeo acima do limite do anexo (envio de verdade do navegador, que o jsdom não faz). */
+for (const [nome, largura, tema] of [["computador", 1366, "light"], ["computador escuro", 1366, "dark"], ["celular", 390, "light"]] as const) {
+  test(`vídeo de mais de 100 MB: recarregar no meio e continuar de onde parou (${nome})`, async ({ page }, info) => {
+    test.setTimeout(60_000); // cada pedaço de 16 MB leva mais de 1 s neste navegador
+    const arquivo = info.outputPath("palestra.mp4");
+    writeFileSync(arquivo, ""); truncateSync(arquivo, 110 * 1024 * 1024);
+    let guardado = 0, preso = true;
+    const inicios: number[] = [];
+    await page.setViewportSize({ width: largura, height: 820 });
+    await page.addInitScript((t) => localStorage.setItem("hsos-theme", t), tema);
+    // servidor de verdade, com a consulta OPTIONS que o navegador faz porque o envio acompanha o progresso
+    const motor = createServer((req, res) => {
+      let veio = 0;
+      const u = new URL(req.url!, "http://x"), de = Number(u.searchParams.get("offset")), total = Number(u.searchParams.get("total"));
+      const envio = u.pathname.endsWith("/upload") && req.method === "POST";
+      if (envio && preso && inicios.length === 3) { req.resume(); return; } // a internet parou aqui
+      if (envio) inicios.push(de / 1048576);
+      req.on("data", (d: Buffer) => { veio += d.length; }).on("end", () => {
+        const dizer = (s: number, x: object) => { res.writeHead(s, { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }); res.end(JSON.stringify(x)); };
+        if (!envio) return dizer(200, { ok: true });
+        if (de !== guardado) return dizer(409, { ok: false, recebido: guardado });
+        guardado += veio;
+        dizer(200, guardado < total ? { ok: true, parcial: true, recebido: guardado } : { ok: true });
+      });
+    });
+    await new Promise<void>((ok) => { motor.listen(0, "127.0.0.1", ok); });
+    const base = `http://127.0.0.1:${(motor.address() as AddressInfo).port}/a/x/palestra-1`;
+    const { enviadas } = await abrir(page, [], {
+      "GET /estudio/acesso": { pode: true, admin: false, instalado: true },
+      "GET /estudio/em-andamento": { projeto: null },
+      "POST /estudio/projetos": { projeto: "palestra-1", base },
+      "GET /estudio/projetos/palestra-1/link": { url: base },
+    });
+    const anexar = async () => {
+      const escolha = page.waitForEvent("filechooser");
+      await page.getByRole("button", { name: largura < 500 ? "Anexar" : "Mais opções", exact: true }).click();
+      await (largura < 500 ? page.getByRole("button", { name: "Documento", exact: true }) : page.getByRole("button", { name: "Anexar arquivo" })).click();
+      await (await escolha).setFiles(arquivo);
+      await expect(page.getByText("palestra.mp4").first()).toBeVisible();
+    };
+    const mandar = () => page.getByRole("button", { name: largura < 500 ? "Enviar" : "Enviar mensagem", exact: true }).click();
+    await anexar();
+    await page.locator("textarea").last().fill("40 segundos, vertical");
+    await mandar();
+    await expect(page.getByText(/Enviando "palestra"/)).toBeVisible();
+    await expect.poll(() => guardado / 1048576, { timeout: 20_000 }).toBe(48);
+    await expect(page.getByText("44%")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const cancelar = (await page.getByRole("button", { name: "Cancelar envio" }).boundingBox())!;
+    expect(cancelar.x + cancelar.width).toBeLessThanOrEqual(largura);
+    await retrato(page, `envio-${nome}`);
+
+    page.on("dialog", (d) => void d.accept()); // "sair da página?"
+    await page.reload();
+    preso = false;
+    await expect(page.getByText(/O envio de "palestra" parou em 44%/)).toBeVisible();
+    await retrato(page, `parado-${nome}`);
+    await anexar();
+    await mandar();
+    await expect.poll(() => enviadas.length, { timeout: 20_000 }).toBe(1);
+    expect(enviadas[0]).toContain("40 segundos, vertical");
+    expect(inicios).toEqual([0, 16, 32, 48, 64, 80, 96]);
+    await expect(page.getByText(/parou em/)).toBeHidden();
+    motor.closeAllConnections(); motor.close();
+  });
 }

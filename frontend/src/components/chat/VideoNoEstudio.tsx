@@ -3,13 +3,16 @@
  * conversa com a Cora (#2801). Cobre os minutos entre mandar o vídeo e chegar o
  * cartão. Só aparece com algo andando ou com uma falha recente.
  */
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clapperboard } from "lucide-react";
 import { useAcessoAoEstudio } from "@/hooks/use-acesso-estudio";
 import { api } from "@/lib/api";
 import { linkNovoDe } from "@/lib/estudio-links";
 import { assinar } from "@/lib/realtime";
 import { fimRuimAntigo, linhaDoAndamento, useAndamentoDoEstudio } from "@/lib/video/andamento-estudio";
+
+// à parte: o envio não entra no pacote inicial (`estudio-peso.test.ts`)
+const EnvioParaOEstudio = lazy(() => import("@/components/chat/EnvioParaOEstudio").then((x) => ({ default: x.EnvioParaOEstudio })));
 
 const CORA = "cora";
 /** O andamento para de perguntar num vídeo quieto; depois disso, um aviso novo recomeça. */
@@ -18,7 +21,7 @@ const QUIETO = 5 * 60_000;
 export function VideoNoEstudio({ agentId, userId, trabalhando }: { agentId?: string | null; userId?: string; trabalhando: boolean }) {
   const daCora = agentId?.replace(/^openclaw:/, "") === CORA && !!userId;
   const acesso = useAcessoAoEstudio(daCora);
-  return daCora && acesso?.pode ? <Faixa userId={userId!} trabalhando={trabalhando} /> : null;
+  return daCora && acesso?.pode ? <><Suspense fallback={null}><EnvioParaOEstudio /></Suspense><Faixa userId={userId!} trabalhando={trabalhando} /></> : null;
 }
 
 function Faixa({ userId, trabalhando }: { userId: string; trabalhando: boolean }) {

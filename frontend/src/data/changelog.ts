@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.59.0",
+    date: "2026-12-23",
+    changes: [
+      { kind: "novidade", text: "Tela do HS.Estúdio, para quem usa a Cora: todos os vídeos num lugar só, com capa, histórico, pastas da equipe ou só suas, exportar e baixar o final." },
+      { kind: "novidade", text: "Vídeo de até 8 GB vai pela tela do Estúdio ou pela conversa com a Cora. Se a internet cair ou a aba fechar, escolha o mesmo arquivo e o envio continua de onde parou." },
+      { kind: "novidade", text: "Vídeo apagado do Estúdio fica 15 dias na lixeira e dá para restaurar." },
+      { kind: "melhoria", text: "Os vídeos finais ganharam cópia de segurança e continuam disponíveis para baixar mesmo depois da limpeza dos arquivos pesados." },
+    ],
+  },
+  {
     version: "2.58.1",
     date: "2026-12-23",
     changes: [

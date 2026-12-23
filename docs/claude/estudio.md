@@ -112,6 +112,12 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
 | Envio de vídeo novo, fora do React: sair da página não para o envio | `lib/video/novo-video.ts` |
 | API: projetos, pastas, lixeira, exportar, final | `backend/app/routers/estudio.py`, `app/estudio/pastas.py` |
 
+- **Vídeo acima de 100 MB no chat da Cora** (`lib/video/envio-para-estudio.ts`, `use-chat-media.ts`) usa o mesmo envio
+  da tela: o texto da mensagem é o recado e só chega à Cora quando a análise começa. Outro agente, ou quem está fora da
+  lista: vale o limite comum.
+- **Retomar depois de fechar a aba**: o navegador não devolve o arquivo; a pessoa escolhe de novo e nome, tamanho e data
+  dizem se é o mesmo. O `localStorage` guarda o projeto, nunca o link (é chave de escrita). O motor recolhe envio parado
+  há 1 dia. A trava `hsos-estudio-envio` (Web Locks) impede duas abas de mandarem o mesmo vídeo.
 - **A lista nunca traz o link de edição**: é chave de escrita por vídeo. Exportar passa pela API.
 - **O pacote inicial não pode importar a tela** (`estudio-peso.test.ts`). ⚠️ O PWA guarda todo pedaço em segundo plano:
   o editor da entrega 3 precisa entrar em `globIgnores`.

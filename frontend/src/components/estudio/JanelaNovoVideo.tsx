@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { falarTamanho } from "@/lib/estudio-projetos";
 import { falarTempo } from "@/lib/video/vigia-de-exportacoes";
 import {
-  cancelarEnvio, enviarVideo, esquecerEnvio, faltaDoEnvio, lerLinks, recusaDoArquivo, tentarDeNovo, useEnvioDeVideo, type EnvioDeVideo,
+  cancelarEnvio, descartarPendente, enviarVideo, esquecerEnvio, faltaDoEnvio, lerLinks, recusaDoArquivo, tentarDeNovo, useEnvioDeVideo,
+  useEnvioPendente, type EnvioDeVideo,
 } from "@/lib/video/novo-video";
 
 const VAZIO = { nome: "", arquivos: [] as File[], links: "", recado: "" };
@@ -42,6 +43,7 @@ function Formulario({ form, setForm, erro, pasta, aoFechar }: {
 }) {
   const escolher = useRef<HTMLInputElement>(null);
   const [recusas, setRecusas] = useState<string[]>([]);
+  const pendente = useEnvioPendente();
   const links = lerLinks(form.links);
   const pode = !!form.nome.trim() && (form.arquivos.length > 0 || links.length > 0);
   const mudar = (m: Partial<typeof VAZIO>) => setForm({ ...form, ...m });
@@ -60,6 +62,12 @@ function Formulario({ form, setForm, erro, pasta, aoFechar }: {
           {pasta ? `O vídeo entra na pasta ${pasta.nome}. ` : ""}A Cora analisa e avisa na conversa quando a montagem estiver pronta.
         </DialogDescription>
       </DialogHeader>
+      {pendente && (
+        <p className="flex items-center gap-2 rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+          <span className="flex-1">O envio de "{pendente.nome}" parou em {pendente.pct}%. Escolha o mesmo arquivo de novo para continuar.</span>
+          <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={descartarPendente}>Descartar</Button>
+        </p>
+      )}
       <label className={rotulo}>Nome
         <Input value={form.nome} maxLength={60} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Ex.: Como usar o protetor auricular" />
       </label>
@@ -119,7 +127,7 @@ function Andamento({ envio, aoFechar }: { envio: EnvioDeVideo; aoFechar: () => v
       )}
       {erro
         ? <p role="alert" className="text-sm text-destructive">{subindo ? "" : "O vídeo já chegou, mas "}{erro}</p>
-        : <p className="text-sm text-muted-foreground">Pode usar o resto do HS.OS enquanto envia. Só não feche esta aba.</p>}
+        : <p className="text-sm text-muted-foreground">Pode usar o resto do HS.OS enquanto envia. Se fechar a aba, escolha o mesmo arquivo de novo para continuar.</p>}
       <div className="flex flex-wrap justify-end gap-2">
         {(subindo || erro) && <Button variant="ghost" className="text-destructive" onClick={() => cancelarEnvio()}>{etapa === "avisando" ? "Deixar sem avisar" : "Cancelar envio"}</Button>}
         {erro ? <Button onClick={tentarDeNovo}>Tentar de novo</Button> : <Button variant="outline" onClick={aoFechar}>Continuar em segundo plano</Button>}

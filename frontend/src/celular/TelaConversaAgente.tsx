@@ -78,7 +78,7 @@ export function TelaConversaAgente({
 
   const conversa = useConversaAgente(agentId);
   const { mensagens, temMais, loadingMore, isAgentWorking, streamingText } = conversa;
-  const media = useChatMedia();
+  const media = useChatMedia(agentId);
   const { value: rascunho, setValue: setRascunho, clear: limparRascunho } = usePersistentDraft(`agent:${agentId}`);
   // Encaminhado para o Guardi (spec 2026-11-27): rascunho e anexos, nada enviado.
   const versaoParaOGuardi = useVersaoParaOGuardi();
@@ -152,6 +152,12 @@ export function TelaConversaAgente({
     let texto = montarResposta(resposta, rascunho);
     if (!texto.trim() && media.staged.length === 0 && !skillEscolhida) return;
     if (skillEscolhida) texto = pedidoComSkill(skillEscolhida.slug, texto);
+    setEnviando(true); // o segundo toque não pode mandar o texto de novo
+    const peloEstudio = await media.mandarAoEstudio(texto).finally(() => setEnviando(false));
+    if (peloEstudio !== null) {
+      if (peloEstudio) { limparRascunho(); setResposta(null); setSkillEscolhida(null); }
+      return;
+    }
     // Texto enorme vira anexo .txt, como no desktop.
     if (texto.trim().length > LIMITE_TEXTO_COMO_ANEXO && media.stagePastedText(texto)) texto = "";
     setEnviando(true);

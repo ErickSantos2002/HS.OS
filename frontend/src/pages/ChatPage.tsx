@@ -903,7 +903,7 @@ export default function ChatPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const agentShouldAutoScrollRef = useRef(true);
 
-  const media = useChatMedia();
+  const media = useChatMedia(selection?.type === "agent" ? selection.id : null);
   const audioLevel = useAudioLevel();
   const celular = useIsMobile();
   // O ↑ da gravação foi apertado: o campo mostra "Transcrevendo e enviando…".
@@ -1622,6 +1622,17 @@ export default function ChatPage() {
     let input = inputLocalRef.current;
     if ((!input.trim() && media.staged.length === 0 && !skillEscolhida) || !effectiveAgentId || uploading) return;
     if (skillEscolhida) input = pedidoComSkill(skillEscolhida.slug, input);
+    setUploading(true); // o segundo toque não pode mandar o texto de novo
+    const peloEstudio = await media.mandarAoEstudio(input).finally(() => setUploading(false));
+    if (peloEstudio !== null) {
+      if (!peloEstudio) return;
+      inputLocalRef.current = "";
+      clearInputDraft();
+      resetComposerTextarea(inputRef.current);
+      setSkillEscolhida(null);
+      setComando(null);
+      return;
+    }
     // Long messages (> 10k chars) are automatically converted to a .txt attachment.
     if (input.trim().length > LIMITE_TEXTO_COMO_ANEXO) {
       const converted = media.stagePastedText(input);
