@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { projetoSimples } from "./projeto-de-teste.mjs";
 import { RAIZ } from "./rodar-motor.mjs";
 
 const TOKEN = "so-para-teste-".repeat(3), TURNO = "0b7c3f7e-1d2a-4c3b-9e8f-1234567890ab";
@@ -82,5 +83,28 @@ test("sem resposta do HS.OS sobre quem pode, a ferramenta recusa", async () => {
   await derrubar();
   const sem = await subir({ HSOS_PONTE_URL: "" });
   assert.equal((await sem.mcp({ acao: "estado", projeto: "video-de-teste", autor: "cora", turn_id: TURNO })).erro, "acesso_nao_confirmado");
+  await derrubar();
+});
+
+/** 23/12/2026: a Cora encerrou com o final gerando, prometeu avisar, e ninguém a chamou. */
+test("final pedido pela Cora avisa no fim; pedido pela tela, não", async () => {
+  pedidos.length = 0;
+  responder = (c) => (c.action === "ferramenta_pode" ? [200, { ok: true, pode: true, turno: { origem: "dm", de_mind: false, em: "", sessao: "x" } }] : [200, { ok: true, novo_turno: true }]);
+  const pasta = join(dados, "projetos", "sem-midia"); mkdirSync(pasta, { recursive: true });
+  // a mídia sumiu do disco: o final falha em segundos, e a falha também tem de chegar
+  writeFileSync(join(pasta, "projeto.json"), JSON.stringify({ ...projetoSimples({ arquivo: "midias/sumiu.mp4", duracao: 6 }), id: "sem-midia" }));
+  writeFileSync(join(pasta, "origem.json"), JSON.stringify({ chat: null, agente: "cora" }));
+  const s = await subir();
+  const daTela = await s.api("gerar", { projeto: "sem-midia", modo: "final", autor: "ana", da_tela: true });
+  assert.ok(daTela.trabalho, JSON.stringify(daTela));
+  const parou = (id) => ate("trabalho no fim", () => existsSync(join(pasta, `trabalho-${id}.json`)));
+  await parou(daTela.trabalho);
+  await new Promise((ok) => setTimeout(ok, 500));
+  assert.equal(doTipo("estudio_pronto").length, 0);
+  const daCora = await s.api("gerar", { projeto: "sem-midia", modo: "final", confirmar: "sim", autor: "cora" });
+  assert.ok(daCora.trabalho, JSON.stringify(daCora));
+  await ate("aviso do final", () => doTipo("estudio_pronto").length === 1);
+  const [a] = doTipo("estudio_pronto");
+  assert.deepEqual([a.projeto, a.agent_id, a.trabalho, a.resultado], ["sem-midia", "cora", "final", "falhou"]);
   await derrubar();
 });

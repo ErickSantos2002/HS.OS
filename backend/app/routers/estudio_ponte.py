@@ -86,7 +86,7 @@ async def _pronto(corpo: dict) -> dict:
     try:
         await disparar(agente, pessoa,
                        turnos.recado(projeto, corpo.get("resultado") == "falhou", corpo.get("detalhe"),
-                                     corpo.get("sem_fala") is True),
+                                     corpo.get("sem_fala") is True, corpo.get("trabalho")),
                        plataforma=True, run_id=f"{turnos.PREFIXO_RUN}{turno}")
     except Exception as e:  # noqa: BLE001 — o motor guarda o aviso e tenta de novo
         # ⚠️ A reserva fica: a falha pode ter vindo depois de o gateway aceitar, e

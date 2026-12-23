@@ -22,7 +22,7 @@ from app.disparador_lembretes import rodar as rodar_disparador_lembretes
 from app.guardiao_backups import rodar as rodar_guardiao_backups
 from app.coletor_uso import rodar as rodar_coletor
 from app.vigia_sessoes import rodar as rodar_vigia
-from app.database import close_db, init_db
+from app.database import banco_no_ar, close_db, init_db, manter_conexao
 from app.gateway.client import encerrar_cliente
 from app.routers.agent_export import router as agent_export_router
 from app.routers.agents import router as agents_router
@@ -84,6 +84,9 @@ from app.routers.ws import router as ws_router, sinalizar_desligamento
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    # Subiu antes do Postgres? Segue tentando, sem prender a subida.
+    parar_banco = asyncio.Event()
+    banco = asyncio.create_task(manter_conexao(parar_banco))
 
     # Sem VAPID o push fica desligado — e o log diz isso uma vez, aqui.
     push_envio.ligado()
@@ -144,6 +147,8 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    parar_banco.set()
+    banco.cancel()
     parar_backups.set()
     guardiao_backups.cancel()
 
@@ -233,12 +238,16 @@ async def health():
     repositório é privado, o hash não abre nada, e o custo de não saber o que
     está no ar é maior. `iniciado_em` entra junto porque distingue "subiu agora"
     de "está de pé há dias" — as duas perguntas que se faz depois de um deploy.
+
+    `banco` é do worker que respondeu. Fora do ar, segue 200 de propósito: com
+    503 o Docker reiniciaria a API em laço, e reiniciar não traz o banco.
     """
     return {
         "status": "ok",
         "service": "hsos-api",
         "versao": _VERSAO,
         "iniciado_em": _INICIADO_EM.isoformat(),
+        "banco": banco_no_ar(),
     }
 
 

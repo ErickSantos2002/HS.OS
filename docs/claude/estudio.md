@@ -72,8 +72,8 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
   vista (`curl` devolve `000`). Confira com `grep -c $'\r'`; teste a ponte da VPS: segredo certo → 400, errado → 404.
 - ⚠️ **O ensaio do passo 6 tem de mostrar só `deny +hsos-estudio-cora__*`.** A primeira versão realinhava todas as
   permissões e abriria a emissão de nota aos Guardis.
-- ⚠️ **O motor só acorda a Cora no fim da análise, não do final.** Se ela encerrar com o final gerando, o aviso que
-  ela promete não vem; o vídeo aparece perguntando. A corrigir.
+- **O motor acorda a Cora no fim da análise e do final ou amostra que ela pediu** (`t.avisar`). Exportar pela tela não
+  avisa: quem está nela vê o andamento.
 - ⚠️ **A Cora ainda não enxerga os quadros** (medido em 23/12/2026): o gateway guarda a imagem que `olhar` devolve, mas o
   `deepseek-chat` está declarado como só de texto e o modelo não a recebe. Ela corta pela fala; enquadramento e visual
   saem às cegas. Falta declarar no gateway um modelo que lê imagem e repetir a pergunta "que cores você vê?".

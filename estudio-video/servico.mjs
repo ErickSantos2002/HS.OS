@@ -754,7 +754,7 @@ async function abrirPastas(midias) {
 // id do projeto a partir do nome: só a-z, 0-9 e hífen (o "_" de "copy_ABC.MOV" barrava o envio, 05/10)
 const idDoNome = (nome) => `${String(nome || "video").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40).replace(/-$/, "") || "video"}-${randomUUID().slice(0, 6)}`;
 
-// ---------- aviso ao agente: a análise de um vídeo que veio do chat acabou (#2801, refeito)
+// ---------- aviso ao agente: acabou a análise de um vídeo que veio do chat, ou o final/amostra que ele pediu (#2801, refeito)
 // No original era um laço em memória de meia hora: reiniciar o serviço, ou o HS.OS fora por mais tempo, perdia o
 // aviso e a pessoa ficava esperando. Aqui cada aviso é um arquivo, tentado até a entrega ou 24 h. O HS.OS usa o
 // `quando` para não acordar a Cora duas vezes pelo mesmo aviso.
@@ -763,15 +763,15 @@ const PONTE_LIGADA = !!BRIDGE && !!process.env.AGENT_REPLY_WEBHOOK_SECRET;
 const cabecalhosDaPonte = () => ({ "content-type": "application/json", "x-webhook-secret": process.env.AGENT_REPLY_WEBHOOK_SECRET });
 const PASTA_DOS_AVISOS = join(DADOS, "avisos");
 const ESPERA_DO_AVISO = Math.max(100, Number(process.env.ESTUDIO_AVISO_ESPERA_MS) || 30_000);
-/** Chamado no fim de toda análise, qualquer que seja o caminho que a começou. Sem agente na origem, ninguém é avisado. */
+/** Chamado no fim de todo trabalho; avisa da análise e do que foi marcado com `avisar`. Sem agente na origem, ninguém é avisado. */
 function guardarAviso(t) {
-  if (t.tipo !== "analise") return;
+  if (t.tipo !== "analise" && !t.avisar) return;
   const agente = lerJson(join(pasta(t.projeto), "origem.json"), null)?.agente;
   if (!agente) return;
   // parada pela pessoa (24/11): o agente fica sabendo, e que não é para refazer sozinho
-  const corpo = { action: "estudio_pronto", projeto: t.projeto, agent_id: agente, resultado: t.estado === "pronto" ? "pronta" : "falhou",
+  const corpo = { action: "estudio_pronto", trabalho: t.tipo, projeto: t.projeto, agent_id: agente, resultado: t.estado === "pronto" ? "pronta" : "falhou",
     detalhe: String((t.estado === "parado" ? detalheDoParado(t.parado_por) : t.erro ?? t.avisos?.join("; ")) ?? "").slice(0, 600), quando: new Date(t.fim ?? Date.now()).toISOString(),
-    sem_fala: t.estado === "pronto" && !analises(t.projeto).some((a) => a.frases?.length) };
+    sem_fala: t.tipo === "analise" && t.estado === "pronto" && !analises(t.projeto).some((a) => a.frases?.length) };
   try {
     mkdirSync(PASTA_DOS_AVISOS, { recursive: true });
     const arq = join(PASTA_DOS_AVISOS, `${t.projeto}-${t.id}.json`);
@@ -2962,6 +2962,8 @@ function acaoGerar(c) {
     }
     return { ...r, cartao: blocoDoCartao(dadosDoCartao) };
   });
+  // vídeo longo: a Cora encerra dizendo que avisa, e só o motor sabe quando acabou. Quem pediu pela tela já vê o andamento.
+  if ((modo === "final" || modo === "amostra") && !c.da_tela) t.avisar = true;
   return { trabalho: t.id, estado: t.estado, na_fila_antes: t.estado === "na_fila" ? fila.findIndex((x) => x.t.id === t.id) + 1 : 0, // +1 = o que está rodando agora
     proximo: "chame estado com esperar=50; quando pronto, cole o cartao e, no final, entregue o arquivo com a skill dnos-midia",
     ...(fora.length ? { fora_do_roteiro: fora, aviso_roteiro: "Estes efeitos não estavam no roteiro visual que a pessoa aprovou. Se não foram pedidos depois, tire; se ficam, diga à pessoa por quê." } : {}) };

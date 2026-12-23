@@ -25,3 +25,10 @@ carregaria nome de tabela e às vezes o valor recebido.
 
 **Ao diagnosticar essa frase, o primeiro passo é o código de status real** — F12 → Network, não o
 texto da bolha. O texto não distingue backend fora, gateway fora e exceção na rota.
+
+## `RuntimeError: banco indisponível` com o banco no ar
+
+⚠️ O worker subiu antes do Postgres e ficou sem pool. Em 23/12/2026 um reinício da VPS deu 2h20 de 500 assim: o
+`init_db` tentava uma vez só, e o `/health` dizia `ok`. Desde a 2.58.1 `manter_conexao` (`backend/app/database.py`)
+insiste até abrir, em cada worker, e o `/health` traz `"banco": true|false` (do worker que respondeu; chame algumas
+vezes). O status continua 200 de propósito: com 503 o Docker reiniciaria a API em laço numa queda longa.

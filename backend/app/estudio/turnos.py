@@ -76,15 +76,25 @@ def turno_automatico(projeto: str, quando: datetime) -> str:
     return str(uuid.uuid5(_ESPACO, f"{projeto}|{quando.isoformat()}"))
 
 
-def recado(projeto: str, falhou: bool, detalhe: str = "", sem_fala: bool = False) -> str:
+# O que o motor terminou → como dizer. Fora daqui vale "a análise".
+TRABALHOS = {"final": "o vídeo final", "amostra": "a amostra"}
+
+
+def recado(projeto: str, falhou: bool, detalhe: str = "", sem_fala: bool = False,
+           trabalho: str | None = None) -> str:
     """O texto que acorda a Cora. O detalhe vem de fora (nome de arquivo, erro
     do ffmpeg): entra como dado, sem quebra de linha nem colchete."""
     detalhe = re.sub(r"[\[\]\s]+", " ", str(detalhe or "")).strip()[:300]
     origem = "Este recado é do HS.Estúdio, não da pessoa."
+    oque = TRABALHOS.get(trabalho, "a análise") if isinstance(trabalho, str) else "a análise"
     if falhou:
-        return (f"[HS.Estúdio, aviso automático: a análise do projeto {projeto} FALHOU: "
+        return (f"[HS.Estúdio, aviso automático: {oque} do projeto {projeto} FALHOU: "
                 f"{detalhe or 'sem detalhe'}]\n{origem} Confira com editar_video acao \"estado\", "
                 f"projeto \"{projeto}\", explique o problema em uma ou duas frases e diga o que dá para fazer.")
+    if trabalho in ("final", "amostra"):
+        return (f"[HS.Estúdio, aviso automático: {oque} do projeto {projeto} ficou pronto]\n{origem} "
+                f"Entregue agora: editar_video acao \"estado\", projeto \"{projeto}\", depois acao \"conferir\", "
+                "e cole o cartão que voltar. Não gere outro.")
     if sem_fala:
         return (f"[HS.Estúdio, aviso automático: a análise do projeto {projeto} terminou e o vídeo não tem fala: "
                 f"{detalhe or 'sem detalhe'}]\n{origem} Não chame montar, que escolhe pelas frases. Olhe com "

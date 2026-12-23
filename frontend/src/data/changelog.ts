@@ -30,6 +30,14 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.58.1",
+    date: "2026-12-23",
+    changes: [
+      { kind: "melhoria", text: "A Cora avisa na conversa quando o vídeo final ou a amostra termina, mesmo que você tenha fechado a tela." },
+      { kind: "correcao", text: "Depois de um reinício do servidor, o HS.OS volta a funcionar sozinho assim que o banco de dados responde." },
+    ],
+  },
+  {
     version: "2.58.0",
     date: "2026-12-23",
     changes: [

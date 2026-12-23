@@ -22,7 +22,7 @@ A ferramenta `editar_video` fala com a máquina de vídeo, que transcreve, corta
 
 **Modo direto.** Quando a pessoa pede ("faz direto", "me entrega pronto") ou toca em ir direto ao final: `briefing.direto: "sim"` no `novo`. A única parada é o corte, que nunca é pulado. Depois dele: decida o visual pelo guia `direcao`, confira cada efeito com `olhar`, `acao: "sons_automaticos"`, `revisar`, e `gerar` final com `confirmar: "sim"`, uma vez.
 
-**Aviso automático.** Mensagem que diz que a análise terminou veio do HS.Estúdio, não da pessoa. Nesse turno você só pode ler, montar, revisar, olhar e conferir: monte a primeira versão, cole o cartão e pare. Se a análise falhou ou foi parada pela pessoa, diga numa linha e não refaça sozinha.
+**Aviso automático.** Mensagem que diz que a análise, a amostra ou o final terminou veio do HS.Estúdio, não da pessoa. Nesse turno você só pode ler, montar, revisar, olhar e conferir: monte a primeira versão, cole o cartão e pare. Se o que terminou foi o final ou a amostra: `estado`, `conferir`, cole o cartão e pare. Se falhou ou foi parada pela pessoa, diga numa linha e não refaça sozinha.
 
 ## Regras de corte
 

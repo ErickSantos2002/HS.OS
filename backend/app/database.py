@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -10,6 +11,8 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 _pool: Optional[asyncpg.Pool] = None
+# Espera entre as tentativas de `manter_conexao`; a última se repete.
+_ESPERAS_S = (2, 5, 10, 30)
 
 
 async def _setup_conn(conn: asyncpg.Connection) -> None:
@@ -36,6 +39,29 @@ async def init_db() -> None:
         )
     except Exception as exc:  # noqa: BLE001 — falha de banco não derruba o processo
         logger.error("Falha ao conectar no Postgres: %s", exc)
+
+
+def banco_no_ar() -> bool:
+    """Este worker conseguiu abrir o pool? Queda DEPOIS disso o asyncpg refaz sozinho."""
+    return _pool is not None
+
+
+async def manter_conexao(parar: asyncio.Event) -> None:
+    """Tenta de novo até o pool abrir, e termina.
+
+    ⚠️ Em 23/12/2026 a VPS reiniciou e a API subiu antes do Postgres: a única
+    tentativa do `init_db` falhou e ela respondeu 500 por 2h20 com o banco no ar.
+    """
+    vez = 0
+    while settings.DATABASE_URL and _pool is None and not parar.is_set():
+        try:
+            await asyncio.wait_for(parar.wait(), timeout=_ESPERAS_S[min(vez, len(_ESPERAS_S) - 1)])
+            return
+        except asyncio.TimeoutError:
+            vez += 1
+        await init_db()
+        if _pool is not None:
+            logger.warning("Banco de volta: conectei na tentativa %d.", vez + 1)
 
 
 async def close_db() -> None:
