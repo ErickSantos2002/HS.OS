@@ -1,0 +1,9 @@
+{
+  "name": "dnos-estudio-video",
+  "private": true,
+  "type": "module",
+  "description": "Motor do dn.estudio: lê o projeto (receita) e gera prévia, amostra e final.",
+  "bin": { "dnos-video-motor": "motor.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "playwright-core": "^1.58.0" }
+}

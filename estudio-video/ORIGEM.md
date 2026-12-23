@@ -1,0 +1,40 @@
+# De onde veio este código
+
+Estúdio de vídeo do DN.OS (dn.estudio), pacote **1.1.1**, versão `2026.12.11-6ac9adb`, trazido para o
+HS.OS em 23/12/2026 (TaskHS #2801). Desenho: `docs/superpowers/specs/2026-12-23-hs-estudio-design.md`.
+
+## De → para
+| No DN.OS | Aqui |
+|---|---|
+| `vps/estudio-video/` | `estudio-video/` |
+| `src/lib/video/` | `frontend/src/lib/video/` |
+| `src/lib/estudio-cartao.ts` | `frontend/src/lib/estudio-cartao.ts` |
+| `src/test/video-*.test.ts` e afins | `frontend/src/test/video/` |
+| `scripts/build-video-lib.mjs` (não veio no pacote) | `estudio-video/scripts/empacotar-motor.mjs`, escrito por nós |
+
+Ficam para a entrega que os usa, porque falam com o Supabase deles: `envio-para-estudio.ts`,
+`estudio-renovar.ts`, `estudio-resumo.ts`, a tela e a função `estudio-projetos`.
+
+## Diferenças em relação ao original
+Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
+
+| Arquivo | O quê | Por quê |
+|---|---|---|
+| `instalar.sh` | Não trazido | Nunca roda nas VPS da HS; o nosso é `instalar-hs.sh` |
+| `frontend/src/lib/video/efeitos.ts` | `let fx` virou `const` | Regra do nosso lint; mesmo comportamento |
+| `frontend/src/test/video/` | Caminhos, e o nome de uma pessoa da transcrição virou "Fulana" | Repositório público |
+
+## Como comparar com um pacote novo
+```bash
+python scripts/extrair-estudio-dnos.py --pacote <pacote-dnos> --destino <pasta vazia> src/lib/video/ vps/estudio-video/
+diff -r <pasta>/src/lib/video frontend/src/lib/video
+```
+O extrator só lê. Nunca rode script do pacote.
+
+## Licenças
+- **Código do dn.estudio: o pacote não traz licença.** Usar e deixar público foi decisão do Erick
+  (23/12/2026), avisado disso.
+- Cenas prontas: Remocn, MIT (`frontend/src/lib/video/cenas-prontas/catalogo/LICENSE`). O Remotion verdadeiro
+  **não** entra: a licença dele é paga para empresa. Quem roda as cenas é `motor-de-cena.ts`.
+- Sons: Kenney, CC0 (`sons/LICENCA-KENNEY.txt`). Músicas: CC0, baixadas na instalação (`musicas-cc0.json`).
+- Fontes: Google Fonts, OFL, baixadas na instalação.

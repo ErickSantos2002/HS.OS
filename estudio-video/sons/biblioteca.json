@@ -1,0 +1,389 @@
+[
+ {
+  "id": "clique-suave",
+  "nome": "Clique suave",
+  "categoria": "clique",
+  "descricao": "Clique leve de interface: um item que aparece.",
+  "duracao": 0.1,
+  "arquivo": "clique-suave.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "clique-seco",
+  "nome": "Clique seco",
+  "categoria": "clique",
+  "descricao": "Clique curto e firme: botão, escolha, corte.",
+  "duracao": 0.09,
+  "arquivo": "clique-seco.m4a",
+  "fonte": "Kenney (ui-audio), CC0"
+ },
+ {
+  "id": "tique",
+  "nome": "Tique",
+  "categoria": "clique",
+  "descricao": "Tique miúdo: contagem, item de lista, ponteiro.",
+  "duracao": 0.05,
+  "arquivo": "tique.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "selecao",
+  "nome": "Seleção",
+  "categoria": "clique",
+  "descricao": "Escolha marcada: opção certa, card destacado.",
+  "duracao": 0.04,
+  "arquivo": "selecao.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "interruptor",
+  "nome": "Interruptor",
+  "categoria": "clique",
+  "descricao": "Liga e desliga: mudança de estado, antes/depois.",
+  "duracao": 0.62,
+  "arquivo": "interruptor.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "alternar",
+  "nome": "Alternar",
+  "categoria": "clique",
+  "descricao": "Troca rápida entre duas coisas.",
+  "duracao": 0.14,
+  "arquivo": "alternar.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "mouse",
+  "nome": "Clique de mouse",
+  "categoria": "clique",
+  "descricao": "Clique de mouse de verdade: tela de computador, demonstração.",
+  "duracao": 0.06,
+  "arquivo": "mouse.m4a",
+  "fonte": "Kenney (ui-audio), CC0"
+ },
+ {
+  "id": "pluck",
+  "nome": "Pluck",
+  "categoria": "pop",
+  "descricao": "Toque curto e musical: texto que surge, selo.",
+  "duracao": 0.1,
+  "arquivo": "pluck.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "gota",
+  "nome": "Gota",
+  "categoria": "pop",
+  "descricao": "Gota que cai: algo que pousa na tela.",
+  "duracao": 0.14,
+  "arquivo": "gota.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "bong",
+  "nome": "Bong",
+  "categoria": "pop",
+  "descricao": "Toque redondo e grave: título que entra.",
+  "duracao": 0.12,
+  "arquivo": "bong.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "passar",
+  "nome": "Passar por cima",
+  "categoria": "pop",
+  "descricao": "Toque bem leve: destaque que acende.",
+  "duracao": 0.23,
+  "arquivo": "passar.m4a",
+  "fonte": "Kenney (ui-audio), CC0"
+ },
+ {
+  "id": "confirmacao",
+  "nome": "Confirmação",
+  "categoria": "notificacao",
+  "descricao": "Deu certo: tarefa feita, check, resultado.",
+  "duracao": 0.29,
+  "arquivo": "confirmacao.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "confirmacao-2",
+  "nome": "Confirmação 2",
+  "categoria": "notificacao",
+  "descricao": "Outra confirmação, mais curta.",
+  "duracao": 0.54,
+  "arquivo": "confirmacao-2.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "pergunta",
+  "nome": "Pergunta",
+  "categoria": "notificacao",
+  "descricao": "Pergunta na tela, curiosidade, dúvida.",
+  "duracao": 0.49,
+  "arquivo": "pergunta.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "brilho",
+  "nome": "Brilho de vidro",
+  "categoria": "notificacao",
+  "descricao": "Brilho cristalino: algo especial, novidade.",
+  "duracao": 0.28,
+  "arquivo": "brilho.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "dois-tons",
+  "nome": "Dois tons",
+  "categoria": "notificacao",
+  "descricao": "Aviso digital em dois tons: mensagem chegando.",
+  "duracao": 0.61,
+  "arquivo": "dois-tons.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "tres-tons",
+  "nome": "Três tons",
+  "categoria": "notificacao",
+  "descricao": "Aviso digital em três tons: conclusão, chamada.",
+  "duracao": 0.77,
+  "arquivo": "tres-tons.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "conquista",
+  "nome": "Conquista",
+  "categoria": "notificacao",
+  "descricao": "Subida de nível: meta batida, número que cresce.",
+  "duracao": 1.11,
+  "arquivo": "conquista.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "conquista-2",
+  "nome": "Conquista 2",
+  "categoria": "notificacao",
+  "descricao": "Outra subida, mais longa.",
+  "duracao": 1.01,
+  "arquivo": "conquista-2.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "pep",
+  "nome": "Pep",
+  "categoria": "notificacao",
+  "descricao": "Toque animado e curto: ânimo, dica rápida.",
+  "duracao": 0.41,
+  "arquivo": "pep.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "erro",
+  "nome": "Erro",
+  "categoria": "erro",
+  "descricao": "Algo errado: o jeito antigo, o erro comum.",
+  "duracao": 0.16,
+  "arquivo": "erro.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "erro-2",
+  "nome": "Erro 2",
+  "categoria": "erro",
+  "descricao": "Outro erro, mais grave.",
+  "duracao": 0.17,
+  "arquivo": "erro-2.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "abrir",
+  "nome": "Abrir (sobe)",
+  "categoria": "transicao",
+  "descricao": "Algo cresce e abre: zoom, tela que entra.",
+  "duracao": 0.25,
+  "arquivo": "abrir.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "fechar",
+  "nome": "Fechar (desce)",
+  "categoria": "transicao",
+  "descricao": "Algo encolhe e some: saída, fim de bloco.",
+  "duracao": 0.26,
+  "arquivo": "fechar.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "janela-abre",
+  "nome": "Janela abre",
+  "categoria": "transicao",
+  "descricao": "Janela ou cartão que abre.",
+  "duracao": 0.14,
+  "arquivo": "janela-abre.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "janela-fecha",
+  "nome": "Janela fecha",
+  "categoria": "transicao",
+  "descricao": "Janela ou cartão que fecha.",
+  "duracao": 0.15,
+  "arquivo": "janela-fecha.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "rolagem",
+  "nome": "Rolagem",
+  "categoria": "transicao",
+  "descricao": "Rolagem de tela: lista, feed, página.",
+  "duracao": 1,
+  "arquivo": "rolagem.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "voltar",
+  "nome": "Voltar",
+  "categoria": "transicao",
+  "descricao": "Volta atrás: o antes, retomada.",
+  "duracao": 0.06,
+  "arquivo": "voltar.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "arranhao",
+  "nome": "Arranhão",
+  "categoria": "transicao",
+  "descricao": "Arranhão de disco: interrupção, quebra de expectativa.",
+  "duracao": 0.14,
+  "arquivo": "arranhao.m4a",
+  "fonte": "Kenney (interface-sounds), CC0"
+ },
+ {
+  "id": "subida",
+  "nome": "Subida digital",
+  "categoria": "transicao",
+  "descricao": "Varredura que sobe: algo que aparece, revelação.",
+  "duracao": 0.43,
+  "arquivo": "subida.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "descida",
+  "nome": "Descida digital",
+  "categoria": "transicao",
+  "descricao": "Varredura que desce: algo que sai.",
+  "duracao": 0.35,
+  "arquivo": "descida.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "porta",
+  "nome": "Porta sci-fi",
+  "categoria": "transicao",
+  "descricao": "Porta que desliza: entrada de cena, tecnologia.",
+  "duracao": 0.53,
+  "arquivo": "porta.m4a",
+  "fonte": "Kenney (sci-fi-sounds), CC0"
+ },
+ {
+  "id": "campo",
+  "nome": "Campo de força",
+  "categoria": "digital",
+  "descricao": "Zumbido tecnológico: IA trabalhando, energia.",
+  "duracao": 0.95,
+  "arquivo": "campo.m4a",
+  "fonte": "Kenney (sci-fi-sounds), CC0"
+ },
+ {
+  "id": "computador",
+  "nome": "Computador",
+  "categoria": "digital",
+  "descricao": "Ruído de máquina processando: agente pensando.",
+  "duracao": 2,
+  "arquivo": "computador.m4a",
+  "fonte": "Kenney (sci-fi-sounds), CC0"
+ },
+ {
+  "id": "zap",
+  "nome": "Zap",
+  "categoria": "digital",
+  "descricao": "Disparo elétrico curto: ação rápida, automação.",
+  "duracao": 1.17,
+  "arquivo": "zap.m4a",
+  "fonte": "Kenney (digital-audio), CC0"
+ },
+ {
+  "id": "soco",
+  "nome": "Soco",
+  "categoria": "impacto",
+  "descricao": "Soco seco: palavra forte, virada brusca.",
+  "duracao": 0.65,
+  "arquivo": "soco.m4a",
+  "fonte": "Kenney (impact-sounds), CC0"
+ },
+ {
+  "id": "batida-abafada",
+  "nome": "Batida abafada",
+  "categoria": "impacto",
+  "descricao": "Batida grave e abafada: número, revelação.",
+  "duracao": 0.53,
+  "arquivo": "batida-abafada.m4a",
+  "fonte": "Kenney (impact-sounds), CC0"
+ },
+ {
+  "id": "batida-leve",
+  "nome": "Batida leve",
+  "categoria": "impacto",
+  "descricao": "Batida curta e macia: ênfase discreta.",
+  "duracao": 0.12,
+  "arquivo": "batida-leve.m4a",
+  "fonte": "Kenney (impact-sounds), CC0"
+ },
+ {
+  "id": "madeira",
+  "nome": "Madeira",
+  "categoria": "impacto",
+  "descricao": "Batida em madeira: algo que assenta, decisão.",
+  "duracao": 0.31,
+  "arquivo": "madeira.m4a",
+  "fonte": "Kenney (impact-sounds), CC0"
+ },
+ {
+  "id": "metal",
+  "nome": "Metal",
+  "categoria": "impacto",
+  "descricao": "Pancada metálica: alerta, choque.",
+  "duracao": 0.17,
+  "arquivo": "metal.m4a",
+  "fonte": "Kenney (impact-sounds), CC0"
+ },
+ {
+  "id": "sino",
+  "nome": "Sino",
+  "categoria": "impacto",
+  "descricao": "Sino batido: hora certa, momento importante.",
+  "duracao": 1.48,
+  "arquivo": "sino.m4a",
+  "fonte": "Kenney (impact-sounds), CC0"
+ },
+ {
+  "id": "prato",
+  "nome": "Prato",
+  "categoria": "impacto",
+  "descricao": "Prato de bateria abafado: fecho de frase.",
+  "duracao": 0.49,
+  "arquivo": "prato.m4a",
+  "fonte": "Kenney (impact-sounds), CC0"
+ },
+ {
+  "id": "boom",
+  "nome": "Boom grave",
+  "categoria": "impacto",
+  "descricao": "Explosão grave: grande revelação, abertura.",
+  "duracao": 1.99,
+  "arquivo": "boom.m4a",
+  "fonte": "Kenney (sci-fi-sounds), CC0"
+ }
+]
