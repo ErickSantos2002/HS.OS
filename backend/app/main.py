@@ -43,6 +43,7 @@ from app.routers.channels import router as channels_router
 from app.routers.chat_extras import router as chat_extras_router
 from app.routers.recibos import router as recibos_router
 from app.routers.coletor import router as coletor_router
+from app.routers.estudio_ponte import router as estudio_ponte_router
 from app.routers.escritorio import router as escritorio_router
 from app.routers.escritorio_wa import router as escritorio_wa_router
 from app.routers.conversations import router as conversations_router
@@ -314,3 +315,4 @@ app.include_router(pedidos_router)
 app.include_router(recados_router)
 app.include_router(planos_router)
 app.include_router(feedback_router)
+app.include_router(estudio_ponte_router)

@@ -221,6 +221,7 @@ async function girar() {
   }
   t.fim = Date.now();
   writeFileSync(join(pasta(t.projeto), `trabalho-${t.id}.json`), JSON.stringify({ ...t, processos: undefined }));
+  guardarAviso(t);
   ocupado = false;
   void girar();
 }
@@ -594,17 +595,6 @@ function linkDoDrive(url) {
   const m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{20,})/.exec(url);
   return m ? `https://drive.usercontent.google.com/download?id=${m[1]}&export=download&confirm=t` : url;
 }
-// Arquivo do chat ou do dn.docs (25/10): os buckets ficaram privados; o link
-// guardado não abre sem assinatura. O executor-bridge assina (mesmo segredo do aviso).
-async function linkQueAbre(url) {
-  if (!/\/storage\/v1\/(?:object|render\/image)\/(?:public|sign|authenticated)\/(?:agent-files|audio-messages|wiki-uploads)\//.test(url)) return linkDoDrive(url);
-  if (!BRIDGE || !process.env.AGENT_REPLY_WEBHOOK_SECRET) return url;
-  try {
-    const r = await fetch(BRIDGE, { method: "POST", headers: cabecalhosDaPonte(), body: JSON.stringify({ action: "assinar", urls: [url], ttl: 4 * 3600 }), signal: AbortSignal.timeout(20_000) });
-    const j = await r.json().catch(() => ({}));
-    return j?.links?.[0]?.assinada || url;
-  } catch { return url; }
-}
 async function trazerMidia(item, destinoPasta) {
   const nome = (item.nome || basename((item.url || item.caminho || "video").split("?")[0]) || "video").replace(/[^\w.-]+/g, "-").slice(0, 80);
   const destino = join(destinoPasta, nome);
@@ -621,7 +611,7 @@ async function trazerMidia(item, destinoPasta) {
   if (!/^https?:\/\//.test(item.url || "")) throw Error("cada mídia precisa de url (http/https) ou caminho");
   if (/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(item.url)) throw Error("pasta do Drive: use a ação novo/iniciar, que abre a pasta e traz os vídeos dela");
   // vídeos brutos de 1 a 5 GB (04/10): até 2 h de download, e só se couber no disco com folga
-  const r = await fetch(await linkQueAbre(item.url), { redirect: "follow", signal: AbortSignal.timeout(120 * 60_000) });
+  const r = await fetch(await linkDoDrive(item.url), { redirect: "follow", signal: AbortSignal.timeout(120 * 60_000) });
   if (!r.ok || !r.body) throw Error(`download falhou (${r.status}) em ${item.url}`);
   const tamanho = Number(r.headers.get("content-length") || 0);
   if (tamanho > ARQUIVO_MAX) { await r.body.cancel().catch(() => {}); throw Error(`arquivo grande demais (${(tamanho / 1e9).toFixed(1)} GB; até ${ARQUIVO_MAX / 1e9} GB): ${item.url}`); }
@@ -754,31 +744,56 @@ async function abrirPastas(midias) {
 // id do projeto a partir do nome: só a-z, 0-9 e hífen (o "_" de "copy_ABC.MOV" barrava o envio, 05/10)
 const idDoNome = (nome) => `${String(nome || "video").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40).replace(/-$/, "") || "video"}-${randomUUID().slice(0, 6)}`;
 
-// ---------- aviso ao agente (05/10): vídeo que veio do chat terminou de ser analisado
-// O executor-bridge do dn.os acha a conversa pelo turno em que a pessoa mandou o vídeo e
-// acorda o agente nela. Agente no meio de outra resposta = "aguarde": tenta de novo a cada 30 s.
-const BRIDGE = process.env.DNOS_SUPABASE_URL ? `${process.env.DNOS_SUPABASE_URL.replace(/\/$/, "")}/functions/v1/executor-bridge` : "";
-// 06/12 (segurança, chave do motor): as ações do dn.estudio (estudio_*, ferramenta_pode) passam a exigir a chave do
-// root em x-dnos-motor. Sem SKILL_SYNC_SECRET no ambiente, segue só com o segredo comum (o portão aceita e avisa).
-const cabecalhosDaPonte = () => ({ "content-type": "application/json", "x-webhook-secret": process.env.AGENT_REPLY_WEBHOOK_SECRET,
-  ...(process.env.SKILL_SYNC_SECRET ? { "x-dnos-motor": process.env.SKILL_SYNC_SECRET } : {}) });
-async function avisarQuandoAcabar(id, trabalho) {
-  const agente = lerJson(join(pasta(id), "origem.json"), null)?.agente;
-  if (!BRIDGE || !process.env.AGENT_REPLY_WEBHOOK_SECRET || !agente || !trabalho) return;
-  let t;
-  while ((t = trabalhos.get(trabalho)) && t.estado !== "pronto" && t.estado !== "erro" && t.estado !== "parado") await new Promise((r) => setTimeout(r, 10_000));
-  if (!t) return;
-  // parada pela pessoa (24/11): o mind fica sabendo, e que não é para refazer sozinho
-  const corpo = { action: "estudio_pronto", projeto: id, agent_id: agente, resultado: t.estado === "pronto" ? "pronta" : "falhou",
-    detalhe: t.estado === "parado" ? detalheDoParado(t.parado_por) : t.erro ?? t.avisos.join("; "), quando: new Date(t.fim ?? Date.now()).toISOString() };
-  for (let tentativa = 0; tentativa < 60; tentativa++) {
-    try {
-      const r = await fetch(BRIDGE, { method: "POST", headers: cabecalhosDaPonte(), body: JSON.stringify(corpo), signal: AbortSignal.timeout(20_000) });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && !j.aguarde) { console.log(`aviso ao agente ${agente} · ${id} ·`, JSON.stringify(j)); return; }
-    } catch (e) { console.error(`aviso ao agente ${agente} · ${id} · falhou:`, e?.message ?? e); }
-    await new Promise((r) => setTimeout(r, 30_000));
-  }
+// ---------- aviso ao agente: a análise de um vídeo que veio do chat acabou (#2801, refeito)
+// No original era um laço em memória de meia hora: reiniciar o serviço, ou o HS.OS fora por mais tempo, perdia o
+// aviso e a pessoa ficava esperando. Aqui cada aviso é um arquivo, tentado até a entrega ou 24 h. O HS.OS usa o
+// `quando` para não acordar a Cora duas vezes pelo mesmo aviso.
+const BRIDGE = String(process.env.HSOS_PONTE_URL || "").trim();
+const PONTE_LIGADA = !!BRIDGE && !!process.env.AGENT_REPLY_WEBHOOK_SECRET;
+const cabecalhosDaPonte = () => ({ "content-type": "application/json", "x-webhook-secret": process.env.AGENT_REPLY_WEBHOOK_SECRET });
+const PASTA_DOS_AVISOS = join(DADOS, "avisos");
+const ESPERA_DO_AVISO = Math.max(100, Number(process.env.ESTUDIO_AVISO_ESPERA_MS) || 30_000);
+/** Chamado no fim de toda análise, qualquer que seja o caminho que a começou. Sem agente na origem, ninguém é avisado. */
+function guardarAviso(t) {
+  if (t.tipo !== "analise") return;
+  const agente = lerJson(join(pasta(t.projeto), "origem.json"), null)?.agente;
+  if (!agente) return;
+  // parada pela pessoa (24/11): o agente fica sabendo, e que não é para refazer sozinho
+  const corpo = { action: "estudio_pronto", projeto: t.projeto, agent_id: agente, resultado: t.estado === "pronto" ? "pronta" : "falhou",
+    detalhe: String((t.estado === "parado" ? detalheDoParado(t.parado_por) : t.erro ?? t.avisos?.join("; ")) ?? "").slice(0, 600), quando: new Date(t.fim ?? Date.now()).toISOString() };
+  try {
+    mkdirSync(PASTA_DOS_AVISOS, { recursive: true });
+    const arq = join(PASTA_DOS_AVISOS, `${t.projeto}-${t.id}.json`);
+    writeFileSync(`${arq}.tmp`, JSON.stringify({ desde: Date.now(), corpo })); renameSync(`${arq}.tmp`, arq);
+  } catch (e) { console.error(`aviso de ${t.projeto} não foi guardado:`, e?.message ?? e); return; }
+  void entregarAvisos();
+}
+let entregando = false, avisoNovo = false, proximaEntrega = null;
+async function entregarAvisos() {
+  if (!PONTE_LIGADA) return;
+  if (entregando) { avisoNovo = true; return; }
+  entregando = true; clearTimeout(proximaEntrega);
+  let faltam = 0;
+  try {
+    for (const nome of existsSync(PASTA_DOS_AVISOS) ? readdirSync(PASTA_DOS_AVISOS).filter((f) => f.endsWith(".json")).sort() : []) {
+      const arq = join(PASTA_DOS_AVISOS, nome), a = lerJson(arq, null);
+      const tirar = (porque) => { rmSync(arq, { force: true }); console.log(`aviso ${nome}: ${porque}`); };
+      if (!a?.corpo) { tirar("ilegível, descartado"); continue; }
+      if (!(Date.now() - a.desde < 24 * 3600_000)) { tirar("24 h sem entrega, descartado"); continue; }
+      try {
+        const r = await fetch(BRIDGE, { method: "POST", headers: cabecalhosDaPonte(), body: JSON.stringify(a.corpo), signal: AbortSignal.timeout(30_000) });
+        const j = await r.json().catch(() => null);
+        if (r.ok && j && !j.aguarde) { tirar(`entregue ${JSON.stringify(j).slice(0, 200)}`); continue; }
+        // 400 é o pedido errado: repetir não conserta. 404 (segredo trocado) e 5xx podem voltar.
+        if (r.status === 400) { tirar("recusado (400), descartado"); continue; }
+        if (!r.ok) console.error(`aviso ${nome}: o HS.OS respondeu ${r.status}`);
+      } catch (e) { console.error(`aviso ${nome}: ${e?.message ?? e}`); }
+      faltam++;
+    }
+  } catch (e) { console.error("fila de avisos:", e?.message ?? e); faltam++; }
+  entregando = false;
+  if (avisoNovo) { avisoNovo = false; void entregarAvisos(); return; }
+  if (faltam) { proximaEntrega = setTimeout(() => void entregarAvisos(), ESPERA_DO_AVISO); proximaEntrega.unref?.(); }
 }
 
 // ---------- "Cora trabalhando" (29/11, Rodrigo: "cora está editando na dnestudio e não aparece aquela tela mostrando ela
@@ -789,7 +804,7 @@ async function avisarQuandoAcabar(id, trabalho) {
 // projeto e mind, sem esperar a resposta: falhar aqui nunca atrapalha a edição.
 const avisosDaTela = new Map(); // "projeto:mind" → quando avisou
 function avisarTelaDoMind(projeto, autor, turnId) {
-  if (!BRIDGE || !process.env.AGENT_REPLY_WEBHOOK_SECRET) return;
+  if (!PONTE_LIGADA) return;
   const p = String(projeto || "");
   // 29/11 noite: o turno vem em toda chamada de mind (turn_id) e diz quem é, mesmo quando ela assina "agente" e o projeto
   // nasceu pelo `novo` (sem origem.json). Sem turno: o mind que criou o projeto pelo chat, depois o autor.
@@ -852,6 +867,7 @@ function pararTrabalhos(id, quem) {
     t.estado = "parado"; t.parado_por = por; t.fim = Date.now();
     if (t.tipo === "analise") rmSync(join(pasta(id), "analise-em-curso.json"), { force: true });
     try { writeFileSync(join(pasta(id), `trabalho-${t.id}.json`), JSON.stringify(t)); } catch { /* fica só na memória */ }
+    guardarAviso(t);
   }
   for (const t of trabalhos.values()) {
     if (t.projeto !== id || t.estado !== "rodando") continue;
@@ -924,6 +940,8 @@ async function acaoNovo(c) {
       briefing: { ...(c.briefing ?? {}), so_motion: true, formato: `${W}x${H}` } };
   }
   writeFileSync(join(dir, "pedido.json"), JSON.stringify({ nome: c.nome, briefing: c.briefing ?? {}, midias: c.midias, termos: c.termos }));
+  // projeto que a Cora abriu pelo chat: é ela que recebe o aviso no fim da análise
+  if (c.agente_da_conversa && !existsSync(join(dir, "origem.json"))) writeFileSync(join(dir, "origem.json"), JSON.stringify({ chat: null, agente: c.agente_da_conversa, quando: new Date().toISOString() }));
   // marca de análise em curso (05/10): se o serviço cair no meio (falta de memória, reinício), ela fica
   // e a análise é retomada sozinha na próxima subida — ver retomarAnalisesInterrompidas
   const marca = join(dir, "analise-em-curso.json");
@@ -1008,7 +1026,7 @@ function retomarAnalisesInterrompidas() {
     try {
       const r = acaoNovo({ ...marca.c, id, retomada: true });
       console.log(`análise de ${id} retomada depois de o serviço cair (tentativa ${marca.tentativas + 2})`);
-      void r.then((x) => avisarQuandoAcabar(id, x.trabalho)).catch((e) => console.error(`retomar ${id}:`, e?.message ?? e));
+      void r.catch((e) => console.error(`retomar ${id}:`, e?.message ?? e));
     } catch (e) { console.error(`retomar ${id}:`, e?.message ?? e); }
   }
 }
@@ -1904,7 +1922,7 @@ const intencoes = new Map(); // "<turno>:<pular>:<ctx>" → { copiar_estilo, ref
 const conversasComEstilo = new Map(); // sessao → até quando (24 h): já há um vídeo em copiar estilo nesta conversa
 async function intencaoDoTurno(turno, { pular = false } = {}) {
   const t = turnosDoDnos.get(String(turno || ""));
-  if (!t || !t.sessao || !BRIDGE || !process.env.AGENT_REPLY_WEBHOOK_SECRET) return null;
+  if (!t || !t.sessao || !PONTE_LIGADA) return null;
   const ctx = (conversasComEstilo.get(t.sessao) ?? 0) > Date.now();
   const chave = `${t.id}:${pular ? 1 : 0}:${ctx ? 1 : 0}`;
   if (intencoes.has(chave)) return intencoes.get(chave);
@@ -4094,7 +4112,8 @@ setInterval(limpar, 6 * 3600_000).unref();
 
 // ---------- ferramentas por time (28/10, pedido do Rodrigo): o time que desligou o dn.estudio não usa nem pelo mind
 // nem pelo conector logado. Quem decide é o dn.os (executor-bridge, ferramenta_pode), pelo turno ou pela pessoa.
-// dn.os fora do ar ou sem resposta: segue, como as outras ferramentas antes da migration.
+// ⚠️ HS.OS fora do ar ou sem resposta: RECUSA (#2801). No original seguia, e a queda da API virava porta aberta.
+const ACESSO_NAO_CONFIRMADO = { ok: false, erro: "acesso_nao_confirmado", dica: "O HS.OS não confirmou agora se esta pessoa pode usar o HS.Estúdio. Tente de novo em um minuto; se repetir, avise que o estúdio está fora e que o administrador precisa olhar." };
 const podeEmCache = new Map(); // "t:<turno>" | "u:<pessoa>" → { pode, ate }
 async function estudioBarrado(c, quem) {
   if (c.acao === "regras" || c.acao === "catalogo") return null;
@@ -4103,7 +4122,7 @@ async function estudioBarrado(c, quem) {
   if (!quem && !/^[0-9a-f-]{36}$/.test(turno)) {
     return { ok: false, erro: "falta_turn_id", dica: "Mande turn_id = o do cabeçalho [dn.os · turno …] desta conversa e repita a mesma chamada." };
   }
-  if (!BRIDGE || !process.env.AGENT_REPLY_WEBHOOK_SECRET || (quem && !pessoa)) return null;
+  if (!PONTE_LIGADA || (quem && !pessoa)) return ACESSO_NAO_CONFIRMADO;
   const chave = pessoa ? `u:${pessoa}` : `t:${turno}`;
   const guardado = podeEmCache.get(chave);
   let pode = guardado && guardado.ate > Date.now() ? guardado.pode : null;
@@ -4129,8 +4148,9 @@ async function estudioBarrado(c, quem) {
       }
     } catch (e) { console.error("ferramenta_pode falhou:", e?.message ?? e); }
   }
-  return pode === false ? { ok: false, erro: "ferramenta_fora_do_time",
-    dica: "O time de quem pediu não tem o dn.estudio liberado no dn.os. Não faça por outro caminho (curl, navegador, arquivo, outra ferramenta). Diga em uma linha que quem libera é um super admin, no cadastro do time (Configurações › Usuários › Times)." } : null;
+  if (pode === null) return ACESSO_NAO_CONFIRMADO;
+  return pode ? null : { ok: false, erro: "sem_acesso_ao_estudio",
+    dica: "Esta pessoa não tem acesso ao HS.Estúdio. Não faça por outro caminho. Diga em uma linha que quem libera é o administrador do HS.OS." };
 }
 
 // ---------- MCP (Streamable HTTP, respostas em JSON): uma ferramenta, editar_video
@@ -4157,7 +4177,7 @@ async function mensagemMcp(m, quem) {
       const c = montarPedido(m.params?.arguments ?? {});
       // 21/10: "veio da tela, logado como fulano" só a função do dn.os pode dizer (ela confere a sessão). Pelo MCP,
       // esses campos permitiam responder a autorização de voz de outra pessoa ou apagar projeto: saem aqui.
-      for (const k of ["pela_tela", "quem_id", "quem_nome", "usuario", "usuario_id", "__ensaio", "__so_avisos", "__pessoa_logada", "__capa_ver", "da_tela"]) delete c[k]; // da_tela é só da tela (/api): pelo MCP pulava as etapas
+      for (const k of ["pela_tela", "quem_id", "quem_nome", "usuario", "usuario_id", "__ensaio", "__so_avisos", "__pessoa_logada", "__capa_ver", "da_tela", "agente_da_conversa"]) delete c[k]; // da_tela é só da tela (/api): pelo MCP pulava as etapas
       if (quem) c.__pessoa_logada = true; // copiar estilo (03/12): pessoa logada aprova direto
       // apagar projeto é só pela tela do dn.os (botão Apagar, com confirmação): agente nunca apaga
       // login dos conectores (oauth_*) é só pela função do dn.os, que confere quem está logado: pelo MCP, um app
@@ -4171,6 +4191,7 @@ async function mensagemMcp(m, quem) {
         // pessoa conectada pelo login assina como "claude (rodrigo)"; agente com a chave do dn.estudio diz quem é
         const autor = quem?.autor ?? String(c.autor || "agente").toLowerCase().slice(0, 40);
         if (!quem) avisarTelaDoMind(c.projeto, autor, c.turn_id);
+        if (!quem && c.acao === "novo" && /^[a-z0-9_-]{2,40}$/.test(autor) && autor !== "agente") c.agente_da_conversa = autor;
         // o que mudaram desde o seu último passo, olhado ANTES da ação (depois dela, o último passo é o seu)
         let mexeram = [];
         try { if (c.projeto && existsSync(join(pasta(c.projeto), "projeto.json"))) mexeram = mudancasDosOutros(lerP(c.projeto), autor); } catch { /* projeto inválido: a ação diz */ }
@@ -4489,7 +4510,7 @@ createServer(async (req, res) => {
         if (ped.auto) {
           // vídeo enviado pelo chat: a pessoa já está conversando com o agente; a análise começa aqui, sem esperar a tela
           const locais = readdirSync(join(pasta(id), "midias")).filter((f) => !f.startsWith(".") && !f.endsWith(".parcial")).map((f) => ({ caminho: join(pasta(id), "midias", f), nome: f }));
-          try { const r = await acaoNovo({ id, nome: ped.nome, midias: locais, termos: ped.termos, montar_tudo: true, autor: ped.autor }); void avisarQuandoAcabar(id, r.trabalho); return responder(res, 200, { ok: true, arquivo: nome, analise: r.trabalho ?? null }); }
+          try { const r = await acaoNovo({ id, nome: ped.nome, midias: locais, termos: ped.termos, montar_tudo: true, autor: ped.autor }); return responder(res, 200, { ok: true, arquivo: nome, analise: r.trabalho ?? null }); }
           catch (e) { return responder(res, 200, { ok: true, arquivo: nome, erro_da_analise: String(e?.message ?? e).slice(0, 300) }); }
         }
         return responder(res, 200, { ok: true, arquivo: nome });
@@ -4715,5 +4736,5 @@ createServer(async (req, res) => {
     if (res.headersSent) { console.error("erro depois de responder:", e?.message ?? e); res.destroy(); return; }
     responder(res, e?.status ?? 500, { ok: false, erro: String(e?.message ?? e).slice(0, 800) });
   }
-}).listen(PORTA, "127.0.0.1", () => { console.log(`estúdio ouvindo em ${PORTA} · dados em ${DADOS}`); retomarAnalisesInterrompidas(); });
+}).listen(PORTA, "127.0.0.1", () => { console.log(`estúdio ouvindo em ${PORTA} · dados em ${DADOS}`); retomarAnalisesInterrompidas(); void entregarAvisos(); });
 

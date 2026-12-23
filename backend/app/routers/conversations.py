@@ -1551,7 +1551,8 @@ async def _carimbo_de_quem_fala(agent_id: str, user_id: str) -> str | None:
 
 async def disparar_turno(agent_id: str, user_id: str, mensagem: str,
                          pergunta_id: str | None = None,
-                         prefixo: str = "hsos-", plataforma: bool = False) -> str:
+                         prefixo: str = "hsos-", plataforma: bool = False,
+                         run_id: str | None = None) -> str:
     """Manda `mensagem` ao agente na sessão de `user_id` e devolve o `run_id`.
 
     ⚠️ **É a porta única do trabalho autônomo do Guardi.** O disparador de
@@ -1568,6 +1569,9 @@ async def disparar_turno(agent_id: str, user_id: str, mensagem: str,
 
     `prefixo` deixa o disparador marcar os runs dele (`hsos-lembrete-`) para
     contar os turnos do dia sem coluna nova.
+
+    `run_id` pronto é para o aviso que pode se repetir (o do estúdio): o mesmo
+    id é deduplicado pelo gateway, e o segundo envio não vira segundo turno.
     """
     c = await cfg.carregar()
     if not c.configurado:
@@ -1591,7 +1595,7 @@ async def disparar_turno(agent_id: str, user_id: str, mensagem: str,
     # O `runId` volta igual ao `idempotencyKey` e é o que a espera usa depois.
     # Precisa ser único por envio: reaproveitar faria o gateway deduplicar e a
     # segunda mensagem sumiria em silêncio.
-    run_id = f"{prefixo}{uuid4()}"
+    run_id = run_id or f"{prefixo}{uuid4()}"
 
     await cliente.chamar(
         "chat.send",

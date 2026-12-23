@@ -58,7 +58,9 @@ CREATE TABLE IF NOT EXISTS public.estudio_turnos (
   projeto_id  text,
   tipo        text NOT NULL CHECK (tipo IN ('pessoa', 'automatico')),
   session_key text NOT NULL,
-  criado_em   timestamptz NOT NULL DEFAULT now()
+  criado_em   timestamptz NOT NULL DEFAULT now(),
+  -- Começo da última chamada do turno: diz se o agente já viu a análise pronta.
+  visto_em    timestamptz
 );
 CREATE INDEX IF NOT EXISTS idx_estudio_turnos_projeto ON public.estudio_turnos (projeto_id, criado_em DESC);
 
