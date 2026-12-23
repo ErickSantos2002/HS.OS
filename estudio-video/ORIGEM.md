@@ -27,6 +27,7 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | `analise/analisar.py` | Não transcreve vídeo sem voz; aceita vídeo sem trilha de som | Sem voz, inventava legenda ("dn .ia") |
 | `servico.mjs`, `analise/*.py` | Termos padrão da transcrição: "Health & Safety" no lugar da marca deles | Orienta como o nome é escrito |
 | `servico.mjs` | Ouve só em `127.0.0.1` (era `0.0.0.0`) | Quem atende de fora é o Caddy, com HTTPS |
+| `instalar-musicas-cc0.mjs`, `musicas-cc0.json` | Soma SHA-256 de cada faixa, conferida | Nenhum download sem conferir |
 | `baixar-fontes.mjs`, `fontes.json` | Novos, no lugar do `baixar` do instalador deles | Commit travado e soma conferida |
 | `lib/video.mjs`, `lib/camadas.js` | Gerados por nós | O `video.mjs` sai igual ao original. O `camadas.js` traz `adiantar` (monta o próximo efeito na folga), que já estava no fonte deles mas não no arquivo que empacotaram |
 | `frontend/src/test/video/` | Caminhos, e o nome de uma pessoa da transcrição virou "Fulana" | Repositório público |

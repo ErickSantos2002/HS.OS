@@ -1,0 +1,10 @@
+# HTTPS do HS.Estúdio. O instalador troca o endereço de exemplo pelo de verdade.
+# Sem registro de acesso: o endereço dos vídeos leva a assinatura que dá acesso a eles.
+estudio.exemplo.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:8790 {
+		# andamento ao vivo: entrega na hora, sem juntar pedaços
+		flush_interval -1
+	}
+}
