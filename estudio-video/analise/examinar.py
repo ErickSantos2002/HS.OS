@@ -72,6 +72,9 @@ for j in janelas:
         rosto.append({"t": round(de + k / FPS, 2), "rosto": bool(len(fs)), "olhos": int(olhos), "perfil": bool(perfil)})
     item = {"id": j.get("id"), "de": de, "ate": ate, "som": som, "rosto": rosto}
     if a.retranscrever:
+        from faster_whisper.vad import get_speech_timestamps
+        if not get_speech_timestamps(s):  # HS.OS: sem voz, o Whisper inventa palavras
+            item["palavras"] = []; saida.append(item); continue
         if modelo is None:
             from faster_whisper import WhisperModel
             modelo = WhisperModel(a.modelo, device="cpu", compute_type="int8", cpu_threads=a.threads)

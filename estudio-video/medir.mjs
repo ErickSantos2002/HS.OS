@@ -8,7 +8,9 @@
  *
  * A memória é a da máquina inteira durante a etapa, menos a de antes dela: soma ffmpeg,
  * Chrome e Python. Meça com o serviço parado de trabalhar. Para medir com o mesmo teto do
- * serviço, rode por dentro de `systemd-run --pty -p MemoryMax=75%`.
+ * serviço, na VPS:
+ *   cd /opt/hs-estudio && systemd-run --pty -p MemoryMax=75% node/bin/node $PWD/medir.mjs \
+ *     --videos /caminho/a.mp4 --python $PWD/venv/bin/python --trabalho /var/lib/hs-estudio/medir
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -16,6 +18,7 @@ import { availableParallelism, freemem, tmpdir, totalmem } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { aplicar, novoProjeto } from "./lib/video.mjs";
+import { ambienteDosModelos } from "./modelos.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const op = (n, padrao) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? process.argv[i + 1] : padrao; };
@@ -36,7 +39,7 @@ async function etapa(cmd, args) {
   const olhar = setInterval(() => { const u = uso(); for (const k of ["memoria", "swap"]) if (u[k] > pico[k]) pico[k] = u[k]; }, 200);
   try {
     const erro = await new Promise((ok) => {
-      const p = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, PYTHONUTF8: "1" } });
+      const p = spawn(cmd, args, { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, ...ambienteDosModelos(AQUI), PYTHONUTF8: "1" } });
       let fim = ""; p.stderr.on("data", (d) => { fim = (fim + d).slice(-600); });
       p.on("error", (e) => ok(e.message)); p.on("close", (c, sinal) => ok(c === 0 ? null : `parou (${sinal ?? c}): ${fim.trim()}`));
     });

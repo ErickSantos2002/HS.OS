@@ -39,7 +39,11 @@ PORTA=8790
 RAIZ="${ESTUDIO_RAIZ:-}"   # só os testes usam: raiz de uma máquina de mentira
 THREADS="${NUCLEOS:-$(nproc)}"
 
-tem() { command -v "$1" >/dev/null 2>&1; }
+tem() {
+  local d
+  for d in usr/local/bin usr/bin usr/sbin snap/bin; do [ ! -x "$RAIZ/$d/$1" ] || return 0; done
+  [ -z "$RAIZ" ] && command -v "$1" >/dev/null 2>&1
+}
 existe() { local c; for c in "$@"; do [ ! -e "$c" ] || return 0; done; return 1; }
 
 conferir_maquina() {
@@ -59,10 +63,14 @@ echo "máquina conferida: pode instalar (motor com $THREADS núcleos, até $MEMO
 [ -z "$SO_CONFERIR" ] || exit 0
 [ "$(id -u)" = 0 ] || falhar 2 "rode como root"
 
+trap 'echo "erro: parou na linha $LINENO, em: $BASH_COMMAND. Pode corrigir e rodar de novo." >&2' ERR
+
 echo "== 1. pacotes do sistema"
+# VPS nova se atualiza sozinha nos primeiros minutos e segura o apt: espera até 5 min
+ESPERA_APT=(-o DPkg::Lock::Timeout=300)
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
-apt-get install -y -q ca-certificates curl gnupg xz-utils bzip2 ffmpeg python3-venv caddy ufw unattended-upgrades fonts-noto-color-emoji
+apt-get "${ESPERA_APT[@]}" update -q
+apt-get "${ESPERA_APT[@]}" install -y -q ca-certificates curl gnupg xz-utils bzip2 ffmpeg python3-venv caddy ufw unattended-upgrades fonts-noto-color-emoji
 if ! tem google-chrome; then
   CHAVE="$(mktemp)"
   curl -fsSL https://dl.google.com/linux/linux_signing_key.pub -o "$CHAVE"
@@ -72,8 +80,8 @@ if ! tem google-chrome; then
   gpg --dearmor < "$CHAVE" > /usr/share/keyrings/google-chrome.gpg
   rm -f "$CHAVE"
   echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
-  apt-get update -q
-  apt-get install -y -q google-chrome-stable
+  apt-get "${ESPERA_APT[@]}" update -q
+  apt-get "${ESPERA_APT[@]}" install -y -q google-chrome-stable
 fi
 
 echo "== 2. proteção: firewall, SSH só por chave, atualização de segurança automática"
@@ -93,10 +101,13 @@ printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgr
 echo "== 3. memória de reserva ($SWAP)"
 if ! grep -qx /swap-hs-estudio <<<"$(swapon --show=NAME --noheadings)"; then
   if [ ! -f /swap-hs-estudio ]; then
-    fallocate -l "$SWAP" /swap-hs-estudio; chmod 600 /swap-hs-estudio; mkswap /swap-hs-estudio >/dev/null
+    rm -f /swap-hs-estudio.parcial
+    fallocate -l "$SWAP" /swap-hs-estudio.parcial; chmod 600 /swap-hs-estudio.parcial; mkswap /swap-hs-estudio.parcial >/dev/null
+    mv /swap-hs-estudio.parcial /swap-hs-estudio
   fi
   swapon /swap-hs-estudio
 fi
+[ "$(stat -c %s /swap-hs-estudio)" = "$((${SWAP%G} * 1073741824))" ] || echo "   aviso: a memória de reserva já existia com outro tamanho e ficou como estava"
 grep -q '^/swap-hs-estudio ' /etc/fstab || echo '/swap-hs-estudio none swap sw 0 0' >> /etc/fstab
 
 echo "== 4. código"
@@ -127,7 +138,7 @@ for versao in "$CASA"/modelos/hf/hub/*/snapshots/*; do
   mkdir -p "$versao/../../refs"; printf '%s' "$(basename "$versao")" > "$versao/../../refs/main"
 done
 export PATH="$CASA/node/bin:$PATH"
-( cd "$CASA" && npm ci --omit=dev --no-audit --no-fund --silent )
+( cd "$CASA" && npm ci --omit=dev --no-audit --no-fund --loglevel=error )
 node "$CASA/baixar-fontes.mjs" "$CASA/fontes"
 [ -x "$CASA/venv/bin/python" ] || python3 -m venv "$CASA/venv"
 "$CASA/venv/bin/pip" install -q --disable-pip-version-check --require-hashes --only-binary :all: -r "$CASA/requisitos-python.txt"
@@ -174,7 +185,7 @@ ReadWritePaths=$DADOS
 WantedBy=multi-user.target
 UNIDADE
 sed "s|estudio.exemplo.com|${PUBLICO#https://}|" "$ORIGEM/Caddyfile" > /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || falhar 1 "o Caddyfile não passou na conferência"
+caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile || falhar 1 "o Caddyfile não passou na conferência"
 systemctl daemon-reload
 systemctl enable -q hs-estudio caddy
 systemctl restart hs-estudio

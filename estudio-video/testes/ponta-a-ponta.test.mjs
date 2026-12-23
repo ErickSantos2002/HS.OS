@@ -91,6 +91,16 @@ describe("análise", { skip: PYTHON ? false : "defina ESTUDIO_PYTHON (com faster
       "--modelo", process.env.ESTUDIO_MODELO ?? "small", "--threads", "4"], { maxBuffer: 1e8, env: { ...process.env, PYTHONUTF8: "1" } });
     return JSON.parse(readFileSync(saida, "utf8"));
   };
+  // sem-fala: o bipe basta para o Whisper inventar frase com as palavras de `--termos`
+  test("retranscrever um trecho sem voz não inventa palavra", async () => {
+    const { stdout } = await rodar(PYTHON, [join(RAIZ, "analise/retranscrever.py"), "--midia", join(AMOSTRAS, "sem-fala.mp4"), "--de", "0", "--ate", "10", "--modelo", process.env.ESTUDIO_MODELO ?? "small", "--threads", "4"], { env: { ...process.env, PYTHONUTF8: "1" } });
+    assert.deepEqual(JSON.parse(stdout.trim().split("\n").at(-1)).palavras, []);
+  });
+  test("examinar um trecho sem voz não inventa palavra", async () => {
+    const janelas = join(obra, "janelas.json"); writeFileSync(janelas, JSON.stringify([{ id: "a", de: 0, ate: 10 }]));
+    const { stdout } = await rodar(PYTHON, [join(RAIZ, "analise/examinar.py"), "--midia", join(AMOSTRAS, "sem-fala.mp4"), "--janelas", janelas, "--retranscrever", "--modelo", process.env.ESTUDIO_MODELO ?? "small", "--threads", "4"], { maxBuffer: 1e8, env: { ...process.env, PYTHONUTF8: "1" } });
+    assert.deepEqual(JSON.parse(stdout.trim().split("\n").at(-1))[0].palavras, []);
+  });
   test("transcreve a fala em português", async () => {
     // 25 s bastam para provar o caminho; o vídeo inteiro é medido na VPS (medir.mjs)
     await rodar("ffmpeg", ["-v", "error", "-y", "-i", join(AMOSTRAS, "fala-1min.mp4"), "-t", "25", "-c", "copy", join(obra, "fala.mp4")]);

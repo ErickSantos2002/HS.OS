@@ -31,9 +31,13 @@ def conferir(tmp_path, *args, programas=(), caminhos=(), chave=True, sistema='ID
     bin_.mkdir()
     for nome, saida in {"uname": "x86_64", "nproc": "2"}.items():
         (bin_ / nome).write_text(f"#!/bin/sh\necho {saida}\n", newline="\n")
-    for nome in programas:
+    # O PC (ou o runner do GitHub, que traz Docker) pode ter estes programas: só vale o que há na máquina de mentira.
+    for nome in ("docker", "psql", "openclaw"):
         (bin_ / nome).write_text("#!/bin/sh\nexit 0\n", newline="\n")
-    for f in bin_.iterdir():
+    for nome in programas:
+        (maquina / "usr/bin").mkdir(parents=True, exist_ok=True)
+        (maquina / "usr/bin" / nome).write_text("#!/bin/sh\nexit 0\n", newline="\n")
+    for f in [*bin_.iterdir(), *maquina.rglob("*")]:
         f.chmod(0o755)
     (maquina / "etc").mkdir(parents=True)
     (maquina / "etc/os-release").write_text(sistema, newline="\n")
@@ -44,7 +48,6 @@ def conferir(tmp_path, *args, programas=(), caminhos=(), chave=True, sistema='ID
         (maquina / c).mkdir(parents=True)
     antes = sorted(str(p) for p in maquina.rglob("*"))
     env = {**os.environ, "ESTUDIO_RAIZ": maquina.as_posix(), "BIN_FALSO": bin_.as_posix()}
-    # PATH só com o básico: docker, psql e afins desta máquina não podem interferir
     comando = 'B="$BIN_FALSO"; command -v cygpath >/dev/null && B="$(cygpath -u "$B")"; export PATH="$B:/usr/bin:/bin"; exec bash "$0" "$@"'
     r = subprocess.run([BASH, "-c", comando, INSTALADOR.as_posix(), "--so-conferir", *(args or ARGS)],
                        capture_output=True, text=True, encoding="utf-8", env=env, timeout=60)
@@ -152,6 +155,18 @@ def test_modelos_que_o_servico_procura_ja_vem_instalados():
     for nome in ("modnet.onnx", "voz.onnx", "voz-segmentacao.onnx", "deep-filter"):
         assert nome in s, nome
     assert "HF_HUB_OFFLINE=1" in s
+
+
+def test_primeira_execucao_na_vps_nova():
+    """O que a revisão achou: a VPS nova atualiza sozinha no primeiro minuto e segura o apt; e uma
+    queda no meio do swap deixava um arquivo sem assinatura que travava toda reexecução."""
+    s = texto("instalar-hs.sh")
+    apts = re.findall(r"^\s*apt-get .*", s, re.M)
+    assert apts and all("${ESPERA_APT[@]}" in l for l in apts), apts
+    assert "DPkg::Lock::Timeout=" in s
+    assert s.index("mkswap /swap-hs-estudio.parcial") < s.index("mv /swap-hs-estudio.parcial /swap-hs-estudio")
+    assert "trap" in s and "ERR" in s, "parar sem dizer onde não ajuda ninguém"
+    assert "--silent" not in s and not re.search(r"caddy validate[^\n]*/dev/null", s)
 
 
 def test_desinstalar_so_apaga_dado_com_pedido():

@@ -27,6 +27,9 @@ raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(a.de), "-t", str(a.ate
 som = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768
 
 from faster_whisper import WhisperModel
+from faster_whisper.vad import get_speech_timestamps
+if not get_speech_timestamps(som):  # HS.OS: sem voz, o Whisper inventa palavras
+    print(json.dumps({"de": a.de, "ate": a.ate, "palavras": []})); sys.exit()
 modelo = WhisperModel(a.modelo, device="cpu", compute_type="int8", cpu_threads=a.threads)
 # sem o texto anterior como contexto: é o contexto que faz o Whisper pular a repetição
 segs, _ = modelo.transcribe(som, language="pt", word_timestamps=True, vad_filter=False, condition_on_previous_text=False, initial_prompt=a.termos)
