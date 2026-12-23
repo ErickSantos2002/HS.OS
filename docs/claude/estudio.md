@@ -2,6 +2,7 @@
 
 Ler antes de mexer em `estudio-video/`, `frontend/src/lib/video/` ou na VPS de vídeo.
 Desenho: `docs/superpowers/specs/2026-12-23-hs-estudio-design.md`. Plano: `docs/superpowers/plans/2026-12-23-hs-estudio.md`.
+Próxima entrega (a tela): `docs/superpowers/plans/2026-12-23-hs-estudio-entrega-2-comece-aqui.md`.
 O que veio do dn.os e o que mudamos nele: `estudio-video/ORIGEM.md`.
 
 ## Onde está

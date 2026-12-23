@@ -136,11 +136,11 @@ O que se sabe do original, lido nos arquivos gerados:
 - Funções SQL `estudio_pode_usar(uuid) RETURNS boolean` e `estudio_pode_ver(uuid, text) RETURNS boolean`, ambas `STABLE`.
 - Python: `async def pode_usar(conn, user_id: str) -> bool`; `async def pode_ver(conn, user_id: str, projeto_id: str) -> bool`; `async def exige_estudio(...) -> Usuario` (403).
 
-- [ ] Testes: fora da lista → 403; administrador entra sem estar nela; `app_settings.estudio_acesso` ausente ou inválido → só administrador; erro de banco → recusa
-- [ ] Testes: projeto em pasta "só eu" de outra pessoa → `False` **também para administrador**; sem pasta → só o dono e administradores
-- [ ] Implementar; RLS nas três tabelas, com as mesmas funções
-- [ ] `~/aplicar-hsos-068.py`, com `perfil="admin"` e conferência do efeito; rodar com autorização
-- [ ] Commit
+- [x] Testes: fora da lista → 403; administrador entra sem estar nela; `app_settings.estudio_acesso` ausente ou inválido → só administrador; erro de banco → recusa
+- [x] Testes: projeto em pasta "só eu" de outra pessoa → `False` **também para administrador**; sem pasta → só o dono e administradores
+- [x] Implementar; RLS nas três tabelas, com as mesmas funções
+- [x] `~/aplicar-hsos-068.py`, com `perfil="admin"` e conferência do efeito; rodar com autorização
+- [x] Commit
 
 ### Tarefa 1.2: cliente do serviço e ponte
 **Files:** Create: `backend/app/estudio/servico.py`, `backend/app/routers/estudio_ponte.py`; Modify: `backend/app/main.py`, `backend/.env.example`, `estudio-video/servico.mjs`; Test: `backend/tests/test_estudio_ponte.py`, `estudio-video/testes/avisos.test.mjs`
@@ -151,12 +151,12 @@ O que se sabe do original, lido nos arquivos gerados:
 - `POST /api/estudio/ponte`, cabeçalho `x-webhook-secret`, com o corpo do original: `estudio_pronto {projeto, agent_id, resultado, detalhe, quando}` → `{ok, aguarde?|novo_turno?}`; `estudio_trabalhando {projeto, agent_id, turn_id?}`; `estudio_intencao {turn_id, pular, video_em_copiar_estilo}`; `ferramenta_pode {ferramenta, turn_id|user_id}` → `{ok, pode, turno}`.
 - `assinar` **não** é portada: a API resolve o anexo antes de chamar o serviço (1.3), sabendo de quem é o pedido.
 
-- [ ] Testes: segredo ausente ou errado → 404; `estudio_pronto` repetido com o mesmo `quando` → um só turno; conversa ocupada → `aguarde`; projeto sem conversa → `{ok: false, motivo: "sem_conversa"}`; `ferramenta_pode` com turno desconhecido → `pode: false`
-- [ ] O turno acordado usa a sessão da pessoa, `run_id` `hsos-estudio-<uuid>`, e grava `estudio_turnos` com `tipo='automatico'` e aquele projeto
-- [ ] No serviço: `BRIDGE` sai de `HSOS_PONTE_URL`; aviso vai para fila em disco, repetido até a entrega ou 24 h; `ferramenta_pode` sem resposta → **recusa**
-- [ ] Teste do serviço: ponte fora por duas tentativas, processo reiniciado, ponte volta → um aviso entregue
-- [ ] `estudio_intencao` usa o provedor de LLM do HS.OS; sem ele, `copiar_estilo: null` e `pular_aprovacao: false`
-- [ ] Commit
+- [x] Testes: segredo ausente ou errado → 404; `estudio_pronto` repetido com o mesmo `quando` → um só turno; conversa ocupada → `aguarde`; projeto sem conversa → `{ok: false, motivo: "sem_conversa"}`; `ferramenta_pode` com turno desconhecido → `pode: false`
+- [x] O turno acordado usa a sessão da pessoa, `run_id` `hsos-estudio-<uuid>`, e grava `estudio_turnos` com `tipo='automatico'` e aquele projeto
+- [x] No serviço: `BRIDGE` sai de `HSOS_PONTE_URL`; aviso vai para fila em disco, repetido até a entrega ou 24 h; `ferramenta_pode` sem resposta → **recusa**
+- [x] Teste do serviço: ponte fora por duas tentativas, processo reiniciado, ponte volta → um aviso entregue
+- [x] `estudio_intencao` usa o provedor de LLM do HS.OS; sem ele, `copiar_estilo: null` e `pular_aprovacao: false`
+- [x] Commit
 
 ### Tarefa 1.3: MCP da Cora
 **Files:** Create: `backend/app/routers/mcp_estudio.py`; Modify: `vps-gateway/plugin-cracha/index.js` e `cracha.test.mjs`, `backend/app/main.py`; Test: `backend/tests/test_mcp_estudio.py`
@@ -165,51 +165,56 @@ O que se sabe do original, lido nos arquivos gerados:
 - Consumes: `ler_cracha` (`mcp_email.py`), `assinatura_do_agente`, `SQL_RUN_DA_PESSOA` (`mcp_recado.py`), `pode_ver`, `servico.chamar`.
 - Produces: `POST /mcp/estudio/{agent_id}/{assinatura}`, assinatura de `"estudio:" + id`; ferramenta `editar_video`, com o esquema de `estudio-video/ferramenta.mjs` lido de um JSON gerado (`npm run motor:empacotar` também o gera); `ACOES_AUTOMATICAS = {"estado", "ler", "momentos", "olhar", "ver", "montar", "propor", "revisar", "conferir"}`; `ACOES_DA_CORA`, lista fechada; as `oauth_*` e as de administração ficam de fora.
 
-- [ ] Testes: sem crachá → recusa; `run` que não é da pessoa em `agent_runs` → recusa; `turn_id` e `autor` mandados pelo modelo são trocados pelos do crachá
-- [ ] Testes: pessoa A não lê, edita nem **vê em `listar` ou `lixeira`** projeto só de B, com as duas em turno ao mesmo tempo; projeto novo grava `dono_id`
-- [ ] Testes: turno `hsos-estudio-` só no projeto dele e só em `ACOES_AUTOMATICAS`; `gerar` final e `apagar` → recusa
-- [ ] `anexo:<uuid>` vira link do R2 de 4 h só se a pessoa alcança o anexo; `caminho` de arquivo local é sempre recusado; link externo só `https` e nunca para endereço interno
-- [ ] Imagem que o serviço devolve chega ao modelo como conteúdo `image` do MCP
-- [ ] `ALVO` do plugin passa a `/^(?:mcp__)?hsos-(?:email|bot|recado|plano|estudio|higgsfield)-/`, com teste
-- [ ] Commit
+- [x] Testes: sem crachá → recusa; `run` que não é da pessoa em `agent_runs` → recusa; `turn_id` e `autor` mandados pelo modelo são trocados pelos do crachá
+- [x] Testes: pessoa A não lê, edita nem **vê em `listar` ou `lixeira`** projeto só de B, com as duas em turno ao mesmo tempo; projeto novo grava `dono_id`
+- [x] Testes: turno `hsos-estudio-` só no projeto dele e só em `ACOES_AUTOMATICAS`; `gerar` final e `apagar` → recusa
+- [x] `anexo:<uuid>` vira link do R2 de 4 h só se a pessoa alcança o anexo; `caminho` de arquivo local é sempre recusado; link externo só `https` e nunca para endereço interno
+- [x] Imagem que o serviço devolve chega ao modelo como conteúdo `image` do MCP
+- [x] `ALVO` do plugin passa a `/^(?:mcp__)?hsos-(?:email|bot|recado|plano|estudio|higgsfield)-/`, com teste
+- [x] Commit
 
 ### Tarefa 1.4: a Cora
 **Files:** Create: `backend/app/agentes/dnos/cora_estudio.py`, `backend/skills/hsos-estudio-video/SKILL.md`, `backend/skills/hsos-estudio-direcao/SKILL.md`; Modify: `backend/app/agentes/dnos/__init__.py`, `backend/app/agentes/dnos_ciclo.py`; Test: `backend/tests/test_cora_estudio.py`
 
 **Produces:** `escopo_cora(tools_da_origem: dict, servidores: dict) -> dict`; `fechado_cora(tools: dict, servidores: dict) -> bool`. `dnos.escopo` e `dnos.fechado` desviam para elas quando `aid == "cora"`.
 
-- [ ] Testes: a Cora permite só o alerta, `hsos-estudio-cora` e a leitura de skill; `web_search` e `web_fetch` negados; todo outro MCP negado
-- [ ] Teste: **pausar e religar pela ficha mantém esse escopo**; os outros 18 agentes ficam com o escopo idêntico ao de hoje
-- [ ] Teste: `hsos-estudio-cora` negado a todos os agentes que não são ela
-- [ ] `AGENTS.md` dela: ponteiro curto para as skills, dentro do teto de `docs/claude/agentes-arquivos-e-skills.md`; o texto não promete internet
-- [ ] Skills sem marca da dn.ia nem ferramenta que não temos; o que chega depois (músicas, B-roll, vozes, Higgsfield) sai até a entrega dele
-- [ ] Acesso à Cora (`access_type='specific_users'`) segue `estudio_acesso`; a mesma ação ajusta os dois
-- [ ] Commit
+- [x] Testes: a Cora permite só o alerta, `hsos-estudio-cora` e a leitura de skill; `web_search` e `web_fetch` negados; todo outro MCP negado
+- [x] Teste: **pausar e religar pela ficha mantém esse escopo**; os outros 18 agentes ficam com o escopo idêntico ao de hoje
+- [x] Teste: `hsos-estudio-cora` negado a todos os agentes que não são ela
+- [x] `AGENTS.md` dela: ponteiro curto para as skills, dentro do teto de `docs/claude/agentes-arquivos-e-skills.md`; o texto não promete internet
+- [x] Skills sem marca da dn.ia nem ferramenta que não temos; o que chega depois (músicas, B-roll, vozes, Higgsfield) sai até a entrega dele
+- [x] Acesso à Cora (`access_type='specific_users'`) segue `estudio_acesso`; a mesma ação ajusta os dois
+- [x] Commit
 
 ### Tarefa 1.5: cartões no chat
 **Files:** Create: `frontend/src/components/chat/CartaoDoEstudio.tsx`, `VideoNoEstudio.tsx`, `frontend/src/hooks/use-acesso-estudio.ts`, `backend/app/routers/estudio.py`; Modify: o lugar que desenha os blocos do chat e o equivalente em `frontend/src/celular/`, `frontend/src/data/changelog.ts`; Test: os `estudio-cartao*.test.tsx` do pacote, adaptados, `frontend/e2e/estudio-chat.spec.ts`, `backend/tests/test_estudio_rotas.py`
 
 **Produces:** `GET /api/estudio/acesso` → `{pode, admin, instalado}`; `GET /api/estudio/projetos/{id}/link` → `{url, expira_em}`, assinado pelo serviço e só depois de `pode_ver`.
 
-- [ ] Bloco `estudio-video` vira cartão nas cinco formas: montagem, proposta, dois ganchos, amostra e final. Bloco quebrado vira texto simples
-- [ ] Botão manda a mensagem da pessoa e trava depois do clique; teste de clique duplo → uma mensagem
-- [ ] Cartão antigo com link vencido pede outro sozinho; sem acesso, mostra "sem acesso", não erro
-- [ ] Serviço fora → cartão diz isso e o chat segue
-- [ ] Funciona em 375 px de largura e nos temas claro e escuro
-- [ ] Prévia aprovada pelo Erick; changelog; commit
+- [x] Bloco `estudio-video` vira cartão nas cinco formas: montagem, proposta, dois ganchos, amostra e final. Bloco quebrado vira texto simples
+- [x] Botão manda a mensagem da pessoa e trava depois do clique; teste de clique duplo → uma mensagem
+- [x] Cartão antigo com link vencido pede outro sozinho; sem acesso, mostra "sem acesso", não erro
+- [x] Serviço fora → cartão diz isso e o chat segue
+- [x] Funciona em 375 px de largura e nos temas claro e escuro
+- [x] Prévia aprovada pelo Erick; changelog; commit
 
 ### Tarefa 1.6: ligar e conferir
-- [ ] Medir a memória do gateway antes. Com autorização: plugin do crachá, `hsos-estudio-cora`, skills e deploy de 2.58.0
+- [x] Medir a memória do gateway antes. Com autorização: plugin do crachá, `hsos-estudio-cora`, skills e deploy de 2.58.0
 - [ ] Ligar a Cora para Erick e Nicholson. Medir a memória outra vez, depois de uma hora e no dia seguinte
 - [ ] **Prova do modelo:** três vídeos reais curtos, com quem aparece de acordo. Conferir se `deepseek-flash` recebe a imagem de verdade (perguntar por um detalhe que só ela mostra) e se escolhe bem corte e visual. Se não, propor Sonnet 5.6, com o custo medido
 - [ ] Uma pessoa fora da lista não vê a Cora nem abre o link da API
-- [ ] Atualizar `docs/claude/estudio.md`, `gateway-operacao.md` e `docs/CONTINUAR-AQUI.md`; comentar no cartão #2801
+- [x] Atualizar `docs/claude/estudio.md`, `gateway-operacao.md` e `docs/CONTINUAR-AQUI.md`; comentar no cartão #2801
+
+**Em 23/12/2026:** ligada na 2.58.1 e provada com vídeo sintético; a Cora lê imagem com `deepseek-flash`. Abertos: três
+vídeos reais, memória do dia seguinte e alguém de fora da lista tentando abrir de verdade (hoje, só nos testes).
 
 **Pronto:** Erick manda um vídeo no chat, aprova o corte e baixa o final.
 
 ---
 
 # Entrega 2 — tela, pastas, envio grande e cópia de segurança
+
+> **Comece por** `docs/superpowers/plans/2026-12-23-hs-estudio-entrega-2-comece-aqui.md`.
 
 ### Tarefa 2.1: API da tela
 **Files:** Modify: `backend/app/routers/estudio.py`; Create: `backend/app/estudio/pastas.py`; Test: `backend/tests/test_estudio_rotas.py`, `test_estudio_pastas.py`
@@ -287,7 +292,7 @@ Cores e letra do design system; logo oficial; avatares e telas com os agentes da
 
 ### Tarefa 5.3: tela e uso
 Cartão com ideia, formato, custo e saldo; resultado entra direto no projeto e vai para o R2; imagem, vídeo, áudio e dublagem; uso do mês por pessoa. Rosto de pessoa só com pedido expresso.
-- **Aparelho certo:** guia de aparência do Phoebus e do Phoebus Pro (ficha `phoebus-device-fidelity`, enviada pelo Nicholson em 23/12/2026) entra em `guia_de_edicao`: a Cora lê antes de todo prompt que mostre o aparelho, pergunta qual dos dois quando não estiver claro e usa os negativos do modelo certo
+- **Aparelho certo:** guia de aparência do Phoebus e do Phoebus Pro (ficha em `~/projetos/hs-estudio/phoebus-device-fidelity.md`, enviada pelo Nicholson em 23/12/2026) entra em `guia_de_edicao`: a Cora lê antes de todo prompt que mostre o aparelho, pergunta qual dos dois quando não estiver claro e usa os negativos do modelo certo
 - **Provas:** a soma da tela bate com o saldo do Higgsfield; uma geração real pequena, aprovada pelo Erick.
 
 ---

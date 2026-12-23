@@ -13,6 +13,8 @@ Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: T
 `docs/superpowers/plans/2026-12-23-hs-estudio.md`; guia: `docs/claude/estudio.md`.
 - **Falta na entrega 1:** a prova com três vídeos reais (a Cora já lê imagem, com `deepseek-flash`) e a memória do
   gateway no dia seguinte. O Marketing entra depois da prova.
+- **Próximo passo: entrega 2, a tela do Estúdio.** Comece por
+  `docs/superpowers/plans/2026-12-23-hs-estudio-entrega-2-comece-aqui.md`.
 - A cópia dos projetos fora da VPS de vídeo é da entrega 2: até lá, só vídeo que se pode perder.
 - ⚠️ Os scripts do pacote do DN.OS (`setup.sh`, `instalar.sh`) nunca rodam nas VPS da HS.
 
