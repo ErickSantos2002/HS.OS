@@ -32,6 +32,15 @@ ssh hs-video 'cd /root/hs-estudio-origem && bash instalar-hs.sh --publico https:
 Pessoa manda o vídeo → a Cora chama `editar_video` → o motor trabalha → avisa a API (`/estudio/ponte`) → a API abre um
 turno da Cora na conversa da pessoa → ela responde com um cartão.
 
+- **O aviso "análise pronta" não se perde nem se repete**: a API reserva o turno, envia ao gateway e só então marca
+  `disparado_em`. Reserva sem marca há mais de 2 minutos é enviada de novo com o mesmo `run_id`, que o gateway
+  deduplica; até lá o motor recebe `aguarde` e guarda o aviso.
+- **Vídeo sem fala**: o aviso vai com `sem_fala`, e `montar` recusa dizendo isso (ele escolhe pelas frases). A Cora
+  olha o vídeo e pergunta.
+- **Formato**: vale o pedido (`briefing.formato`); sem pedido, o do primeiro vídeo.
+- **Marca da dn.ia**: o motor trazia o logo e textos deles ligados por padrão. Saíram do catálogo e dos valores de
+  fábrica; `video-marca-de-fora.test.ts` tranca. Vale conferir a cada atualização do motor original.
+
 | O quê | Onde |
 |---|---|
 | Ferramentas da Cora (`editar_video`, `guia_de_edicao`), dono por projeto | `backend/app/routers/mcp_estudio.py` (o texto vem do motor: `app/estudio/ferramenta.json`; guias em `app/estudio/guias/`) |

@@ -596,14 +596,21 @@ function linkDoDrive(url) {
   const m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([\w-]{20,})/.exec(url);
   return m ? `https://drive.usercontent.google.com/download?id=${m[1]}&export=download&confirm=t` : url;
 }
+/** Celular dá o mesmo nome a vídeos diferentes (IMG_0001.mp4): o segundo ganha um número em vez de apagar o primeiro. */
+function destinoLivre(destinoPasta, nome) {
+  const ext = extname(nome), raiz = nome.slice(0, nome.length - ext.length);
+  let n = 0, arq = join(destinoPasta, nome);
+  while (existsSync(arq)) arq = join(destinoPasta, `${raiz}-${++n}${ext}`);
+  return arq;
+}
 async function trazerMidia(item, destinoPasta) {
   const nome = (item.nome || basename((item.url || item.caminho || "video").split("?")[0]) || "video").replace(/[^\w.-]+/g, "-").slice(0, 80);
-  const destino = join(destinoPasta, nome);
   if (item.caminho) {
     if (!existsSync(item.caminho)) {
       throw Error(`não consigo ler ${item.caminho} (a pasta do agente só abre para ele). Copie o arquivo para a caixa de entrada do dn.estudio — ${ENTRADA}/ — e mande esse caminho; não gere de novo só para anexar`);
     }
-    if (resolve(item.caminho) === resolve(destino) || dirname(resolve(item.caminho)) === resolve(destinoPasta)) return resolve(item.caminho); // enviado pela tela: já está na pasta
+    if (dirname(resolve(item.caminho)) === resolve(destinoPasta)) return resolve(item.caminho); // enviado pela tela: já está na pasta
+    const destino = destinoLivre(destinoPasta, nome);
     await pipeline(createReadStream(item.caminho), createWriteStream(destino));
     // da caixa de entrada: já está no projeto, sai de lá
     if (dirname(resolve(item.caminho)) === ENTRADA) { try { rmSync(item.caminho, { force: true }); } catch { /* dono é outro: fica */ } }
@@ -615,9 +622,10 @@ async function trazerMidia(item, destinoPasta) {
   const r = await buscarDeFora(linkDoDrive(item.url));
   if (r.status !== 200) { r.corpo.destroy(); throw Error(`download falhou (${r.status}) em ${item.url.split("?")[0]}`); }
   const { tamanho, tipo } = r;
-  if (tamanho > ARQUIVO_MAX) { r.corpo.destroy(); throw Error(`arquivo grande demais (${(tamanho / 1e9).toFixed(1)} GB; até ${ARQUIVO_MAX / 1e9} GB): ${item.url}`); }
+  if (tamanho > ARQUIVO_MAX) { r.corpo.destroy(); throw Error(`arquivo grande demais (${(tamanho / 1e9).toFixed(1)} GB; até ${ARQUIVO_MAX / 1e9} GB): ${item.url.split("?")[0]}`); }
   if (tamanho) try { conferirEspaco(tamanho); } catch (e) { r.corpo.destroy(); throw e; }
-  if (tipo.includes("text/html")) { r.corpo.destroy(); throw Error(`o link não entregou um vídeo (veio uma página). Confira se está compartilhado com "qualquer pessoa com o link": ${item.url}`); }
+  if (tipo.includes("text/html")) { r.corpo.destroy(); throw Error(`o link não entregou um vídeo (veio uma página). Confira se está compartilhado com "qualquer pessoa com o link": ${item.url.split("?")[0]}`); }
+  const destino = destinoLivre(destinoPasta, nome);
   // sem tamanho anunciado, o teto vale na contagem: o disco é o mesmo de todo mundo
   let veio = 0;
   await pipeline(r.corpo, async function* (fonte) { for await (const p of fonte) { veio += p.length; if (veio > ARQUIVO_MAX) throw Error(`arquivo grande demais (até ${ARQUIVO_MAX / 1e9} GB)`); yield p; } }, createWriteStream(destino));
@@ -762,7 +770,8 @@ function guardarAviso(t) {
   if (!agente) return;
   // parada pela pessoa (24/11): o agente fica sabendo, e que não é para refazer sozinho
   const corpo = { action: "estudio_pronto", projeto: t.projeto, agent_id: agente, resultado: t.estado === "pronto" ? "pronta" : "falhou",
-    detalhe: String((t.estado === "parado" ? detalheDoParado(t.parado_por) : t.erro ?? t.avisos?.join("; ")) ?? "").slice(0, 600), quando: new Date(t.fim ?? Date.now()).toISOString() };
+    detalhe: String((t.estado === "parado" ? detalheDoParado(t.parado_por) : t.erro ?? t.avisos?.join("; ")) ?? "").slice(0, 600), quando: new Date(t.fim ?? Date.now()).toISOString(),
+    sem_fala: t.estado === "pronto" && !analises(t.projeto).some((a) => a.frases?.length) };
   try {
     mkdirSync(PASTA_DOS_AVISOS, { recursive: true });
     const arq = join(PASTA_DOS_AVISOS, `${t.projeto}-${t.id}.json`);
@@ -921,6 +930,14 @@ function comEtapa(p, atual, aprovarAte = 0) {
 const etapaDoCartao = (p) => ({ etapa: p.etapa?.atual ?? 1, aprovadas: Object.keys(p.etapa?.aprovadas ?? {}).map(Number) });
 
 // ---------- ações
+/** O formato que a pessoa pediu; sem pedido, o do primeiro vídeo (deitado continua deitado). */
+function saidaPara(pedido, infos) {
+  const falado = Object.keys(FORMATOS).find((f) => String(pedido ?? "").replace(/\s/g, "").includes(f));
+  const v = infos.find((i) => i.tipo === "video" && i.largura > 0 && i.altura > 0);
+  const razao = v ? v.largura / v.altura : 9 / 16;
+  const [largura, altura] = FORMATOS[falado ?? (razao > 1.2 ? "16:9" : razao > 0.9 ? "1:1" : razao > 0.7 ? "4:5" : "9:16")];
+  return { largura, altura, fps: 30 };
+}
 async function acaoNovo(c) {
   // vídeo só de motion (10/10): sem pessoa. O projeto nasce com um fundo liso do tamanho pedido no lugar do vídeo,
   // já na linha do tempo; as cenas animadas entram por cima como efeitos e todo o resto (prévia, editor, música,
@@ -975,6 +992,7 @@ async function acaoNovo(c) {
             // 24/11: teto proporcional à duração (o fixo de 40 min derrubou um vídeo de 84 min em 28%, 23/11)
             { tempoMax: tempoMaxDaAnalise(info.duracao), aoLer: lerProgresso(trab, { de: (100 * i) / n, peso: 100 / n, prefixo: n > 1 ? `vídeo ${i + 1} de ${n}: ` : "" }) });
           analise = JSON.parse(readFileSync(saida, "utf8"));
+          if (!analise.frases?.length) trab.avisos.push(`${nomeDoItem}: nenhuma fala reconhecida`);
         } catch (e) {
           // interrompida (memória/tempo): o projeto não nasce sem transcrição; a análise falha e o agente é avisado
           if (/foi interrompido/.test(String(e?.message))) throw Error(`${nomeDoItem}: a análise ${String(e.message).replace(/^\S+ /, "")}`);
@@ -986,7 +1004,7 @@ async function acaoNovo(c) {
     if (!lista.length) throw Error(`nenhum vídeo entrou: ${trab.avisos.slice(0, 3).join("; ")}`);
     const projeto = novoProjeto({
       id, nome: c.nome || "Vídeo", briefing: c.briefing ?? {}, preset: c.preset ?? "moderno",
-      saida: c.saida ?? { largura: 1080, altura: 1920, fps: 30 },
+      saida: c.saida ?? saidaPara(c.briefing?.formato, lista.map((m) => m.info)),
       midias: lista.map((m) => ({ id: m.id, arquivo: m.arquivo, nome: m.arquivo, tipo: m.info.tipo, duracao: m.info.duracao,
         largura: m.info.largura, altura: m.info.altura, transcricao: m.analise?.palavras ?? [],
         ...(Array.isArray(m.analise?.rostos) ? { rostos: m.analise.rostos } : {}) })),
@@ -1033,10 +1051,11 @@ function retomarAnalisesInterrompidas() {
   }
 }
 
+const SEM_FALA = "este projeto não tem fala transcrita, e montar escolhe pelas frases. Olhe o vídeo com acao ver, conte à pessoa o que aparece e pergunte o que ela quer";
 async function acaoMontar(c, autor) {
   const p = lerP(c.projeto);
   const as = analises(c.projeto);
-  if (!as.length) throw Error("este projeto ainda não tem análise pronta");
+  if (!as.some((a) => a.frases?.length)) throw Error(SEM_FALA);
   const cenas = (c.cenas || []).map((x) => ({ nome: x.nome, ...(x.motivo ? { motivo: x.motivo } : {}),
     itens: (x.itens || []).map((i) => (typeof i === "string" ? i : { frase: i.frase, ...(i.de_palavra ? { de_palavra: i.de_palavra } : {}), ...(i.ate_palavra ? { ate_palavra: i.ate_palavra } : {}) })) }));
   const regras = { ...(c.regras || {}) };
@@ -1047,6 +1066,7 @@ async function acaoMontar(c, autor) {
   const ed = ESTILOS_DE_EDICAO[String(c.estilo || p.conteudo.estilo.edicao || "")];
   if (ed) for (const [k, v] of Object.entries(ed.cortes)) if (regras[k] === undefined) regras[k] = v;
   const proposta = proporMontagem(as, cenas, regras);
+  if (!proposta.montar.cenas.some((x) => x.pedacos.length)) throw Error("nenhum trecho entrou nessa montagem: escolha frases que existem (acao ler mostra os ids)");
   let novo = aplicarProposta(p, proposta, autor);
   // correções da legenda na mesma chamada (05/10): a prévia já sai com os nomes certos
   const correcoes = (c.operacoes || []).filter((o) => o?.tipo === "corrigir_legenda");
@@ -1082,8 +1102,8 @@ async function acaoMontar(c, autor) {
     ...(await respostaDaRevisao(novo.id, { autor })) }; // o confirmar do montar vale para os avisos, não para a revisão
 }
 
-// nomes que a transcrição costuma errar no vocabulário da dn.ia (05/10): o que o Whisper ouviu → o certo
-const ERROS_CONHECIDOS = { dna: "dn.ia", denia: "dn.ia", dnia: "dn.ia", yaki: "IA", iaa: "IA", dnos: "dn.os", dennos: "dn.os" };
+// o que o Whisper ouviu → o certo. A lista do original trocava "DNA" pelo nome da empresa deles.
+const ERROS_CONHECIDOS = { yaki: "IA", iaa: "IA" };
 /** Palavras da legenda do vídeo que parecem nome errado: termos do projeto + erros conhecidos. */
 function nomesParaConferir(id) {
   const ped = lerJson(join(pasta(id), "pedido.json"), {}) ?? {};
@@ -2665,6 +2685,8 @@ async function acaoRetranscrever(c, autor) {
 }
 
 // ---------- revisor e exame de trecho (05/10): o que a transcrição sozinha não vê (lib/video/revisao.ts, analise/examinar.py)
+/** Tudo o que muda o vídeo gerado: hashDaMontagem só vê os cortes. */
+const edicaoDe = (p) => createHash("sha1").update(JSON.stringify([p.saida, p.conteudo])).digest("hex");
 const hashDaMontagem = (p) => createHash("sha1").update(JSON.stringify(linhaDoTempo(p).pedacos.map((x) => [x.midia, x.de, x.ate, x.velocidade ?? 1]))).digest("hex").slice(0, 12);
 
 /** Folha com um quadro por item (mídia + segundo da mídia), com o rótulo escrito no canto. */
@@ -2901,7 +2923,8 @@ function acaoGerar(c) {
   // andamento; da tela, qualquer final já na fila ou rodando devolve esse mesmo; do agente, só o que ainda espera
   // (o que já começou pode estar com a montagem antiga).
   if (modo === "final") {
-    const jaTem = [...trabalhos.values()].find((x) => x.projeto === p.id && x.tipo === "final" && (x.estado === "na_fila" || (c.da_tela && x.estado === "rodando")));
+    // rodando com a mesma edição também é o mesmo final (23/12/2026: o botão clicado duas vezes gerava duas vezes)
+    const jaTem = [...trabalhos.values()].find((x) => x.projeto === p.id && x.tipo === "final" && (x.estado === "na_fila" || (x.estado === "rodando" && (c.da_tela || x.edicao === edicaoDe(p)))));
     if (jaTem) return { trabalho: jaTem.id, estado: jaTem.estado, ja_estava: true,
       na_fila_antes: jaTem.estado === "na_fila" ? fila.findIndex((x) => x.t.id === jaTem.id) + 1 : 0,
       proximo: "este final já estava na fila ou sendo gerado: acompanhe com estado; não peça de novo" };
@@ -2912,6 +2935,7 @@ function acaoGerar(c) {
   const comNova = c.da_tela ? null : modo === "amostra" ? comEtapa(p, Math.max(2, p.etapa?.atual ?? 1), 1) : modo === "final" ? comEtapa(p, 3, 3) : null;
   if (comNova) gravarP(comNova);
   const t = enfileirar(p.id, modo, async (trab) => {
+    trab.edicao = edicaoDe(lerP(p.id));
     let r = await renderizar(p.id, modo, janela, trab, { comTexto: true });
     const { texto: textoMedido = null, ...semTexto } = r; r = semTexto;
     if (modo === "final" && !janela) { try { await capaDoVideoFinal(p.id, r.arquivo); } catch (e) { trab.avisos.push(`capa do copiar estilo: ${String(e?.message ?? e).slice(0, 160)}`); } }
@@ -3190,7 +3214,7 @@ async function acaoEstado(c) {
   if (t?.estado === "pronto" && t.tipo === "analise") {
     const as = analises(t.projeto);
     return { ...r, projeto: t.projeto, briefing: lerP(t.projeto).briefing, analises: as.map(resumoDaAnalise),
-      proximo: "escolha as frases por cena (skill dnos-estudio-video) e chame montar" };
+      proximo: as.some((a) => a.frases?.length) ? "escolha as frases por cena (skill dnos-estudio-video) e chame montar" : SEM_FALA };
   }
   return r;
 }

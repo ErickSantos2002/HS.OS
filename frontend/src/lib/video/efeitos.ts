@@ -1640,7 +1640,7 @@ export const RECEITAS: Record<string, Receita> = {
   cta: {
     id: "cta", fixo: true, nome: "Chamada final com logo", descricao: "Fechamento com a marca e a ação: comentar, seguir ou clicar. Entra no fim do vídeo.",
     duracao: 3, camada: "sobre",
-    padrao: { marca: "<dn ia>", titulo: "Comente ROCK e receba o seu agente de vendas", destaque: "ROCK", subtitulo: "dnia.ai",
+    padrao: { marca: "SUA MARCA", titulo: "Comente QUERO e receba o link", destaque: "QUERO", subtitulo: "seusite.com.br",
       cor: "#FFFFFF", cor_destaque: AMARELO, cor_botao: "#FFFFFF", cor_texto_botao: "#111111", tamanho_botao: 1, tamanho_logo: 0.42, logo_x: 0, logo_y: 0 },
     // 06/10: logo de verdade (PNG transparente fica recortado), cor de cada parte e tamanho do botão
     campos: [{ chave: "midia", rotulo: "Logo (imagem PNG)", tipo: "midia", aceita: ["imagem"] },
@@ -1713,7 +1713,7 @@ export const RECEITAS: Record<string, Receita> = {
   },
   "cartao-agente": {
     id: "cartao-agente", nome: "Cartão do agente", descricao: "Foto do agente, nome e função, entrando com um salto. Quando o agente é citado.",
-    duracao: 3, camada: "sobre", padrao: { titulo: "Rock", subtitulo: "AGENTE DE VENDAS · dn.os", y: 0.16, cor: "#F97316" },
+    duracao: 3, camada: "sobre", padrao: { titulo: "Nome", subtitulo: "O QUE FAZ", y: 0.16, cor: "#F97316" },
     campos: [{ chave: "foto", rotulo: "Foto (vazio = inicial do nome)", tipo: "midia", aceita: ["imagem"] }, { chave: "titulo", rotulo: "Nome", tipo: "texto" },
       { chave: "subtitulo", rotulo: "Função", tipo: "texto" }, { chave: "cor", rotulo: "Cor da bolinha", tipo: "cor" }, { chave: "y", rotulo: "Altura na tela", tipo: "fracao", max: 0.85 }],
     montar: (raiz, p, e, ctx) => {
@@ -2262,7 +2262,7 @@ export const RECEITAS: Record<string, Receita> = {
   "tela-de-produto": {
     id: "tela-de-produto", fixo: true, letraPropria: true, nome: "Tela de produto", descricao: "A gravação do produto num cartão branco sobre fundo creme, com a câmera indo de uma área da tela para outra, título no alto palavra a palavra e selo embaixo.",
     duracao: 5, camada: "sobre",
-    padrao: { midia: "", inicio_midia: 0, velocidade: "1", trechos: "", areas: "", formato: "auto", chamada: false, chamada_dur: 1.8, titulo: "", destaque: "", selo: "", selo_em: 0.6, logo: true },
+    padrao: { midia: "", inicio_midia: 0, velocidade: "1", trechos: "", areas: "", formato: "auto", chamada: false, chamada_dur: 1.8, titulo: "", destaque: "", selo: "", selo_em: 0.6 },
     campos: [{ chave: "midia", rotulo: "Gravação do produto", tipo: "midia", aceita: ["video"] },
       { chave: "inicio_midia", rotulo: "A gravação começa em (s)", tipo: "numero", min: 0, max: 36000, passo: 0.1 },
       { chave: "velocidade", rotulo: "Velocidade (corta a espera: 1,2× a 2,6×)", tipo: "numero", min: 0.5, max: 4, passo: 0.1 },
@@ -2273,8 +2273,7 @@ export const RECEITAS: Record<string, Receita> = {
       { chave: "chamada", rotulo: "Chamada: o título entra grande e encolhe enquanto a tela aparece", tipo: "sim_nao" },
       { chave: "chamada_dur", rotulo: "Duração da chamada (s)", tipo: "numero", min: 0.8, max: 4, passo: 0.1 },
       { chave: "areas", rotulo: "Câmera: áreas da tela (\"segundo: x0 y0 x1 y1 | …\", frações da gravação)", tipo: "texto" },
-      { chave: "formato", rotulo: "Formato do cartão (auto = o da área da câmera; 16:9, 4:3, 1:1…)", tipo: "texto" },
-      { chave: "logo", rotulo: "Logo da dn.ia no canto", tipo: "sim_nao" }],
+      { chave: "formato", rotulo: "Formato do cartão (auto = o da área da câmera; 16:9, 4:3, 1:1…)", tipo: "texto" }],
     montar: (raiz, p, _e, ctx) => {
       const desenho = montarTelaDeProduto(raiz, p as ParametrosDaTela, ctx as { midias?: Record<string, { aspecto?: number }> });
       return (tl) => desenho(tl);
@@ -2336,10 +2335,10 @@ export const RECEITAS: Record<string, Receita> = {
   "letreiro-de-produto": {
     id: "letreiro-de-produto", fixo: true, letraPropria: true, nome: "Letreiro de produto", descricao: "Abertura ou fecho do vídeo de produto: a frase no fundo creme, palavra a palavra (1 ou 2 em azul), com o logo do produto em cima.",
     duracao: 3, camada: "sobre",
-    padrao: { titulo: "", destaque: "", subtitulo: "", midia: "", logo: true },
+    padrao: { titulo: "", destaque: "", subtitulo: "", midia: "" },
     campos: [{ chave: "titulo", rotulo: "Frase", tipo: "texto" }, { chave: "destaque", rotulo: "Palavras em azul", tipo: "texto" },
       { chave: "subtitulo", rotulo: "Frase menor embaixo (fecho)", tipo: "texto" },
-      { chave: "midia", rotulo: "Logo do produto (imagem)", tipo: "midia", aceita: ["imagem"] }, { chave: "logo", rotulo: "Logo da dn.ia no canto", tipo: "sim_nao" }],
+      { chave: "midia", rotulo: "Logo do produto (imagem)", tipo: "midia", aceita: ["imagem"] }],
     montar: (raiz, p, _e, ctx) => montarLetreiroDeProduto(raiz, p as ParametrosDoLetreiro, ctx as { midias?: Record<string, { url?: string; tipo?: string }> }),
   },
   // ligação simulada (28/11): só quando não dá para gravar a ligação ao vivo; painel com ondas e a fala de cada um
@@ -2430,7 +2429,7 @@ export function efeitoFixo(receita: string, p?: Record<string, unknown>): boolea
   return true;
 }
 
-export const ORDEM_DAS_RECEITAS = ["fundo-dnia", "marca-dnia", "frase-grande", "celular-notificacoes", "cartoes-aprovacao", "entregas-minds", "organograma-ao-vivo", "janela-apresentador", "tela-de-produto", "letreiro-de-produto", "ligacao", "narracao", "etiqueta-corpo", "cartoes-ligados", "tarjas-de-cinema", "aproximacao", "odometro", "grafico", "pilha-cartoes", "plaquinhas", "clone", "moldura-rompida", "adesivo-congelado", "orbita", "parede-manchetes", "celular-3d", "titulo-abertura", "nome-cargo", "numero", "seta", "circulo", "zoom-impacto", "zoom-seco", "flash", "holofote", "apagao", "congelar", "antes-depois",
+export const ORDEM_DAS_RECEITAS = ["frase-grande", "celular-notificacoes", "cartoes-aprovacao", "entregas-minds", "organograma-ao-vivo", "janela-apresentador", "tela-de-produto", "letreiro-de-produto", "ligacao", "narracao", "etiqueta-corpo", "cartoes-ligados", "tarjas-de-cinema", "aproximacao", "odometro", "grafico", "pilha-cartoes", "plaquinhas", "clone", "moldura-rompida", "adesivo-congelado", "orbita", "parede-manchetes", "celular-3d", "titulo-abertura", "nome-cargo", "numero", "seta", "circulo", "zoom-impacto", "zoom-seco", "flash", "holofote", "apagao", "congelar", "antes-depois",
   "parede-palavras", "tela-de-fundo", "parede-capas", "comentario-resposta", "progresso", "pergunta", "checklist", "cta", "convite-aula",
   "imagem", "video", "imagem-por-cima", "caixa-pergunta", "cartao-agente", "agente-responde", "icone-desenha", "letreiro-mascara", "letreiro-espacado", "scanner", "moldura", "cartao", "moldura-cartoes", "metafora-3d", "cena-pronta", "tela-dividida", "palavra-gigante", "telas-flutuantes", "demo-e-pessoa"];
 

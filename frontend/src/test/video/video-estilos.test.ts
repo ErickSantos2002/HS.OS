@@ -26,12 +26,12 @@ describe("estilos de vídeo (M4)", () => {
     expect(r3.projeto.conteudo.pedacos.every((x) => !x.transicao)).toBe(true);
     const d = aplicar(r.projeto, { tipo: "desfazer", passo: r.passo.id }, "rodrigo", AGORA);
     expect(d.projeto.conteudo.estilo.video).toBeUndefined();
-    expect(() => aplicar(p, { tipo: "estilo_de_video", estilo: "xyz" }, "cora", AGORA)).toThrow(/dnia-reels/);
+    expect(() => aplicar(p, { tipo: "estilo_de_video", estilo: "xyz" }, "cora", AGORA)).toThrow(/anuncio/);
   });
 
   it("catálogo dos agentes traz estilos, efeitos com campos e opções", () => {
     const cat = catalogoParaAgentes();
-    expect(cat.estilos_de_video.map((e) => e.id)).toEqual(expect.arrayContaining(Object.keys(ESTILOS_DE_VIDEO)));
+    expect(cat.estilos_de_video.map((e) => e.id)).toEqual(expect.arrayContaining(Object.keys(ESTILOS_DE_VIDEO).filter((id) => id !== "dnia-reels")));
     const tela = cat.efeitos.find((e) => e.id === "tela-dividida")!;
     expect(tela.parametros.find((x) => x.chave === "lado")?.opcoes).toContain("esquerda");
     expect(cat.legendas.length).toBeGreaterThanOrEqual(16);

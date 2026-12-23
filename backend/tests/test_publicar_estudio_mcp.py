@@ -68,6 +68,32 @@ def test_todos_os_outros_negam_no_mesmo_patch():
     assert not pub.conferir(_conf(), entrada, {"ana-bot"}, set())
 
 
+@pytest.mark.parametrize("formato", ["list", "entries"])
+def test_o_ensaio_diz_o_que_muda_em_cada_agente(formato):
+    """O Erick autoriza pelo ensaio: no formato `entries` saía só "tools", e um
+    agente que perdesse outra ferramenta no mesmo patch passava sem ninguém ver."""
+    conf = _conf()
+    conf["agents"]["list"][0]["tools"]["alsoAllow"].append("some_daqui")
+    if formato == "entries":
+        conf["agents"] = {"entries": {a.pop("id"): a for a in conf["agents"]["list"]}}
+    patch, _ = _montar(conf)
+    linhas = pub.mudancas(conf, patch)
+    nina = next(l for l in linhas if "nina" in l)
+    assert "deny +" in nina and "estudio" in nina
+    alvo = patch["agents"]["entries"]["nina"] if formato == "entries" else patch["agents"]["list"][0]
+    alvo["tools"]["alsoAllow"] = [x for x in ["mcp__hsos-relatorios__publicar_pagina"]]
+    assert "alsoAllow -some_daqui" in next(l for l in pub.mudancas(conf, patch) if "nina" in l)
+
+
+def test_a_releitura_recusa_se_outro_agente_perdeu_permissao():
+    conf = _conf()
+    patch, entrada = _montar(conf)
+    aplicado = _aplicado(patch)
+    assert pub.conferir(aplicado, entrada, {"ana-bot"}, set(), antes=conf)
+    aplicado["agents"]["list"][0]["tools"]["alsoAllow"] = []
+    assert not pub.conferir(aplicado, entrada, {"ana-bot"}, set(), antes=conf)
+
+
 def test_publicar_de_novo_nao_tira_a_cora_do_ar():
     conf = _conf()
     conf["agents"]["list"].append({"id": "cora", "tools": {"profile": cora_estudio.PERFIL,

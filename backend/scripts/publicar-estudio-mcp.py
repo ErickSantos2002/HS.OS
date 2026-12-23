@@ -66,9 +66,34 @@ def montar_patch(conf: dict, segredo: str, token: str, bots: set[str], com_email
             "agents": agentes_config.patch_da_lista(conf, agentes)["agents"]}, entrada
 
 
+_LISTAS = ("allow", "alsoAllow", "deny")
+
+
+def _permissoes(agentes: list[dict]) -> dict[str, dict[str, set]]:
+    return {str(a.get("id")): {k: set((a.get("tools") or {}).get(k) or []) for k in _LISTAS} for a in agentes}
+
+
+def mudancas(conf: dict, patch: dict) -> list[str]:
+    """Uma linha por agente com o que entra (+) e sai (-) de cada lista."""
+    antes = _permissoes(agentes_config.agentes(conf))
+    depois = _permissoes(agentes_config.agentes_do_patch(conf, patch))
+    linhas = [f"  {aid:18} REMOVIDO" for aid in sorted(antes.keys() - depois.keys())]
+    for aid, listas in sorted(depois.items()):
+        era = antes.get(aid) or {k: set() for k in _LISTAS}
+        partes = [f"{k} {sinal}{x}" for k in _LISTAS
+                  for sinal, xs in (("+", listas[k] - era[k]), ("-", era[k] - listas[k])) for x in sorted(xs)]
+        linhas.append(f"  {aid:18} {', '.join(partes) or '(sem mudança)'}")
+    return linhas
+
+
 def conferir(parsed: dict, entrada: dict, bots: set[str], com_email: set[str],
-             com_internet: set[str] = frozenset()) -> bool:
-    """Na config RELIDA: a entrada chegou, só a Cora não a nega, Guardi fechado."""
+             com_internet: set[str] = frozenset(), antes: dict | None = None) -> bool:
+    """Na config RELIDA: a entrada chegou, só a Cora não a nega, Guardi fechado
+    e nenhum outro agente perdeu permissão (`antes` = a config de partida)."""
+    agora = _permissoes(agentes_config.agentes(parsed))
+    for aid, era in _permissoes(agentes_config.agentes(antes or {})).items():
+        if aid not in agora or (aid not in bots and any(era[k] - agora[aid][k] for k in ("allow", "alsoAllow"))):
+            return False
     s = (parsed.get("mcp") or {}).get("servers") or {}
     if (s.get(NOME) or {}).get("url") != entrada["url"]:
         return False
@@ -117,22 +142,12 @@ async def main() -> int:
             print("ERRO:", e)
             return 1
         print(NOME, json.dumps(mascarar(entrada), ensure_ascii=False, indent=1))
-        antes = {str(x.get("id")): x.get("tools") or {} for x in agentes_config.agentes(conf)}
-        aplicado = {**conf, "agents": {**(conf.get("agents") or {}), **patch["agents"]}}
-        if "list" in patch["agents"]:
-            for x in agentes_config.agentes(aplicado):
-                aid, t = str(x.get("id")), x.get("tools") or {}
-                entra = set(t.get("deny") or []) - set(antes[aid].get("deny") or [])
-                sai = set(antes[aid].get("deny") or []) - set(t.get("deny") or [])
-                print(f"  {aid:18} nega +{len(entra)} -{len(sai)} {sorted(entra)[:3]} {sorted(sai)[:3]}")
-        else:
-            for aid, v in sorted(patch["agents"]["entries"].items()):
-                print(f"  {aid:18} {', '.join(sorted((v or {}).keys())) or '(removido)'}")
+        print("\n".join(mudancas(conf, patch)))
         if not a.aplicar:
             print("(ensaio: nada foi escrito)")
             return 0
         await aplicar_patch(patch, base_hash,
-                            conferir=lambda c: conferir(c, entrada, bots, com_email, com_internet))
+                            conferir=lambda c: conferir(c, entrada, bots, com_email, com_internet, antes=conf))
         print("aplicado e conferido na releitura")
         return 0
     finally:

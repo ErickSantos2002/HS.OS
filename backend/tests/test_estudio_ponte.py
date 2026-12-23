@@ -28,6 +28,7 @@ class Banco:
 
     def __init__(self):
         self.turnos, self.dono = {}, ANA
+        self.disparados, self.velhos = set(), False
         self.ocupada = self.ja_viu = False
         self.pode_usar = self.pode_ver = True
         self.turno, self.pedidos = None, []
@@ -44,7 +45,11 @@ class Banco:
         if sql == turnos.SQL_DONO:
             return self.dono
         if sql == turnos.SQL_RESERVAR:
-            return None if a[0] in self.turnos else self.turnos.setdefault(a[0], a)[0]
+            if a[0] in self.turnos and (a[0] in self.disparados or not self.velhos):
+                return None
+            return self.turnos.setdefault(a[0], a)[0]
+        if sql == turnos.SQL_JA_DISPARADO:
+            return a[0] in self.disparados
         if sql == turnos.SQL_CONVERSA_OCUPADA:
             return self.ocupada
         if sql == turnos.SQL_JA_VIU:
@@ -52,8 +57,8 @@ class Banco:
         return self.pode_ver if "estudio_pode_ver" in sql else self.pode_usar
 
     async def execute(self, sql, *a):
-        assert sql == turnos.SQL_SOLTAR
-        self.turnos.pop(a[0], None)
+        assert sql == turnos.SQL_DISPARADO
+        self.disparados.add(a[0])
 
 
 @pytest.fixture
@@ -123,14 +128,29 @@ def test_o_mesmo_aviso_repetido_acorda_uma_vez_so(cena):
     assert len(cena.enviados) == 2
 
 
-def test_disparo_que_falha_pode_ser_repetido(cena, monkeypatch):
+def test_disparo_que_falha_e_repetido_com_o_mesmo_turno(cena, monkeypatch):
+    """A falha pode vir DEPOIS de o gateway aceitar: apagar o turno deixava a
+    Cora acordada sem poder mexer em nada. E a API que cai entre reservar e
+    enviar não pode fazer o motor jogar o aviso fora como "já avisado"."""
     async def cai(*a, **k):
         raise RuntimeError("gateway fora")
     bom = ponte.disparar
     monkeypatch.setattr(ponte, "disparar", cai)
     assert cena.pedir(PRONTO).status_code == 503
+    (turno,) = cena.banco.turnos
     monkeypatch.setattr(ponte, "disparar", bom)
+    assert cena.pedir(PRONTO).json() == {"ok": True, "aguarde": True}, "o motor guarda o aviso"
+    cena.banco.velhos = True
     assert cena.pedir(PRONTO).json()["novo_turno"] is True
+    assert cena.enviados[0][3]["run_id"].endswith(turno), "o gateway deduplica pelo mesmo id"
+    assert cena.pedir(PRONTO).json() == {"ok": True, "motivo": "ja_avisado"}
+
+
+def test_video_sem_fala_nao_manda_montar(cena):
+    cena.pedir({**PRONTO, "sem_fala": True, "detalhe": "drone.mp4: vídeo sem som"})
+    texto = cena.enviados[0][2]
+    assert "não tem fala" in texto and "drone.mp4" in texto and 'acao "ver"' in texto
+    assert "monte a primeira versão" not in texto
 
 
 def test_conversa_ocupada_espera_e_quem_ja_viu_nao_e_acordado(cena):

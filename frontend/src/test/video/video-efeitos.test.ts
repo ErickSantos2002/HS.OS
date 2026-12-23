@@ -109,7 +109,7 @@ describe("chamada final com logo (06/10)", () => {
     r.montar!(raiz, { ...r.padrao, titulo: "Implemente IA na sua operação hoje", destaque: "IA, hoje", cor_botao: "#E41A11", tamanho_botao: 1.4 }, 1, { duracaoVideo: 10 } as never);
     const spans = [...raiz.querySelectorAll("span")].map((x) => x.textContent);
     expect(spans).toEqual(["IA", "hoje"]);
-    const botao = [...raiz.querySelectorAll("div")].find((d) => d.textContent === "dnia.ai")!;
+    const botao = [...raiz.querySelectorAll("div")].find((d) => d.textContent === r.padrao.subtitulo)!;
     expect(botao.style.background).toMatch(/228, 26, 17|e41a11/i);
     expect(botao.style.fontSize).toBe("75.6px");
   });

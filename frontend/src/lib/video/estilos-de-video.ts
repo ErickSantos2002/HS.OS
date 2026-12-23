@@ -107,7 +107,7 @@ export const ESTILOS_DE_VIDEO: Record<string, EstiloDeVideo> = {
     quando: "Contar como começou, com fotos antigas.", look: "vintage", transicao: "esmaecer", progresso: false,
     efeitos: ["letreiro-espacado", "imagem-por-cima", "nome-cargo"] },
 };
-export const ORDEM_DOS_ESTILOS_DE_VIDEO = ["dnia-reels", "anuncio", "aula", "depoimento", "tecnologia", "editorial", "educacao", "preto-e-branco",
+export const ORDEM_DOS_ESTILOS_DE_VIDEO = ["anuncio", "aula", "depoimento", "tecnologia", "editorial", "educacao", "preto-e-branco",
   "cortes-podcast", "tutorial-tela", "bastidores", "lancamento", "evento-noite", "dia-a-dia", "perguntas", "case-cliente", "noticia-ia", "retro-90", "calma", "antes-depois", "convite", "vaga", "opiniao-30", "reacao", "texto-atras", "historia-fundador"];
 
 // sanidade: tudo que um estilo cita existe (quebra no teste, não no vídeo)

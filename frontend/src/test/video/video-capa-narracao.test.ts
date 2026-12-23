@@ -59,7 +59,7 @@ describe("duplicar e presets/transições novos (04/10)", () => {
     const { problemasDosEstilos, ORDEM_DOS_ESTILOS_DE_VIDEO } = await import("@/lib/video/estilos-de-video");
     const { ORDEM_DAS_TRANSICOES, TRANSICOES } = await import("@/lib/video/transicoes");
     expect(problemasDosEstilos()).toEqual([]);
-    expect(ORDEM_DOS_ESTILOS_DE_VIDEO).toHaveLength(26);
+    expect(ORDEM_DOS_ESTILOS_DE_VIDEO).toHaveLength(25);
     expect(ORDEM_DAS_TRANSICOES.every((t) => TRANSICOES[t])).toBe(true);
     expect(ORDEM_DAS_TRANSICOES).toHaveLength(25); // 15/10: + mergulho
     expect(ORDEM_DAS_TRANSICOES.filter((t) => TRANSICOES[t].deEfeito)).toHaveLength(9);

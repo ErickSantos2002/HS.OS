@@ -219,7 +219,7 @@ export function efeitosDoEstilo(e: EstiloDeEdicao, linha: LinhaDoTempo, titulo: 
     const t = linha.cenas[1] && linha.cenas[1].inicio <= 8 ? linha.cenas[1].inicio : Math.min(3, linha.duracao / 4);
     const dur = MODELOS_DE_MOTION[e.cenas.capa].duracao;
     out.push({ t, duracao: dur, receita: "motion", parametros: { ...marca, modelo: e.cenas.capa,
-      campos_motion: [{ chave: "titulo", valor: quebrarTitulo(titulo) }, { chave: "episodio", valor: "Episódio 1" }, { chave: "creditos", valor: "dn.ia" }] } });
+      campos_motion: [{ chave: "titulo", valor: quebrarTitulo(titulo) }, { chave: "episodio", valor: "Episódio 1" }, { chave: "creditos", valor: "" }] } });
     ocupado.push([t, t + dur]);
   }
   if (e.cenas.abertura === "cromada" && linha.duracao > 6) {

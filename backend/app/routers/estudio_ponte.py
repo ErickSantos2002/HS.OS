@@ -80,16 +80,21 @@ async def _pronto(corpo: dict) -> dict:
         chave = chave_de_sessao(agente, f"hsos-{pessoa}")
         # Antes do disparo: a ferramenta só aceita turno que já está gravado.
         if not await conn.fetchval(turnos.SQL_RESERVAR, turno, pessoa, projeto, "automatico", chave):
-            return {"ok": True, "motivo": "ja_avisado"}
+            if await conn.fetchval(turnos.SQL_JA_DISPARADO, turno):
+                return {"ok": True, "motivo": "ja_avisado"}
+            return {"ok": True, "aguarde": True}
     try:
         await disparar(agente, pessoa,
-                       turnos.recado(projeto, corpo.get("resultado") == "falhou", corpo.get("detalhe")),
+                       turnos.recado(projeto, corpo.get("resultado") == "falhou", corpo.get("detalhe"),
+                                     corpo.get("sem_fala") is True),
                        plataforma=True, run_id=f"{turnos.PREFIXO_RUN}{turno}")
     except Exception as e:  # noqa: BLE001 — o motor guarda o aviso e tenta de novo
+        # ⚠️ A reserva fica: a falha pode ter vindo depois de o gateway aceitar, e
+        # sem o turno a Cora acordaria sem poder mexer em nada.
         logger.exception("Estúdio: não consegui acordar a %s em %s", agente, projeto)
-        async with sessao(role="service_role") as conn:
-            await conn.execute(turnos.SQL_SOLTAR, turno)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "gateway indisponível") from e
+    async with sessao(role="service_role") as conn:
+        await conn.execute(turnos.SQL_DISPARADO, turno)
     logger.info("Estúdio: %s avisada do projeto %s", agente, projeto)
     return {"ok": True, "novo_turno": True}
 

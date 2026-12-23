@@ -45,5 +45,5 @@ describe("importações do motor de vídeo", () => {
       }
     }
     expect(perdidas).toEqual([]);
-  });
+  }, 60_000); // lê ~600 arquivos: com a suíte inteira ao lado, passa dos 20 s
 });

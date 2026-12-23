@@ -1,5 +1,5 @@
 {
- "descricao": "dn.estudio: analisa vídeos brutos, monta pelo que você escolher, aplica ajustes e gera prévia, amostra e final. ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) e as regras de corte da dn.ia (a skill dnos-estudio-video). Siga essas regras. Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), com a marca da dn.ia: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. Na etapa 2, chame acao \"momentos\" (com projeto) antes do roteiro visual: aponta os momentos fortes da fala (gancho, números, perguntas, listas, viradas, nomes, frase forte, chamada) com tempo e recursos sugeridos. Vídeo de referência (a pessoa mostra um vídeo que gosta: \"quero assim\"): anexar, depois acao \"estudar\" (medidas e folhas de quadros), aplicar o jeito nos vídeos dela, gerar a amostra, acao \"comparar\" e, aprovado, \"salvar_estilo\"; nos próximos vídeos, \"usar_estilo\". COPIAR ESTILO (a pessoa manda uma imagem ou vídeo de referência e pede para aplicar o estilo/design/visual no vídeo dela, mesmo pedido curto): acao \"copiar_estilo\" em passos — passo \"referencia\" (traz a imagem do pedido e mostra para você OLHAR; a descrição em texto não serve), \"ficha\" (a ficha do estilo com números: letra, % da altura, cores em hex, margens, elementos e movimento), \"quadros\" (fotos paradas com a ficha aplicada, tempos), PARE e mostre; com a resposta da pessoa, \"aprovar\" (escolha). Amostra e final ficam TRAVADOS até isso. Releia a seção \"Modo COPIAR ESTILO\" da skill dnos-estudio-direcao.",
+ "descricao": "dn.estudio: analisa vídeos brutos, monta pelo que você escolher, aplica ajustes e gera prévia, amostra e final. ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) e as regras de corte da dn.ia (a skill dnos-estudio-video). Siga essas regras. Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), prontas para usar: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. Na etapa 2, chame acao \"momentos\" (com projeto) antes do roteiro visual: aponta os momentos fortes da fala (gancho, números, perguntas, listas, viradas, nomes, frase forte, chamada) com tempo e recursos sugeridos. Vídeo de referência (a pessoa mostra um vídeo que gosta: \"quero assim\"): anexar, depois acao \"estudar\" (medidas e folhas de quadros), aplicar o jeito nos vídeos dela, gerar a amostra, acao \"comparar\" e, aprovado, \"salvar_estilo\"; nos próximos vídeos, \"usar_estilo\". COPIAR ESTILO (a pessoa manda uma imagem ou vídeo de referência e pede para aplicar o estilo/design/visual no vídeo dela, mesmo pedido curto): acao \"copiar_estilo\" em passos — passo \"referencia\" (traz a imagem do pedido e mostra para você OLHAR; a descrição em texto não serve), \"ficha\" (a ficha do estilo com números: letra, % da altura, cores em hex, margens, elementos e movimento), \"quadros\" (fotos paradas com a ficha aplicada, tempos), PARE e mostre; com a resposta da pessoa, \"aprovar\" (escolha). Amostra e final ficam TRAVADOS até isso. Releia a seção \"Modo COPIAR ESTILO\" da skill dnos-estudio-direcao.",
  "parametros": {
   "type": "object",
   "additionalProperties": false,
@@ -229,7 +229,7 @@
    },
    "termos": {
     "type": "string",
-    "description": "novo: nomes e termos que a transcrição deve acertar (ex.: dn.ia, Rock, CRM)"
+    "description": "novo: nomes e termos que a transcrição deve acertar (ex.: Health & Safety, NR-35, calibração)"
    },
    "cenas": {
     "type": "array",
@@ -383,7 +383,7 @@
       },
       "estilo": {
        "type": "string",
-       "description": "estilo_de_video: id do preset (dnia-reels, anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
+       "description": "estilo_de_video: id do preset (anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
       },
       "pedaco": {
        "type": "string",
@@ -882,7 +882,7 @@
         },
         "fundo": {
          "type": "string",
-         "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro). fundo-dnia: quente-luz (padrão), quente, escuro, creme, creme-luz ou areia"
+         "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro)"
         },
         "arranjo": {
          "type": "string",
@@ -980,16 +980,7 @@
         },
         "versao": {
          "type": "string",
-         "description": "identidade de redes (marca-dnia, frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
-        },
-        "exemplo": {
-         "type": "string",
-         "enum": [
-          "",
-          "sim",
-          "nao"
-         ],
-         "description": "marca-dnia: sim = rótulo \"exemplo\" no canto (tela simulada)"
+         "description": "identidade de redes (frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
         },
         "aprovacoes": {
          "type": "string",
@@ -1056,15 +1047,6 @@
           "nao"
          ],
          "description": "tela-de-produto: nao = não ajustar as bordas das áreas até a margem vazia (padrão: ajusta sozinho quando você põe ou muda as áreas)"
-        },
-        "logo": {
-         "type": "string",
-         "enum": [
-          "",
-          "sim",
-          "nao"
-         ],
-         "description": "tela-de-produto / letreiro-de-produto: logo da dn.ia no canto (padrão sim)"
         },
         "falas": {
          "type": "string",
@@ -1253,7 +1235,7 @@
          "properties": {
           "look": {
            "type": "string",
-           "description": "natural, dnia, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
+           "description": "natural, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
           },
           "realce": {
            "type": "string",
@@ -1480,7 +1462,7 @@
     "items": {
      "type": "string"
     },
-    "description": "propor etapa 2: 2 ou 3 ids de preset de vídeo que combinam com o vídeo (ids do catalogo, ex.: dnia-reels, tecnologia, anuncio)"
+    "description": "propor etapa 2: 2 ou 3 ids de preset de vídeo que combinam com o vídeo (ids do catalogo, ex.: tecnologia, anuncio, aula)"
    },
    "propostas": {
     "type": "array",
@@ -1710,7 +1692,7 @@
          },
          "estilo": {
           "type": "string",
-          "description": "estilo_de_video: id do preset (dnia-reels, anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
+          "description": "estilo_de_video: id do preset (anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
          },
          "pedaco": {
           "type": "string",
@@ -2209,7 +2191,7 @@
            },
            "fundo": {
             "type": "string",
-            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro). fundo-dnia: quente-luz (padrão), quente, escuro, creme, creme-luz ou areia"
+            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro)"
            },
            "arranjo": {
             "type": "string",
@@ -2307,16 +2289,7 @@
            },
            "versao": {
             "type": "string",
-            "description": "identidade de redes (marca-dnia, frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
-           },
-           "exemplo": {
-            "type": "string",
-            "enum": [
-             "",
-             "sim",
-             "nao"
-            ],
-            "description": "marca-dnia: sim = rótulo \"exemplo\" no canto (tela simulada)"
+            "description": "identidade de redes (frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
            },
            "aprovacoes": {
             "type": "string",
@@ -2383,15 +2356,6 @@
              "nao"
             ],
             "description": "tela-de-produto: nao = não ajustar as bordas das áreas até a margem vazia (padrão: ajusta sozinho quando você põe ou muda as áreas)"
-           },
-           "logo": {
-            "type": "string",
-            "enum": [
-             "",
-             "sim",
-             "nao"
-            ],
-            "description": "tela-de-produto / letreiro-de-produto: logo da dn.ia no canto (padrão sim)"
            },
            "falas": {
             "type": "string",
@@ -2580,7 +2544,7 @@
             "properties": {
              "look": {
               "type": "string",
-              "description": "natural, dnia, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
+              "description": "natural, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
              },
              "realce": {
               "type": "string",
@@ -2770,7 +2734,7 @@
    },
    "cargo": {
     "type": "string",
-    "description": "cadastrar_voz: cargo da pessoa (sai no nome automático), ex.: Co-CEO · dn.ia"
+    "description": "cadastrar_voz: cargo da pessoa (sai no nome automático), ex.: Técnico de segurança"
    },
    "autorizado": {
     "type": "string",
@@ -2889,7 +2853,7 @@
          },
          "estilo": {
           "type": "string",
-          "description": "estilo_de_video: id do preset (dnia-reels, anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
+          "description": "estilo_de_video: id do preset (anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
          },
          "pedaco": {
           "type": "string",
@@ -3388,7 +3352,7 @@
            },
            "fundo": {
             "type": "string",
-            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro). fundo-dnia: quente-luz (padrão), quente, escuro, creme, creme-luz ou areia"
+            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro)"
            },
            "arranjo": {
             "type": "string",
@@ -3486,16 +3450,7 @@
            },
            "versao": {
             "type": "string",
-            "description": "identidade de redes (marca-dnia, frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
-           },
-           "exemplo": {
-            "type": "string",
-            "enum": [
-             "",
-             "sim",
-             "nao"
-            ],
-            "description": "marca-dnia: sim = rótulo \"exemplo\" no canto (tela simulada)"
+            "description": "identidade de redes (frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
            },
            "aprovacoes": {
             "type": "string",
@@ -3562,15 +3517,6 @@
              "nao"
             ],
             "description": "tela-de-produto: nao = não ajustar as bordas das áreas até a margem vazia (padrão: ajusta sozinho quando você põe ou muda as áreas)"
-           },
-           "logo": {
-            "type": "string",
-            "enum": [
-             "",
-             "sim",
-             "nao"
-            ],
-            "description": "tela-de-produto / letreiro-de-produto: logo da dn.ia no canto (padrão sim)"
            },
            "falas": {
             "type": "string",
@@ -3759,7 +3705,7 @@
             "properties": {
              "look": {
               "type": "string",
-              "description": "natural, dnia, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
+              "description": "natural, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
              },
              "realce": {
               "type": "string",

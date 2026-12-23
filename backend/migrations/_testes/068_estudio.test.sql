@@ -44,10 +44,11 @@ INSERT INTO public.estudio_pastas (id, nome, visibilidade, pessoas, criado_por) 
     (pg_temp.u(7), 'Ana e Beto','pessoas', ARRAY[pg_temp.u(3)], pg_temp.u(2));
 INSERT INTO public.estudio_pastas (id, nome, visibilidade, criado_por, pai_id) VALUES
     (pg_temp.u(8), 'Dentro da fechada', 'equipe', pg_temp.u(2), pg_temp.u(6));
+INSERT INTO public.estudio_pastas (id, nome, visibilidade, criado_por) VALUES (pg_temp.u(9), 'Só o Beto', 'so_eu', pg_temp.u(3));
 INSERT INTO public.estudio_projetos (projeto_id, dono_id, pasta_id) VALUES
     ('solto-ana', pg_temp.u(2), NULL), ('na-equipe', pg_temp.u(2), pg_temp.u(5)),
     ('so-da-ana', pg_temp.u(2), pg_temp.u(6)), ('dos-dois', pg_temp.u(2), pg_temp.u(7)),
-    ('herda-fechada', pg_temp.u(2), pg_temp.u(8));
+    ('herda-fechada', pg_temp.u(2), pg_temp.u(8)), ('da-ana-no-beto', pg_temp.u(2), pg_temp.u(9));
 
 -- 2. a tabela de quem vê o quê: (pessoa, projeto, vê?)
 DO $$ DECLARE c record; BEGIN
@@ -58,6 +59,8 @@ DO $$ DECLARE c record; BEGIN
     (2, 'so-da-ana', true),  (3, 'so-da-ana', false),     (1, 'so-da-ana', false),
     (3, 'dos-dois', true),   (1, 'dos-dois', false),
     (2, 'herda-fechada', true), (3, 'herda-fechada', false), (1, 'herda-fechada', false),
+    -- o Beto guardou o vídeo da Ana na pasta fechada dele: a dona não perde o próprio vídeo
+    (2, 'da-ana-no-beto', true), (3, 'da-ana-no-beto', true), (1, 'da-ana-no-beto', false),
     -- projeto que o banco não conhece: só o administrador
     (2, 'nao-existe', false), (1, 'nao-existe', true), (4, 'solto-ana', false)
   ) AS t(quem, projeto, ve) LOOP
@@ -71,7 +74,7 @@ SET LOCAL ROLE authenticated;
 SET LOCAL app.current_user_id = '33333333-3333-3333-3333-333333333333';
 DO $$ DECLARE vistos text[]; BEGIN
   SELECT array_agg(projeto_id ORDER BY projeto_id) INTO vistos FROM public.estudio_projetos;
-  ASSERT vistos = ARRAY['dos-dois', 'na-equipe'], format('Beto viu %s', vistos);
+  ASSERT vistos = ARRAY['da-ana-no-beto', 'dos-dois', 'na-equipe'], format('Beto viu %s', vistos);
   -- criar pasta devolvendo a linha (no original isto ficou 16 dias quebrado)
   INSERT INTO public.estudio_pastas (nome, criado_por) VALUES ('Do Beto', '33333333-3333-3333-3333-333333333333') RETURNING ARRAY[nome] INTO vistos;
   BEGIN

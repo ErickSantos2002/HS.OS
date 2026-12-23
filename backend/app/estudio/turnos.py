@@ -22,13 +22,22 @@ SQL_TURNO = """
       FROM public.estudio_turnos WHERE turn_id = $1::uuid
 """
 
-# Devolve o id só a quem reservou: aviso repetido não acorda duas vezes.
+# Devolve o id só a quem reservou: aviso repetido não acorda duas vezes. Reserva
+# que ficou sem envio (a API caiu, o gateway não respondeu) vale de novo depois de
+# 2 minutos, com o MESMO turno: se o gateway já tinha aceitado, ele deduplica.
 SQL_RESERVAR = """
     INSERT INTO public.estudio_turnos (turn_id, user_id, projeto_id, tipo, session_key)
     VALUES ($1::uuid, $2::uuid, $3, $4, $5)
-    ON CONFLICT (turn_id) DO NOTHING RETURNING turn_id::text
+    ON CONFLICT (turn_id) DO UPDATE SET criado_em = now()
+      WHERE estudio_turnos.disparado_em IS NULL
+        AND estudio_turnos.criado_em < now() - interval '2 minutes'
+    RETURNING turn_id::text
 """
-SQL_SOLTAR = "DELETE FROM public.estudio_turnos WHERE turn_id = $1::uuid"
+SQL_DISPARADO = "UPDATE public.estudio_turnos SET disparado_em = now() WHERE turn_id = $1::uuid"
+SQL_JA_DISPARADO = """
+    SELECT EXISTS (SELECT 1 FROM public.estudio_turnos
+                    WHERE turn_id = $1::uuid AND disparado_em IS NOT NULL)
+"""
 
 SQL_CONVERSA_OCUPADA = """
     SELECT EXISTS (
@@ -67,7 +76,7 @@ def turno_automatico(projeto: str, quando: datetime) -> str:
     return str(uuid.uuid5(_ESPACO, f"{projeto}|{quando.isoformat()}"))
 
 
-def recado(projeto: str, falhou: bool, detalhe: str = "") -> str:
+def recado(projeto: str, falhou: bool, detalhe: str = "", sem_fala: bool = False) -> str:
     """O texto que acorda a Cora. O detalhe vem de fora (nome de arquivo, erro
     do ffmpeg): entra como dado, sem quebra de linha nem colchete."""
     detalhe = re.sub(r"[\[\]\s]+", " ", str(detalhe or "")).strip()[:300]
@@ -76,6 +85,11 @@ def recado(projeto: str, falhou: bool, detalhe: str = "") -> str:
         return (f"[HS.Estúdio, aviso automático: a análise do projeto {projeto} FALHOU: "
                 f"{detalhe or 'sem detalhe'}]\n{origem} Confira com editar_video acao \"estado\", "
                 f"projeto \"{projeto}\", explique o problema em uma ou duas frases e diga o que dá para fazer.")
+    if sem_fala:
+        return (f"[HS.Estúdio, aviso automático: a análise do projeto {projeto} terminou e o vídeo não tem fala: "
+                f"{detalhe or 'sem detalhe'}]\n{origem} Não chame montar, que escolhe pelas frases. Olhe com "
+                f"editar_video acao \"ver\", projeto \"{projeto}\", conte em uma ou duas frases o que aparece e "
+                "pergunte o que a pessoa quer fazer com ele.")
     return (f"[HS.Estúdio, aviso automático: a análise do projeto {projeto} terminou]\n{origem} "
             "Siga com o que combinaram nesta conversa (guia_de_edicao parte \"edicao\"): confira com editar_video "
             f"acao \"estado\" e \"ler\", projeto \"{projeto}\", e monte a primeira versão. Se faltar uma "

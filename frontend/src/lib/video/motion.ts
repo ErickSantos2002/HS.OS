@@ -646,7 +646,7 @@ function desenhar(t, dur) {
     campos: [
       { chave: "episodio", rotulo: "Episódio", tipo: "texto", valor: "Episódio 1" },
       { chave: "titulo", rotulo: "Título (quebre a linha com |)", tipo: "texto", valor: "AS LIÇÕES|DA TAY" },
-      { chave: "creditos", rotulo: "Créditos (separe com ·)", tipo: "texto", valor: "dn.ia · dn.os · dn.ia" },
+      { chave: "creditos", rotulo: "Créditos (separe com ·)", tipo: "texto", valor: "Direção · Roteiro · Edição" },
       { chave: "cor", rotulo: "Cor", tipo: "cor", valor: "#FFFFFF" },
     ],
     codigo: `<div id="palco"><div id="capa" data-parte="capa"><div id="ep"><i id="l1"></i><span id="ept"></span><i id="l2"></i></div><div id="tit"></div><i id="l3"></i><div id="cred"></div><i id="l4"></i></div></div>
@@ -751,8 +751,8 @@ function desenhar(t, dur) {
     id: "ficha", nome: "Ficha do produto", duracao: 5, porCima: true,
     descricao: "No canto de cima, a marca e o nome; os dados entram um embaixo do outro no ritmo da fala e o preço fecha numa etiqueta vermelha. Para produto, plano, ferramenta.",
     campos: [
-      { chave: "marca", rotulo: "Marca (pequena, em cima)", tipo: "texto", valor: "dn.ia" },
-      { chave: "nome", rotulo: "Nome do produto", tipo: "texto", valor: "dn.os" },
+      { chave: "marca", rotulo: "Marca (pequena, em cima)", tipo: "texto", valor: "Sua marca" },
+      { chave: "nome", rotulo: "Nome do produto", tipo: "texto", valor: "Nome do produto" },
       { chave: "itens", rotulo: "Dados (separe com |; \"valor: rótulo\")", tipo: "texto", valor: "8 minds: no mesmo time | 24/7: trabalhando | 1 tela: tudo junto" },
       { chave: "preco", rotulo: "Preço (vazio = sem etiqueta)", tipo: "texto", valor: "R$ 997" },
       { chave: "rotulo_preco", rotulo: "Rótulo do preço", tipo: "texto", valor: "por mês" },
@@ -895,8 +895,8 @@ function desenhar(t, dur) {
     id: "colagem", nome: "Colagem", duracao: 4, porCima: true,
     descricao: "Quem fala vira uma colagem: nome numa faixa preta com etiqueta vermelha, a frase num papel rasgado com marca-texto e um adesivo com fita e círculo desenhado. Use com o Colagem · fundo de papel atrás da pessoa.",
     campos: [
-      { chave: "nome", rotulo: "Nome", tipo: "texto", valor: "RODRIGO NASCIMENTO" },
-      { chave: "cargo", rotulo: "Etiqueta (cargo)", tipo: "texto", valor: "Co-fundador da dn.ia" },
+      { chave: "nome", rotulo: "Nome", tipo: "texto", valor: "NOME DA PESSOA" },
+      { chave: "cargo", rotulo: "Etiqueta (cargo)", tipo: "texto", valor: "Cargo na empresa" },
       { chave: "frase", rotulo: "Frase no papel", tipo: "texto", valor: "“E sinceramente… é melhor que eu.”" },
       { chave: "destaque", rotulo: "Trecho com marca-texto", tipo: "texto", valor: "é melhor que eu." },
       { chave: "icone", rotulo: "Adesivo (um símbolo ou emoji; vazio = sem)", tipo: "texto", valor: "✳" },

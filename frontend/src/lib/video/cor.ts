@@ -64,7 +64,7 @@ export const LOOKS: Record<string, Look> = {
   fresco: { id: "fresco", nome: "Fresco", descricao: "Verde nas sombras, ar limpo. Bem-estar e gente.",
     grade: g({ exposicao: 0.03, contraste: 1.04, saturacao: 1.02, temperatura: -0.1, sombras: { cor: "#1F3B2D", forca: 0.3 }, realces: { cor: "#E9FFF1", forca: 0.18 } }) },
 };
-export const ORDEM_DOS_LOOKS = ["natural", "dnia", "cinema-quente", "teal-laranja", "frio-tech", "filme-desbotado", "pb-dramatico", "vintage",
+export const ORDEM_DOS_LOOKS = ["natural", "cinema-quente", "teal-laranja", "frio-tech", "filme-desbotado", "pb-dramatico", "vintage",
   "matte", "documental", "luxo", "neon", "verao", "pastel", "impacto", "vhs", "fresco"];
 
 const lim = (x: number, a: number, b: number) => Math.max(a, Math.min(b, Number.isFinite(x) ? x : a));

@@ -14,7 +14,7 @@ export const DESCRICAO =
   "ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) " +
   "e as regras de corte da dn.ia (a skill dnos-estudio-video). Siga essas regras. " +
   "Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). " +
-  "ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), com a marca da dn.ia: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. " +
+  "ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), prontas para usar: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. " +
   "Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. " +
   "Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. " +
   "B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. " +
@@ -73,7 +73,7 @@ const operacao = objeto({
   cena: texto("id da cena (reordenar_cena, estado_da_cena)"),
   posicao: numero("reordenar_cena: nova posição, começando em 0"),
   estado: { type: "string", enum: ["", "a_revisar", "aprovada"] },
-  estilo: texto("estilo_de_video: id do preset (dnia-reels, anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"),
+  estilo: texto("estilo_de_video: id do preset (anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"),
   pedaco: texto("id do pedaço (trocar_take, aparar, dividir, transicao)"),
   midia: texto("id da mídia (m1, m2…): trocar_take, por_apoio, inserir_trecho, por_som, corrigir_falante"),
   pessoa: texto("corrigir_falante: quem fala no trecho (de e ate em segundos DA MÍDIA), ex.: Carlos"),
@@ -140,7 +140,7 @@ const operacao = objeto({
     fonte: texto("efeitos com texto: fonte do texto (sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; padrao = a do efeito)"),
     lado: texto("tela-dividida: onde fica a pessoa — baixo, cima, esquerda ou direita; palavra-gigante: direção — esquerda, direita, sobe (de baixo para cima) ou desce"),
     movimento: texto("palavra-gigante: atravessa (padrão), entra-e-fica (entra, para no meio e sai) ou surge (aparece no lugar crescendo)"),
-    fundo: texto("moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro). fundo-dnia: quente-luz (padrão), quente, escuro, creme, creme-luz ou areia"), arranjo: texto("moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"), destacar: simNao("moldura-cartoes: o item que está sendo dito acende e os anteriores apagam (padrão sim)"), apoio: texto("moldura-cartoes: frase de apoio ao lado da moldura, 2 partes por | (\"Um passo | de cada vez\"; a 2ª na cor)"), cursor: simNao("convite-aula: cursor que vai até o botão e clica (padrão sim)"), objeto: texto("metafora-3d: o objeto da biblioteca (carro)"), pecas: texto("metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"), cena: texto("cena-pronta: texto (frase entrando palavra por palavra, em titulo; até ~6 palavras), grafico (barras: \"Jan 18 | Fev 31\"), agente (agente de IA trabalhando: titulo do painel, pergunta, plano, passos, resposta) ou a chave de uma animação do catálogo (acao catalogo, receita animacoes), com os campos dela em props"), props: texto("cena-pronta com animação do catálogo: os campos dela em JSON, ex. {\"text\": \"Opere com IA\"} (os nomes vêm em acao catalogo, receita animacoes, animacao <chave>); cor e letra saem com a marca"), pergunta: texto("cena-pronta agente: a pergunta que a pessoa faz ao agente"), plano: texto("cena-pronta agente: o plano em até 4 passos, por | (\"Comparar o funil | Separar por canal\")"), passos: texto("cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"),
+    fundo: texto("moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro)"), arranjo: texto("moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"), destacar: simNao("moldura-cartoes: o item que está sendo dito acende e os anteriores apagam (padrão sim)"), apoio: texto("moldura-cartoes: frase de apoio ao lado da moldura, 2 partes por | (\"Um passo | de cada vez\"; a 2ª na cor)"), cursor: simNao("convite-aula: cursor que vai até o botão e clica (padrão sim)"), objeto: texto("metafora-3d: o objeto da biblioteca (carro)"), pecas: texto("metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"), cena: texto("cena-pronta: texto (frase entrando palavra por palavra, em titulo; até ~6 palavras), grafico (barras: \"Jan 18 | Fev 31\"), agente (agente de IA trabalhando: titulo do painel, pergunta, plano, passos, resposta) ou a chave de uma animação do catálogo (acao catalogo, receita animacoes), com os campos dela em props"), props: texto("cena-pronta com animação do catálogo: os campos dela em JSON, ex. {\"text\": \"Opere com IA\"} (os nomes vêm em acao catalogo, receita animacoes, animacao <chave>); cor e letra saem com a marca"), pergunta: texto("cena-pronta agente: a pergunta que a pessoa faz ao agente"), plano: texto("cena-pronta agente: o plano em até 4 passos, por | (\"Comparar o funil | Separar por canal\")"), passos: texto("cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"),
     largura: numero("moldura: largura da janela do vídeo 0.25..1 (x, y = centro dela); telas-flutuantes: largura das telas 0.3..0.95; demo-e-pessoa: largura do cartão 0.3..1"), altura: numero("moldura: altura da janela 0.2..1; demo-e-pessoa: altura do cartão 0.12..0.62"),
     foco: numero("moldura / tela-dividida / demo-e-pessoa: 0..1, que faixa do vídeo aparece na janela (0.4 = rosto)"),
     inicio_midia: numero("tela-dividida / video / demo-e-pessoa / tela-de-produto: segundo do vídeo onde ele começa"),
@@ -150,8 +150,7 @@ const operacao = objeto({
     formato: texto("tela-de-produto: formato do cartão — vazio ou auto = o formato da área principal da câmera (aproxima e a área cabe inteira; use este); 16:9, 4:3, 1:1… só se quiser fixar. ligacao: não precisa (segue a tela de baixo sozinha)"),
     selo: texto("tela-de-produto: selo curto embaixo do cartão (até 6 palavras; vazio = sem selo)"),
     selo_em: numero("tela-de-produto: segundo em que o selo entra (vazio = 0,6)"),
-    versao: texto("identidade de redes (marca-dnia, frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"),
-    exemplo: simNao("marca-dnia: sim = rótulo \"exemplo\" no canto (tela simulada)"),
+    versao: texto("identidade de redes (frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"),
     aprovacoes: texto("cartoes-aprovacao: \"segundo: RÓTULO :: pergunta :: botão | …\" (ex.: \"0.3: E-MAIL · KIRA :: Enviar a resposta para o Fernando? :: Enviar\")"),
     aprovado_em: numero("cartoes-aprovacao: segundo em que todos ficam aprovados (✓ verde); vazio = nunca"),
     entregas: texto("entregas-minds: \"segundo: Mind: o que entrega | …\" (ex.: \"0.3: Kira: post | 1: Cora: vídeo\")"),
@@ -166,7 +165,6 @@ const operacao = objeto({
     chamada: simNao("tela-de-produto: sim = antes da tela, o título entra sozinho, grande, no meio, e encolhe até o alto enquanto a tela aparece (destaca o momento: \"Ela também liga para o cliente\")"),
     chamada_dur: numero("tela-de-produto com chamada: segundos da chamada (0,8 a 4; vazio = 1,8)"),
     ajustar_areas: simNao("tela-de-produto: nao = não ajustar as bordas das áreas até a margem vazia (padrão: ajusta sozinho quando você põe ou muda as áreas)"),
-    logo: simNao("tela-de-produto / letreiro-de-produto: logo da dn.ia no canto (padrão sim)"),
     falas: texto("ligacao: \"segundo: quem: frase | …\" (quem fala primeiro fica na cor). narracao: \"segundo: frase | …\""),
     fim: texto("ligacao: o resultado no fim da ligação (ex.: Ligação encerrada · reunião marcada)"),
     desloc_x: numero("qualquer efeito (menos tela inteira): desloca na largura, -1..1 (0.1 = 10% para a direita)"),
@@ -197,7 +195,7 @@ const operacao = objeto({
       cor_por_pessoa: simNao("sim = cada pessoa que fala numa cor (a 1ª fica com a cor do estilo); precisa das vozes reconhecidas"),
       nome_de_quem_fala: simNao("sim = o nome de quem fala pequeno em cima da frase (só vozes cadastradas)") }),
     imagem: objeto({
-      look: texto("natural, dnia, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"),
+      look: texto("natural, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"),
       realce: simNao("sim = melhorar as cores (um pouco mais de contraste e cor no vídeo inteiro)"),
       exposicao: numero("-0.3 a 0.3"), contraste: numero("0.6 a 1.5"), saturacao: numero("0 a 1.8"), temperatura: numero("-1 frio a 1 quente"),
       desbotar: numero("0 a 1"), granulacao: numero("0 a 1"), vinheta: simNao(""),
@@ -241,7 +239,7 @@ export const parametros = objeto({
     items: objeto({ url: texto("link (Higgsfield, Drive, direto)"), caminho: texto("arquivo que você já tem na máquina: copie antes para /var/lib/dnos-estudio/entrada/ (a caixa de entrada do dn.estudio) e mande esse caminho"), nome: texto(""), marca: texto("item da Biblioteca da marca: o id que marca_buscar devolveu (com o link dele em url); se já está no projeto, reaproveita") }) },
   so_motion: objeto({ duracao: numero("segundos do vídeo (2 a 180); maior que zero liga o modo"), fundo: texto("cor do fundo liso em #hex (vazio = #0A0A0A)"), formato: texto("9:16 (padrão), 4:5, 1:1 ou 16:9") },
     "novo: vídeo só de motion, sem pessoa e sem mídia — o projeto nasce com um fundo liso na linha do tempo (o único pedaço; id em ler) e as cenas animadas entram por cima com operar → efeito. Não chame montar."),
-  termos: texto("novo: nomes e termos que a transcrição deve acertar (ex.: dn.ia, Rock, CRM)"),
+  termos: texto("novo: nomes e termos que a transcrição deve acertar (ex.: Health & Safety, NR-35, calibração)"),
   cenas: { type: "array", description: "montar: cenas em ordem, cada uma com as frases (ids da análise) que entram",
     items: objeto({ nome: texto(""), motivo: texto(""),
       itens: { type: "array", items: objeto({ frase: texto("id da frase (f3) ou m2:f3 se houver mais de uma mídia"),
@@ -254,7 +252,7 @@ export const parametros = objeto({
   escolha: texto("copiar_estilo passo aprovar: o quadro e a versão que a pessoa aprovou, com as palavras dela"),
   etapa: numero("propor: 2 = visual (preset, efeitos, transições) ou 3 = som e acabamento (música, voz, capa, versões)"),
   kit: { ...KIT, description: "propor etapa 2: o kit do vídeo (letra, cor de destaque e recursos) — aparece no cartão para a pessoa aprovar junto com o roteiro. Vazio = o kit automático (letra e cor da legenda)" },
-  presets: listaDeTexto("propor etapa 2: 2 ou 3 ids de preset de vídeo que combinam com o vídeo (ids do catalogo, ex.: dnia-reels, tecnologia, anuncio)"),
+  presets: listaDeTexto("propor etapa 2: 2 ou 3 ids de preset de vídeo que combinam com o vídeo (ids do catalogo, ex.: tecnologia, anuncio, aula)"),
   propostas: { type: "array", description: "propor. ETAPA 2 = ROTEIRO VISUAL (skill dnos-estudio-direcao): um momento por item com funcao, recurso, visual e de — o serviço recusa item sem função, com texto que repete a legenda ou com o texto de exemplo do modelo. ETAPA 3: texto e onde (o que fazer no som e acabamento). A pessoa marca no cartão quais quer",
     items: objeto({
       funcao: texto("etapa 2: por que este momento entra — gancho, tese, dado, virada, erro, exemplo, lista, prova, apresentacao, pergunta, sintese, chamada ou ritmo"),
@@ -285,7 +283,7 @@ export const parametros = objeto({
   padrao: texto("responder_padrao: id da sugestão (vem em padroes_para_perguntar de acao regras, ex.: kaw|sem_musica)"),
   decisao: { type: "string", enum: ["", "regra", "nao"], description: "responder_padrao: regra (a pessoa disse que vira regra) ou nao (não pergunta mais)" },
   // vozes (17/10)
-  cargo: texto("cadastrar_voz: cargo da pessoa (sai no nome automático), ex.: Co-CEO · dn.ia"),
+  cargo: texto("cadastrar_voz: cargo da pessoa (sai no nome automático), ex.: Técnico de segurança"),
   autorizado: simNao("cadastrar_voz: sim só depois que a própria pessoa autorizou guardar a voz dela (dado biométrico)"),
   grupo: texto("cadastrar_voz: id da voz achada por vozes_do_video (g1, g2…), no lugar de midia/de/ate"),
   porque: texto("guardar_referencia: em uma frase, o que a pessoa gostou neste vídeo, como ela disse (ex.: música baixinha, poucos efeitos, órbita no fim)"),

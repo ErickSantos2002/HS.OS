@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { RAIZ } from "./rodar-motor.mjs";
+import { CHROME, RAIZ } from "./rodar-motor.mjs";
 
 const TOKEN = "so-para-teste-".repeat(3);
 
@@ -13,7 +13,7 @@ export async function comServico(fazer) {
   const porta = await new Promise((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
   const url = `http://127.0.0.1:${porta}`;
   const processo = spawn(process.execPath, [join(RAIZ, "servico.mjs"), "--porta", String(porta), "--dados", dados],
-    { env: { ...process.env, ESTUDIO_TOKEN: TOKEN }, stdio: "ignore" });
+    { env: { ...process.env, ESTUDIO_TOKEN: TOKEN, DNOS_CHROMIUM: CHROME ?? "" }, stdio: "ignore" });
   const api = async (corpo) => (await fetch(`${url}/api`, { method: "POST", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" }, body: JSON.stringify(corpo) })).json();
   try {
     let de_pe = false;

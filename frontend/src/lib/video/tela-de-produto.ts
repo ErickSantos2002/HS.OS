@@ -1,16 +1,15 @@
 /* Tela de produto (28/11): a camada do vídeo de produto "modelo Notion". O vídeo da gravação é desenhado por baixo
    (editor: no quadro; motor: no ffmpeg) dentro do cartão; esta camada pinta o creme em volta do cartão (um recorte de
    cantos redondos com sombra suave), o título no alto palavra a palavra (1 ou 2 palavras em azul), o selo escuro
-   embaixo e o logo da dn.ia no canto. Regras do Rodrigo: uma mensagem por tela, mostrar o resultado, sem pausa morta. */
+   embaixo. O logo da dn.ia que vinha no canto saiu em 23/12/2026. Regras do Rodrigo: uma mensagem por tela, mostrar o resultado, sem pausa morta. */
 import { aspectoDoCartao, aspectoDoCartaoDaTela, cartaoNoQuadro } from "./camera-de-produto";
-import { LOGO_DNIA_ESCURO } from "./logo-dnia-escuro";
 
 export const CREME = "#F6F5F1";
 const AZUL = "#3D61FF";
 
 export interface ParametrosDaTela {
   midia?: string; formato?: string; areas?: unknown; titulo?: string; destaque?: string; selo?: string; selo_em?: number;
-  fundo_cor?: string; logo?: boolean | string;
+  fundo_cor?: string;
   /** 29/11: o título entra grande no meio, sozinho, e encolhe até o alto enquanto a tela aparece (destaca o momento) */
   chamada?: boolean | string; chamada_dur?: number;
 }
@@ -89,14 +88,6 @@ export function montarTelaDeProduto(raiz: HTMLElement, p: ParametrosDaTela, ctx:
     raiz.appendChild(selo);
   }
 
-  // logo da dn.ia no canto (regra: logo em todo quadro)
-  if (p.logo === undefined || sim(p.logo)) {
-    const logo = doc.createElement("img");
-    logo.src = LOGO_DNIA_ESCURO;
-    logo.alt = "";
-    logo.style.cssText = `position:absolute;right:1.6%;bottom:2.2%;width:${px(0.034)};height:auto;opacity:.9`;
-    raiz.appendChild(logo);
-  }
 
   const seloEm = (Number.isFinite(Number(p.selo_em)) ? Number(p.selo_em) : 0.6) + (comChamada ? durChamada : 0);
   const GRANDE = 2.3; // a chamada é 2,3× o título
@@ -132,7 +123,7 @@ export function montarTelaDeProduto(raiz: HTMLElement, p: ParametrosDaTela, ctx:
 }
 
 /* ---------- letreiro (abertura e fecho): frase no creme, palavra a palavra, com o logo do produto (imagem da Mídia) */
-export interface ParametrosDoLetreiro { titulo?: string; destaque?: string; midia?: string; subtitulo?: string; fundo_cor?: string; logo?: boolean | string }
+export interface ParametrosDoLetreiro { titulo?: string; destaque?: string; midia?: string; subtitulo?: string; fundo_cor?: string }
 export function montarLetreiroDeProduto(raiz: HTMLElement, p: ParametrosDoLetreiro, ctx: { midias?: Record<string, { url?: string; tipo?: string }> }) {
   const doc = raiz.ownerDocument;
   const W = Math.max(1, raiz.clientWidth);
@@ -171,12 +162,6 @@ export function montarLetreiroDeProduto(raiz: HTMLElement, p: ParametrosDoLetrei
     subEl.style.cssText = `font:600 ${px(0.0125)} Inter, system-ui, sans-serif;color:#16171d;opacity:0`;
     sub.split(/\s+/).forEach((w) => { const s = doc.createElement("span"); s.textContent = w + " "; if (destaques.has(semAcento(w))) s.style.color = AZUL; subEl!.appendChild(s); });
     caixa.appendChild(subEl);
-  }
-  if (p.logo === undefined || sim(p.logo)) {
-    const logo = doc.createElement("img");
-    logo.src = LOGO_DNIA_ESCURO; logo.alt = "";
-    logo.style.cssText = `position:absolute;right:1.6%;bottom:2.2%;width:${px(0.034)};height:auto;opacity:.9`;
-    raiz.appendChild(logo);
   }
   return (tl: number) => {
     let a = "";

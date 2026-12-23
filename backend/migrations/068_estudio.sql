@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS public.estudio_turnos (
   session_key text NOT NULL,
   criado_em   timestamptz NOT NULL DEFAULT now(),
   -- Começo da última chamada do turno: diz se o agente já viu a análise pronta.
-  visto_em    timestamptz
+  visto_em    timestamptz,
+  -- Só do aviso automático: o gateway aceitou. Nulo = reservado e ainda não entregue.
+  disparado_em timestamptz
 );
 CREATE INDEX IF NOT EXISTS idx_estudio_turnos_projeto ON public.estudio_turnos (projeto_id, criado_em DESC);
 
@@ -97,12 +99,13 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
 $$;
 
 -- A organização de um projeto (dono e pasta) deixa esta pessoa vê-lo?
+-- O dono sempre vê: outra pessoa pode guardar o vídeo dele numa pasta fechada.
 CREATE OR REPLACE FUNCTION public.estudio_ve_linha(_dono uuid, _pasta uuid, _uid uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT public.estudio_pode_usar(_uid) AND CASE
+  SELECT public.estudio_pode_usar(_uid) AND (COALESCE(_dono = _uid, false) OR CASE
     WHEN _pasta IS NOT NULL THEN public.estudio_ve_pasta(_pasta, _uid)
-    ELSE COALESCE(_dono = _uid, false) OR public.has_role(_uid, 'administrador')
-  END;
+    ELSE public.has_role(_uid, 'administrador')
+  END);
 $$;
 
 CREATE OR REPLACE FUNCTION public.estudio_pode_ver(_uid uuid, _projeto text)
