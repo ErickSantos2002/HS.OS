@@ -38,8 +38,9 @@ import { autorDaCitacao, montarResposta, trechoParaCitar, type Citacao, textoDaC
 import { Composer } from "./Composer";
 import { MenuDeSkills, TarjaDaSkill } from "@/components/chat/MenuDeSkills";
 import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
+import { VideoNoEstudio } from "@/components/chat/VideoNoEstudio";
 import { useUltimaAcao } from "@/lib/andamento";
-import { useRespostaPorOpcao } from "@/lib/opcoes-do-agente";
+import { usePreencherResposta, useRespostaPorOpcao } from "@/lib/opcoes-do-agente";
 import { comandoEmAndamento, pedidoComSkill, textoSemOComando, type SkillDoMenu } from "@/lib/comando-do-chat";
 import { FolhaDeAcoes, FolhaDeAnexo, FolhaDeEmoji } from "./Folhas";
 import { BolhaPensandoDoAgente, ListaDoAgente, type AcoesDoAgente } from "./ListaDoAgente";
@@ -128,8 +129,13 @@ export function TelaConversaAgente({
   const ultimaAcao = useUltimaAcao(agentId, isAgentWorking);
   useRespostaPorOpcao(
     (texto) => { colado.current = true; void conversa.enviarPergunta(texto, async () => []); },
-    !isAgentWorking && !enviando,
+    ativa && !isAgentWorking && !enviando,
   );
+  usePreencherResposta((texto) => {
+    if (!ativa) return;
+    setRascunho(rascunho.trim() ? `${rascunho}\n${texto}` : texto);
+    requestAnimationFrame(() => campoRef.current?.focus());
+  });
   const [skillEscolhida, setSkillEscolhida] = useState<SkillDoMenu | null>(null);
   const [menuFechado, setMenuFechado] = useState(false);
   const comando = skillsDoAgente.length && !menuFechado ? comandoEmAndamento(rascunho, rascunho.length) : null;
@@ -206,6 +212,7 @@ export function TelaConversaAgente({
         {isAgentWorking && <BolhaPensandoDoAgente nome={nome} parcial={parcial} inicio={mensagens.at(-1)?.role !== "agent"} acao={ultimaAcao} />}
       </div>
       <div style={{ paddingBottom: bottomOffset, position: "relative" }}>
+        <div className="px-3"><VideoNoEstudio agentId={agentId} userId={user?.id} trabalhando={isAgentWorking} /></div>
         <AvaliacaoGuardi ehGuardi={ehMeuGuardi(agente, user?.id)} />
         {(comando || skillEscolhida) && (
           <div className="px-3">

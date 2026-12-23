@@ -287,6 +287,7 @@ Cores e letra do design system; logo oficial; avatares e telas com os agentes da
 
 ### Tarefa 5.3: tela e uso
 Cartão com ideia, formato, custo e saldo; resultado entra direto no projeto e vai para o R2; imagem, vídeo, áudio e dublagem; uso do mês por pessoa. Rosto de pessoa só com pedido expresso.
+- **Aparelho certo:** guia de aparência do Phoebus e do Phoebus Pro (ficha `phoebus-device-fidelity`, enviada pelo Nicholson em 23/12/2026) entra em `guia_de_edicao`: a Cora lê antes de todo prompt que mostre o aparelho, pergunta qual dos dois quando não estiver claro e usa os negativos do modelo certo
 - **Provas:** a soma da tela bate com o saldo do Higgsfield; uma geração real pequena, aprovada pelo Erick.
 
 ---

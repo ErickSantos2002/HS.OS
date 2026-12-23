@@ -37,8 +37,26 @@ export function lerOpcoes(texto: string): OpcoesDoAgente | null {
   return opcoes.length ? { opcoes } : null;
 }
 
-export function responderOpcao(texto: string) {
-  window.dispatchEvent(new CustomEvent<string>(EVENTO_RESPONDER_OPCAO, { detail: texto }));
+/** `false` = ninguém enviou: o agente ainda trabalha, ou a tela não é a da conversa. */
+export function responderOpcao(texto: string): boolean {
+  return !window.dispatchEvent(new CustomEvent<string>(EVENTO_RESPONDER_OPCAO, { detail: texto, cancelable: true }));
+}
+
+export const EVENTO_PREENCHER_RESPOSTA = "hsos:preencher-resposta";
+
+/** Põe o começo da resposta no campo de digitação; quem envia é a pessoa. */
+export function preencherResposta(texto: string) {
+  window.dispatchEvent(new CustomEvent<string>(EVENTO_PREENCHER_RESPOSTA, { detail: texto }));
+}
+
+export function usePreencherResposta(preencher: (texto: string) => void) {
+  const ref = useRef(preencher);
+  ref.current = preencher;
+  useEffect(() => {
+    const ouvir = (e: Event) => ref.current((e as CustomEvent<string>).detail);
+    window.addEventListener(EVENTO_PREENCHER_RESPOSTA, ouvir);
+    return () => window.removeEventListener(EVENTO_PREENCHER_RESPOSTA, ouvir);
+  }, []);
 }
 
 /**
@@ -52,7 +70,9 @@ export function useRespostaPorOpcao(enviar: (texto: string) => void, pode: boole
   useEffect(() => {
     const ouvir = (e: Event) => {
       const texto = (e as CustomEvent<string>).detail;
-      if (ref.current.pode && texto) ref.current.enviar(texto);
+      if (!ref.current.pode || !texto) return;
+      e.preventDefault(); // diz a quem tocou que a resposta foi
+      ref.current.enviar(texto);
     };
     window.addEventListener(EVENTO_RESPONDER_OPCAO, ouvir);
     return () => window.removeEventListener(EVENTO_RESPONDER_OPCAO, ouvir);

@@ -32,7 +32,7 @@ export function linhaDoAndamento(a: AndamentoDoEstudio): LinhaDoAndamento {
   if (a.fase === "analisando") return { titulo: "Analisando o vídeo", pct: null, ativo: true };
   if (a.recente?.estado === "parado") return { titulo: `${a.recente.rotulo}: parado`, pct: null, ativo: false, erro: a.recente.por ? `parado por ${a.recente.por}` : "parado" };
   if (a.recente?.estado === "erro") return { titulo: `${a.recente.rotulo}: deu erro`, pct: null, ativo: false, erro: a.recente.erro ?? undefined };
-  return { titulo: a.analisado ? "Pronto no dn.estudio" : "No dn.estudio", pct: null, ativo: false };
+  return { titulo: a.analisado ? "Pronto no estúdio" : "No estúdio", pct: null, ativo: false };
 }
 
 /** Há o que parar (24/11): um trabalho rodando, algo na fila ou a análise marcada como em curso. */
@@ -64,7 +64,7 @@ export function baseDeEdicao(editor: string | null | undefined): string | null {
 export async function pararNoEstudio(baseEdicao: string, quem: string | null | undefined): Promise<{ parados: number; mensagem?: string }> {
   const r = await fetch(`${baseEdicao}/parar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quem: quem ?? "" }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok || !j?.ok) throw new Error(j?.erro || `o dn.estudio respondeu ${r.status}`);
+  if (!r.ok || !j?.ok) throw new Error(j?.erro || `o estúdio respondeu ${r.status}`);
   return { parados: Number(j.parados) || 0, mensagem: j.mensagem };
 }
 
@@ -82,7 +82,7 @@ export function esperaDaPrevia(a: AndamentoDoEstudio | null): { texto: string; p
 
 /** "cora" → "Cora"; o dn.estudio fala por ele mesmo. */
 export function nomeDoAutor(autor: string): string {
-  if (!autor || autor === "estudio" || autor === "editor") return "dn.estudio";
+  if (!autor || autor === "estudio" || autor === "editor") return "HS.Estúdio";
   return autor.charAt(0).toUpperCase() + autor.slice(1);
 }
 
@@ -144,7 +144,7 @@ export function etapaDoVideo(envio: { estado: "enviando" | "analisando" | "erro"
   if (envio?.estado === "enviando" || envio?.estado === "erro") return "envio";
   if (!a) return envio ? "analise" : "envio";
   const tipo = a.trabalho?.tipo ?? a.na_fila[0]?.tipo;
-  if (!a.analisado || a.fase === "analisando" || (tipo && TRABALHOS_DA_ANALISE.has(tipo) && !a.passos.some((p) => nomeDoAutor(p.autor) !== "dn.estudio"))) return "analise";
+  if (!a.analisado || a.fase === "analisando" || (tipo && TRABALHOS_DA_ANALISE.has(tipo) && !a.passos.some((p) => nomeDoAutor(p.autor) !== "HS.Estúdio"))) return "analise";
   if (tipo && TRABALHOS_DA_PREVIA.has(tipo)) return "previa";
   if (a.recente && a.recente.estado !== "erro" && TRABALHOS_DA_PREVIA.has(a.recente.tipo)) return "pronto";
   // prévia já saiu e ninguém mexeu depois dela (passo do agente mais novo = está editando de novo)
@@ -156,7 +156,7 @@ export function etapaDoVideo(envio: { estado: "enviando" | "analisando" | "erro"
   if (tipo || trabalhando || !a.passos.length) return "montagem";
   const desde = agora - ultimoPasso;
   // a análise acabou e o mind ainda está sendo chamado: ninguém mexeu, mas ele vem
-  if (!a.passos.some((p) => nomeDoAutor(p.autor) !== "dn.estudio")) return desde < CHAMANDO_O_MIND ? "montagem" : "pronto";
+  if (!a.passos.some((p) => nomeDoAutor(p.autor) !== "HS.Estúdio")) return desde < CHAMANDO_O_MIND ? "montagem" : "pronto";
   // o aviso de turno pode atrasar até 20 s; sem saber do turno (celular, thread), vale uma folga maior
   return desde < (trabalhando === false ? FOLGA_DO_TURNO : SEM_SABER_DO_TURNO) ? "montagem" : "pronto";
 }

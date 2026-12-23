@@ -90,9 +90,10 @@ import { ContextWindowIndicator } from "@/components/chat/ContextWindowIndicator
 import { SeloDoModelo } from "@/components/chat/SeloDoModelo";
 import { GravacaoNoCampo } from "@/components/chat/GravacaoNoCampo";
 import { MAX_GRAVACAO_SEG } from "@/lib/gravacao";
+import { VideoNoEstudio } from "@/components/chat/VideoNoEstudio";
 import { MenuMais } from "@/components/chat/MenuMais";
 import { tempoDeResposta } from "@/lib/tempo-de-resposta";
-import { useRespostaPorOpcao } from "@/lib/opcoes-do-agente";
+import { usePreencherResposta, useRespostaPorOpcao } from "@/lib/opcoes-do-agente";
 import { FaixaDeImagens, ehImagemDaFaixa, usaFaixa } from "@/components/chat/FaixaDeImagens";
 import { MenuDeSkills, TarjaDaSkill, type MenuDeSkillsHandle } from "@/components/chat/MenuDeSkills";
 import { useSkillsDoAgente } from "@/hooks/use-skills-do-agente";
@@ -1599,6 +1600,10 @@ export default function ChatPage() {
     (texto) => { agentShouldAutoScrollRef.current = true; void enviarPergunta(texto, async () => []); },
     !!effectiveAgentId && !isAgentWorking,
   );
+  usePreencherResposta((texto) => {
+    syncToDraft(inputLocalRef.current.trim() ? `${inputLocalRef.current}\n${texto}` : texto);
+    requestAnimationFrame(() => inputRef.current?.focus());
+  });
   // Trocou de agente: a skill escolhida era do outro.
   useEffect(() => { setSkillEscolhida(null); setComando(null); }, [effectiveAgentId]);
 
@@ -2222,6 +2227,7 @@ export default function ChatPage() {
         <div
           className={`mobile-chat-composer relative border-t border-border/30 bg-card p-3 md:p-4`}
         >
+          <VideoNoEstudio agentId={effectiveAgentId} userId={user?.id} trabalhando={isAgentWorking} />
           <AvaliacaoGuardi ehGuardi={!!effectiveAgentId && ehMeuGuardi(selectedAgent, user?.id)} />
           {comando && (
             <MenuDeSkills

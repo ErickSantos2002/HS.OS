@@ -29,7 +29,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { chmodSync, closeSync, copyFileSync, createReadStream, createWriteStream, existsSync, linkSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, statfsSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -4296,6 +4296,9 @@ function servirArquivo(req, res, arq) {
   const cab = { "content-type": tipo, "accept-ranges": "bytes", "access-control-allow-origin": "*", "cache-control": arq.endsWith(".json") ? "no-store" : "private, max-age=300",
     // versão do arquivo (11/10): o editor guarda a cópia leve no computador e só baixa de novo quando ela muda
     "x-dnos-versao": `${Math.round(st.mtimeMs)}-${st.size}`, "access-control-expose-headers": "x-dnos-versao, content-length, content-range" };
+  // botão "Baixar" do chat: desce com nome, em vez de abrir na aba (o <a download> não vale para outro domínio)
+  const nome = (new URL(req.url, "http://x").searchParams.get("baixar") ?? "").replace(/[\u0000-\u001f"\\/:]/g, "").trim().slice(0, 120);
+  if (nome) cab["content-disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`;
   if (req.method === "HEAD") { res.writeHead(200, { ...cab, "content-length": st.size }); return res.end(); }
   const faixa = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");
   // leitura que falha no meio (arquivo trocado, cliente saiu) só fecha a conexão
@@ -4735,7 +4738,7 @@ createServer(async (req, res) => {
         return res.end();
       }
       const arq = resolve(pasta(id), caminho.replace(/^midias\//, "midias/"));
-      if (!arq.startsWith(pasta(id) + "/") || !existsSync(arq) || caminho.includes("..")) return responder(res, 404, { ok: false, erro: "arquivo não encontrado" });
+      if (!arq.startsWith(resolve(pasta(id)) + sep) || !existsSync(arq) || caminho.includes("..")) return responder(res, 404, { ok: false, erro: "arquivo não encontrado" });
       if (caminho.startsWith("analise") || caminho.startsWith("pedido") || caminho.startsWith("trabalho-") || caminho === "origem.json") return responder(res, 404, { ok: false, erro: "arquivo não encontrado" });
       return servirArquivo(req, res, arq);
     }

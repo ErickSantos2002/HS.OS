@@ -10,6 +10,8 @@ import { BlocoBlock } from "@/components/chat/Blocos";
 import { MermaidBlock } from "@/components/chat/MermaidBlock";
 import { OpcoesDoAgente } from "@/components/chat/OpcoesDoAgente";
 import { CartaoDeDocumento, idDoDocumento } from "@/components/chat/CartaoDeDocumento";
+import { CartaoDoEstudio } from "@/components/chat/CartaoDoEstudio";
+import { LINGUAGENS_DO_ESTUDIO, lerCartaoDoEstudio } from "@/lib/estudio-cartao";
 import { LINGUAGENS_DE_OPCOES, lerOpcoes } from "@/lib/opcoes-do-agente";
 import { normalizarGrafico, tipoDeGrafico } from "@/lib/graficos";
 import { normalizarBloco, tipoDeBloco } from "@/lib/blocos";
@@ -115,9 +117,11 @@ function visualDoBloco(language: string, codeString: string) {
 function CodeBlock({ className, children }: { className?: string; children: React.ReactNode }) {
   const language = (/language-([\w-]+)/.exec(className || "")?.[1] || "").toLowerCase();
   const codeString = extractText(children);
+  const estudio = useMemo(() => (LINGUAGENS_DO_ESTUDIO.has(language) ? lerCartaoDoEstudio(codeString) : null), [language, codeString]);
   const visual = useMemo(() => visualDoBloco(language, codeString), [language, codeString]);
   if (visual && "grafico" in visual) return <ChartBlock grafico={visual.grafico} />;
   if (visual && "bloco" in visual) return <BlocoBlock bloco={visual.bloco} />;
+  if (estudio) return <CartaoDoEstudio cartao={estudio} />;
   const codigoCru = <CodigoCru className={className} language={language} codeString={codeString}>{children}</CodigoCru>;
   // Diagrama: os agentes já sabem a sintaxe; sem compilar, fica o código cru.
   if (language === "mermaid") return <MermaidBlock codigo={codeString} fallback={codigoCru} />;

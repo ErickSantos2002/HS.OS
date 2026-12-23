@@ -30,6 +30,14 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.58.0",
+    date: "2026-12-23",
+    changes: [
+      { kind: "novidade", text: "Cora, a editora de vídeo: para quem tem acesso ao HS.Estúdio, dá para mandar um vídeo na conversa com ela e receber a edição em etapas (corte, visual e som). Em cada etapa chega um cartão com o vídeo e os botões para aprovar ou pedir ajuste, no computador e no celular." },
+      { kind: "novidade", text: "Enquanto um vídeo é editado, a conversa com a Cora mostra o que está sendo feito e quanto falta." },
+    ],
+  },
+  {
     version: "2.57.1",
     date: "2026-12-23",
     changes: [
