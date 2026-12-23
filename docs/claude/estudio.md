@@ -74,9 +74,11 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
   permissões e abriria a emissão de nota aos Guardis.
 - **O motor acorda a Cora no fim da análise e do final ou amostra que ela pediu** (`t.avisar`). Exportar pela tela não
   avisa: quem está nela vê o andamento.
-- ⚠️ **A Cora ainda não enxerga os quadros** (medido em 23/12/2026): o gateway guarda a imagem que `olhar` devolve, mas o
-  `deepseek-chat` está declarado como só de texto e o modelo não a recebe. Ela corta pela fala; enquadramento e visual
-  saem às cegas. Falta declarar no gateway um modelo que lê imagem e repetir a pergunta "que cores você vê?".
+- **Modelo da Cora: `deepseek/deepseek-flash`, o único do DeepSeek que lê imagem** (`input: ["text","image"]` em
+  `models.providers.deepseek.models`). Com `deepseek-chat` o gateway descarta a imagem do `olhar` sem erro. Para
+  conferir, pergunte algo que só o quadro mostra ("que cores você vê?"). Os outros agentes seguem no `deepseek-chat`.
+- ⚠️ Modelo novo na config demora a aparecer no `models.list` (catálogo publicado), e o teste de modelo do HS.OS diz
+  `nao_registrado`. Quem diz a verdade é `openclaw models list --all --provider deepseek`, na VPS do gateway.
 
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.

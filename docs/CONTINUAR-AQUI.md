@@ -2,7 +2,7 @@
 
 ## ▶ 23/12/2026 — pendências pequenas fechadas; estúdio (#2801) em andamento
 
-**Em produção:** 2.58.0. **No ar, mas desligada:** nota no Tiny pelo Guardi (#2793, prazo 08/01).
+**Em produção:** 2.58.1. **No ar, mas desligada:** nota no Tiny pelo Guardi (#2793, prazo 08/01).
 Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: Tarefa 6 de
 `docs/superpowers/plans/2026-12-23-emitir-nota-pelo-guardi.md` e fim de `docs/claude/guardi.md`.
 
@@ -11,9 +11,8 @@ Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: T
 
 **Estúdio de vídeo (#2801), entrega 1 ligada em 23/12/2026** para o Erick e o Nicholson. Plano:
 `docs/superpowers/plans/2026-12-23-hs-estudio.md`; guia: `docs/claude/estudio.md`.
-- **Falta na entrega 1:** aviso automático também no fim do vídeo **final** (hoje só no fim da análise); um modelo
-  que enxergue os quadros (o `deepseek-chat` não recebe a imagem); a prova do
-  modelo com três vídeos reais; memória do gateway no dia seguinte. O Marketing entra depois da prova.
+- **Falta na entrega 1:** a prova com três vídeos reais (a Cora já lê imagem, com `deepseek-flash`) e a memória do
+  gateway no dia seguinte. O Marketing entra depois da prova.
 - A cópia dos projetos fora da VPS de vídeo é da entrega 2: até lá, só vídeo que se pode perder.
 - ⚠️ Os scripts do pacote do DN.OS (`setup.sh`, `instalar.sh`) nunca rodam nas VPS da HS.
 
