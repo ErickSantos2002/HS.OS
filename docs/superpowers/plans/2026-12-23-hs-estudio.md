@@ -222,11 +222,46 @@ vídeos reais, memória do dia seguinte e alguém de fora da lista tentando abri
 Uma rota por ação que a tela usa da `estudio-projetos` (305 linhas): projetos (listar, novo, renomear, mover, arquivar, apagar), lixeira (listar, restaurar, apagar de vez), pastas (CRUD, quem vê, até 3 níveis), pessoas e acesso (`PUT /api/estudio/acesso`, só administrador).
 - **Provas:** toda rota com `{id}` tem um teste de pasta invisível → 404, gerado a partir da lista de rotas, para rota nova não escapar; tirar alguém da lista tira também a Cora; mexer em pasta avisa pelo `Hub.publicar(topico, tipo, dados)`.
 
+**Produces** (tudo em `/api/estudio`, atrás de `exige_estudio`; 409 = o motor ou o banco recusou, com o motivo; 503 = estúdio fora):
+
+| Rota | Corpo → resposta |
+|---|---|
+| `GET /projetos` | → `{projetos: [{...motor, pasta_id, arquivado, dono_id, dono}], guardar_dias}`; sem o link de edição |
+| `POST /projetos` | `{nome, bytes, pasta_id?}` → `{projeto, base}`; `base` é o link de envio, só daquele projeto |
+| `PATCH /projetos/{projeto}` | `{nome?, pasta_id?, arquivado?}` |
+| `DELETE /projetos/{projeto}` | → lixeira por 15 dias |
+| `GET /lixeira`, `POST /lixeira/{item}/restaurar`, `DELETE /lixeira/{item}` | |
+| `GET /pastas`, `POST /pastas`, `PATCH /pastas/{pasta}`, `DELETE /pastas/{pasta}` | `{nome, cor, pai_id, visibilidade, pessoas}` |
+| `GET /pessoas` | → `{pessoas: [{id, nome}], eu}`; `?todas=true`, só administrador: todos, com `usa` e `admin` |
+
+**Decidido ao detalhar:**
+- O endereço `novo` do motor cria projeto sem dono e não chega à tela. A API escolhe o id, grava o dono e chama a ação nova `rascunho` do motor, que também recusa quando faltaria espaço. Recusou → a linha sai.
+- Apagar não tira a linha de `estudio_projetos`: ela é que diz de quem é o vídeo na lixeira. Só sai em "apagar de vez".
+- O aviso vai por `pg_notify('hsos_mudancas')` com `tabela: "estudio"`, sem id: a API tem 2 processos, e `hub.publicar` direto só alcança as telas ligadas ao mesmo. É a `escuta_banco` que chama o `Hub.publicar` nos dois.
+- `GET /projetos/{projeto}/link` segue em 403: o cartão do chat distingue "sem acesso" de "não existe mais".
+
+- [ ] Motor, `estudio-video/testes/rascunho.test.mjs`: `rascunho` com id escolhido devolve `base` que aceita upload; id repetido é recusado; `bytes` acima do espaço é recusado sem criar pasta; pelo MCP a ação não existe
+- [ ] `test_estudio_rotas.py`: `test_projeto_invisivel_e_404_em_toda_rota` percorre `router.routes` com `{` no caminho, por HTTP; rota sem corpo de exemplo na tabela do teste reprova
+- [ ] Listar só o visível e sem `editor`; criar grava o dono antes do motor e desfaz na recusa; nenhuma chamada ao motor com conexão aberta (o banco falso conta as abertas)
+- [ ] Apagar guarda a linha; lixeira esconde a dos outros; apagar de vez tira a linha
+- [ ] `test_estudio_pastas.py`: invisível → 404; visível sem permissão → 403; frase do gatilho → 409; aviso nas quatro escritas; mover vídeo para pasta que a pessoa não vê → 404
+- [ ] As mesmas regras no Postgres: casos novos em `backend/migrations/_testes/068_estudio.test.sql`
+- [ ] `python -m pytest tests -q` → passa; commit `feat(estudio): API da tela, pastas e lixeira (#2801)`
+
 ### Tarefa 2.2: página e lista
 **Files:** Create: `frontend/src/pages/EstudioPage.tsx`, `frontend/src/components/estudio/` (lista, lixeira, abas, andamento, exportar, confirmar, avisos); Modify: `frontend/src/App.tsx` (rota `/estudio/*`, `lazy`), o menu; Test: os testes do pacote, `frontend/src/test/estudio-peso.test.ts`, `frontend/e2e/estudio.spec.ts`
 
 Trocas: cliente do Supabase → `frontend/src/lib/api`; `auth-context`, `use-agents` e `use-branding` → os do HS.OS; `campos`, `carregando-marca`, `painel` e `trilho-redimensionavel` → componentes do design system.
 - **Provas:** o pacote inicial cresce no máximo 20 KB compactado; as cenas só baixam ao abrir um projeto que as usa; no celular a tela explica que o editor é de computador e mostra os vídeos; VPS fora → aviso na tela, e o resto do HS.OS normal.
+
+Referência visual: a prévia aprovada em 23/12/2026. "Continuar em segundo plano" e o editor abrindo só no computador fazem parte dela; o editor em si é a Entrega 3.
+
+- [ ] `estudio-projetos.test.ts` do pacote, com `pasta_id`, `arquivado` e `dono_id` vindo no próprio projeto
+- [ ] `estudio-lista.test.tsx`: aviso de originais que saem em N dias; pasta fechada com cadeado; estúdio fora → aviso com "Tentar de novo"; quem não é administrador não vê "Quem usa o Estúdio"
+- [ ] `estudio-novo-video.test.tsx`: cria, envia e inicia nessa ordem; o recado para a Cora só sai depois do iniciar; falha no envio mantém o que foi digitado
+- [ ] `estudio-peso.test.ts`: nada de `components/estudio` nem de `EstudioPage` é importado direto por quem entra no pacote inicial
+- [ ] `e2e/estudio.spec.ts`: lista, pasta, lixeira e celular, com a API falsa
+- [ ] vitest, `lint:teto`, `guarda:visual`, build (medir o pacote inicial antes e depois) e E2E → passam; commit
 
 ### Tarefa 2.3: cópia de segurança
 **Files:** Create: `estudio-video/copia-de-seguranca.mjs`, `estudio-video/restaurar.mjs`, timer no instalador; Modify: `backend/app/armazenamento.py` (`BUCKETS`), `backend/app/guardiao_backups.py`; Test: `estudio-video/testes/copia.test.mjs`, `backend/tests/test_estudio_final.py`
@@ -234,11 +269,24 @@ Trocas: cliente do Supabase → `frontend/src/lib/api`; `auth-context`, `use-age
 Toda noite: `projeto.json`, bibliotecas, finais e, do banco, pastas e donos. Prefixo próprio no R2, com credencial que só alcança esse lugar. Final sobe também ao terminar.
 - **Provas:** a limpeza de 14 dias não apaga final que ainda não subiu; `GET /api/estudio/projetos/{id}/final` cai para o R2 quando a VPS não tem mais o arquivo; o guardião avisa se a cópia de ontem não existe; **restauração de verdade numa pasta vazia**, com lista, receita, bibliotecas e finais conferidos um a um.
 
+- [ ] `copia.test.mjs`, com um R2 de mentira por HTTP: sobe o que mudou, não repete o que já subiu, confere tamanho e SHA-256; falha no meio não marca como feita
+- [ ] Limpeza: final sem marca de "subiu" fica, e o motivo sai no log; com a marca, sai
+- [ ] `restaurar.mjs` numa pasta vazia: lista, receita, bibliotecas e finais iguais byte a byte; pasta com conteúdo é recusada
+- [ ] `test_estudio_final.py`: invisível → 404; motor tem → link dele; motor não tem → link do R2; nenhum → 404; `estudio` em `guardiao_backups.ORIGENS`, calado enquanto o estúdio não está instalado
+- [ ] Suítes dos dois lados → passam; commit
+
 ### Tarefa 2.4: envio grande
 **Files:** Modify: `frontend/src/lib/video/envio-para-estudio.ts`, o anexo do chat; Test: `envio-video-estudio.test.tsx`
 
 Até 100 MB, anexo comum. Acima, até 8 GB, pedaços de 50 MB direto para a VPS, com 409 e retomada (o serviço já faz).
 - **Provas:** corta a rede no meio e continua; fecha e reabre a aba e continua; arquivo que deixaria menos de 15 GB livres → recusa antes de enviar, dizendo o motivo; quem está fora da lista vê o limite comum.
+
+O pedaço é de 16 MB (`lib/video/envio.ts`), não de 50: a Cloudflare corta o pedido em cerca de 100 s.
+
+- [ ] `envio-video-estudio.test.tsx`: até 100 MB segue como anexo; acima, cria pela API e envia; fora da lista → frase do limite comum e nenhum pedido ao estúdio
+- [ ] Rede cortada: o 409 com `recebido` diz de onde continuar; reabrir a aba e escolher o mesmo arquivo (nome, tamanho e data) continua, outro arquivo começa do zero
+- [ ] 507 e recusa de espaço param o envio, sem nova tentativa, com o motivo na tela
+- [ ] Suítes → passam; commit
 
 **Pronto:** prévia aprovada, deploy, restauração feita, e um vídeo de mais de 1 GB enviado pela tela.
 
