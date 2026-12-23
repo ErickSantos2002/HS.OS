@@ -37,6 +37,7 @@ import { detalheDoParado, fimQueFica, nomeDoMind, quemParou, tempoMaxDaAnalise }
 import { problemaDaFicha, problemaDaAprovacao, travaDoGerar, temLogo, capaTemTitulo, ORIGENS_DE_PESSOA, METODO as METODO_COPIAR_ESTILO } from "./copiar-estilo.mjs";
 import { momentosParaOlhar, naTelaEm, larguraDaFoto, resumirTexto, aplicarProposta, aplicarVarias, argumentosDoSom, catalogoDeMotion, cenaDoEfeito, catalogoParaAgentes, sonsAutomaticos, SONS_DE_EFEITO, lerProjeto, linhaDoTempo, estiloDoPedaco, presetEfetivo, montarBlocos, midiaEm, novoProjeto, proporMontagem, suspeitasDeErro, vaiAtras, usaPessoaRecortada, ESTILOS_DE_VIDEO, ESTILOS_DE_EDICAO, revisarMontagem, momentosDaFala, conferenciaAutomatica, ritmoDoEstilo, kitDoProjeto, validarRoteiro, efeitosComTextoPadrao, efeitosForaDoRoteiro, RECEITAS, MODELOS_DE_MOTION, ajustarArea, bordasComTexto, lerAreas, lerTrechos, parametrosEfetivos, PASSAGEM, cartaoDaTela, aspectoDoCartaoDaTela, enquadroDaArea } from "./lib/video.mjs";
 import { DESCRICAO, montarPedido, parametros } from "./ferramenta.mjs";
+import { buscarDeFora } from "./buscar.mjs";
 import { criarOAuth } from "./oauth.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -611,14 +612,15 @@ async function trazerMidia(item, destinoPasta) {
   if (!/^https?:\/\//.test(item.url || "")) throw Error("cada mídia precisa de url (http/https) ou caminho");
   if (/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(item.url)) throw Error("pasta do Drive: use a ação novo/iniciar, que abre a pasta e traz os vídeos dela");
   // vídeos brutos de 1 a 5 GB (04/10): até 2 h de download, e só se couber no disco com folga
-  const r = await fetch(await linkDoDrive(item.url), { redirect: "follow", signal: AbortSignal.timeout(120 * 60_000) });
-  if (!r.ok || !r.body) throw Error(`download falhou (${r.status}) em ${item.url}`);
-  const tamanho = Number(r.headers.get("content-length") || 0);
-  if (tamanho > ARQUIVO_MAX) { await r.body.cancel().catch(() => {}); throw Error(`arquivo grande demais (${(tamanho / 1e9).toFixed(1)} GB; até ${ARQUIVO_MAX / 1e9} GB): ${item.url}`); }
-  if (tamanho) try { conferirEspaco(tamanho); } catch (e) { await r.body.cancel().catch(() => {}); throw e; }
-  const tipo = r.headers.get("content-type") || "";
-  if (tipo.includes("text/html")) throw Error(`o link não entregou um vídeo (veio uma página). Confira se está compartilhado com "qualquer pessoa com o link": ${item.url}`);
-  await pipeline(Readable.fromWeb(r.body), createWriteStream(destino));
+  const r = await buscarDeFora(linkDoDrive(item.url));
+  if (r.status !== 200) { r.corpo.destroy(); throw Error(`download falhou (${r.status}) em ${item.url.split("?")[0]}`); }
+  const { tamanho, tipo } = r;
+  if (tamanho > ARQUIVO_MAX) { r.corpo.destroy(); throw Error(`arquivo grande demais (${(tamanho / 1e9).toFixed(1)} GB; até ${ARQUIVO_MAX / 1e9} GB): ${item.url}`); }
+  if (tamanho) try { conferirEspaco(tamanho); } catch (e) { r.corpo.destroy(); throw e; }
+  if (tipo.includes("text/html")) { r.corpo.destroy(); throw Error(`o link não entregou um vídeo (veio uma página). Confira se está compartilhado com "qualquer pessoa com o link": ${item.url}`); }
+  // sem tamanho anunciado, o teto vale na contagem: o disco é o mesmo de todo mundo
+  let veio = 0;
+  await pipeline(r.corpo, async function* (fonte) { for await (const p of fonte) { veio += p.length; if (veio > ARQUIVO_MAX) throw Error(`arquivo grande demais (até ${ARQUIVO_MAX / 1e9} GB)`); yield p; } }, createWriteStream(destino));
   return destino;
 }
 async function sondar(arq) {
@@ -3173,7 +3175,8 @@ async function acaoEstado(c) {
     c = { ...c, trabalho: an.id, esperar: Math.max(0, (ate - Date.now()) / 1000) };
   }
   const t = c.trabalho ? trabalhos.get(c.trabalho) ?? lerJson(join(pasta(c.projeto), `trabalho-${c.trabalho}.json`), null) : null;
-  if (c.trabalho && !t) throw Error("trabalho não encontrado");
+  // o trabalho é do projeto pedido, ou não existe: o HS.OS confere o acesso pelo projeto
+  if (c.trabalho && (!t || (c.projeto && t.projeto !== c.projeto))) throw Error("trabalho não encontrado");
   const limite = Date.now() + Math.min(55, Number(c.esperar ?? 0)) * 1000;
   while (t && (t.estado === "na_fila" || t.estado === "rodando") && Date.now() < limite) await new Promise((r) => setTimeout(r, 1000));
   const r = t ? { trabalho: t.id, tipo: t.tipo, estado: t.estado, etapa: t.etapa ?? null, erro: t.erro, saida: t.saida,

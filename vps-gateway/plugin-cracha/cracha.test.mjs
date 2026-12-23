@@ -50,3 +50,10 @@ test("nunca lança: o gancho é fail-closed", () => {
   const ruim = { get toolName() { throw new Error("x"); } };
   assert.equal(carimbar(SEG, ruim, ctx), undefined);
 });
+
+test("carimba o estúdio e o Higgsfield da Cora, e só o que é nosso (#2801)", () => {
+  const cora = { agentId: "cora", sessionKey: "agent:cora:hsos-x", runId: "hsos-1" };
+  for (const n of ["hsos-estudio-cora__editar_video", "mcp__hsos-estudio-cora__editar_video", "hsos-higgsfield-cora__gerar"])
+    assert.ok(carimbar(SEG, { toolName: n, params: {} }, cora), n);
+  for (const n of ["hsos-estudio__x", "outro-hsos-estudio-cora__x"]) assert.equal(carimbar(SEG, { toolName: n, params: {} }, cora), undefined, n);
+});

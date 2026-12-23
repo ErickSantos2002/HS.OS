@@ -34,6 +34,7 @@ from app.routers.meu_bot import router as meu_bot_router
 from app.routers.agenda import router as agenda_router
 from app.routers.mcp_email import router as mcp_email_router
 from app.routers.mcp_recado import router as mcp_recado_router
+from app.routers.mcp_estudio import router as mcp_estudio_router
 from app.routers.mcp_plano import router as mcp_plano_router
 from app.routers.mcp_bot import router as mcp_bot_router
 from app.routers.anexos import router as anexos_router
@@ -276,6 +277,7 @@ app.include_router(agenda_router)
 app.include_router(mcp_email_router)
 app.include_router(mcp_recado_router)
 app.include_router(mcp_plano_router)
+app.include_router(mcp_estudio_router)
 app.include_router(mcp_bot_router)
 app.include_router(anexos_router)
 app.include_router(artefatos_router)

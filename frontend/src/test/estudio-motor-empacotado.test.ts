@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { empacotar } from "../../../estudio-video/scripts/empacotar-motor.mjs";
+import { empacotar, ESQUEMA, esquemaDaFerramenta } from "../../../estudio-video/scripts/empacotar-motor.mjs";
 
 const LIB = resolve(__dirname, "../../../estudio-video/lib");
 const versionado = (nome: string) => readFileSync(resolve(LIB, nome), "utf8");
@@ -20,6 +20,10 @@ describe("motor empacotado", () => {
     // toBe em arquivo de MBs imprime o arquivo inteiro na falha: compara e diz o que fazer.
     for (const nome of ["video.mjs", "camadas.js"] as const)
       expect(gerado[nome] === versionado(nome), `${nome} está velho: rode "npm run motor:empacotar"`).toBe(true);
+  });
+
+  it("o esquema que a API lê é o da ferramenta do motor", async () => {
+    expect(readFileSync(ESQUEMA, "utf8") === await esquemaDaFerramenta(), 'ferramenta.json está velho: rode "npm run motor:empacotar"').toBe(true);
   });
 
   it("video.mjs exporta tudo o que motor-entrada.ts promete", async () => {

@@ -1,0 +1,4091 @@
+{
+ "descricao": "dn.estudio: analisa vídeos brutos, monta pelo que você escolher, aplica ajustes e gera prévia, amostra e final. ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) e as regras de corte da dn.ia (a skill dnos-estudio-video). Siga essas regras. Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), com a marca da dn.ia: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. Na etapa 2, chame acao \"momentos\" (com projeto) antes do roteiro visual: aponta os momentos fortes da fala (gancho, números, perguntas, listas, viradas, nomes, frase forte, chamada) com tempo e recursos sugeridos. Vídeo de referência (a pessoa mostra um vídeo que gosta: \"quero assim\"): anexar, depois acao \"estudar\" (medidas e folhas de quadros), aplicar o jeito nos vídeos dela, gerar a amostra, acao \"comparar\" e, aprovado, \"salvar_estilo\"; nos próximos vídeos, \"usar_estilo\". COPIAR ESTILO (a pessoa manda uma imagem ou vídeo de referência e pede para aplicar o estilo/design/visual no vídeo dela, mesmo pedido curto): acao \"copiar_estilo\" em passos — passo \"referencia\" (traz a imagem do pedido e mostra para você OLHAR; a descrição em texto não serve), \"ficha\" (a ficha do estilo com números: letra, % da altura, cores em hex, margens, elementos e movimento), \"quadros\" (fotos paradas com a ficha aplicada, tempos), PARE e mostre; com a resposta da pessoa, \"aprovar\" (escolha). Amostra e final ficam TRAVADOS até isso. Releia a seção \"Modo COPIAR ESTILO\" da skill dnos-estudio-direcao.",
+ "parametros": {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+   "acao": {
+    "type": "string",
+    "enum": [
+     "regras",
+     "catalogo",
+     "novo",
+     "estado",
+     "parar",
+     "montar",
+     "operar",
+     "gerar",
+     "ler",
+     "anexar",
+     "musicas",
+     "usar_musica",
+     "broll",
+     "broll_guardar",
+     "broll_usar",
+     "broll_editar",
+     "ver",
+     "olhar",
+     "tirar_fundo",
+     "versoes",
+     "imagem",
+     "legenda",
+     "propor",
+     "retranscrever",
+     "revisar",
+     "examinar",
+     "licao",
+     "gabarito",
+     "som",
+     "sons_automaticos",
+     "batidas",
+     "tirar_sons_automaticos",
+     "estilo_de_edicao",
+     "momentos",
+     "conferir",
+     "salvar_modelo",
+     "estudar",
+     "comparar",
+     "copiar_estilo",
+     "salvar_estilo",
+     "usar_estilo",
+     "gosto",
+     "salvar_gosto",
+     "apagar_gosto",
+     "ganchos",
+     "escolher_gancho",
+     "guardar_referencia",
+     "referencias",
+     "tirar_referencia",
+     "vozes",
+     "cadastrar_voz",
+     "apagar_voz",
+     "identificar_vozes",
+     "nomes_automaticos",
+     "vozes_do_video",
+     "padroes",
+     "responder_padrao"
+    ]
+   },
+   "autor": {
+    "type": "string",
+    "description": "seu id de agente (ex.: cora)"
+   },
+   "turn_id": {
+    "type": "string",
+    "description": "turn_id do cabeçalho [dn.os · turno …] da conversa: mande sempre (só regras e catalogo vão sem). O dn.os confere se o time de quem pediu tem o dn.estudio"
+   },
+   "estilo": {
+    "type": "string",
+    "description": "acao usar_estilo: id (ep-…) ou nome de um estilo salvo (estilos_proprios no catalogo). acao estilo_de_edicao: documentario, aula, agressivo, viral, abajur, plano-parado, filme-antigo, zoom-a-cada-ideia, lista-na-fala, marcador, blocos-de-cor, voce-embaixo ou livre (o pacote inteiro: legenda, cor, zooms nas palavras fortes, cenas, efeitos sonoros; um passo só; cada estilo traz uma receita no catalogo — ponto de partida, adapte ao vídeo). acao montar: o estilo de edição que a pessoa pediu (ex. viral) — passe sempre que ela pedir um: o ritmo de corte dele vale e a etapa 2 só sai com ele aplicado (vazio = o do projeto)"
+   },
+   "trocar": {
+    "type": "string",
+    "description": "som: id de um som que já está no projeto (v12…) para trocar pelo som pedido, no mesmo lugar e volume"
+   },
+   "som": {
+    "type": "string",
+    "description": "som: id do efeito sonoro (clique, digitacao, obturador, woosh, riser, impacto, pop, notificacao — lista em catalogo: efeitos_sonoros); com tempo = segundo do vídeo final e volume opcional"
+   },
+   "sons": {
+    "type": "array",
+    "description": "som: VÁRIOS efeitos sonoros numa chamada só (prefira a mandar um por chamada): cada um com som (id), tempo (segundo do vídeo final) e volume opcional",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "som": {
+       "type": "string",
+       "description": "id do efeito sonoro"
+      },
+      "tempo": {
+       "type": "number",
+       "description": "segundo do vídeo final"
+      },
+      "volume": {
+       "type": "number",
+       "description": "0.02 a 2 (vazio = o padrão do efeito)"
+      }
+     }
+    }
+   },
+   "receita": {
+    "type": "string",
+    "description": "catalogo: motion = só as cenas animadas, com o contrato e o código dos modelos (para escrever uma cena sua); animacoes = o catálogo de 293 animações prontas (gráficos, números, frases, telas de IA, listas, ícones…): mande busca (o que a fala precisa, ex. \"crescimento de vendas\") ou animacao (a chave, para ver os campos)"
+   },
+   "busca": {
+    "type": "string",
+    "description": "legenda: nomes e termos a procurar na legenda, separados por vírgula (ex.: Bucar ID, Rock). Volta cada ocorrência parecida com midia e de exatos para corrigir_legenda. broll: o que procurar na biblioteca de b-roll, em palavras (ex.: escritório notebook digitando)"
+   },
+   "animacao": {
+    "type": "string",
+    "description": "catalogo com receita animacoes: a chave de uma animação, para ver os campos dela"
+   },
+   "categoria": {
+    "type": "string",
+    "description": "catalogo com receita animacoes: filtrar por categoria (typography, numbers, ai, product-scenes, social, icons, ui…)"
+   },
+   "projeto": {
+    "type": "string",
+    "description": "id do projeto"
+   },
+   "trabalho": {
+    "type": "string",
+    "description": "estado: id do trabalho (vazio + projeto = em que pé está o projeto: vídeo ainda subindo pelo chat, ou a última análise)"
+   },
+   "esperar": {
+    "type": "number",
+    "description": "estado: segundos para esperar o fim (até 55)"
+   },
+   "nome": {
+    "type": "string",
+    "description": "novo: nome do vídeo; gabarito: nome do gabarito (para salvar ou comparar); salvar_modelo: nome do modelo (mesmo nome = substitui); salvar_estilo: nome do estilo (mesmo nome = substitui)"
+   },
+   "briefing": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "objetivo": {
+      "type": "string",
+      "description": ""
+     },
+     "formato": {
+      "type": "string",
+      "description": "ex.: 9:16 Reels"
+     },
+     "duracao_maxima": {
+      "type": "number",
+      "description": "segundos"
+     },
+     "publico": {
+      "type": "string",
+      "description": ""
+     },
+     "nao_pode_sair": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "trechos de fala que o briefing protege"
+     },
+     "convite": {
+      "type": "string",
+      "description": "chamada final real, se houver"
+     },
+     "direto": {
+      "type": "string",
+      "enum": [
+       "",
+       "sim",
+       "nao"
+      ],
+      "description": "sim = a pessoa pediu para ir direto ao final (\"faz direto\", \"já me entrega pronto\"): a única parada é o corte; depois dele você decide o visual e o som, confere por foto e mostra só o vídeo final"
+     }
+    }
+   },
+   "midias": {
+    "type": "array",
+    "description": "novo / anexar (imagem ou vídeo para efeitos): link de PASTA do Drive compartilhada (traz todos os vídeos dela, em ordem de nome) ou arquivos (link direto ou de arquivo do Drive compartilhado, ou caminho na máquina de vídeo)",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "url": {
+       "type": "string",
+       "description": "link (Higgsfield, Drive, direto)"
+      },
+      "caminho": {
+       "type": "string",
+       "description": "arquivo que você já tem na máquina: copie antes para /var/lib/dnos-estudio/entrada/ (a caixa de entrada do dn.estudio) e mande esse caminho"
+      },
+      "nome": {
+       "type": "string",
+       "description": ""
+      },
+      "marca": {
+       "type": "string",
+       "description": "item da Biblioteca da marca: o id que marca_buscar devolveu (com o link dele em url); se já está no projeto, reaproveita"
+      }
+     }
+    }
+   },
+   "so_motion": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "duracao": {
+      "type": "number",
+      "description": "segundos do vídeo (2 a 180); maior que zero liga o modo"
+     },
+     "fundo": {
+      "type": "string",
+      "description": "cor do fundo liso em #hex (vazio = #0A0A0A)"
+     },
+     "formato": {
+      "type": "string",
+      "description": "9:16 (padrão), 4:5, 1:1 ou 16:9"
+     }
+    },
+    "description": "novo: vídeo só de motion, sem pessoa e sem mídia — o projeto nasce com um fundo liso na linha do tempo (o único pedaço; id em ler) e as cenas animadas entram por cima com operar → efeito. Não chame montar."
+   },
+   "termos": {
+    "type": "string",
+    "description": "novo: nomes e termos que a transcrição deve acertar (ex.: dn.ia, Rock, CRM)"
+   },
+   "cenas": {
+    "type": "array",
+    "description": "montar: cenas em ordem, cada uma com as frases (ids da análise) que entram",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "nome": {
+       "type": "string",
+       "description": ""
+      },
+      "motivo": {
+       "type": "string",
+       "description": ""
+      },
+      "itens": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "frase": {
+          "type": "string",
+          "description": "id da frase (f3) ou m2:f3 se houver mais de uma mídia"
+         },
+         "de_palavra": {
+          "type": "string",
+          "description": "começar nesta palavra da frase (vazio = do início)"
+         },
+         "ate_palavra": {
+          "type": "string",
+          "description": "terminar nesta palavra (vazio = até o fim)"
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "regras": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "duracao_maxima": {
+      "type": "number",
+      "description": ""
+     },
+     "agentes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "nomes dos agentes citados no vídeo"
+     },
+     "nao_pode_sair": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": ""
+     }
+    }
+   },
+   "operacoes": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "tipo": {
+       "type": "string",
+       "enum": [
+        "reordenar_cena",
+        "estado_da_cena",
+        "trocar_take",
+        "aparar",
+        "dividir",
+        "apagar_fala",
+        "remover",
+        "por_apoio",
+        "enquadrar",
+        "mover",
+        "transicao",
+        "efeito",
+        "aplicar_estilo",
+        "trocar_preset",
+        "corrigir_legenda",
+        "nota",
+        "resolver_nota",
+        "volume",
+        "velocidade",
+        "tempo_da_legenda",
+        "ajustar_efeito",
+        "estilo_de_video",
+        "desfazer",
+        "inserir_trecho",
+        "duplicar",
+        "por_som",
+        "ajustar_som",
+        "capa",
+        "formato",
+        "corrigir_falante",
+        "alternar_enquadramento",
+        "renomear",
+        "kit",
+        "posicao_da_legenda"
+       ]
+      },
+      "nome": {
+       "type": "string",
+       "description": "renomear: nome curto do vídeo, até 3 palavras, que diga do que ele trata (ex.: Erros com IA)"
+      },
+      "blocos": {
+       "type": "array",
+       "description": "posicao_da_legenda: os blocos da legenda que mudam de lugar, cada um pelo segundo do vídeo em que aparece. x e y = centro do bloco em frações do quadro (x 0.5 = meio; y 0.2 = alto, 0.69 = lugar comum da legenda); x e y 0 = o bloco volta ao lugar da legenda toda. Para mover a legenda toda, use aplicar_estilo (legenda posicao_x/posicao_y)",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "tempo": {
+          "type": "number",
+          "description": "segundo do vídeo final em que o bloco aparece"
+         },
+         "x": {
+          "type": "number",
+          "description": "0.1 a 0.9"
+         },
+         "y": {
+          "type": "number",
+          "description": "0.08 a 0.92"
+         }
+        }
+       }
+      },
+      "cena": {
+       "type": "string",
+       "description": "id da cena (reordenar_cena, estado_da_cena)"
+      },
+      "posicao": {
+       "type": "number",
+       "description": "reordenar_cena: nova posição, começando em 0"
+      },
+      "estado": {
+       "type": "string",
+       "enum": [
+        "",
+        "a_revisar",
+        "aprovada"
+       ]
+      },
+      "estilo": {
+       "type": "string",
+       "description": "estilo_de_video: id do preset (dnia-reels, anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
+      },
+      "pedaco": {
+       "type": "string",
+       "description": "id do pedaço (trocar_take, aparar, dividir, transicao)"
+      },
+      "midia": {
+       "type": "string",
+       "description": "id da mídia (m1, m2…): trocar_take, por_apoio, inserir_trecho, por_som, corrigir_falante"
+      },
+      "pessoa": {
+       "type": "string",
+       "description": "corrigir_falante: quem fala no trecho (de e ate em segundos DA MÍDIA), ex.: Carlos"
+      },
+      "depois_de": {
+       "type": "string",
+       "description": "inserir_trecho: id do pedaço depois do qual o trecho novo entra (vazio = no fim)"
+      },
+      "nova_cena": {
+       "type": "string",
+       "description": "inserir_trecho: nome de uma cena nova só para este trecho, logo depois da cena do depois_de"
+      },
+      "de": {
+       "type": "number",
+       "description": "segundos DA MÍDIA original"
+      },
+      "ate": {
+       "type": "number",
+       "description": "segundos DA MÍDIA original"
+      },
+      "em": {
+       "type": "number",
+       "description": "dividir: segundo da mídia onde cortar"
+      },
+      "id": {
+       "type": "string",
+       "description": "remover / mover / ajustar_efeito / duplicar / ajustar_som: id do apoio, efeito, nota, som ou pedaço"
+      },
+      "ancora": {
+       "type": "string",
+       "description": "id do pedaço onde prender (por_apoio, mover, efeito, nota)"
+      },
+      "deslocamento": {
+       "type": "number",
+       "description": "segundos a partir do início do pedaço-âncora"
+      },
+      "alvo": {
+       "type": "string",
+       "description": "enquadrar: id do pedaço ou do apoio; volume: voz (a faixa inteira), musica ou id do pedaço; velocidade: voz (a fala inteira), id da cena ou id do pedaço"
+      },
+      "desloc": {
+       "type": "number",
+       "description": "tempo_da_legenda: quanto o bloco que começa na palavra (midia, de) entra mais cedo (negativo) ou mais tarde, em segundos; 0 nos dois = volta ao tempo da fala"
+      },
+      "estica": {
+       "type": "number",
+       "description": "tempo_da_legenda: segundos a mais (ou a menos) que o bloco fica na tela"
+      },
+      "velocidade": {
+       "type": "number",
+       "description": "velocidade: 1 normal, 1.1 a 1.3 deixa a fala mais ágil, até 2 (a voz não fica fina)"
+      },
+      "forca": {
+       "type": "number",
+       "description": "alternar_enquadramento: quanto o trecho alternado fica mais perto (0.15 a 0.3; 0 desliga)"
+      },
+      "volume": {
+       "type": "number",
+       "description": "volume / por_som / ajustar_som: 0 silencia, 1 normal, até 2"
+      },
+      "largura": {
+       "type": "number",
+       "description": "formato: largura do vídeo final (1080 com altura 1920 = Reels, 1350 = feed 4:5, 1080 = 1:1; 1920×1080 = 16:9)"
+      },
+      "altura": {
+       "type": "number",
+       "description": "formato: altura do vídeo final"
+      },
+      "kit": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "fonte": {
+         "type": "string",
+         "description": "a letra do vídeo: \"legenda\" (a letra da legenda, o padrão) ou sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; vazio = não mudar"
+        },
+        "cor": {
+         "type": "string",
+         "description": "a cor de destaque do vídeo: \"legenda\" (a cor de destaque da legenda, o padrão) ou #RRGGBB; vazio = não mudar"
+        },
+        "recursos": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "os 4 a 6 recursos escolhidos para este vídeo: id do efeito (palavra-gigante) ou motion:<modelo> (motion:numero); a conferência avisa o que entrar fora da lista; vazio = não mudar"
+        },
+        "tirar": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "sim = tira o kit (cada efeito volta à letra e à cor dele); só para vídeo antigo que precisa ficar como era"
+        }
+       },
+       "description": "kit do vídeo: todo efeito e toda cena animada nasce com esta letra e esta cor de destaque. Operação kit, ou junto do propor da etapa 2 (aparece no cartão para a pessoa aprovar)"
+      },
+      "capa": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "tempo": {
+         "type": "number",
+         "description": "segundo do vídeo final cujo quadro vira a capa (sem legenda nem efeitos); -1 = tirar a capa"
+        },
+        "midia": {
+         "type": "string",
+         "description": "ou: id de uma IMAGEM da Mídia"
+        },
+        "titulo": {
+         "type": "string",
+         "description": "título por cima"
+        },
+        "destaque": {
+         "type": "string",
+         "description": "linha em destaque"
+        },
+        "no_inicio": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "sim = vai também no 1º quadro do vídeo"
+        }
+       },
+       "description": "capa: capa do vídeo (sai junto com a final, como capa.jpg)"
+      },
+      "enquadramento": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "zoom": {
+         "type": "number",
+         "description": "1 = sem zoom; tela costuma 1.28"
+        },
+        "zoom_fim": {
+         "type": "number",
+         "description": "zoom lento: valor no fim do trecho"
+        },
+        "foco_x": {
+         "type": "number",
+         "description": "0..1, ponto que fica no centro"
+        },
+        "foco_y": {
+         "type": "number",
+         "description": "0..1 (tela costuma 0.3)"
+        }
+       }
+      },
+      "transicao": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "tipo": {
+         "type": "string",
+         "description": "corte (sem transição), esmaecer, zoom, deslizar, chicote, flash, falha, cortina, subir, circulo, preto, relogio, diagonal, dissolver, esmagar, fatias; de efeito: puxar, afastar, giro, tremida, glitch, luz, esticar, varrida"
+        },
+        "duracao": {
+         "type": "number",
+         "description": "segundos (0 = padrão do tipo)"
+        }
+       },
+       "description": "transicao: como o pedaço ENTRA"
+      },
+      "receita": {
+       "type": "string",
+       "description": "efeito: titulo-abertura, nome-cargo, numero, seta, circulo, zoom-impacto, zoom-seco, flash, progresso, pergunta, checklist, cta, convite-aula, imagem, video, imagem-por-cima, caixa-pergunta, cartao-agente, agente-responde, icone-desenha, letreiro-mascara, letreiro-espacado, scanner, moldura, cartao, moldura-cartoes, metafora-3d, cena-pronta, tela-dividida, palavra-gigante, telas-flutuantes, demo-e-pessoa; linha Pro: holofote, apagao, congelar, antes-depois, parede-palavras, tela-de-fundo, parede-capas, comentario-resposta, clone, moldura-rompida, adesivo-congelado, orbita, parede-manchetes, celular-3d, aproximacao, odometro, grafico, pilha-cartoes, plaquinhas, etiqueta-corpo, cartoes-ligados, tarjas-de-cinema (campos de cada um em acao catalogo); motion = cena animada livre (modelo ou código seu: acao catalogo com receita motion)"
+      },
+      "duracao": {
+       "type": "number",
+       "description": "efeito / ajustar_efeito: segundos"
+      },
+      "camada": {
+       "type": "number",
+       "description": "efeito: camada na faixa Efeitos (0 = a de baixo; número maior aparece por cima; ajustar_efeito: 0 = não mudar). Efeitos ao mesmo tempo podem se sobrepor"
+      },
+      "parametros": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "titulo": {
+         "type": "string",
+         "description": "título, nome, chamada ou quem pergunta"
+        },
+        "subtitulo": {
+         "type": "string",
+         "description": "cargo, pergunta, botão/link"
+        },
+        "destaque": {
+         "type": "string",
+         "description": "linha ou palavra em destaque; palavra-gigante: a palavra em itálico"
+        },
+        "rotulo": {
+         "type": "string",
+         "description": "numero: rótulo embaixo; moldura-cartoes: rótulo pequeno acima do título (fundos dnos-*)"
+        },
+        "marca": {
+         "type": "string",
+         "description": "cta: marca"
+        },
+        "valor": {
+         "type": "number",
+         "description": "numero: valor final"
+        },
+        "prefixo": {
+         "type": "string",
+         "description": "numero: antes (R$)"
+        },
+        "sufixo": {
+         "type": "string",
+         "description": "numero: depois (%, mil)"
+        },
+        "x": {
+         "type": "number",
+         "description": "seta/circulo/telas-flutuantes/demo-e-pessoa (centro do cartão): 0..1 da largura"
+        },
+        "y": {
+         "type": "number",
+         "description": "seta/circulo/telas-flutuantes/palavra-gigante/letreiros: 0..1 da altura; demo-e-pessoa: centro do cartão — até 0.5 = cartão em cima e você embaixo, acima de 0.5 = cartão embaixo e você em cima"
+        },
+        "tamanho": {
+         "type": "number",
+         "description": "circulo: largura 0..1; palavra-gigante: tamanho da letra em px, 120..600 (padrão 330)"
+        },
+        "forca": {
+         "type": "number",
+         "description": "zoom-impacto: 0.04 a 0.4"
+        },
+        "cor": {
+         "type": "string",
+         "description": "#RRGGBB"
+        },
+        "itens": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "checklist / moldura-cartoes: até 5 itens; moldura-cartoes aceita \"icone: Texto\" (ícones que contam a ideia: calendario, checklist, grafico, barras, prato, relogio, moedas, alvo, lampada, foguete, equipe, mensagem, escudo, documento, engrenagem, raio, casa, coracao, lupa, check) e \"Texto — descrição curta\"; cada item entra quando a fala diz a 1ª palavra dele"
+        },
+        "midia": {
+         "type": "string",
+         "description": "imagem / video / imagem-por-cima / tela-dividida / demo-e-pessoa / palavra-gigante (imagem na linha, opcional) / telas-flutuantes (tela 1): id da mídia do projeto (m2…); para trazer um arquivo novo, acao anexar"
+        },
+        "forma": {
+         "type": "string",
+         "description": "video: retangulo (padrão) ou circulo (bolinha). janela-apresentador: retangulo (cantos suaves, padrão) ou capsula"
+        },
+        "da_fala": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "video: sim = mostra quem está falando (o trecho da fala embaixo, no mesmo segundo; sem precisar de midia) — a bolinha por cima de um trecho de apoio"
+        },
+        "zoom": {
+         "type": "number",
+         "description": "video: aproxima o rosto dentro da caixa, 1 a 3 (bolinha de quem fala: 1.8 padrão)"
+        },
+        "modelo": {
+         "type": "string",
+         "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; chat do dn.os em ação (minds respondendo, estilo SaaS): chat_dnos; apresentar um mind (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
+        },
+        "partes_motion": {
+         "type": "array",
+         "description": "motion: move partes da cena (data-parte: frase, nome, titulo, bolhas, ficha, adesivo…), em frações do vídeo; ex.: cromada atrás da cabeça = [{parte: frase, dx: 0, dy: 0.15}]",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "parte": {
+            "type": "string",
+            "description": "nome da parte"
+           },
+           "dx": {
+            "type": "number",
+            "description": "-1..1 da largura (positivo = direita)"
+           },
+           "dy": {
+            "type": "number",
+            "description": "-1..1 da altura (positivo = desce)"
+           }
+          }
+         }
+        },
+        "contorno_pessoa": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "colagem_fundo (com atras_da_pessoa sim): sim = a pessoa recortada ganha o contorno branco de adesivo enquanto o efeito está na tela"
+        },
+        "esconde_legenda": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "efeito com texto na área da legenda: sim = a legenda some enquanto ele está na tela. Cena animada de tela cheia e colagem já fazem isso sozinhas; nao = mantém a legenda"
+        },
+        "som": {
+         "type": "string",
+         "description": "qualquer efeito: o som desta entrada nos sons automáticos — id da biblioteca (clique, pop, woosh, impacto, conquista, soco…; lista em catalogo: efeitos_sonoros) ou nenhum = calado"
+        },
+        "por_cima": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "motion com codigo seu: sim = fundo transparente, por cima do vídeo (a pessoa move e muda o tamanho da cena)"
+        },
+        "codigo": {
+         "type": "string",
+         "description": "motion: a cena inteira (HTML + style + script com montar(c) e desenhar(t, dur)) — só para cena sua; com modelo, deixe vazio"
+        },
+        "trocar_no_codigo": {
+         "type": "array",
+         "description": "motion, em ajustar_efeito: correção pequena sem reescrever a cena — troca só estes trechos do código que já está no efeito. de = trecho exato do código atual (único; inclua linhas em volta se repetir), para = o trecho novo. Use isto para ajustes; codigo inteiro só para cena nova ou mudança grande",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "de": {
+            "type": "string",
+            "description": "trecho exato do código atual"
+           },
+           "para": {
+            "type": "string",
+            "description": "o que entra no lugar"
+           }
+          }
+         }
+        },
+        "campos_motion": {
+         "type": "array",
+         "description": "motion: campos da cena que a pessoa pode trocar no painel (com modelo, mande só chave + valor do que mudar)",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "chave": {
+            "type": "string",
+            "description": "nome do campo, ex.: titulo"
+           },
+           "rotulo": {
+            "type": "string",
+            "description": "como aparece no painel"
+           },
+           "tipo": {
+            "type": "string",
+            "enum": [
+             "",
+             "texto",
+             "cor",
+             "midia"
+            ]
+           },
+           "valor": {
+            "type": "string",
+            "description": "texto, #RRGGBB ou id da mídia (m2…)"
+           }
+          }
+         }
+        },
+        "sons": {
+         "type": "array",
+         "description": "motion (29/10): o som de cada movimento da cena — em = segundos desde o início da cena, som = id da lista de efeitos sonoros do catalogo, forca opcional (0,2 a 1,5). Entram em sons_automaticos (o golpe e o mergulho já têm som sozinhos)",
+         "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "em": {
+            "type": "number",
+            "description": "segundos desde o início da cena"
+           },
+           "som": {
+            "type": "string",
+            "description": "id do efeito sonoro (impacto, woosh, pop, tique, clique…)"
+           },
+           "forca": {
+            "type": "number",
+            "description": "0,2 a 1,5 (vazio = normal)"
+           }
+          },
+          "required": [
+           "em",
+           "som"
+          ]
+         }
+        },
+        "campos_motion_substituir": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "ajustar_efeito em motion: sim = a lista campos_motion nova substitui a inteira (padrão: junta pela chave, os campos que não vieram ficam)"
+        },
+        "midia2": {
+         "type": "string",
+         "description": "telas-flutuantes: tela 2 (imagem)"
+        },
+        "midia3": {
+         "type": "string",
+         "description": "telas-flutuantes: tela 3 (opcional)"
+        },
+        "midia4": {
+         "type": "string",
+         "description": "telas-flutuantes: tela 4 (opcional)"
+        },
+        "atras_da_pessoa": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "qualquer efeito que mexe, e o video (cartão de vídeo): sim = fica ATRÁS da pessoa (precisa de tirar_fundo no vídeo daquele trecho)"
+        },
+        "sem_fundo": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "video: sim = entra só a pessoa recortada (precisa de tirar_fundo daquele vídeo)"
+        },
+        "foto": {
+         "type": "string",
+         "description": "cartao-agente / agente-responde: id da mídia com a foto (vazio = inicial do nome)"
+        },
+        "icone": {
+         "type": "string",
+         "description": "icone-desenha: calendario, grafico, check, alvo, lampada ou foguete"
+        },
+        "cor_destaque": {
+         "type": "string",
+         "description": "cta: cor da palavra em destaque (#RRGGBB)"
+        },
+        "cor_botao": {
+         "type": "string",
+         "description": "cta: cor do fundo do botão (#RRGGBB)"
+        },
+        "cor_texto_botao": {
+         "type": "string",
+         "description": "cta: cor do texto do botão (#RRGGBB)"
+        },
+        "tamanho_botao": {
+         "type": "number",
+         "description": "cta: tamanho do botão, 0.5 a 1.8 (1 = normal)"
+        },
+        "tamanho_logo": {
+         "type": "number",
+         "description": "cta: largura do logo na tela, 0.12 a 0.9 (com midia = id da imagem do logo, PNG transparente)"
+        },
+        "logo_x": {
+         "type": "number",
+         "description": "cta: move o logo para o lado, -0.5 a 0.5 da largura (0 = no lugar dele)"
+        },
+        "logo_y": {
+         "type": "number",
+         "description": "cta: move o logo para cima (negativo) ou baixo, -0.5 a 0.5 da altura"
+        },
+        "fonte": {
+         "type": "string",
+         "description": "efeitos com texto: fonte do texto (sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; padrao = a do efeito)"
+        },
+        "lado": {
+         "type": "string",
+         "description": "tela-dividida: onde fica a pessoa — baixo, cima, esquerda ou direita; palavra-gigante: direção — esquerda, direita, sobe (de baixo para cima) ou desce"
+        },
+        "movimento": {
+         "type": "string",
+         "description": "palavra-gigante: atravessa (padrão), entra-e-fica (entra, para no meio e sai) ou surge (aparece no lugar crescendo)"
+        },
+        "fundo": {
+         "type": "string",
+         "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro). fundo-dnia: quente-luz (padrão), quente, escuro, creme, creme-luz ou areia"
+        },
+        "arranjo": {
+         "type": "string",
+         "description": "moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
+        },
+        "destacar": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "moldura-cartoes: o item que está sendo dito acende e os anteriores apagam (padrão sim)"
+        },
+        "apoio": {
+         "type": "string",
+         "description": "moldura-cartoes: frase de apoio ao lado da moldura, 2 partes por | (\"Um passo | de cada vez\"; a 2ª na cor)"
+        },
+        "cursor": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "convite-aula: cursor que vai até o botão e clica (padrão sim)"
+        },
+        "objeto": {
+         "type": "string",
+         "description": "metafora-3d: o objeto da biblioteca (carro)"
+        },
+        "pecas": {
+         "type": "string",
+         "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
+        },
+        "cena": {
+         "type": "string",
+         "description": "cena-pronta: texto (frase entrando palavra por palavra, em titulo; até ~6 palavras), grafico (barras: \"Jan 18 | Fev 31\"), agente (agente de IA trabalhando: titulo do painel, pergunta, plano, passos, resposta) ou a chave de uma animação do catálogo (acao catalogo, receita animacoes), com os campos dela em props"
+        },
+        "props": {
+         "type": "string",
+         "description": "cena-pronta com animação do catálogo: os campos dela em JSON, ex. {\"text\": \"Opere com IA\"} (os nomes vêm em acao catalogo, receita animacoes, animacao <chave>); cor e letra saem com a marca"
+        },
+        "pergunta": {
+         "type": "string",
+         "description": "cena-pronta agente: a pergunta que a pessoa faz ao agente"
+        },
+        "plano": {
+         "type": "string",
+         "description": "cena-pronta agente: o plano em até 4 passos, por | (\"Comparar o funil | Separar por canal\")"
+        },
+        "passos": {
+         "type": "string",
+         "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"
+        },
+        "largura": {
+         "type": "number",
+         "description": "moldura: largura da janela do vídeo 0.25..1 (x, y = centro dela); telas-flutuantes: largura das telas 0.3..0.95; demo-e-pessoa: largura do cartão 0.3..1"
+        },
+        "altura": {
+         "type": "number",
+         "description": "moldura: altura da janela 0.2..1; demo-e-pessoa: altura do cartão 0.12..0.62"
+        },
+        "foco": {
+         "type": "number",
+         "description": "moldura / tela-dividida / demo-e-pessoa: 0..1, que faixa do vídeo aparece na janela (0.4 = rosto)"
+        },
+        "inicio_midia": {
+         "type": "number",
+         "description": "tela-dividida / video / demo-e-pessoa / tela-de-produto: segundo do vídeo onde ele começa"
+        },
+        "velocidade": {
+         "type": "number",
+         "description": "tela-de-produto: velocidade da gravação (1,2 a 2,6 corta a espera; vazio = 1). Com trechos, cada trecho tem a sua"
+        },
+        "trechos": {
+         "type": "string",
+         "description": "tela-de-produto: pedaços da gravação em sequência, \"começa dura velocidade | …\" (\"28 3 2.6 | 50 3 2\" = de 28 s da gravação, 3 s no vídeo, a 2,6×; depois de 50 s). Corta as esperas sem o título recomeçar; vazio = um trecho só (inicio_midia + velocidade)"
+        },
+        "areas": {
+         "type": "string",
+         "description": "tela-de-produto: câmera, \"segundo: x0 y0 x1 y1 | …\" em frações da gravação (tire da grade de acao ver com grade sim); a câmera mostra a área inteira, vai rápido e para"
+        },
+        "formato": {
+         "type": "string",
+         "description": "tela-de-produto: formato do cartão — vazio ou auto = o formato da área principal da câmera (aproxima e a área cabe inteira; use este); 16:9, 4:3, 1:1… só se quiser fixar. ligacao: não precisa (segue a tela de baixo sozinha)"
+        },
+        "selo": {
+         "type": "string",
+         "description": "tela-de-produto: selo curto embaixo do cartão (até 6 palavras; vazio = sem selo)"
+        },
+        "selo_em": {
+         "type": "number",
+         "description": "tela-de-produto: segundo em que o selo entra (vazio = 0,6)"
+        },
+        "versao": {
+         "type": "string",
+         "description": "identidade de redes (marca-dnia, frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
+        },
+        "exemplo": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "marca-dnia: sim = rótulo \"exemplo\" no canto (tela simulada)"
+        },
+        "aprovacoes": {
+         "type": "string",
+         "description": "cartoes-aprovacao: \"segundo: RÓTULO :: pergunta :: botão | …\" (ex.: \"0.3: E-MAIL · KIRA :: Enviar a resposta para o Fernando? :: Enviar\")"
+        },
+        "aprovado_em": {
+         "type": "number",
+         "description": "cartoes-aprovacao: segundo em que todos ficam aprovados (✓ verde); vazio = nunca"
+        },
+        "entregas": {
+         "type": "string",
+         "description": "entregas-minds: \"segundo: Mind: o que entrega | …\" (ex.: \"0.3: Kira: post | 1: Cora: vídeo\")"
+        },
+        "time": {
+         "type": "string",
+         "description": "organograma-ao-vivo: \"Chefe > Fulano, Mind | Fulano > Mind, Mind\" (minds pelo nome: Lia, Milo, Kira, Sigma, Rock, Radar, Malu, Cora; o resto é humano)"
+        },
+        "cargos": {
+         "type": "string",
+         "description": "organograma-ao-vivo: cargos dos humanos, \"Nome: cargo | …\" (os minds já vêm com a função)"
+        },
+        "caminho": {
+         "type": "string",
+         "description": "organograma-ao-vivo: o fio do pedido, \"Rodrigo > Pedro > Kira\" (acende em azul e a câmera desce por ele)"
+        },
+        "entrega_texto": {
+         "type": "string",
+         "description": "organograma-ao-vivo: selo da entrega (vazio = ✓ aprovado por você); a imagem da entrega vai em midia"
+        },
+        "caminho_em": {
+         "type": "number",
+         "description": "organograma-ao-vivo: segundo em que a câmera começa a descer pelo caminho (vazio = 1,5)"
+        },
+        "entrega_em": {
+         "type": "number",
+         "description": "organograma-ao-vivo: segundo em que a entrega abre (vazio = 4)"
+        },
+        "fim_em": {
+         "type": "number",
+         "description": "organograma-ao-vivo: segundo em que volta ao time inteiro aceso (vazio = 7)"
+        },
+        "canto": {
+         "type": "string",
+         "description": "janela-apresentador: direita (padrão), esquerda ou centro; com \"baixo\" vai para baixo (deixa os 14% de baixo livres)"
+        },
+        "chamada": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "tela-de-produto: sim = antes da tela, o título entra sozinho, grande, no meio, e encolhe até o alto enquanto a tela aparece (destaca o momento: \"Ela também liga para o cliente\")"
+        },
+        "chamada_dur": {
+         "type": "number",
+         "description": "tela-de-produto com chamada: segundos da chamada (0,8 a 4; vazio = 1,8)"
+        },
+        "ajustar_areas": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "tela-de-produto: nao = não ajustar as bordas das áreas até a margem vazia (padrão: ajusta sozinho quando você põe ou muda as áreas)"
+        },
+        "logo": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "tela-de-produto / letreiro-de-produto: logo da dn.ia no canto (padrão sim)"
+        },
+        "falas": {
+         "type": "string",
+         "description": "ligacao: \"segundo: quem: frase | …\" (quem fala primeiro fica na cor). narracao: \"segundo: frase | …\""
+        },
+        "fim": {
+         "type": "string",
+         "description": "ligacao: o resultado no fim da ligação (ex.: Ligação encerrada · reunião marcada)"
+        },
+        "desloc_x": {
+         "type": "number",
+         "description": "qualquer efeito (menos tela inteira): desloca na largura, -1..1 (0.1 = 10% para a direita)"
+        },
+        "desloc_y": {
+         "type": "number",
+         "description": "qualquer efeito: desloca na altura, -1..1 (positivo desce)"
+        },
+        "escala_x": {
+         "type": "number",
+         "description": "qualquer efeito: escala da largura (1 = normal, 0.5 metade, 2 dobro)"
+        },
+        "escala_y": {
+         "type": "number",
+         "description": "qualquer efeito: escala da altura (1 = normal)"
+        },
+        "rotulos": {
+         "type": "string",
+         "description": "congelar / adesivo-congelado / plaquinhas: textos separados por | (até 3 ou 4; fato dito ou dado da pessoa)"
+        },
+        "antes": {
+         "type": "string",
+         "description": "antes-depois: rótulo do lado antes"
+        },
+        "depois": {
+         "type": "string",
+         "description": "antes-depois: rótulo do lado depois"
+        },
+        "palavras": {
+         "type": "string",
+         "description": "parede-palavras: palavras separadas por | (até 6; cada uma entra quando é dita)"
+        },
+        "capas": {
+         "type": "string",
+         "description": "parede-capas / orbita: ids das imagens do projeto separados por | (até 9 / 8)"
+        },
+        "numeros": {
+         "type": "string",
+         "description": "parede-capas / orbita: visualizações REAIS na mesma ordem das capas, separadas por | (vazio = sem número)"
+        },
+        "comentario": {
+         "type": "string",
+         "description": "comentario-resposta: a palavra do comente"
+        },
+        "resposta": {
+         "type": "string",
+         "description": "comentario-resposta: a sua resposta. cena-pronta agente: a resposta, por | (1ª parte = título; \"- \" no começo = item de lista): \"O pagamento travou | As vendas caíram 18%. | - Celular: 1,6%\""
+        },
+        "botao": {
+         "type": "string",
+         "description": "comentario-resposta / convite-aula: texto do botão (- = sem)"
+        },
+        "copias": {
+         "type": "number",
+         "description": "clone: quantas cópias, 1 a 4"
+        },
+        "manchetes": {
+         "type": "string",
+         "description": "parede-manchetes: manchetes separadas por | (até 6; reais ou claramente de exemplo)"
+        },
+        "toques": {
+         "type": "string",
+         "description": "celular-3d: palavras em que o dedo toca, separadas por | (vazio = sem toque)"
+        },
+        "centro": {
+         "type": "string",
+         "description": "zoom-impacto / zoom-seco / aproximacao: rosto (padrão: o zoom cresce em volta do rosto) ou meio"
+        },
+        "barras": {
+         "type": "string",
+         "description": "grafico: rótulo e número de cada barra, separados por | (ex.: Jan 120 | Fev 180 | Mar 310); só números reais"
+        },
+        "tipo": {
+         "type": "string",
+         "description": "grafico: barras (padrão) ou linha; moldura-cartoes: lista (padrão) ou passos (ícones ligados por uma linha)"
+        },
+        "cartoes": {
+         "type": "string",
+         "description": "pilha-cartoes (até 5) / cartoes-ligados (até 4): textos separados por |, cada um entra quando é dito"
+        },
+        "ponto": {
+         "type": "string",
+         "description": "etiqueta-corpo: onde a etiqueta se prende — ombro-direito (padrão), ombro-esquerdo, peito ou cabeca"
+        },
+        "segue": {
+         "type": "string",
+         "enum": [
+          "",
+          "sim",
+          "nao"
+         ],
+         "description": "etiqueta-corpo / cartoes-ligados / plaquinhas: sim (padrão) = anda junto com a pessoa; nao = fica onde ela estava no começo"
+        }
+       },
+       "description": "efeito / ajustar_efeito: campos da receita (vazio = padrão)"
+      },
+      "alcance": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "tipo": {
+         "type": "string",
+         "enum": [
+          "",
+          "projeto",
+          "cena",
+          "pedaco"
+         ]
+        },
+        "id": {
+         "type": "string",
+         "description": "id da cena ou do pedaço"
+        }
+       }
+      },
+      "propriedades": {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "legenda": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "fonte": {
+           "type": "string",
+           "description": "fonte da legenda: sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono (padrao = a do estilo; vazio = não mudar)"
+          },
+          "tamanho": {
+           "type": "number",
+           "description": "px num quadro de 1080"
+          },
+          "posicao_y": {
+           "type": "number",
+           "description": "0..1 (altura do centro)"
+          },
+          "posicao_x": {
+           "type": "number",
+           "description": "0..1 (centro na largura; 0.5 = meio)"
+          },
+          "palavras_por_bloco": {
+           "type": "number",
+           "description": ""
+          },
+          "titulo_fixo": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "texto": {
+             "type": "string",
+             "description": "legenda titulo-fixo: o título que fica no alto o vídeo inteiro (a promessa do vídeo, até ~6 palavras; vazio = a primeira frase falada)"
+            }
+           }
+          },
+          "cor_por_pessoa": {
+           "type": "string",
+           "enum": [
+            "",
+            "sim",
+            "nao"
+           ],
+           "description": "sim = cada pessoa que fala numa cor (a 1ª fica com a cor do estilo); precisa das vozes reconhecidas"
+          },
+          "nome_de_quem_fala": {
+           "type": "string",
+           "enum": [
+            "",
+            "sim",
+            "nao"
+           ],
+           "description": "sim = o nome de quem fala pequeno em cima da frase (só vozes cadastradas)"
+          }
+         }
+        },
+        "imagem": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "look": {
+           "type": "string",
+           "description": "natural, dnia, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
+          },
+          "realce": {
+           "type": "string",
+           "enum": [
+            "",
+            "sim",
+            "nao"
+           ],
+           "description": "sim = melhorar as cores (um pouco mais de contraste e cor no vídeo inteiro)"
+          },
+          "exposicao": {
+           "type": "number",
+           "description": "-0.3 a 0.3"
+          },
+          "contraste": {
+           "type": "number",
+           "description": "0.6 a 1.5"
+          },
+          "saturacao": {
+           "type": "number",
+           "description": "0 a 1.8"
+          },
+          "temperatura": {
+           "type": "number",
+           "description": "-1 frio a 1 quente"
+          },
+          "desbotar": {
+           "type": "number",
+           "description": "0 a 1"
+          },
+          "granulacao": {
+           "type": "number",
+           "description": "0 a 1"
+          },
+          "vinheta": {
+           "type": "string",
+           "enum": [
+            "",
+            "sim",
+            "nao"
+           ],
+           "description": ""
+          },
+          "sombras": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "cor": {
+             "type": "string",
+             "description": "#RRGGBB"
+            },
+            "forca": {
+             "type": "number",
+             "description": "0 a 1"
+            }
+           }
+          },
+          "realces": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "cor": {
+             "type": "string",
+             "description": "#RRGGBB"
+            },
+            "forca": {
+             "type": "number",
+             "description": "0 a 1"
+            }
+           }
+          }
+         },
+         "description": "look de cor do vídeo"
+        },
+        "audio": {
+         "type": "object",
+         "additionalProperties": false,
+         "properties": {
+          "reduzir_ruido": {
+           "type": "string",
+           "enum": [
+            "",
+            "sim",
+            "nao"
+           ],
+           "description": ""
+          },
+          "volume_alvo": {
+           "type": "number",
+           "description": "LUFS, padrão -14"
+          },
+          "nivelar": {
+           "type": "string",
+           "enum": [
+            "",
+            "sim",
+            "nao"
+           ],
+           "description": "volume igual entre os trechos"
+          },
+          "voz_clara": {
+           "type": "string",
+           "enum": [
+            "",
+            "sim",
+            "nao"
+           ],
+           "description": "voz mais clara"
+          }
+         }
+        }
+       }
+      },
+      "preset": {
+       "type": "string",
+       "description": "trocar_preset: moderno, editorial ou impacto"
+      },
+      "texto": {
+       "type": "string",
+       "description": "corrigir_legenda: texto novo (vazio = não mexe); nota: o texto da nota"
+      },
+      "esconder": {
+       "type": "string",
+       "enum": [
+        "",
+        "sim",
+        "nao"
+       ],
+       "description": "corrigir_legenda: sim esconde a palavra da legenda (o som continua)"
+      },
+      "destaque": {
+       "type": "string",
+       "enum": [
+        "",
+        "sim",
+        "nao"
+       ],
+       "description": "corrigir_legenda: sim marca palavra-chave, nao desmarca"
+      },
+      "papel": {
+       "type": "string",
+       "enum": [
+        "",
+        "numero",
+        "nome",
+        "enfase",
+        "cta",
+        "nenhum"
+       ],
+       "description": "corrigir_legenda: por que a palavra é destaque (já marca como destaque): numero = o dado da frase (cresce), nome = pessoa/marca/produto (só cor), enfase = a palavra que se enfatiza falando, cta = a palavra do \"comente X\" (cresce); nenhum tira o papel"
+      },
+      "nota": {
+       "type": "string",
+       "description": "resolver_nota: id da nota"
+      },
+      "passo": {
+       "type": "string",
+       "description": "desfazer: id do passo (h1, h2…)"
+      },
+      "motivo": {
+       "type": "string",
+       "description": "por que (aparece para a pessoa no editor)"
+      }
+     }
+    },
+    "description": "operar: mudanças no projeto, aplicadas em ordem (mande todas as do mesmo ajuste numa chamada só). montar: correções da legenda (corrigir_legenda) aplicadas junto com a montagem. olhar: opcional — a foto sai de uma CÓPIA com estas mudanças, sem gravar (para testar um ajuste ou comparar duas ideias antes de operar)"
+   },
+   "tempos": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "description": "copiar_estilo passo quadros: os segundos dos 2 ou 3 momentos com a ficha aplicada. olhar: os segundos do vídeo final a fotografar (até 12). 1 foto sai grande (dá para ler texto pequeno); várias saem numa folha. Vazio = usa efeito, ou de/ate, ou (sem nada) uma foto por efeito do vídeo"
+   },
+   "passo": {
+    "type": "string",
+    "description": "copiar_estilo: ver (como está), referencia (traz e mostra a imagem de referência; com midia = a referência já anexada, ou vazio = a imagem do pedido), ficha, quadros (com tempos), aprovar (com escolha, só com a resposta da pessoa) ou sair (com motivo, só se a pessoa pedir)"
+   },
+   "ficha": {
+    "type": "string",
+    "description": "copiar_estilo passo ficha: a ficha do estilo, um item por linha, com números — letra (família livre mais parecida, peso, caixa, tamanho do título em % da altura da tela, entrelinha, tracking), cores em hex e onde cada uma entra, grade e margens em %, posição de logo/título/apoio/CTA, elementos recorrentes e como se movem (entrada, duração, easing), o que é foto/3D e o que é gráfico, ritmo"
+   },
+   "escolha": {
+    "type": "string",
+    "description": "copiar_estilo passo aprovar: o quadro e a versão que a pessoa aprovou, com as palavras dela"
+   },
+   "etapa": {
+    "type": "number",
+    "description": "propor: 2 = visual (preset, efeitos, transições) ou 3 = som e acabamento (música, voz, capa, versões)"
+   },
+   "kit": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "fonte": {
+      "type": "string",
+      "description": "a letra do vídeo: \"legenda\" (a letra da legenda, o padrão) ou sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; vazio = não mudar"
+     },
+     "cor": {
+      "type": "string",
+      "description": "a cor de destaque do vídeo: \"legenda\" (a cor de destaque da legenda, o padrão) ou #RRGGBB; vazio = não mudar"
+     },
+     "recursos": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "os 4 a 6 recursos escolhidos para este vídeo: id do efeito (palavra-gigante) ou motion:<modelo> (motion:numero); a conferência avisa o que entrar fora da lista; vazio = não mudar"
+     },
+     "tirar": {
+      "type": "string",
+      "enum": [
+       "",
+       "sim",
+       "nao"
+      ],
+      "description": "sim = tira o kit (cada efeito volta à letra e à cor dele); só para vídeo antigo que precisa ficar como era"
+     }
+    },
+    "description": "propor etapa 2: o kit do vídeo (letra, cor de destaque e recursos) — aparece no cartão para a pessoa aprovar junto com o roteiro. Vazio = o kit automático (letra e cor da legenda)"
+   },
+   "presets": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "propor etapa 2: 2 ou 3 ids de preset de vídeo que combinam com o vídeo (ids do catalogo, ex.: dnia-reels, tecnologia, anuncio)"
+   },
+   "propostas": {
+    "type": "array",
+    "description": "propor. ETAPA 2 = ROTEIRO VISUAL (skill dnos-estudio-direcao): um momento por item com funcao, recurso, visual e de — o serviço recusa item sem função, com texto que repete a legenda ou com o texto de exemplo do modelo. ETAPA 3: texto e onde (o que fazer no som e acabamento). A pessoa marca no cartão quais quer",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "funcao": {
+       "type": "string",
+       "description": "etapa 2: por que este momento entra — gancho, tese, dado, virada, erro, exemplo, lista, prova, apresentacao, pergunta, sintese, chamada ou ritmo"
+      },
+      "recurso": {
+       "type": "string",
+       "description": "etapa 2: id do efeito ou da cena animada do catalogo (ex.: cromada, palavra-gigante, conversa, colagem, numero, topico, zoom-seco)"
+      },
+      "visual": {
+       "type": "string",
+       "description": "etapa 2: o texto que aparece no efeito, até 5–8 palavras, sem repetir a legenda (vazio só para recurso sem texto: zoom, flash, imagem, vídeo)"
+      },
+      "de": {
+       "type": "number",
+       "description": "etapa 2: segundo do vídeo final onde o momento começa"
+      },
+      "texto": {
+       "type": "string",
+       "description": "etapa 3: o que fazer, em uma frase (ex.: trilha calma baixa sob a voz)"
+      },
+      "onde": {
+       "type": "string",
+       "description": "etapa 3: onde (ex.: vídeo inteiro, cena 2)"
+      },
+      "musica": {
+       "type": "string",
+       "description": "etapa 3, item da trilha: id da música escolhida (mu-…, de acao musicas) — a pessoa OUVE a faixa no cartão antes de aprovar. Proposta que fala de trilha sem este id é recusada"
+      },
+      "som": {
+       "type": "string",
+       "description": "etapa 3, item de efeito sonoro: id do efeito (clique, pop, woosh, impacto, notificacao…; lista em catalogo: efeitos_sonoros) — a pessoa ouve no cartão"
+      },
+      "capa": {
+       "type": "number",
+       "description": "etapa 3, item da capa: segundo do vídeo final cujo quadro vira a capa — a pessoa VÊ o quadro no cartão"
+      }
+     }
+    }
+   },
+   "conferido": {
+    "type": "array",
+    "items": {
+     "type": "string"
+    },
+    "description": "conferir: o que você checou olhando a folha de quadros da amostra/final, frases curtas (ex.: textos trocados, nada cobre o rosto, legenda livre, 5 momentos em 48 s)"
+   },
+   "problemas": {
+    "type": "string",
+    "description": "conferir: o que está errado (vazio = tudo certo). Com problema, o cartão não sai: corrija e gere de novo"
+   },
+   "confirmar": {
+    "type": "string",
+    "enum": [
+     "",
+     "sim",
+     "nao"
+    ],
+    "description": "montar: sim = mostrar o cartão mesmo com avisos (você conferiu com ver e decidiu manter). revisar: sim = os pontos que sobraram ficam (você conferiu). gerar: sim = a pessoa pediu para pular a proposta da etapa. operar: sim = a pessoa autorizou mudar itens que ela mexeu depois de você"
+   },
+   "licao": {
+    "type": "string",
+    "description": "licao: a lição em uma frase — o que aconteceu, por que passou e como evitar (ex.: tosse entre duas tentativas não aparece na transcrição; examinar o trecho quando a palavra seguinte fica esticada)"
+   },
+   "salvar": {
+    "type": "string",
+    "enum": [
+     "",
+     "sim",
+     "nao"
+    ],
+    "description": "gabarito: sim = guarda a montagem deste projeto como gabarito (o corte que a pessoa aprovou)"
+   },
+   "retranscrever": {
+    "type": "string",
+    "enum": [
+     "",
+     "sim",
+     "nao"
+    ],
+    "description": "examinar: sim = transcreve o trecho de novo (só olha; para trocar a legenda use acao retranscrever)"
+   },
+   "pessoa": {
+    "type": "string",
+    "description": "cadastrar_voz: nome de quem fala (como sai na legenda). gosto / salvar_gosto / guardar_referencia / referencias / ganchos / escolher_gancho / usar_musica / gerar: primeiro nome de quem pede. Quando a voz de quem aparece no vídeo é reconhecida (pessoa_do_video em ler), as regras e os vídeos aprovados DELA valem no lugar (vídeo do Kaw segue o gosto do Kaw), junto com os da marca"
+   },
+   "escopo": {
+    "type": "string",
+    "enum": [
+     "",
+     "pessoa",
+     "marca"
+    ],
+    "description": "salvar_gosto / guardar_referencia: pessoa (sempre nos vídeos dela) ou marca (todos). Só neste vídeo não vira regra"
+   },
+   "regra": {
+    "type": "string",
+    "description": "salvar_gosto: a regra em uma frase, como a pessoa disse (ex.: música de fundo bem baixa, 5%)"
+   },
+   "medida": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "musica_max": {
+      "type": "number",
+      "description": "volume máximo da música com fala (0.05 = 5%)"
+     },
+     "efeitos_por_minuto_max": {
+      "type": "number",
+      "description": "efeitos por minuto, no máximo"
+     }
+    },
+    "description": "salvar_gosto: a parte da regra que dá para conferir com número (vazio = só texto)"
+   },
+   "id_regra": {
+    "type": "string",
+    "description": "apagar_gosto / tirar_referencia: id da regra ou da referência (só quando a pessoa pedir para tirar)"
+   },
+   "ganchos": {
+    "type": "array",
+    "description": "ganchos: exatamente 2 jeitos BEM diferentes de começar o vídeo (ex.: calmo × impacto). Cada um é o projeto com estas operações a mais, numa cópia; o projeto só muda quando a pessoa escolhe (escolher_gancho)",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "nome": {
+       "type": "string",
+       "description": "nome curto (ex.: dado atrás da cabeça)"
+      },
+      "descricao": {
+       "type": "string",
+       "description": "o clima em poucas palavras (ex.: calmo, corte seco)"
+      },
+      "operacoes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "enum": [
+           "reordenar_cena",
+           "estado_da_cena",
+           "trocar_take",
+           "aparar",
+           "dividir",
+           "apagar_fala",
+           "remover",
+           "por_apoio",
+           "enquadrar",
+           "mover",
+           "transicao",
+           "efeito",
+           "aplicar_estilo",
+           "trocar_preset",
+           "corrigir_legenda",
+           "nota",
+           "resolver_nota",
+           "volume",
+           "velocidade",
+           "tempo_da_legenda",
+           "ajustar_efeito",
+           "estilo_de_video",
+           "desfazer",
+           "inserir_trecho",
+           "duplicar",
+           "por_som",
+           "ajustar_som",
+           "capa",
+           "formato",
+           "corrigir_falante",
+           "alternar_enquadramento",
+           "renomear",
+           "kit",
+           "posicao_da_legenda"
+          ]
+         },
+         "nome": {
+          "type": "string",
+          "description": "renomear: nome curto do vídeo, até 3 palavras, que diga do que ele trata (ex.: Erros com IA)"
+         },
+         "blocos": {
+          "type": "array",
+          "description": "posicao_da_legenda: os blocos da legenda que mudam de lugar, cada um pelo segundo do vídeo em que aparece. x e y = centro do bloco em frações do quadro (x 0.5 = meio; y 0.2 = alto, 0.69 = lugar comum da legenda); x e y 0 = o bloco volta ao lugar da legenda toda. Para mover a legenda toda, use aplicar_estilo (legenda posicao_x/posicao_y)",
+          "items": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "tempo": {
+             "type": "number",
+             "description": "segundo do vídeo final em que o bloco aparece"
+            },
+            "x": {
+             "type": "number",
+             "description": "0.1 a 0.9"
+            },
+            "y": {
+             "type": "number",
+             "description": "0.08 a 0.92"
+            }
+           }
+          }
+         },
+         "cena": {
+          "type": "string",
+          "description": "id da cena (reordenar_cena, estado_da_cena)"
+         },
+         "posicao": {
+          "type": "number",
+          "description": "reordenar_cena: nova posição, começando em 0"
+         },
+         "estado": {
+          "type": "string",
+          "enum": [
+           "",
+           "a_revisar",
+           "aprovada"
+          ]
+         },
+         "estilo": {
+          "type": "string",
+          "description": "estilo_de_video: id do preset (dnia-reels, anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
+         },
+         "pedaco": {
+          "type": "string",
+          "description": "id do pedaço (trocar_take, aparar, dividir, transicao)"
+         },
+         "midia": {
+          "type": "string",
+          "description": "id da mídia (m1, m2…): trocar_take, por_apoio, inserir_trecho, por_som, corrigir_falante"
+         },
+         "pessoa": {
+          "type": "string",
+          "description": "corrigir_falante: quem fala no trecho (de e ate em segundos DA MÍDIA), ex.: Carlos"
+         },
+         "depois_de": {
+          "type": "string",
+          "description": "inserir_trecho: id do pedaço depois do qual o trecho novo entra (vazio = no fim)"
+         },
+         "nova_cena": {
+          "type": "string",
+          "description": "inserir_trecho: nome de uma cena nova só para este trecho, logo depois da cena do depois_de"
+         },
+         "de": {
+          "type": "number",
+          "description": "segundos DA MÍDIA original"
+         },
+         "ate": {
+          "type": "number",
+          "description": "segundos DA MÍDIA original"
+         },
+         "em": {
+          "type": "number",
+          "description": "dividir: segundo da mídia onde cortar"
+         },
+         "id": {
+          "type": "string",
+          "description": "remover / mover / ajustar_efeito / duplicar / ajustar_som: id do apoio, efeito, nota, som ou pedaço"
+         },
+         "ancora": {
+          "type": "string",
+          "description": "id do pedaço onde prender (por_apoio, mover, efeito, nota)"
+         },
+         "deslocamento": {
+          "type": "number",
+          "description": "segundos a partir do início do pedaço-âncora"
+         },
+         "alvo": {
+          "type": "string",
+          "description": "enquadrar: id do pedaço ou do apoio; volume: voz (a faixa inteira), musica ou id do pedaço; velocidade: voz (a fala inteira), id da cena ou id do pedaço"
+         },
+         "desloc": {
+          "type": "number",
+          "description": "tempo_da_legenda: quanto o bloco que começa na palavra (midia, de) entra mais cedo (negativo) ou mais tarde, em segundos; 0 nos dois = volta ao tempo da fala"
+         },
+         "estica": {
+          "type": "number",
+          "description": "tempo_da_legenda: segundos a mais (ou a menos) que o bloco fica na tela"
+         },
+         "velocidade": {
+          "type": "number",
+          "description": "velocidade: 1 normal, 1.1 a 1.3 deixa a fala mais ágil, até 2 (a voz não fica fina)"
+         },
+         "forca": {
+          "type": "number",
+          "description": "alternar_enquadramento: quanto o trecho alternado fica mais perto (0.15 a 0.3; 0 desliga)"
+         },
+         "volume": {
+          "type": "number",
+          "description": "volume / por_som / ajustar_som: 0 silencia, 1 normal, até 2"
+         },
+         "largura": {
+          "type": "number",
+          "description": "formato: largura do vídeo final (1080 com altura 1920 = Reels, 1350 = feed 4:5, 1080 = 1:1; 1920×1080 = 16:9)"
+         },
+         "altura": {
+          "type": "number",
+          "description": "formato: altura do vídeo final"
+         },
+         "kit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "fonte": {
+            "type": "string",
+            "description": "a letra do vídeo: \"legenda\" (a letra da legenda, o padrão) ou sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; vazio = não mudar"
+           },
+           "cor": {
+            "type": "string",
+            "description": "a cor de destaque do vídeo: \"legenda\" (a cor de destaque da legenda, o padrão) ou #RRGGBB; vazio = não mudar"
+           },
+           "recursos": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            },
+            "description": "os 4 a 6 recursos escolhidos para este vídeo: id do efeito (palavra-gigante) ou motion:<modelo> (motion:numero); a conferência avisa o que entrar fora da lista; vazio = não mudar"
+           },
+           "tirar": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "sim = tira o kit (cada efeito volta à letra e à cor dele); só para vídeo antigo que precisa ficar como era"
+           }
+          },
+          "description": "kit do vídeo: todo efeito e toda cena animada nasce com esta letra e esta cor de destaque. Operação kit, ou junto do propor da etapa 2 (aparece no cartão para a pessoa aprovar)"
+         },
+         "capa": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "tempo": {
+            "type": "number",
+            "description": "segundo do vídeo final cujo quadro vira a capa (sem legenda nem efeitos); -1 = tirar a capa"
+           },
+           "midia": {
+            "type": "string",
+            "description": "ou: id de uma IMAGEM da Mídia"
+           },
+           "titulo": {
+            "type": "string",
+            "description": "título por cima"
+           },
+           "destaque": {
+            "type": "string",
+            "description": "linha em destaque"
+           },
+           "no_inicio": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "sim = vai também no 1º quadro do vídeo"
+           }
+          },
+          "description": "capa: capa do vídeo (sai junto com a final, como capa.jpg)"
+         },
+         "enquadramento": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "zoom": {
+            "type": "number",
+            "description": "1 = sem zoom; tela costuma 1.28"
+           },
+           "zoom_fim": {
+            "type": "number",
+            "description": "zoom lento: valor no fim do trecho"
+           },
+           "foco_x": {
+            "type": "number",
+            "description": "0..1, ponto que fica no centro"
+           },
+           "foco_y": {
+            "type": "number",
+            "description": "0..1 (tela costuma 0.3)"
+           }
+          }
+         },
+         "transicao": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "tipo": {
+            "type": "string",
+            "description": "corte (sem transição), esmaecer, zoom, deslizar, chicote, flash, falha, cortina, subir, circulo, preto, relogio, diagonal, dissolver, esmagar, fatias; de efeito: puxar, afastar, giro, tremida, glitch, luz, esticar, varrida"
+           },
+           "duracao": {
+            "type": "number",
+            "description": "segundos (0 = padrão do tipo)"
+           }
+          },
+          "description": "transicao: como o pedaço ENTRA"
+         },
+         "receita": {
+          "type": "string",
+          "description": "efeito: titulo-abertura, nome-cargo, numero, seta, circulo, zoom-impacto, zoom-seco, flash, progresso, pergunta, checklist, cta, convite-aula, imagem, video, imagem-por-cima, caixa-pergunta, cartao-agente, agente-responde, icone-desenha, letreiro-mascara, letreiro-espacado, scanner, moldura, cartao, moldura-cartoes, metafora-3d, cena-pronta, tela-dividida, palavra-gigante, telas-flutuantes, demo-e-pessoa; linha Pro: holofote, apagao, congelar, antes-depois, parede-palavras, tela-de-fundo, parede-capas, comentario-resposta, clone, moldura-rompida, adesivo-congelado, orbita, parede-manchetes, celular-3d, aproximacao, odometro, grafico, pilha-cartoes, plaquinhas, etiqueta-corpo, cartoes-ligados, tarjas-de-cinema (campos de cada um em acao catalogo); motion = cena animada livre (modelo ou código seu: acao catalogo com receita motion)"
+         },
+         "duracao": {
+          "type": "number",
+          "description": "efeito / ajustar_efeito: segundos"
+         },
+         "camada": {
+          "type": "number",
+          "description": "efeito: camada na faixa Efeitos (0 = a de baixo; número maior aparece por cima; ajustar_efeito: 0 = não mudar). Efeitos ao mesmo tempo podem se sobrepor"
+         },
+         "parametros": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "titulo": {
+            "type": "string",
+            "description": "título, nome, chamada ou quem pergunta"
+           },
+           "subtitulo": {
+            "type": "string",
+            "description": "cargo, pergunta, botão/link"
+           },
+           "destaque": {
+            "type": "string",
+            "description": "linha ou palavra em destaque; palavra-gigante: a palavra em itálico"
+           },
+           "rotulo": {
+            "type": "string",
+            "description": "numero: rótulo embaixo; moldura-cartoes: rótulo pequeno acima do título (fundos dnos-*)"
+           },
+           "marca": {
+            "type": "string",
+            "description": "cta: marca"
+           },
+           "valor": {
+            "type": "number",
+            "description": "numero: valor final"
+           },
+           "prefixo": {
+            "type": "string",
+            "description": "numero: antes (R$)"
+           },
+           "sufixo": {
+            "type": "string",
+            "description": "numero: depois (%, mil)"
+           },
+           "x": {
+            "type": "number",
+            "description": "seta/circulo/telas-flutuantes/demo-e-pessoa (centro do cartão): 0..1 da largura"
+           },
+           "y": {
+            "type": "number",
+            "description": "seta/circulo/telas-flutuantes/palavra-gigante/letreiros: 0..1 da altura; demo-e-pessoa: centro do cartão — até 0.5 = cartão em cima e você embaixo, acima de 0.5 = cartão embaixo e você em cima"
+           },
+           "tamanho": {
+            "type": "number",
+            "description": "circulo: largura 0..1; palavra-gigante: tamanho da letra em px, 120..600 (padrão 330)"
+           },
+           "forca": {
+            "type": "number",
+            "description": "zoom-impacto: 0.04 a 0.4"
+           },
+           "cor": {
+            "type": "string",
+            "description": "#RRGGBB"
+           },
+           "itens": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            },
+            "description": "checklist / moldura-cartoes: até 5 itens; moldura-cartoes aceita \"icone: Texto\" (ícones que contam a ideia: calendario, checklist, grafico, barras, prato, relogio, moedas, alvo, lampada, foguete, equipe, mensagem, escudo, documento, engrenagem, raio, casa, coracao, lupa, check) e \"Texto — descrição curta\"; cada item entra quando a fala diz a 1ª palavra dele"
+           },
+           "midia": {
+            "type": "string",
+            "description": "imagem / video / imagem-por-cima / tela-dividida / demo-e-pessoa / palavra-gigante (imagem na linha, opcional) / telas-flutuantes (tela 1): id da mídia do projeto (m2…); para trazer um arquivo novo, acao anexar"
+           },
+           "forma": {
+            "type": "string",
+            "description": "video: retangulo (padrão) ou circulo (bolinha). janela-apresentador: retangulo (cantos suaves, padrão) ou capsula"
+           },
+           "da_fala": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "video: sim = mostra quem está falando (o trecho da fala embaixo, no mesmo segundo; sem precisar de midia) — a bolinha por cima de um trecho de apoio"
+           },
+           "zoom": {
+            "type": "number",
+            "description": "video: aproxima o rosto dentro da caixa, 1 a 3 (bolinha de quem fala: 1.8 padrão)"
+           },
+           "modelo": {
+            "type": "string",
+            "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; chat do dn.os em ação (minds respondendo, estilo SaaS): chat_dnos; apresentar um mind (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
+           },
+           "partes_motion": {
+            "type": "array",
+            "description": "motion: move partes da cena (data-parte: frase, nome, titulo, bolhas, ficha, adesivo…), em frações do vídeo; ex.: cromada atrás da cabeça = [{parte: frase, dx: 0, dy: 0.15}]",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "parte": {
+               "type": "string",
+               "description": "nome da parte"
+              },
+              "dx": {
+               "type": "number",
+               "description": "-1..1 da largura (positivo = direita)"
+              },
+              "dy": {
+               "type": "number",
+               "description": "-1..1 da altura (positivo = desce)"
+              }
+             }
+            }
+           },
+           "contorno_pessoa": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "colagem_fundo (com atras_da_pessoa sim): sim = a pessoa recortada ganha o contorno branco de adesivo enquanto o efeito está na tela"
+           },
+           "esconde_legenda": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "efeito com texto na área da legenda: sim = a legenda some enquanto ele está na tela. Cena animada de tela cheia e colagem já fazem isso sozinhas; nao = mantém a legenda"
+           },
+           "som": {
+            "type": "string",
+            "description": "qualquer efeito: o som desta entrada nos sons automáticos — id da biblioteca (clique, pop, woosh, impacto, conquista, soco…; lista em catalogo: efeitos_sonoros) ou nenhum = calado"
+           },
+           "por_cima": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "motion com codigo seu: sim = fundo transparente, por cima do vídeo (a pessoa move e muda o tamanho da cena)"
+           },
+           "codigo": {
+            "type": "string",
+            "description": "motion: a cena inteira (HTML + style + script com montar(c) e desenhar(t, dur)) — só para cena sua; com modelo, deixe vazio"
+           },
+           "trocar_no_codigo": {
+            "type": "array",
+            "description": "motion, em ajustar_efeito: correção pequena sem reescrever a cena — troca só estes trechos do código que já está no efeito. de = trecho exato do código atual (único; inclua linhas em volta se repetir), para = o trecho novo. Use isto para ajustes; codigo inteiro só para cena nova ou mudança grande",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "de": {
+               "type": "string",
+               "description": "trecho exato do código atual"
+              },
+              "para": {
+               "type": "string",
+               "description": "o que entra no lugar"
+              }
+             }
+            }
+           },
+           "campos_motion": {
+            "type": "array",
+            "description": "motion: campos da cena que a pessoa pode trocar no painel (com modelo, mande só chave + valor do que mudar)",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "chave": {
+               "type": "string",
+               "description": "nome do campo, ex.: titulo"
+              },
+              "rotulo": {
+               "type": "string",
+               "description": "como aparece no painel"
+              },
+              "tipo": {
+               "type": "string",
+               "enum": [
+                "",
+                "texto",
+                "cor",
+                "midia"
+               ]
+              },
+              "valor": {
+               "type": "string",
+               "description": "texto, #RRGGBB ou id da mídia (m2…)"
+              }
+             }
+            }
+           },
+           "sons": {
+            "type": "array",
+            "description": "motion (29/10): o som de cada movimento da cena — em = segundos desde o início da cena, som = id da lista de efeitos sonoros do catalogo, forca opcional (0,2 a 1,5). Entram em sons_automaticos (o golpe e o mergulho já têm som sozinhos)",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "em": {
+               "type": "number",
+               "description": "segundos desde o início da cena"
+              },
+              "som": {
+               "type": "string",
+               "description": "id do efeito sonoro (impacto, woosh, pop, tique, clique…)"
+              },
+              "forca": {
+               "type": "number",
+               "description": "0,2 a 1,5 (vazio = normal)"
+              }
+             },
+             "required": [
+              "em",
+              "som"
+             ]
+            }
+           },
+           "campos_motion_substituir": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "ajustar_efeito em motion: sim = a lista campos_motion nova substitui a inteira (padrão: junta pela chave, os campos que não vieram ficam)"
+           },
+           "midia2": {
+            "type": "string",
+            "description": "telas-flutuantes: tela 2 (imagem)"
+           },
+           "midia3": {
+            "type": "string",
+            "description": "telas-flutuantes: tela 3 (opcional)"
+           },
+           "midia4": {
+            "type": "string",
+            "description": "telas-flutuantes: tela 4 (opcional)"
+           },
+           "atras_da_pessoa": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "qualquer efeito que mexe, e o video (cartão de vídeo): sim = fica ATRÁS da pessoa (precisa de tirar_fundo no vídeo daquele trecho)"
+           },
+           "sem_fundo": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "video: sim = entra só a pessoa recortada (precisa de tirar_fundo daquele vídeo)"
+           },
+           "foto": {
+            "type": "string",
+            "description": "cartao-agente / agente-responde: id da mídia com a foto (vazio = inicial do nome)"
+           },
+           "icone": {
+            "type": "string",
+            "description": "icone-desenha: calendario, grafico, check, alvo, lampada ou foguete"
+           },
+           "cor_destaque": {
+            "type": "string",
+            "description": "cta: cor da palavra em destaque (#RRGGBB)"
+           },
+           "cor_botao": {
+            "type": "string",
+            "description": "cta: cor do fundo do botão (#RRGGBB)"
+           },
+           "cor_texto_botao": {
+            "type": "string",
+            "description": "cta: cor do texto do botão (#RRGGBB)"
+           },
+           "tamanho_botao": {
+            "type": "number",
+            "description": "cta: tamanho do botão, 0.5 a 1.8 (1 = normal)"
+           },
+           "tamanho_logo": {
+            "type": "number",
+            "description": "cta: largura do logo na tela, 0.12 a 0.9 (com midia = id da imagem do logo, PNG transparente)"
+           },
+           "logo_x": {
+            "type": "number",
+            "description": "cta: move o logo para o lado, -0.5 a 0.5 da largura (0 = no lugar dele)"
+           },
+           "logo_y": {
+            "type": "number",
+            "description": "cta: move o logo para cima (negativo) ou baixo, -0.5 a 0.5 da altura"
+           },
+           "fonte": {
+            "type": "string",
+            "description": "efeitos com texto: fonte do texto (sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; padrao = a do efeito)"
+           },
+           "lado": {
+            "type": "string",
+            "description": "tela-dividida: onde fica a pessoa — baixo, cima, esquerda ou direita; palavra-gigante: direção — esquerda, direita, sobe (de baixo para cima) ou desce"
+           },
+           "movimento": {
+            "type": "string",
+            "description": "palavra-gigante: atravessa (padrão), entra-e-fica (entra, para no meio e sai) ou surge (aparece no lugar crescendo)"
+           },
+           "fundo": {
+            "type": "string",
+            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro). fundo-dnia: quente-luz (padrão), quente, escuro, creme, creme-luz ou areia"
+           },
+           "arranjo": {
+            "type": "string",
+            "description": "moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
+           },
+           "destacar": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "moldura-cartoes: o item que está sendo dito acende e os anteriores apagam (padrão sim)"
+           },
+           "apoio": {
+            "type": "string",
+            "description": "moldura-cartoes: frase de apoio ao lado da moldura, 2 partes por | (\"Um passo | de cada vez\"; a 2ª na cor)"
+           },
+           "cursor": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "convite-aula: cursor que vai até o botão e clica (padrão sim)"
+           },
+           "objeto": {
+            "type": "string",
+            "description": "metafora-3d: o objeto da biblioteca (carro)"
+           },
+           "pecas": {
+            "type": "string",
+            "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
+           },
+           "cena": {
+            "type": "string",
+            "description": "cena-pronta: texto (frase entrando palavra por palavra, em titulo; até ~6 palavras), grafico (barras: \"Jan 18 | Fev 31\"), agente (agente de IA trabalhando: titulo do painel, pergunta, plano, passos, resposta) ou a chave de uma animação do catálogo (acao catalogo, receita animacoes), com os campos dela em props"
+           },
+           "props": {
+            "type": "string",
+            "description": "cena-pronta com animação do catálogo: os campos dela em JSON, ex. {\"text\": \"Opere com IA\"} (os nomes vêm em acao catalogo, receita animacoes, animacao <chave>); cor e letra saem com a marca"
+           },
+           "pergunta": {
+            "type": "string",
+            "description": "cena-pronta agente: a pergunta que a pessoa faz ao agente"
+           },
+           "plano": {
+            "type": "string",
+            "description": "cena-pronta agente: o plano em até 4 passos, por | (\"Comparar o funil | Separar por canal\")"
+           },
+           "passos": {
+            "type": "string",
+            "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"
+           },
+           "largura": {
+            "type": "number",
+            "description": "moldura: largura da janela do vídeo 0.25..1 (x, y = centro dela); telas-flutuantes: largura das telas 0.3..0.95; demo-e-pessoa: largura do cartão 0.3..1"
+           },
+           "altura": {
+            "type": "number",
+            "description": "moldura: altura da janela 0.2..1; demo-e-pessoa: altura do cartão 0.12..0.62"
+           },
+           "foco": {
+            "type": "number",
+            "description": "moldura / tela-dividida / demo-e-pessoa: 0..1, que faixa do vídeo aparece na janela (0.4 = rosto)"
+           },
+           "inicio_midia": {
+            "type": "number",
+            "description": "tela-dividida / video / demo-e-pessoa / tela-de-produto: segundo do vídeo onde ele começa"
+           },
+           "velocidade": {
+            "type": "number",
+            "description": "tela-de-produto: velocidade da gravação (1,2 a 2,6 corta a espera; vazio = 1). Com trechos, cada trecho tem a sua"
+           },
+           "trechos": {
+            "type": "string",
+            "description": "tela-de-produto: pedaços da gravação em sequência, \"começa dura velocidade | …\" (\"28 3 2.6 | 50 3 2\" = de 28 s da gravação, 3 s no vídeo, a 2,6×; depois de 50 s). Corta as esperas sem o título recomeçar; vazio = um trecho só (inicio_midia + velocidade)"
+           },
+           "areas": {
+            "type": "string",
+            "description": "tela-de-produto: câmera, \"segundo: x0 y0 x1 y1 | …\" em frações da gravação (tire da grade de acao ver com grade sim); a câmera mostra a área inteira, vai rápido e para"
+           },
+           "formato": {
+            "type": "string",
+            "description": "tela-de-produto: formato do cartão — vazio ou auto = o formato da área principal da câmera (aproxima e a área cabe inteira; use este); 16:9, 4:3, 1:1… só se quiser fixar. ligacao: não precisa (segue a tela de baixo sozinha)"
+           },
+           "selo": {
+            "type": "string",
+            "description": "tela-de-produto: selo curto embaixo do cartão (até 6 palavras; vazio = sem selo)"
+           },
+           "selo_em": {
+            "type": "number",
+            "description": "tela-de-produto: segundo em que o selo entra (vazio = 0,6)"
+           },
+           "versao": {
+            "type": "string",
+            "description": "identidade de redes (marca-dnia, frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
+           },
+           "exemplo": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "marca-dnia: sim = rótulo \"exemplo\" no canto (tela simulada)"
+           },
+           "aprovacoes": {
+            "type": "string",
+            "description": "cartoes-aprovacao: \"segundo: RÓTULO :: pergunta :: botão | …\" (ex.: \"0.3: E-MAIL · KIRA :: Enviar a resposta para o Fernando? :: Enviar\")"
+           },
+           "aprovado_em": {
+            "type": "number",
+            "description": "cartoes-aprovacao: segundo em que todos ficam aprovados (✓ verde); vazio = nunca"
+           },
+           "entregas": {
+            "type": "string",
+            "description": "entregas-minds: \"segundo: Mind: o que entrega | …\" (ex.: \"0.3: Kira: post | 1: Cora: vídeo\")"
+           },
+           "time": {
+            "type": "string",
+            "description": "organograma-ao-vivo: \"Chefe > Fulano, Mind | Fulano > Mind, Mind\" (minds pelo nome: Lia, Milo, Kira, Sigma, Rock, Radar, Malu, Cora; o resto é humano)"
+           },
+           "cargos": {
+            "type": "string",
+            "description": "organograma-ao-vivo: cargos dos humanos, \"Nome: cargo | …\" (os minds já vêm com a função)"
+           },
+           "caminho": {
+            "type": "string",
+            "description": "organograma-ao-vivo: o fio do pedido, \"Rodrigo > Pedro > Kira\" (acende em azul e a câmera desce por ele)"
+           },
+           "entrega_texto": {
+            "type": "string",
+            "description": "organograma-ao-vivo: selo da entrega (vazio = ✓ aprovado por você); a imagem da entrega vai em midia"
+           },
+           "caminho_em": {
+            "type": "number",
+            "description": "organograma-ao-vivo: segundo em que a câmera começa a descer pelo caminho (vazio = 1,5)"
+           },
+           "entrega_em": {
+            "type": "number",
+            "description": "organograma-ao-vivo: segundo em que a entrega abre (vazio = 4)"
+           },
+           "fim_em": {
+            "type": "number",
+            "description": "organograma-ao-vivo: segundo em que volta ao time inteiro aceso (vazio = 7)"
+           },
+           "canto": {
+            "type": "string",
+            "description": "janela-apresentador: direita (padrão), esquerda ou centro; com \"baixo\" vai para baixo (deixa os 14% de baixo livres)"
+           },
+           "chamada": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "tela-de-produto: sim = antes da tela, o título entra sozinho, grande, no meio, e encolhe até o alto enquanto a tela aparece (destaca o momento: \"Ela também liga para o cliente\")"
+           },
+           "chamada_dur": {
+            "type": "number",
+            "description": "tela-de-produto com chamada: segundos da chamada (0,8 a 4; vazio = 1,8)"
+           },
+           "ajustar_areas": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "tela-de-produto: nao = não ajustar as bordas das áreas até a margem vazia (padrão: ajusta sozinho quando você põe ou muda as áreas)"
+           },
+           "logo": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "tela-de-produto / letreiro-de-produto: logo da dn.ia no canto (padrão sim)"
+           },
+           "falas": {
+            "type": "string",
+            "description": "ligacao: \"segundo: quem: frase | …\" (quem fala primeiro fica na cor). narracao: \"segundo: frase | …\""
+           },
+           "fim": {
+            "type": "string",
+            "description": "ligacao: o resultado no fim da ligação (ex.: Ligação encerrada · reunião marcada)"
+           },
+           "desloc_x": {
+            "type": "number",
+            "description": "qualquer efeito (menos tela inteira): desloca na largura, -1..1 (0.1 = 10% para a direita)"
+           },
+           "desloc_y": {
+            "type": "number",
+            "description": "qualquer efeito: desloca na altura, -1..1 (positivo desce)"
+           },
+           "escala_x": {
+            "type": "number",
+            "description": "qualquer efeito: escala da largura (1 = normal, 0.5 metade, 2 dobro)"
+           },
+           "escala_y": {
+            "type": "number",
+            "description": "qualquer efeito: escala da altura (1 = normal)"
+           },
+           "rotulos": {
+            "type": "string",
+            "description": "congelar / adesivo-congelado / plaquinhas: textos separados por | (até 3 ou 4; fato dito ou dado da pessoa)"
+           },
+           "antes": {
+            "type": "string",
+            "description": "antes-depois: rótulo do lado antes"
+           },
+           "depois": {
+            "type": "string",
+            "description": "antes-depois: rótulo do lado depois"
+           },
+           "palavras": {
+            "type": "string",
+            "description": "parede-palavras: palavras separadas por | (até 6; cada uma entra quando é dita)"
+           },
+           "capas": {
+            "type": "string",
+            "description": "parede-capas / orbita: ids das imagens do projeto separados por | (até 9 / 8)"
+           },
+           "numeros": {
+            "type": "string",
+            "description": "parede-capas / orbita: visualizações REAIS na mesma ordem das capas, separadas por | (vazio = sem número)"
+           },
+           "comentario": {
+            "type": "string",
+            "description": "comentario-resposta: a palavra do comente"
+           },
+           "resposta": {
+            "type": "string",
+            "description": "comentario-resposta: a sua resposta. cena-pronta agente: a resposta, por | (1ª parte = título; \"- \" no começo = item de lista): \"O pagamento travou | As vendas caíram 18%. | - Celular: 1,6%\""
+           },
+           "botao": {
+            "type": "string",
+            "description": "comentario-resposta / convite-aula: texto do botão (- = sem)"
+           },
+           "copias": {
+            "type": "number",
+            "description": "clone: quantas cópias, 1 a 4"
+           },
+           "manchetes": {
+            "type": "string",
+            "description": "parede-manchetes: manchetes separadas por | (até 6; reais ou claramente de exemplo)"
+           },
+           "toques": {
+            "type": "string",
+            "description": "celular-3d: palavras em que o dedo toca, separadas por | (vazio = sem toque)"
+           },
+           "centro": {
+            "type": "string",
+            "description": "zoom-impacto / zoom-seco / aproximacao: rosto (padrão: o zoom cresce em volta do rosto) ou meio"
+           },
+           "barras": {
+            "type": "string",
+            "description": "grafico: rótulo e número de cada barra, separados por | (ex.: Jan 120 | Fev 180 | Mar 310); só números reais"
+           },
+           "tipo": {
+            "type": "string",
+            "description": "grafico: barras (padrão) ou linha; moldura-cartoes: lista (padrão) ou passos (ícones ligados por uma linha)"
+           },
+           "cartoes": {
+            "type": "string",
+            "description": "pilha-cartoes (até 5) / cartoes-ligados (até 4): textos separados por |, cada um entra quando é dito"
+           },
+           "ponto": {
+            "type": "string",
+            "description": "etiqueta-corpo: onde a etiqueta se prende — ombro-direito (padrão), ombro-esquerdo, peito ou cabeca"
+           },
+           "segue": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "etiqueta-corpo / cartoes-ligados / plaquinhas: sim (padrão) = anda junto com a pessoa; nao = fica onde ela estava no começo"
+           }
+          },
+          "description": "efeito / ajustar_efeito: campos da receita (vazio = padrão)"
+         },
+         "alcance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "tipo": {
+            "type": "string",
+            "enum": [
+             "",
+             "projeto",
+             "cena",
+             "pedaco"
+            ]
+           },
+           "id": {
+            "type": "string",
+            "description": "id da cena ou do pedaço"
+           }
+          }
+         },
+         "propriedades": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "legenda": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "fonte": {
+              "type": "string",
+              "description": "fonte da legenda: sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono (padrao = a do estilo; vazio = não mudar)"
+             },
+             "tamanho": {
+              "type": "number",
+              "description": "px num quadro de 1080"
+             },
+             "posicao_y": {
+              "type": "number",
+              "description": "0..1 (altura do centro)"
+             },
+             "posicao_x": {
+              "type": "number",
+              "description": "0..1 (centro na largura; 0.5 = meio)"
+             },
+             "palavras_por_bloco": {
+              "type": "number",
+              "description": ""
+             },
+             "titulo_fixo": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "texto": {
+                "type": "string",
+                "description": "legenda titulo-fixo: o título que fica no alto o vídeo inteiro (a promessa do vídeo, até ~6 palavras; vazio = a primeira frase falada)"
+               }
+              }
+             },
+             "cor_por_pessoa": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "sim = cada pessoa que fala numa cor (a 1ª fica com a cor do estilo); precisa das vozes reconhecidas"
+             },
+             "nome_de_quem_fala": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "sim = o nome de quem fala pequeno em cima da frase (só vozes cadastradas)"
+             }
+            }
+           },
+           "imagem": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "look": {
+              "type": "string",
+              "description": "natural, dnia, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
+             },
+             "realce": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "sim = melhorar as cores (um pouco mais de contraste e cor no vídeo inteiro)"
+             },
+             "exposicao": {
+              "type": "number",
+              "description": "-0.3 a 0.3"
+             },
+             "contraste": {
+              "type": "number",
+              "description": "0.6 a 1.5"
+             },
+             "saturacao": {
+              "type": "number",
+              "description": "0 a 1.8"
+             },
+             "temperatura": {
+              "type": "number",
+              "description": "-1 frio a 1 quente"
+             },
+             "desbotar": {
+              "type": "number",
+              "description": "0 a 1"
+             },
+             "granulacao": {
+              "type": "number",
+              "description": "0 a 1"
+             },
+             "vinheta": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": ""
+             },
+             "sombras": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "cor": {
+                "type": "string",
+                "description": "#RRGGBB"
+               },
+               "forca": {
+                "type": "number",
+                "description": "0 a 1"
+               }
+              }
+             },
+             "realces": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "cor": {
+                "type": "string",
+                "description": "#RRGGBB"
+               },
+               "forca": {
+                "type": "number",
+                "description": "0 a 1"
+               }
+              }
+             }
+            },
+            "description": "look de cor do vídeo"
+           },
+           "audio": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "reduzir_ruido": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": ""
+             },
+             "volume_alvo": {
+              "type": "number",
+              "description": "LUFS, padrão -14"
+             },
+             "nivelar": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "volume igual entre os trechos"
+             },
+             "voz_clara": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "voz mais clara"
+             }
+            }
+           }
+          }
+         },
+         "preset": {
+          "type": "string",
+          "description": "trocar_preset: moderno, editorial ou impacto"
+         },
+         "texto": {
+          "type": "string",
+          "description": "corrigir_legenda: texto novo (vazio = não mexe); nota: o texto da nota"
+         },
+         "esconder": {
+          "type": "string",
+          "enum": [
+           "",
+           "sim",
+           "nao"
+          ],
+          "description": "corrigir_legenda: sim esconde a palavra da legenda (o som continua)"
+         },
+         "destaque": {
+          "type": "string",
+          "enum": [
+           "",
+           "sim",
+           "nao"
+          ],
+          "description": "corrigir_legenda: sim marca palavra-chave, nao desmarca"
+         },
+         "papel": {
+          "type": "string",
+          "enum": [
+           "",
+           "numero",
+           "nome",
+           "enfase",
+           "cta",
+           "nenhum"
+          ],
+          "description": "corrigir_legenda: por que a palavra é destaque (já marca como destaque): numero = o dado da frase (cresce), nome = pessoa/marca/produto (só cor), enfase = a palavra que se enfatiza falando, cta = a palavra do \"comente X\" (cresce); nenhum tira o papel"
+         },
+         "nota": {
+          "type": "string",
+          "description": "resolver_nota: id da nota"
+         },
+         "passo": {
+          "type": "string",
+          "description": "desfazer: id do passo (h1, h2…)"
+         },
+         "motivo": {
+          "type": "string",
+          "description": "por que (aparece para a pessoa no editor)"
+         }
+        }
+       },
+       "description": "o que este gancho põe nos primeiros segundos"
+      }
+     }
+    }
+   },
+   "letra": {
+    "type": "string",
+    "description": "escolher_gancho: A ou B, a que a pessoa escolheu no cartão"
+   },
+   "padrao": {
+    "type": "string",
+    "description": "responder_padrao: id da sugestão (vem em padroes_para_perguntar de acao regras, ex.: kaw|sem_musica)"
+   },
+   "decisao": {
+    "type": "string",
+    "enum": [
+     "",
+     "regra",
+     "nao"
+    ],
+    "description": "responder_padrao: regra (a pessoa disse que vira regra) ou nao (não pergunta mais)"
+   },
+   "cargo": {
+    "type": "string",
+    "description": "cadastrar_voz: cargo da pessoa (sai no nome automático), ex.: Co-CEO · dn.ia"
+   },
+   "autorizado": {
+    "type": "string",
+    "enum": [
+     "",
+     "sim",
+     "nao"
+    ],
+    "description": "cadastrar_voz: sim só depois que a própria pessoa autorizou guardar a voz dela (dado biométrico)"
+   },
+   "grupo": {
+    "type": "string",
+    "description": "cadastrar_voz: id da voz achada por vozes_do_video (g1, g2…), no lugar de midia/de/ate"
+   },
+   "porque": {
+    "type": "string",
+    "description": "guardar_referencia: em uma frase, o que a pessoa gostou neste vídeo, como ela disse (ex.: música baixinha, poucos efeitos, órbita no fim)"
+   },
+   "versoes": {
+    "type": "array",
+    "description": "versoes (multiplicador de ganchos: 2 a 6 vídeos) / imagem (títulos ou idiomas diferentes): cada versão é o projeto com estas operações a mais, numa cópia — o projeto original não muda",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "nome": {
+       "type": "string",
+       "description": "nome curto da versão (ex.: gancho pergunta, gancho número, EN)"
+      },
+      "operacoes": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "tipo": {
+          "type": "string",
+          "enum": [
+           "reordenar_cena",
+           "estado_da_cena",
+           "trocar_take",
+           "aparar",
+           "dividir",
+           "apagar_fala",
+           "remover",
+           "por_apoio",
+           "enquadrar",
+           "mover",
+           "transicao",
+           "efeito",
+           "aplicar_estilo",
+           "trocar_preset",
+           "corrigir_legenda",
+           "nota",
+           "resolver_nota",
+           "volume",
+           "velocidade",
+           "tempo_da_legenda",
+           "ajustar_efeito",
+           "estilo_de_video",
+           "desfazer",
+           "inserir_trecho",
+           "duplicar",
+           "por_som",
+           "ajustar_som",
+           "capa",
+           "formato",
+           "corrigir_falante",
+           "alternar_enquadramento",
+           "renomear",
+           "kit",
+           "posicao_da_legenda"
+          ]
+         },
+         "nome": {
+          "type": "string",
+          "description": "renomear: nome curto do vídeo, até 3 palavras, que diga do que ele trata (ex.: Erros com IA)"
+         },
+         "blocos": {
+          "type": "array",
+          "description": "posicao_da_legenda: os blocos da legenda que mudam de lugar, cada um pelo segundo do vídeo em que aparece. x e y = centro do bloco em frações do quadro (x 0.5 = meio; y 0.2 = alto, 0.69 = lugar comum da legenda); x e y 0 = o bloco volta ao lugar da legenda toda. Para mover a legenda toda, use aplicar_estilo (legenda posicao_x/posicao_y)",
+          "items": {
+           "type": "object",
+           "additionalProperties": false,
+           "properties": {
+            "tempo": {
+             "type": "number",
+             "description": "segundo do vídeo final em que o bloco aparece"
+            },
+            "x": {
+             "type": "number",
+             "description": "0.1 a 0.9"
+            },
+            "y": {
+             "type": "number",
+             "description": "0.08 a 0.92"
+            }
+           }
+          }
+         },
+         "cena": {
+          "type": "string",
+          "description": "id da cena (reordenar_cena, estado_da_cena)"
+         },
+         "posicao": {
+          "type": "number",
+          "description": "reordenar_cena: nova posição, começando em 0"
+         },
+         "estado": {
+          "type": "string",
+          "enum": [
+           "",
+           "a_revisar",
+           "aprovada"
+          ]
+         },
+         "estilo": {
+          "type": "string",
+          "description": "estilo_de_video: id do preset (dnia-reels, anuncio, lancamento, cortes-podcast, texto-atras… a lista toda vem em acao catalogo)"
+         },
+         "pedaco": {
+          "type": "string",
+          "description": "id do pedaço (trocar_take, aparar, dividir, transicao)"
+         },
+         "midia": {
+          "type": "string",
+          "description": "id da mídia (m1, m2…): trocar_take, por_apoio, inserir_trecho, por_som, corrigir_falante"
+         },
+         "pessoa": {
+          "type": "string",
+          "description": "corrigir_falante: quem fala no trecho (de e ate em segundos DA MÍDIA), ex.: Carlos"
+         },
+         "depois_de": {
+          "type": "string",
+          "description": "inserir_trecho: id do pedaço depois do qual o trecho novo entra (vazio = no fim)"
+         },
+         "nova_cena": {
+          "type": "string",
+          "description": "inserir_trecho: nome de uma cena nova só para este trecho, logo depois da cena do depois_de"
+         },
+         "de": {
+          "type": "number",
+          "description": "segundos DA MÍDIA original"
+         },
+         "ate": {
+          "type": "number",
+          "description": "segundos DA MÍDIA original"
+         },
+         "em": {
+          "type": "number",
+          "description": "dividir: segundo da mídia onde cortar"
+         },
+         "id": {
+          "type": "string",
+          "description": "remover / mover / ajustar_efeito / duplicar / ajustar_som: id do apoio, efeito, nota, som ou pedaço"
+         },
+         "ancora": {
+          "type": "string",
+          "description": "id do pedaço onde prender (por_apoio, mover, efeito, nota)"
+         },
+         "deslocamento": {
+          "type": "number",
+          "description": "segundos a partir do início do pedaço-âncora"
+         },
+         "alvo": {
+          "type": "string",
+          "description": "enquadrar: id do pedaço ou do apoio; volume: voz (a faixa inteira), musica ou id do pedaço; velocidade: voz (a fala inteira), id da cena ou id do pedaço"
+         },
+         "desloc": {
+          "type": "number",
+          "description": "tempo_da_legenda: quanto o bloco que começa na palavra (midia, de) entra mais cedo (negativo) ou mais tarde, em segundos; 0 nos dois = volta ao tempo da fala"
+         },
+         "estica": {
+          "type": "number",
+          "description": "tempo_da_legenda: segundos a mais (ou a menos) que o bloco fica na tela"
+         },
+         "velocidade": {
+          "type": "number",
+          "description": "velocidade: 1 normal, 1.1 a 1.3 deixa a fala mais ágil, até 2 (a voz não fica fina)"
+         },
+         "forca": {
+          "type": "number",
+          "description": "alternar_enquadramento: quanto o trecho alternado fica mais perto (0.15 a 0.3; 0 desliga)"
+         },
+         "volume": {
+          "type": "number",
+          "description": "volume / por_som / ajustar_som: 0 silencia, 1 normal, até 2"
+         },
+         "largura": {
+          "type": "number",
+          "description": "formato: largura do vídeo final (1080 com altura 1920 = Reels, 1350 = feed 4:5, 1080 = 1:1; 1920×1080 = 16:9)"
+         },
+         "altura": {
+          "type": "number",
+          "description": "formato: altura do vídeo final"
+         },
+         "kit": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "fonte": {
+            "type": "string",
+            "description": "a letra do vídeo: \"legenda\" (a letra da legenda, o padrão) ou sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; vazio = não mudar"
+           },
+           "cor": {
+            "type": "string",
+            "description": "a cor de destaque do vídeo: \"legenda\" (a cor de destaque da legenda, o padrão) ou #RRGGBB; vazio = não mudar"
+           },
+           "recursos": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            },
+            "description": "os 4 a 6 recursos escolhidos para este vídeo: id do efeito (palavra-gigante) ou motion:<modelo> (motion:numero); a conferência avisa o que entrar fora da lista; vazio = não mudar"
+           },
+           "tirar": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "sim = tira o kit (cada efeito volta à letra e à cor dele); só para vídeo antigo que precisa ficar como era"
+           }
+          },
+          "description": "kit do vídeo: todo efeito e toda cena animada nasce com esta letra e esta cor de destaque. Operação kit, ou junto do propor da etapa 2 (aparece no cartão para a pessoa aprovar)"
+         },
+         "capa": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "tempo": {
+            "type": "number",
+            "description": "segundo do vídeo final cujo quadro vira a capa (sem legenda nem efeitos); -1 = tirar a capa"
+           },
+           "midia": {
+            "type": "string",
+            "description": "ou: id de uma IMAGEM da Mídia"
+           },
+           "titulo": {
+            "type": "string",
+            "description": "título por cima"
+           },
+           "destaque": {
+            "type": "string",
+            "description": "linha em destaque"
+           },
+           "no_inicio": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "sim = vai também no 1º quadro do vídeo"
+           }
+          },
+          "description": "capa: capa do vídeo (sai junto com a final, como capa.jpg)"
+         },
+         "enquadramento": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "zoom": {
+            "type": "number",
+            "description": "1 = sem zoom; tela costuma 1.28"
+           },
+           "zoom_fim": {
+            "type": "number",
+            "description": "zoom lento: valor no fim do trecho"
+           },
+           "foco_x": {
+            "type": "number",
+            "description": "0..1, ponto que fica no centro"
+           },
+           "foco_y": {
+            "type": "number",
+            "description": "0..1 (tela costuma 0.3)"
+           }
+          }
+         },
+         "transicao": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "tipo": {
+            "type": "string",
+            "description": "corte (sem transição), esmaecer, zoom, deslizar, chicote, flash, falha, cortina, subir, circulo, preto, relogio, diagonal, dissolver, esmagar, fatias; de efeito: puxar, afastar, giro, tremida, glitch, luz, esticar, varrida"
+           },
+           "duracao": {
+            "type": "number",
+            "description": "segundos (0 = padrão do tipo)"
+           }
+          },
+          "description": "transicao: como o pedaço ENTRA"
+         },
+         "receita": {
+          "type": "string",
+          "description": "efeito: titulo-abertura, nome-cargo, numero, seta, circulo, zoom-impacto, zoom-seco, flash, progresso, pergunta, checklist, cta, convite-aula, imagem, video, imagem-por-cima, caixa-pergunta, cartao-agente, agente-responde, icone-desenha, letreiro-mascara, letreiro-espacado, scanner, moldura, cartao, moldura-cartoes, metafora-3d, cena-pronta, tela-dividida, palavra-gigante, telas-flutuantes, demo-e-pessoa; linha Pro: holofote, apagao, congelar, antes-depois, parede-palavras, tela-de-fundo, parede-capas, comentario-resposta, clone, moldura-rompida, adesivo-congelado, orbita, parede-manchetes, celular-3d, aproximacao, odometro, grafico, pilha-cartoes, plaquinhas, etiqueta-corpo, cartoes-ligados, tarjas-de-cinema (campos de cada um em acao catalogo); motion = cena animada livre (modelo ou código seu: acao catalogo com receita motion)"
+         },
+         "duracao": {
+          "type": "number",
+          "description": "efeito / ajustar_efeito: segundos"
+         },
+         "camada": {
+          "type": "number",
+          "description": "efeito: camada na faixa Efeitos (0 = a de baixo; número maior aparece por cima; ajustar_efeito: 0 = não mudar). Efeitos ao mesmo tempo podem se sobrepor"
+         },
+         "parametros": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "titulo": {
+            "type": "string",
+            "description": "título, nome, chamada ou quem pergunta"
+           },
+           "subtitulo": {
+            "type": "string",
+            "description": "cargo, pergunta, botão/link"
+           },
+           "destaque": {
+            "type": "string",
+            "description": "linha ou palavra em destaque; palavra-gigante: a palavra em itálico"
+           },
+           "rotulo": {
+            "type": "string",
+            "description": "numero: rótulo embaixo; moldura-cartoes: rótulo pequeno acima do título (fundos dnos-*)"
+           },
+           "marca": {
+            "type": "string",
+            "description": "cta: marca"
+           },
+           "valor": {
+            "type": "number",
+            "description": "numero: valor final"
+           },
+           "prefixo": {
+            "type": "string",
+            "description": "numero: antes (R$)"
+           },
+           "sufixo": {
+            "type": "string",
+            "description": "numero: depois (%, mil)"
+           },
+           "x": {
+            "type": "number",
+            "description": "seta/circulo/telas-flutuantes/demo-e-pessoa (centro do cartão): 0..1 da largura"
+           },
+           "y": {
+            "type": "number",
+            "description": "seta/circulo/telas-flutuantes/palavra-gigante/letreiros: 0..1 da altura; demo-e-pessoa: centro do cartão — até 0.5 = cartão em cima e você embaixo, acima de 0.5 = cartão embaixo e você em cima"
+           },
+           "tamanho": {
+            "type": "number",
+            "description": "circulo: largura 0..1; palavra-gigante: tamanho da letra em px, 120..600 (padrão 330)"
+           },
+           "forca": {
+            "type": "number",
+            "description": "zoom-impacto: 0.04 a 0.4"
+           },
+           "cor": {
+            "type": "string",
+            "description": "#RRGGBB"
+           },
+           "itens": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            },
+            "description": "checklist / moldura-cartoes: até 5 itens; moldura-cartoes aceita \"icone: Texto\" (ícones que contam a ideia: calendario, checklist, grafico, barras, prato, relogio, moedas, alvo, lampada, foguete, equipe, mensagem, escudo, documento, engrenagem, raio, casa, coracao, lupa, check) e \"Texto — descrição curta\"; cada item entra quando a fala diz a 1ª palavra dele"
+           },
+           "midia": {
+            "type": "string",
+            "description": "imagem / video / imagem-por-cima / tela-dividida / demo-e-pessoa / palavra-gigante (imagem na linha, opcional) / telas-flutuantes (tela 1): id da mídia do projeto (m2…); para trazer um arquivo novo, acao anexar"
+           },
+           "forma": {
+            "type": "string",
+            "description": "video: retangulo (padrão) ou circulo (bolinha). janela-apresentador: retangulo (cantos suaves, padrão) ou capsula"
+           },
+           "da_fala": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "video: sim = mostra quem está falando (o trecho da fala embaixo, no mesmo segundo; sem precisar de midia) — a bolinha por cima de um trecho de apoio"
+           },
+           "zoom": {
+            "type": "number",
+            "description": "video: aproxima o rosto dentro da caixa, 1 a 3 (bolinha de quem fala: 1.8 padrão)"
+           },
+           "modelo": {
+            "type": "string",
+            "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; chat do dn.os em ação (minds respondendo, estilo SaaS): chat_dnos; apresentar um mind (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
+           },
+           "partes_motion": {
+            "type": "array",
+            "description": "motion: move partes da cena (data-parte: frase, nome, titulo, bolhas, ficha, adesivo…), em frações do vídeo; ex.: cromada atrás da cabeça = [{parte: frase, dx: 0, dy: 0.15}]",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "parte": {
+               "type": "string",
+               "description": "nome da parte"
+              },
+              "dx": {
+               "type": "number",
+               "description": "-1..1 da largura (positivo = direita)"
+              },
+              "dy": {
+               "type": "number",
+               "description": "-1..1 da altura (positivo = desce)"
+              }
+             }
+            }
+           },
+           "contorno_pessoa": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "colagem_fundo (com atras_da_pessoa sim): sim = a pessoa recortada ganha o contorno branco de adesivo enquanto o efeito está na tela"
+           },
+           "esconde_legenda": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "efeito com texto na área da legenda: sim = a legenda some enquanto ele está na tela. Cena animada de tela cheia e colagem já fazem isso sozinhas; nao = mantém a legenda"
+           },
+           "som": {
+            "type": "string",
+            "description": "qualquer efeito: o som desta entrada nos sons automáticos — id da biblioteca (clique, pop, woosh, impacto, conquista, soco…; lista em catalogo: efeitos_sonoros) ou nenhum = calado"
+           },
+           "por_cima": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "motion com codigo seu: sim = fundo transparente, por cima do vídeo (a pessoa move e muda o tamanho da cena)"
+           },
+           "codigo": {
+            "type": "string",
+            "description": "motion: a cena inteira (HTML + style + script com montar(c) e desenhar(t, dur)) — só para cena sua; com modelo, deixe vazio"
+           },
+           "trocar_no_codigo": {
+            "type": "array",
+            "description": "motion, em ajustar_efeito: correção pequena sem reescrever a cena — troca só estes trechos do código que já está no efeito. de = trecho exato do código atual (único; inclua linhas em volta se repetir), para = o trecho novo. Use isto para ajustes; codigo inteiro só para cena nova ou mudança grande",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "de": {
+               "type": "string",
+               "description": "trecho exato do código atual"
+              },
+              "para": {
+               "type": "string",
+               "description": "o que entra no lugar"
+              }
+             }
+            }
+           },
+           "campos_motion": {
+            "type": "array",
+            "description": "motion: campos da cena que a pessoa pode trocar no painel (com modelo, mande só chave + valor do que mudar)",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "chave": {
+               "type": "string",
+               "description": "nome do campo, ex.: titulo"
+              },
+              "rotulo": {
+               "type": "string",
+               "description": "como aparece no painel"
+              },
+              "tipo": {
+               "type": "string",
+               "enum": [
+                "",
+                "texto",
+                "cor",
+                "midia"
+               ]
+              },
+              "valor": {
+               "type": "string",
+               "description": "texto, #RRGGBB ou id da mídia (m2…)"
+              }
+             }
+            }
+           },
+           "sons": {
+            "type": "array",
+            "description": "motion (29/10): o som de cada movimento da cena — em = segundos desde o início da cena, som = id da lista de efeitos sonoros do catalogo, forca opcional (0,2 a 1,5). Entram em sons_automaticos (o golpe e o mergulho já têm som sozinhos)",
+            "items": {
+             "type": "object",
+             "additionalProperties": false,
+             "properties": {
+              "em": {
+               "type": "number",
+               "description": "segundos desde o início da cena"
+              },
+              "som": {
+               "type": "string",
+               "description": "id do efeito sonoro (impacto, woosh, pop, tique, clique…)"
+              },
+              "forca": {
+               "type": "number",
+               "description": "0,2 a 1,5 (vazio = normal)"
+              }
+             },
+             "required": [
+              "em",
+              "som"
+             ]
+            }
+           },
+           "campos_motion_substituir": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "ajustar_efeito em motion: sim = a lista campos_motion nova substitui a inteira (padrão: junta pela chave, os campos que não vieram ficam)"
+           },
+           "midia2": {
+            "type": "string",
+            "description": "telas-flutuantes: tela 2 (imagem)"
+           },
+           "midia3": {
+            "type": "string",
+            "description": "telas-flutuantes: tela 3 (opcional)"
+           },
+           "midia4": {
+            "type": "string",
+            "description": "telas-flutuantes: tela 4 (opcional)"
+           },
+           "atras_da_pessoa": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "qualquer efeito que mexe, e o video (cartão de vídeo): sim = fica ATRÁS da pessoa (precisa de tirar_fundo no vídeo daquele trecho)"
+           },
+           "sem_fundo": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "video: sim = entra só a pessoa recortada (precisa de tirar_fundo daquele vídeo)"
+           },
+           "foto": {
+            "type": "string",
+            "description": "cartao-agente / agente-responde: id da mídia com a foto (vazio = inicial do nome)"
+           },
+           "icone": {
+            "type": "string",
+            "description": "icone-desenha: calendario, grafico, check, alvo, lampada ou foguete"
+           },
+           "cor_destaque": {
+            "type": "string",
+            "description": "cta: cor da palavra em destaque (#RRGGBB)"
+           },
+           "cor_botao": {
+            "type": "string",
+            "description": "cta: cor do fundo do botão (#RRGGBB)"
+           },
+           "cor_texto_botao": {
+            "type": "string",
+            "description": "cta: cor do texto do botão (#RRGGBB)"
+           },
+           "tamanho_botao": {
+            "type": "number",
+            "description": "cta: tamanho do botão, 0.5 a 1.8 (1 = normal)"
+           },
+           "tamanho_logo": {
+            "type": "number",
+            "description": "cta: largura do logo na tela, 0.12 a 0.9 (com midia = id da imagem do logo, PNG transparente)"
+           },
+           "logo_x": {
+            "type": "number",
+            "description": "cta: move o logo para o lado, -0.5 a 0.5 da largura (0 = no lugar dele)"
+           },
+           "logo_y": {
+            "type": "number",
+            "description": "cta: move o logo para cima (negativo) ou baixo, -0.5 a 0.5 da altura"
+           },
+           "fonte": {
+            "type": "string",
+            "description": "efeitos com texto: fonte do texto (sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono; padrao = a do efeito)"
+           },
+           "lado": {
+            "type": "string",
+            "description": "tela-dividida: onde fica a pessoa — baixo, cima, esquerda ou direita; palavra-gigante: direção — esquerda, direita, sobe (de baixo para cima) ou desce"
+           },
+           "movimento": {
+            "type": "string",
+            "description": "palavra-gigante: atravessa (padrão), entra-e-fica (entra, para no meio e sai) ou surge (aparece no lugar crescendo)"
+           },
+           "fundo": {
+            "type": "string",
+            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro). fundo-dnia: quente-luz (padrão), quente, escuro, creme, creme-luz ou areia"
+           },
+           "arranjo": {
+            "type": "string",
+            "description": "moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
+           },
+           "destacar": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "moldura-cartoes: o item que está sendo dito acende e os anteriores apagam (padrão sim)"
+           },
+           "apoio": {
+            "type": "string",
+            "description": "moldura-cartoes: frase de apoio ao lado da moldura, 2 partes por | (\"Um passo | de cada vez\"; a 2ª na cor)"
+           },
+           "cursor": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "convite-aula: cursor que vai até o botão e clica (padrão sim)"
+           },
+           "objeto": {
+            "type": "string",
+            "description": "metafora-3d: o objeto da biblioteca (carro)"
+           },
+           "pecas": {
+            "type": "string",
+            "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
+           },
+           "cena": {
+            "type": "string",
+            "description": "cena-pronta: texto (frase entrando palavra por palavra, em titulo; até ~6 palavras), grafico (barras: \"Jan 18 | Fev 31\"), agente (agente de IA trabalhando: titulo do painel, pergunta, plano, passos, resposta) ou a chave de uma animação do catálogo (acao catalogo, receita animacoes), com os campos dela em props"
+           },
+           "props": {
+            "type": "string",
+            "description": "cena-pronta com animação do catálogo: os campos dela em JSON, ex. {\"text\": \"Opere com IA\"} (os nomes vêm em acao catalogo, receita animacoes, animacao <chave>); cor e letra saem com a marca"
+           },
+           "pergunta": {
+            "type": "string",
+            "description": "cena-pronta agente: a pergunta que a pessoa faz ao agente"
+           },
+           "plano": {
+            "type": "string",
+            "description": "cena-pronta agente: o plano em até 4 passos, por | (\"Comparar o funil | Separar por canal\")"
+           },
+           "passos": {
+            "type": "string",
+            "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"
+           },
+           "largura": {
+            "type": "number",
+            "description": "moldura: largura da janela do vídeo 0.25..1 (x, y = centro dela); telas-flutuantes: largura das telas 0.3..0.95; demo-e-pessoa: largura do cartão 0.3..1"
+           },
+           "altura": {
+            "type": "number",
+            "description": "moldura: altura da janela 0.2..1; demo-e-pessoa: altura do cartão 0.12..0.62"
+           },
+           "foco": {
+            "type": "number",
+            "description": "moldura / tela-dividida / demo-e-pessoa: 0..1, que faixa do vídeo aparece na janela (0.4 = rosto)"
+           },
+           "inicio_midia": {
+            "type": "number",
+            "description": "tela-dividida / video / demo-e-pessoa / tela-de-produto: segundo do vídeo onde ele começa"
+           },
+           "velocidade": {
+            "type": "number",
+            "description": "tela-de-produto: velocidade da gravação (1,2 a 2,6 corta a espera; vazio = 1). Com trechos, cada trecho tem a sua"
+           },
+           "trechos": {
+            "type": "string",
+            "description": "tela-de-produto: pedaços da gravação em sequência, \"começa dura velocidade | …\" (\"28 3 2.6 | 50 3 2\" = de 28 s da gravação, 3 s no vídeo, a 2,6×; depois de 50 s). Corta as esperas sem o título recomeçar; vazio = um trecho só (inicio_midia + velocidade)"
+           },
+           "areas": {
+            "type": "string",
+            "description": "tela-de-produto: câmera, \"segundo: x0 y0 x1 y1 | …\" em frações da gravação (tire da grade de acao ver com grade sim); a câmera mostra a área inteira, vai rápido e para"
+           },
+           "formato": {
+            "type": "string",
+            "description": "tela-de-produto: formato do cartão — vazio ou auto = o formato da área principal da câmera (aproxima e a área cabe inteira; use este); 16:9, 4:3, 1:1… só se quiser fixar. ligacao: não precisa (segue a tela de baixo sozinha)"
+           },
+           "selo": {
+            "type": "string",
+            "description": "tela-de-produto: selo curto embaixo do cartão (até 6 palavras; vazio = sem selo)"
+           },
+           "selo_em": {
+            "type": "number",
+            "description": "tela-de-produto: segundo em que o selo entra (vazio = 0,6)"
+           },
+           "versao": {
+            "type": "string",
+            "description": "identidade de redes (marca-dnia, frase-grande, celular-notificacoes, cartoes-aprovacao, entregas-minds): escura (padrão) ou light — a mesma no vídeo inteiro"
+           },
+           "exemplo": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "marca-dnia: sim = rótulo \"exemplo\" no canto (tela simulada)"
+           },
+           "aprovacoes": {
+            "type": "string",
+            "description": "cartoes-aprovacao: \"segundo: RÓTULO :: pergunta :: botão | …\" (ex.: \"0.3: E-MAIL · KIRA :: Enviar a resposta para o Fernando? :: Enviar\")"
+           },
+           "aprovado_em": {
+            "type": "number",
+            "description": "cartoes-aprovacao: segundo em que todos ficam aprovados (✓ verde); vazio = nunca"
+           },
+           "entregas": {
+            "type": "string",
+            "description": "entregas-minds: \"segundo: Mind: o que entrega | …\" (ex.: \"0.3: Kira: post | 1: Cora: vídeo\")"
+           },
+           "time": {
+            "type": "string",
+            "description": "organograma-ao-vivo: \"Chefe > Fulano, Mind | Fulano > Mind, Mind\" (minds pelo nome: Lia, Milo, Kira, Sigma, Rock, Radar, Malu, Cora; o resto é humano)"
+           },
+           "cargos": {
+            "type": "string",
+            "description": "organograma-ao-vivo: cargos dos humanos, \"Nome: cargo | …\" (os minds já vêm com a função)"
+           },
+           "caminho": {
+            "type": "string",
+            "description": "organograma-ao-vivo: o fio do pedido, \"Rodrigo > Pedro > Kira\" (acende em azul e a câmera desce por ele)"
+           },
+           "entrega_texto": {
+            "type": "string",
+            "description": "organograma-ao-vivo: selo da entrega (vazio = ✓ aprovado por você); a imagem da entrega vai em midia"
+           },
+           "caminho_em": {
+            "type": "number",
+            "description": "organograma-ao-vivo: segundo em que a câmera começa a descer pelo caminho (vazio = 1,5)"
+           },
+           "entrega_em": {
+            "type": "number",
+            "description": "organograma-ao-vivo: segundo em que a entrega abre (vazio = 4)"
+           },
+           "fim_em": {
+            "type": "number",
+            "description": "organograma-ao-vivo: segundo em que volta ao time inteiro aceso (vazio = 7)"
+           },
+           "canto": {
+            "type": "string",
+            "description": "janela-apresentador: direita (padrão), esquerda ou centro; com \"baixo\" vai para baixo (deixa os 14% de baixo livres)"
+           },
+           "chamada": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "tela-de-produto: sim = antes da tela, o título entra sozinho, grande, no meio, e encolhe até o alto enquanto a tela aparece (destaca o momento: \"Ela também liga para o cliente\")"
+           },
+           "chamada_dur": {
+            "type": "number",
+            "description": "tela-de-produto com chamada: segundos da chamada (0,8 a 4; vazio = 1,8)"
+           },
+           "ajustar_areas": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "tela-de-produto: nao = não ajustar as bordas das áreas até a margem vazia (padrão: ajusta sozinho quando você põe ou muda as áreas)"
+           },
+           "logo": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "tela-de-produto / letreiro-de-produto: logo da dn.ia no canto (padrão sim)"
+           },
+           "falas": {
+            "type": "string",
+            "description": "ligacao: \"segundo: quem: frase | …\" (quem fala primeiro fica na cor). narracao: \"segundo: frase | …\""
+           },
+           "fim": {
+            "type": "string",
+            "description": "ligacao: o resultado no fim da ligação (ex.: Ligação encerrada · reunião marcada)"
+           },
+           "desloc_x": {
+            "type": "number",
+            "description": "qualquer efeito (menos tela inteira): desloca na largura, -1..1 (0.1 = 10% para a direita)"
+           },
+           "desloc_y": {
+            "type": "number",
+            "description": "qualquer efeito: desloca na altura, -1..1 (positivo desce)"
+           },
+           "escala_x": {
+            "type": "number",
+            "description": "qualquer efeito: escala da largura (1 = normal, 0.5 metade, 2 dobro)"
+           },
+           "escala_y": {
+            "type": "number",
+            "description": "qualquer efeito: escala da altura (1 = normal)"
+           },
+           "rotulos": {
+            "type": "string",
+            "description": "congelar / adesivo-congelado / plaquinhas: textos separados por | (até 3 ou 4; fato dito ou dado da pessoa)"
+           },
+           "antes": {
+            "type": "string",
+            "description": "antes-depois: rótulo do lado antes"
+           },
+           "depois": {
+            "type": "string",
+            "description": "antes-depois: rótulo do lado depois"
+           },
+           "palavras": {
+            "type": "string",
+            "description": "parede-palavras: palavras separadas por | (até 6; cada uma entra quando é dita)"
+           },
+           "capas": {
+            "type": "string",
+            "description": "parede-capas / orbita: ids das imagens do projeto separados por | (até 9 / 8)"
+           },
+           "numeros": {
+            "type": "string",
+            "description": "parede-capas / orbita: visualizações REAIS na mesma ordem das capas, separadas por | (vazio = sem número)"
+           },
+           "comentario": {
+            "type": "string",
+            "description": "comentario-resposta: a palavra do comente"
+           },
+           "resposta": {
+            "type": "string",
+            "description": "comentario-resposta: a sua resposta. cena-pronta agente: a resposta, por | (1ª parte = título; \"- \" no começo = item de lista): \"O pagamento travou | As vendas caíram 18%. | - Celular: 1,6%\""
+           },
+           "botao": {
+            "type": "string",
+            "description": "comentario-resposta / convite-aula: texto do botão (- = sem)"
+           },
+           "copias": {
+            "type": "number",
+            "description": "clone: quantas cópias, 1 a 4"
+           },
+           "manchetes": {
+            "type": "string",
+            "description": "parede-manchetes: manchetes separadas por | (até 6; reais ou claramente de exemplo)"
+           },
+           "toques": {
+            "type": "string",
+            "description": "celular-3d: palavras em que o dedo toca, separadas por | (vazio = sem toque)"
+           },
+           "centro": {
+            "type": "string",
+            "description": "zoom-impacto / zoom-seco / aproximacao: rosto (padrão: o zoom cresce em volta do rosto) ou meio"
+           },
+           "barras": {
+            "type": "string",
+            "description": "grafico: rótulo e número de cada barra, separados por | (ex.: Jan 120 | Fev 180 | Mar 310); só números reais"
+           },
+           "tipo": {
+            "type": "string",
+            "description": "grafico: barras (padrão) ou linha; moldura-cartoes: lista (padrão) ou passos (ícones ligados por uma linha)"
+           },
+           "cartoes": {
+            "type": "string",
+            "description": "pilha-cartoes (até 5) / cartoes-ligados (até 4): textos separados por |, cada um entra quando é dito"
+           },
+           "ponto": {
+            "type": "string",
+            "description": "etiqueta-corpo: onde a etiqueta se prende — ombro-direito (padrão), ombro-esquerdo, peito ou cabeca"
+           },
+           "segue": {
+            "type": "string",
+            "enum": [
+             "",
+             "sim",
+             "nao"
+            ],
+            "description": "etiqueta-corpo / cartoes-ligados / plaquinhas: sim (padrão) = anda junto com a pessoa; nao = fica onde ela estava no começo"
+           }
+          },
+          "description": "efeito / ajustar_efeito: campos da receita (vazio = padrão)"
+         },
+         "alcance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "tipo": {
+            "type": "string",
+            "enum": [
+             "",
+             "projeto",
+             "cena",
+             "pedaco"
+            ]
+           },
+           "id": {
+            "type": "string",
+            "description": "id da cena ou do pedaço"
+           }
+          }
+         },
+         "propriedades": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "legenda": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "fonte": {
+              "type": "string",
+              "description": "fonte da legenda: sora, playfair, dm-serif, montserrat, poppins, anton, bebas, archivo, nunito, space-mono (padrao = a do estilo; vazio = não mudar)"
+             },
+             "tamanho": {
+              "type": "number",
+              "description": "px num quadro de 1080"
+             },
+             "posicao_y": {
+              "type": "number",
+              "description": "0..1 (altura do centro)"
+             },
+             "posicao_x": {
+              "type": "number",
+              "description": "0..1 (centro na largura; 0.5 = meio)"
+             },
+             "palavras_por_bloco": {
+              "type": "number",
+              "description": ""
+             },
+             "titulo_fixo": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "texto": {
+                "type": "string",
+                "description": "legenda titulo-fixo: o título que fica no alto o vídeo inteiro (a promessa do vídeo, até ~6 palavras; vazio = a primeira frase falada)"
+               }
+              }
+             },
+             "cor_por_pessoa": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "sim = cada pessoa que fala numa cor (a 1ª fica com a cor do estilo); precisa das vozes reconhecidas"
+             },
+             "nome_de_quem_fala": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "sim = o nome de quem fala pequeno em cima da frase (só vozes cadastradas)"
+             }
+            }
+           },
+           "imagem": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "look": {
+              "type": "string",
+              "description": "natural, dnia, cinema-quente, teal-laranja, frio-tech, filme-desbotado, pb-dramatico, vintage, matte, documental, luxo, neon, verao, pastel, impacto, vhs, fresco (vazio = não muda)"
+             },
+             "realce": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "sim = melhorar as cores (um pouco mais de contraste e cor no vídeo inteiro)"
+             },
+             "exposicao": {
+              "type": "number",
+              "description": "-0.3 a 0.3"
+             },
+             "contraste": {
+              "type": "number",
+              "description": "0.6 a 1.5"
+             },
+             "saturacao": {
+              "type": "number",
+              "description": "0 a 1.8"
+             },
+             "temperatura": {
+              "type": "number",
+              "description": "-1 frio a 1 quente"
+             },
+             "desbotar": {
+              "type": "number",
+              "description": "0 a 1"
+             },
+             "granulacao": {
+              "type": "number",
+              "description": "0 a 1"
+             },
+             "vinheta": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": ""
+             },
+             "sombras": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "cor": {
+                "type": "string",
+                "description": "#RRGGBB"
+               },
+               "forca": {
+                "type": "number",
+                "description": "0 a 1"
+               }
+              }
+             },
+             "realces": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+               "cor": {
+                "type": "string",
+                "description": "#RRGGBB"
+               },
+               "forca": {
+                "type": "number",
+                "description": "0 a 1"
+               }
+              }
+             }
+            },
+            "description": "look de cor do vídeo"
+           },
+           "audio": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+             "reduzir_ruido": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": ""
+             },
+             "volume_alvo": {
+              "type": "number",
+              "description": "LUFS, padrão -14"
+             },
+             "nivelar": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "volume igual entre os trechos"
+             },
+             "voz_clara": {
+              "type": "string",
+              "enum": [
+               "",
+               "sim",
+               "nao"
+              ],
+              "description": "voz mais clara"
+             }
+            }
+           }
+          }
+         },
+         "preset": {
+          "type": "string",
+          "description": "trocar_preset: moderno, editorial ou impacto"
+         },
+         "texto": {
+          "type": "string",
+          "description": "corrigir_legenda: texto novo (vazio = não mexe); nota: o texto da nota"
+         },
+         "esconder": {
+          "type": "string",
+          "enum": [
+           "",
+           "sim",
+           "nao"
+          ],
+          "description": "corrigir_legenda: sim esconde a palavra da legenda (o som continua)"
+         },
+         "destaque": {
+          "type": "string",
+          "enum": [
+           "",
+           "sim",
+           "nao"
+          ],
+          "description": "corrigir_legenda: sim marca palavra-chave, nao desmarca"
+         },
+         "papel": {
+          "type": "string",
+          "enum": [
+           "",
+           "numero",
+           "nome",
+           "enfase",
+           "cta",
+           "nenhum"
+          ],
+          "description": "corrigir_legenda: por que a palavra é destaque (já marca como destaque): numero = o dado da frase (cresce), nome = pessoa/marca/produto (só cor), enfase = a palavra que se enfatiza falando, cta = a palavra do \"comente X\" (cresce); nenhum tira o papel"
+         },
+         "nota": {
+          "type": "string",
+          "description": "resolver_nota: id da nota"
+         },
+         "passo": {
+          "type": "string",
+          "description": "desfazer: id do passo (h1, h2…)"
+         },
+         "motivo": {
+          "type": "string",
+          "description": "por que (aparece para a pessoa no editor)"
+         }
+        }
+       },
+       "description": "o que muda nesta versão (vazio = o projeto como está)"
+      }
+     }
+    }
+   },
+   "formatos": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "enum": [
+      "9:16",
+      "4:5",
+      "1:1",
+      "16:9"
+     ]
+    },
+    "description": "imagem: tamanhos da imagem (padrão 9:16); cada formato sai de cada versão"
+   },
+   "tempo": {
+    "type": "number",
+    "description": "imagem: segundo do vídeo (linha do tempo) cujo quadro vira a imagem, com texto e efeitos daquele momento (vazio = o quadro da capa ou o início). som: segundo do vídeo final onde o efeito sonoro entra"
+   },
+   "modo": {
+    "type": "string",
+    "enum": [
+     "",
+     "previa",
+     "amostra",
+     "final",
+     "cena"
+    ],
+    "description": "gerar: previa, amostra, final ou cena (uma cena/efeito sozinha como MP4, pelo id em efeito); versoes: final (padrão) ou amostra (só os primeiros segundos, de/ate)"
+   },
+   "efeito": {
+    "type": "string",
+    "description": "olhar: id do efeito ou da cena — fotos ao longo dele, da entrada à saída (3 a 6; quadros muda a quantidade). gerar modo cena: id do efeito (cena animada ou outro) a exportar sozinho, no trecho exato dele (os ids vêm em ler). salvar_modelo: id do efeito de cena animada (receita motion) que vira modelo"
+   },
+   "descricao": {
+    "type": "string",
+    "description": "broll_guardar / broll_editar: o que aparece no trecho, numa frase (é por ela que a busca acha). salvar_modelo: para que serve o modelo, em uma frase (aparece no catálogo e no editor). salvar_estilo: o estilo escrito, uma linha por item (letra, cores, legenda, palavra forte, ritmo, enquadramento, elementos, cor da imagem, som)"
+   },
+   "saida": {
+    "type": "string",
+    "description": "comparar: o vídeo gerado a comparar (saidas/…mp4, vem no gerar); vazio = o final, senão a amostra, senão a prévia mais recente"
+   },
+   "humor": {
+    "type": "string",
+    "description": "musicas: filtro (animada, calma, inspiradora, tecnologia, corporativa, alegre, tensa, epica; vírgula para vários)"
+   },
+   "musica": {
+    "type": "string",
+    "description": "usar_musica: id da música da biblioteca (mu-…)"
+   },
+   "broll": {
+    "type": "string",
+    "description": "broll_usar / broll_editar: id do trecho da biblioteca de b-roll (br-…)"
+   },
+   "etiquetas": {
+    "type": "string",
+    "description": "broll_guardar / broll_editar: palavras do que aparece, separadas por vírgula (ex.: escritório, notebook, pessoa digitando, luz do dia)"
+   },
+   "origem": {
+    "type": "string",
+    "enum": [
+     "",
+     "youtube",
+     "instagram",
+     "tiktok",
+     "vimeo",
+     "ia",
+     "proprio",
+     "dnos",
+     "outro"
+    ],
+    "description": "broll: filtro por origem. broll_guardar: de onde veio (vazio = pelo link)"
+   },
+   "orientacao": {
+    "type": "string",
+    "enum": [
+     "",
+     "vertical",
+     "horizontal",
+     "quadrado"
+    ],
+    "description": "broll: filtro (vertical = em pé, combina com Reels)"
+   },
+   "duracao_min": {
+    "type": "number",
+    "description": "broll: só trechos com pelo menos estes segundos"
+   },
+   "limite": {
+    "type": "number",
+    "description": "broll: quantos trechos devolver (padrão 12)"
+   },
+   "url": {
+    "type": "string",
+    "description": "broll_guardar: link do vídeo de onde sai o trecho (YouTube, Instagram, TikTok, Vimeo, Higgsfield, Drive ou .mp4 direto); com de/ate, baixa só esse pedaço (até 30 s)"
+   },
+   "fonte": {
+    "type": "string",
+    "description": "broll_guardar com projeto + midia: o link original do vídeo, se houver (fica guardado no trecho)"
+   },
+   "licenca": {
+    "type": "string",
+    "description": "broll_guardar: licença, se souber (ex.: CC BY, nossa, gerado por IA)"
+   },
+   "caminho": {
+    "type": "string",
+    "description": "broll_guardar: arquivo na caixa de entrada do dn.estudio (/var/lib/dnos-estudio/entrada/…)"
+   },
+   "midia": {
+    "type": "string",
+    "description": "broll_guardar: id da mídia do projeto de onde sai o trecho (com de/ate em segundos da mídia). estudar / comparar / salvar_estilo: id da mídia do vídeo de REFERÊNCIA (anexe antes com acao anexar). ver / tirar_fundo: id da mídia (m1, m2…; a lista vem em ler). ver devolve uma folha com quadros do vídeo; tirar_fundo faz o molde da pessoa (uma vez por vídeo, alguns minutos) para pôr efeito atrás dela ou usar o vídeo sem fundo; retranscrever: a mídia do trecho (com de e ate em segundos DA MÍDIA); examinar: a mídia do trecho (de e ate em segundos DA MÍDIA, até 30 s)"
+   },
+   "quadros": {
+    "type": "number",
+    "description": "comparar: quantos pontos (3 a 8, padrão 6). ver: quantos quadros (1 a 12, padrão 6); de/ate = trecho em segundos DA MÍDIA (vazio = o vídeo inteiro). olhar: quantas fotos (1 a 12) com efeito ou de/ate"
+   },
+   "mudancas": {
+    "type": "string",
+    "enum": [
+     "",
+     "sim",
+     "nao"
+    ],
+    "description": "ver: sim = lista os segundos em que a tela da gravação muda (mensagem chegando, digitação, clique, tela nova) e tira os quadros logo depois de cada mudança; use para montar a tela de produto com a coisa acontecendo"
+   },
+   "grade": {
+    "type": "string",
+    "enum": [
+     "",
+     "sim",
+     "nao"
+    ],
+    "description": "ver: sim = quadros grandes (até 4, padrão 2) com linhas a cada 10% e as frações na borda, para escolher as áreas da câmera da tela de produto (x0 y0 x1 y1)"
+   },
+   "volume": {
+    "type": "number",
+    "description": "usar_musica: 0.02 a 1 (vazio = 0.05 com fala, 0.6 sem fala; acima de 0.1 com fala a música briga com a voz). som: 0.02 a 2 (vazio = o volume padrão do efeito)"
+   },
+   "abaixa_na_voz": {
+    "type": "string",
+    "enum": [
+     "",
+     "sim",
+     "nao"
+    ],
+    "description": "usar_musica: a música abaixa quando alguém fala (padrão sim)"
+   },
+   "de": {
+    "type": "number",
+    "description": "olhar: início do trecho no vídeo final (s), com ate e quadros = fotos espalhadas por igual. gerar amostra / versoes amostra: início no vídeo final (s); usar_musica: segundo da música onde ela começa; broll_guardar: início do trecho no vídeo de origem (s)"
+   },
+   "ate": {
+    "type": "number",
+    "description": "broll_guardar: fim do trecho no vídeo de origem (s; até 30 s depois do início). gerar amostra: fim no vídeo final (s); ganchos: até que segundo vai cada gancho (4 a 10, padrão 6)"
+   }
+  },
+  "description": "dn.estudio",
+  "required": [
+   "acao"
+  ]
+ }
+}

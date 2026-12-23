@@ -1027,8 +1027,16 @@ async def _ultima_pergunta(mensagens: list) -> str:
     return ""
 
 
+def run_do_reenvio(run_id: str) -> str:
+    """Id novo com o prefixo do antigo. É o prefixo que diz quem abriu o turno:
+    reenviar um aviso automático como `hsos-<uuid>` o faria passar por pedido
+    da pessoa, com as ferramentas que só ela destrava."""
+    m = re.fullmatch(r"(hsos-(?:[a-z]+-)*)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", run_id or "")
+    return f"{m.group(1) if m else 'hsos-'}{uuid4()}"
+
+
 async def _compactar_e_reenviar(cliente, agent_id: str, chave: str,
-                                hist: dict, user_id: str) -> str | None:
+                                hist: dict, user_id: str, run_id: str) -> str | None:
     """Manda `/compact` e refaz a pergunta. Devolve o `runId` novo, ou `None`.
 
     ⚠️ **A pergunta vem do histórico do gateway, não do nosso banco.** É a mesma
@@ -1067,7 +1075,7 @@ async def _compactar_e_reenviar(cliente, agent_id: str, chave: str,
         # Deixa o gateway assentar antes de refazer a pergunta.
         await asyncio.sleep(2)
         seq = await _ultimo_seq(cliente, chave, piso=await _piso_do_seq(chave, user_id))
-        novo = f"hsos-{uuid4()}"
+        novo = run_do_reenvio(run_id)
         await cliente.chamar("chat.send", {
             "agentId": agent_id, "sessionKey": chave,
             "message": pergunta, "idempotencyKey": novo})
@@ -2169,7 +2177,7 @@ async def colher_resposta(c, agent_id: str, run_id: str, chave: str, seq_antes: 
             # compactando e vai apontar este run para o novo.
             if not await _reservar_compactacao(run_id, user_id):
                 return RespostaOut(status="executando")
-            novo = await _compactar_e_reenviar(cliente, agent_id, chave, hist, user_id)
+            novo = await _compactar_e_reenviar(cliente, agent_id, chave, hist, user_id, run_id)
             if novo:
                 await _apontar_run(run_id, novo, user_id)
                 logger.info("Compactei %s e reenviei a pergunta (run %s → %s)",
