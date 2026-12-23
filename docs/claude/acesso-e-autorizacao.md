@@ -127,6 +127,21 @@ vira uma linha em `registro_admin` (quem, o quê, em quem, antes e depois), lida
 - A tabela só aceita INSERT e SELECT pela aplicação, de propósito.
 - Script no gateway e banco direto não passam por aqui.
 
+## Credencial no endereço e o registro do uvicorn (23/12/2026)
+
+⚠️ **O que vai na URL vai para o log.** O navegador não deixa o WebSocket mandar cabeçalho, então o
+token de login viaja em `/ws?token=`, e o uvicorn gravava o endereço inteiro: o log da API guardava o
+token (7 dias) de quem abria o sistema. `app/log_sem_credencial.py` troca o valor por `…`; cobre também
+o token da TV (`?t=`), `code`/`state` do OAuth e a assinatura de `/mcp/<nome>/{agente}/{assinatura}`,
+que é fixa e não vence.
+- ⚠️ O WebSocket sai em `uvicorn.error`, não em `uvicorn.access`: o filtro está nos **dois**.
+- Parâmetro novo com credencial entra em `_PARAMETRO`. Quem registra `request.url.path` por conta
+  própria passa por `sem_credencial()`.
+- Conferir em produção sem imprimir token: `docker logs <container> 2>&1 | grep -cE 'token=[^…&" ]'` dá 0
+  nas linhas posteriores ao deploy.
+- Tirar o token da URL é possível (primeira mensagem do socket, ou bilhete de uso único trocado por
+  `POST`), mas exige aceitar os dois jeitos enquanto houver aba antiga aberta. Não foi feito.
+
 ## Trocar a `EMAIL_CHAVE_CIFRA`
 
 Ela fecha o refresh token do e-mail (`email_contas`), os resumos das varreduras e,

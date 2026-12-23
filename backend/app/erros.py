@@ -38,6 +38,8 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.log_sem_credencial import sem_credencial
+
 logger = logging.getLogger(__name__)
 
 
@@ -58,7 +60,7 @@ class ErroInternoMiddleware(BaseHTTPMiddleware):
             # existir só na tela de quem tentou.
             logger.exception(
                 "500 em %s %s — ref %s",
-                request.method, request.url.path, referencia,
+                request.method, sem_credencial(request.url.path), referencia,
             )
             # Rastro para a aba Erros (09/12/2026). Só método e rota: o corpo
             # e a mensagem da exceção podem carregar dado da conversa.
@@ -67,7 +69,7 @@ class ErroInternoMiddleware(BaseHTTPMiddleware):
                 "servidor", "erro_interno",
                 agent_id=_agente_da_rota(request.url.path),
                 user_id=_usuario_do_pedido(request),
-                detalhe=f"{request.method} {request.url.path}", referencia=referencia,
+                detalhe=f"{request.method} {sem_credencial(request.url.path)}", referencia=referencia,
             )
             return JSONResponse(
                 status_code=500,

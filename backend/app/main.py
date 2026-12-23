@@ -15,6 +15,7 @@ from app.registro import RegistroMiddleware
 from app import push_envio
 from app.escuta_banco import escutar
 from app.escritorio.log_sem_query import instalar as instalar_log_sem_query
+from app.log_sem_credencial import instalar as instalar_log_sem_credencial, sem_credencial
 from app.escritorio.presenca import vigiar as vigiar_escritorio
 from app.coletor_metricas import rodar as rodar_metricas
 from app.coletor_respostas import rodar as rodar_coletor_respostas
@@ -178,6 +179,8 @@ async def lifespan(app: FastAPI):
 logger = logging.getLogger(__name__)
 # Token Microsoft e token da sala chegam na query das rotas do escritório.
 instalar_log_sem_query()
+# E o token de login na do `/ws`, entre outras.
+instalar_log_sem_credencial()
 
 # ⚠️ **Lido uma vez, no import.** `APP_VERSION` vem do build arg `GIT_SHA` que o
 # EasyPanel já mandava e o Dockerfile ignorava. Fora de container não existe, e
@@ -270,7 +273,7 @@ async def registrar_validacao(request: Request, exc: RequestValidationError):
     ]
     logger.warning(
         "422 em %s %s — %s",
-        request.method, request.url.path,
+        request.method, sem_credencial(request.url.path),
         "; ".join(f"{c['campo']}: {c['erro']}" for c in campos) or "(sem detalhe)",
     )
     return JSONResponse(status_code=422, content={"detail": exc.errors()})
