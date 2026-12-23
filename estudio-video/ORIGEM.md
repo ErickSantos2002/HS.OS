@@ -22,6 +22,7 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 |---|---|---|
 | `instalar.sh` | Não trazido | Nunca roda nas VPS da HS; o nosso é `instalar-hs.sh` |
 | `frontend/src/lib/video/efeitos.ts` | `let fx` virou `const` | Regra do nosso lint; mesmo comportamento |
+| `lib/video.mjs`, `lib/camadas.js` | Gerados por nós | O `video.mjs` sai igual ao original. O `camadas.js` traz `adiantar` (monta o próximo efeito na folga), que já estava no fonte deles mas não no arquivo que empacotaram |
 | `frontend/src/test/video/` | Caminhos, e o nome de uma pessoa da transcrição virou "Fulana" | Repositório público |
 
 ## Como comparar com um pacote novo
@@ -30,6 +31,11 @@ python scripts/extrair-estudio-dnos.py --pacote <pacote-dnos> --destino <pasta v
 diff -r <pasta>/src/lib/video frontend/src/lib/video
 ```
 O extrator só lê. Nunca rode script do pacote.
+
+## Empacotar o motor
+Mexeu em `frontend/src/lib/video`: `npm run motor:empacotar` (em `frontend/`) e commitar `lib/`. O teste
+`estudio-motor-empacotado.test.ts` reprova quem esquecer. `opentype.js` fica travado em 2.0.0, a versão do
+original: ela desenha letra dentro do vídeo.
 
 ## Licenças
 - **Código do dn.estudio: o pacote não traz licença.** Usar e deixar público foi decisão do Erick
