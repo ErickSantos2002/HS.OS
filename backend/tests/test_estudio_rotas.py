@@ -326,7 +326,11 @@ def test_apagar_guarda_de_quem_e_e_so_o_dono_acha_na_lixeira(banco, motor):
 
     assert c.post("/estudio/lixeira/da-ana--1766500000000/restaurar").json() == {"projeto": "da-ana"}
     assert "da-ana" in banco.linhas
-    assert c.delete("/estudio/lixeira/da-ana--1766500000000").status_code == 200
+    # apagar de vez: nem o dono, só o administrador
+    antes = len(motor.pedidos)
+    assert c.delete("/estudio/lixeira/da-ana--1766500000000").status_code == 403
+    assert len(motor.pedidos) == antes and "da-ana" in banco.linhas
+    assert cliente(pessoa(ANA, "administrador")).delete("/estudio/lixeira/da-ana--1766500000000").status_code == 200
     assert "da-ana" not in banco.linhas
 
 

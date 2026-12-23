@@ -333,7 +333,10 @@ async def restaurar(item: str, usuario: Usuario = Depends(exige_estudio)):
 
 @router.delete("/lixeira/{item}")
 async def apagar_de_vez(item: str, usuario: Usuario = Depends(exige_estudio)):
+    """Só o administrador (decisão do Erick, 23/12/2026); para os outros, o item sai em 15 dias."""
     projeto, autor = await _item_visivel(item, usuario)
+    if usuario.papel != "administrador":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Só o administrador apaga de vez. O vídeo sai sozinho da Lixeira no fim do prazo.")
     await _motor("apagar_de_vez", {"item": item, "pela_tela": True, "autor": autor})
     async with sessao(role="service_role") as conn:
         await conn.execute(SQL_TIRAR, projeto)

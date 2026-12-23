@@ -1,4 +1,4 @@
-/** Vídeos apagados: restaurar ou apagar de vez. A API só lista os que a pessoa pode ver. */
+/** Vídeos apagados: restaurar e, só o administrador, apagar de vez. A API só lista os que a pessoa pode ver. */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, Trash2 } from "lucide-react";
@@ -13,7 +13,7 @@ import { ha } from "./VideosDoEstudio";
 interface ItemDaLixeira { item: string; projeto: string; nome: string; apagado_em: string; por: string | null; some_em: string }
 const porQuem = (por: string | null) => (!por ? "" : por === "estudio" ? " (envio que não terminou)" : ` por ${por.charAt(0).toUpperCase()}${por.slice(1)}`);
 
-export function LixeiraDoEstudio({ acoes }: { acoes: AcoesDoEstudio }) {
+export function LixeiraDoEstudio({ acoes, admin }: { acoes: AcoesDoEstudio; admin: boolean }) {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["estudio", "lixeira"], retry: false, queryFn: () => api<{ itens: ItemDaLixeira[]; lixeira_dias: number | null }>("/estudio/lixeira"),
   });
@@ -33,7 +33,7 @@ export function LixeiraDoEstudio({ acoes }: { acoes: AcoesDoEstudio }) {
                 <small className="text-xs text-muted-foreground">apagado {ha(i.apagado_em)}{porQuem(i.por)} · some {falarDias(Math.ceil((Date.parse(i.some_em) - Date.now()) / 86400_000))}</small>
               </div>
               <Button size="sm" variant="outline" className="gap-1.5" disabled={fazendo === i.item} onClick={() => void restaurar(i)}><RotateCcw size={14} />Restaurar</Button>
-              <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setApagar(i)}>Apagar de vez</Button>
+              {admin && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setApagar(i)}>Apagar de vez</Button>}
             </li>
           ))}
         </ul>}

@@ -160,7 +160,7 @@ function Estudio({ admin }: { admin: boolean }) {
         {!celular && <TrilhoDoEstudio visao={visao} aoMudar={mudarVisao} pastas={pastas} pessoas={pessoas} eu={eu} contagem={contagem} admin={admin} acoes={acoes} aoPedir={setDaPasta} aoAbrirAcesso={() => setAcesso(true)} />}
         <section aria-label="Vídeos" className="min-w-0 flex-1 overflow-y-auto p-3.5 md:px-5 md:pb-7 md:pt-4">
           {fora ? <Aviso titulo="O Estúdio está fora do ar" texto="Seus vídeos estão guardados e o resto do HS.OS funciona normalmente." botao={<><RefreshCw size={15} />Tentar de novo</>} aoClicar={() => void recarregar()} />
-            : visao.tipo === "lixeira" ? <LixeiraDoEstudio acoes={acoes} />
+            : visao.tipo === "lixeira" ? <LixeiraDoEstudio acoes={acoes} admin={admin} />
               : <>
                 <Cabecalho titulo={titulo} legenda={visao.tipo === "pasta" ? undefined : LEGENDAS[visao.tipo]} fim={carregando ? undefined : `${lista.length} ${lista.length === 1 ? "vídeo" : "vídeos"}`} />
                 {desatualizado && <p role="status" className="mb-3 text-sm text-muted-foreground">O Estúdio não respondeu agora; esta lista pode estar atrasada.</p>}

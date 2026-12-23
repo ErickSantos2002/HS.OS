@@ -23,6 +23,7 @@ banco, pastas e donos. O final sobe também assim que fica pronto. **Originais n
   `GET /estudio/projetos/{id}/final` entrega o do R2.
 - **O guardião de backups cobra** (origem `estudio`, migração 069): falha com motivo, ou 26 h sem cópia boa. Cópia sem
   nenhum projeto, quando a anterior tinha, é recusada: é disco trocado, não faxina.
+- **Apagar de vez é só do administrador**; quem vê o vídeo manda para a lixeira e restaura.
 - Apagado de vez some da tela na hora e da cópia em 30 dias.
 - ⚠️ **Arquivo acima de 5 GB não entra** (teto de um envio só do R2): o resto é copiado e a noite sai como falha, com o
   nome dele. Antes um só final desse tamanho parava a cópia inteira.

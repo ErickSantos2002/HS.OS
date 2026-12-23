@@ -94,6 +94,15 @@ it("baixar o final usa a rota que também acha a cópia, e sem arquivo diz o mot
   clicou.mockRestore();
 });
 
+it.each([[false, 0], [true, 1]])("lixeira: administrador %s vê %i botão de apagar de vez", async (admin, quantos) => {
+  respostas["/estudio/acesso"] = { pode: true, admin, instalado: true };
+  respostas["/estudio/lixeira"] = { lixeira_dias: 15, itens: [{ item: "x-1--1766500000000", projeto: "x-1", nome: "Antigo", apagado_em: "2026-12-22T10:00:00Z", por: "ana", some_em: "2027-01-06T10:00:00Z" }] };
+  abrir();
+  fireEvent.click(await screen.findByRole("button", { name: /Lixeira/ }));
+  expect(await screen.findByRole("button", { name: "Restaurar" })).toBeTruthy();
+  expect(screen.queryAllByRole("button", { name: "Apagar de vez" })).toHaveLength(quantos);
+});
+
 it("apagar pasta diz para onde os vídeos vão de verdade", async () => {
   const p = (id: string, nome: string, visibilidade: string, pai_id: string | null) => ({ id, nome, cor: null, ordem: 0, visibilidade, criado_por: "ana", pai_id });
   respostas["/estudio/pastas"] = { pastas: [p("p1", "Treinamentos", "equipe", null), p("p2", "Altura", "equipe", "p1"), p("p3", "Reservada", "so_eu", "p1")] };
