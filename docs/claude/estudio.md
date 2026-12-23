@@ -57,7 +57,7 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
 - E2E: `frontend/e2e/estudio-chat.spec.ts` (retratos com `RETRATOS_DIR`). ⚠️ No Git Bash, subir o Vite com
   `VITE_API_URL=/api` vira `C:/Program Files/Git/api`: deixe o Playwright subir, ou use o PowerShell.
 
-### Ligar, nesta ordem
+### Ligar, nesta ordem (feito em 23/12/2026)
 1. Migração 068.
 2. API: `ESTUDIO_URL`, `ESTUDIO_TOKEN` (o de `/etc/hs-estudio.env`) e `ESTUDIO_PONTE_SEGREDO`.
 3. VPS de vídeo: `HSOS_PONTE_URL` (API + `/estudio/ponte`) e `AGENT_REPLY_WEBHOOK_SECRET` (o mesmo segredo da ponte) em
@@ -65,8 +65,18 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
 4. Deploy da API e do front.
 5. Gateway: `vps-gateway/plugin-cracha/index.js` em `/opt/hsos-cracha` e reinício sem resposta em andamento. ⚠️ Só o
    arquivo: o `configurar.sh` troca o segredo.
-6. `scripts/publicar-estudio-mcp.py`: ensaio, depois `--aplicar`. Nega a ferramenta a todos os outros agentes.
+6. `scripts/publicar-estudio-mcp.py`: ensaio, depois `--aplicar`. Nega a ferramenta a todos os outros agentes, e só isso.
 7. Ligar a Cora (sem o passo 6 a API recusa) e dizer quem usa em `PUT /estudio/acesso`.
+
+- ⚠️ **Gravar o `/etc/hs-estudio.env` a partir do Windows põe CRLF**, e o endereço da ponte fica inválido sem erro à
+  vista (`curl` devolve `000`). Confira com `grep -c $'\r'`; teste a ponte da VPS: segredo certo → 400, errado → 404.
+- ⚠️ **O ensaio do passo 6 tem de mostrar só `deny +hsos-estudio-cora__*`.** A primeira versão realinhava todas as
+  permissões e abriria a emissão de nota aos Guardis.
+- ⚠️ **O motor só acorda a Cora no fim da análise, não do final.** Se ela encerrar com o final gerando, o aviso que
+  ela promete não vem; o vídeo aparece perguntando. A corrigir.
+- ⚠️ **A Cora ainda não enxerga os quadros** (medido em 23/12/2026): o gateway guarda a imagem que `olhar` devolve, mas o
+  `deepseek-chat` está declarado como só de texto e o modelo não a recebe. Ela corta pela fala; enquadramento e visual
+  saem às cegas. Falta declarar no gateway um modelo que lê imagem e repetir a pergunta "que cores você vê?".
 
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.

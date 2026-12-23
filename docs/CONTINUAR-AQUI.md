@@ -2,18 +2,19 @@
 
 ## ▶ 23/12/2026 — pendências pequenas fechadas; estúdio (#2801) em andamento
 
-**Em produção:** 2.57.1. **Na `main`, sem deploy e desligado:** nota no Tiny pelo Guardi (#2793, prazo 08/01).
+**Em produção:** 2.58.0. **No ar, mas desligada:** nota no Tiny pelo Guardi (#2793, prazo 08/01).
 Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: Tarefa 6 de
 `docs/superpowers/plans/2026-12-23-emitir-nota-pelo-guardi.md` e fim de `docs/claude/guardi.md`.
 
 **Conferências com data:** #2926 e #2995 (28/12), #2994 (05/01), #2894 (11/01), #2996 (12/01).
 **Esperam a volta do pessoal:** #2921, #2972, #2825, #2799, #2800.
 
-**Estúdio de vídeo (#2801), entrega 1 na `main`, sem deploy.** Plano: `docs/superpowers/plans/2026-12-23-hs-estudio.md`;
-guia: `docs/claude/estudio.md`.
-- **No ar:** só o motor, na VPS de vídeo (`ssh hs-video`). A cópia dos projetos fora dela é da entrega 2.
-- **Falta para a entrega 1 valer:** os passos de "Ligar, nesta ordem" do guia (migração 068, segredos, deploy 2.58.0,
-  gateway, ligar a Cora), cada um com o ok do Erick, e a prova do modelo com três vídeos reais.
+**Estúdio de vídeo (#2801), entrega 1 ligada em 23/12/2026** para o Erick e o Nicholson. Plano:
+`docs/superpowers/plans/2026-12-23-hs-estudio.md`; guia: `docs/claude/estudio.md`.
+- **Falta na entrega 1:** aviso automático também no fim do vídeo **final** (hoje só no fim da análise); um modelo
+  que enxergue os quadros (o `deepseek-chat` não recebe a imagem); a prova do
+  modelo com três vídeos reais; memória do gateway no dia seguinte. O Marketing entra depois da prova.
+- A cópia dos projetos fora da VPS de vídeo é da entrega 2: até lá, só vídeo que se pode perder.
 - ⚠️ Os scripts do pacote do DN.OS (`setup.sh`, `instalar.sh`) nunca rodam nas VPS da HS.
 
 ## ▶ 09/12/2026 — Novo visual (TaskHS 2889): Fase 0 feita
