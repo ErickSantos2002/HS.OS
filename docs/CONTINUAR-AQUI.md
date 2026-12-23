@@ -1,6 +1,6 @@
 # Continuar aqui
 
-## ▶ 23/12/2026 — pendências pequenas fechadas; próximo é o estúdio (#2801)
+## ▶ 23/12/2026 — pendências pequenas fechadas; estúdio (#2801) em andamento
 
 **Em produção:** 2.57.1. **Na `main`, sem deploy e desligado:** nota no Tiny pelo Guardi (#2793, prazo 08/01).
 Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: Tarefa 6 de
@@ -9,15 +9,12 @@ Não falta código conhecido; falta o Financeiro. O que ligar, e em que ordem: T
 **Conferências com data:** #2926 e #2995 (28/12), #2994 (05/01), #2894 (11/01), #2996 (12/01).
 **Esperam a volta do pessoal:** #2921, #2972, #2825, #2799, #2800.
 
-**Estúdio de vídeo (#2801), ainda sem desenho nem código no HS.OS.** Em sessão própria:
-- O levantamento está na descrição do cartão. O código do DN.OS 1.1.1 foi extraído para
-  `~/projetos/dnos-estudio-1.1.1` (no PC Windows) e só foi lido. ⚠️ Os scripts do pacote (`setup.sh`,
-  `instalar.sh`) nunca rodam nas VPS da HS.
-- Ler primeiro: `vps/estudio-video/README.md` e `regras.md`, e as quatro skills em `public/skills/`.
-- O render não cabe com folga em nenhuma das duas VPS atuais; o levantamento recomenda uma só de vídeo.
-- Em aberto: o que o Marketing precisa na primeira versão, a VPS (custo), a conta do Higgsfield e qual agente
-  monta os vídeos (no DN.OS é a Cora).
-- O front do estúdio é enorme (~89 mil linhas, mais ~215 mil de cenas prontas): decidir o recorte antes de portar.
+**Estúdio de vídeo (#2801), entrega 1 na `main`, sem deploy.** Plano: `docs/superpowers/plans/2026-12-23-hs-estudio.md`;
+guia: `docs/claude/estudio.md`.
+- **No ar:** só o motor, na VPS de vídeo (`ssh hs-video`). A cópia dos projetos fora dela é da entrega 2.
+- **Falta para a entrega 1 valer:** os passos de "Ligar, nesta ordem" do guia (migração 068, segredos, deploy 2.58.0,
+  gateway, ligar a Cora), cada um com o ok do Erick, e a prova do modelo com três vídeos reais.
+- ⚠️ Os scripts do pacote do DN.OS (`setup.sh`, `instalar.sh`) nunca rodam nas VPS da HS.
 
 ## ▶ 09/12/2026 — Novo visual (TaskHS 2889): Fase 0 feita
 

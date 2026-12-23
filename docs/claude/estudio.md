@@ -28,6 +28,37 @@ ssh hs-video 'cd /root/hs-estudio-origem && bash instalar-hs.sh --publico https:
 - Aumentou a VPS? Rode de novo, para o motor usar os núcleos novos.
 - Mexeu em `frontend/src/lib/video`? `npm run motor:empacotar` (em `frontend/`), commit e instalar.
 
+## Editar pelo chat com a Cora (entrega 1)
+Pessoa manda o vídeo → a Cora chama `editar_video` → o motor trabalha → avisa a API (`/estudio/ponte`) → a API abre um
+turno da Cora na conversa da pessoa → ela responde com um cartão.
+
+| O quê | Onde |
+|---|---|
+| Ferramentas da Cora (`editar_video`, `guia_de_edicao`), dono por projeto | `backend/app/routers/mcp_estudio.py` (o texto vem do motor: `app/estudio/ferramenta.json`; guias em `app/estudio/guias/`) |
+| Avisos do motor e turno automático (limite por projeto) | `app/routers/estudio_ponte.py`, `app/estudio/turnos.py` |
+| Quem usa: lista de pessoas + admin | `PUT /estudio/acesso` (grava o acesso ao estúdio **e** à Cora juntos), `app/estudio/acesso.py` |
+| Escopo da Cora no gateway | `app/agentes/dnos/cora_estudio.py` |
+| Cartões e andamento | bloco `estudio-video` no texto → `components/chat/CartaoDoEstudio.tsx`; `VideoNoEstudio.tsx` |
+
+- **Um cartão manda uma mensagem.** Qualquer botão de envio trava os outros; com a Cora respondendo, avisa e destrava.
+- **Links do motor valem 7 dias** e servem a quem os tiver. Cartão antigo pede outro em
+  `GET /estudio/projetos/{id}/link`, que confere quem pode ver: 403, 404 e 503 viram avisos diferentes no cartão.
+- ⚠️ **Lista dentro de cartão no chat precisa de `!list-none !pl-0`**: a mensagem põe marcador e recuo em todo `ol`/`ul`,
+  e o link herda a cor do texto. Só apareceu nos retratos do celular.
+- E2E: `frontend/e2e/estudio-chat.spec.ts` (retratos com `RETRATOS_DIR`). ⚠️ No Git Bash, subir o Vite com
+  `VITE_API_URL=/api` vira `C:/Program Files/Git/api`: deixe o Playwright subir, ou use o PowerShell.
+
+### Ligar, nesta ordem
+1. Migração 068.
+2. API: `ESTUDIO_URL`, `ESTUDIO_TOKEN` (o de `/etc/hs-estudio.env`) e `ESTUDIO_PONTE_SEGREDO`.
+3. VPS de vídeo: `HSOS_PONTE_URL` (API + `/estudio/ponte`) e `AGENT_REPLY_WEBHOOK_SECRET` (o mesmo segredo da ponte) em
+   `/etc/hs-estudio.env`; instalar o motor atual.
+4. Deploy da API e do front.
+5. Gateway: `vps-gateway/plugin-cracha/index.js` em `/opt/hsos-cracha` e reinício sem resposta em andamento. ⚠️ Só o
+   arquivo: o `configurar.sh` troca o segredo.
+6. `scripts/publicar-estudio-mcp.py`: ensaio, depois `--aplicar`. Nega a ferramenta a todos os outros agentes.
+7. Ligar a Cora (sem o passo 6 a API recusa) e dizer quem usa em `PUT /estudio/acesso`.
+
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.
 

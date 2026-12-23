@@ -305,6 +305,10 @@ novos explícitos — o servidor aceita, quem está velho é só o esquema que o
 O OpenClaw não tem escopo de servidor por agente fora do harness do Codex (`codex.agents`) nem manda
 a identidade do agente ao servidor — por isso a ponte, e não um servidor único por família.
 
+⚠️ **O gateway corta a resposta de ferramenta em 16, 32 ou 64 mil caracteres**, conforme a janela do modelo (2026.10.34),
+e o agente não sabe que perdeu o resto. Resposta grande sai dividida ou aparada na API: é por isso que o catálogo do
+estúdio (~110 mil) vem como índice mais busca (`app/estudio/catalogo.py`).
+
 ⚠️ **Sem `requestTimeoutMs` na entrada, o `tools/list` de cada MCP tem 1,5 s** (26/11/2026). É o
 `BUNDLE_MCP_CATALOG_LIST_TIMEOUT_MS` do `agent-bundle-mcp-runtime-*.js`; declarando o campo, vale o
 valor dele. A ponte não bastou: na rajada de 26/11 07:30 (6 execuções juntas, 87 clientes cada) houve
