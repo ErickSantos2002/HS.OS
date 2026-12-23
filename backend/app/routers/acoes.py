@@ -104,7 +104,9 @@ async def decidir_lote(corpo: DecisaoDoLote, usuario: Usuario = Depends(usuario_
     if set(confirmar) & set(cancelar):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "A mesma ação veio para confirmar e cancelar.")
     todas = confirmar + cancelar
-    await _ler_lote(todas, usuario)
+    lidas = await _ler_lote(todas, usuario)
+    if any((i["sistema"], i["acao"]) in acoes.SOZINHAS for i in lidas["itens"]):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Nota se confirma uma por vez, no cartão dela.")
     await asyncio.shield(asyncio.ensure_future(_executar_lote(confirmar, cancelar, usuario)))
     return await _ler_lote(todas, usuario)
 

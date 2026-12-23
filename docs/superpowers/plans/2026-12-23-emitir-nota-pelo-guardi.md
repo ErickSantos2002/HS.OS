@@ -44,21 +44,30 @@
 - `GET /notas_guardi/{id}`
 - `POST /notas_guardi/{id}/emitir` `{impressao}` → relê, compara e emite
 - `ROTAS_DE_ESCRITA_DO_AGENTE` (par método e rota), só com estas três POST
-- [ ] Testes: agente em qualquer outra escrita segue 403; desligado → 503; fora da lista ou do papel → 403; mesmo `pedido` duas vezes → uma chamada ao Tiny; estado gravado **antes** da chamada; conexão perdida → `desconhecido` e novo emitir recusado; impressão diferente → 409
-- [ ] Implementar, rodar a suíte inteira, commit
+- [x] Testes: agente em qualquer outra escrita segue 403; desligado → 503; fora da lista ou do papel → 403; mesmo `pedido` duas vezes → uma chamada ao Tiny; estado gravado **antes** da chamada; conexão perdida → `desconhecido` e novo emitir recusado; impressão diferente → 409
+- [x] Implementar, rodar a suíte inteira, commit
 - `TinyAPI.link_da_nota(id_tiny: str) -> str` (`nota.fiscal.obter.link.php`, leitura) entra aqui, com o PDF na resposta da emissão
 - ⚠️ Precisa do Postgres de teste, que este PC não tem: roda no GitHub (`.github/workflows/testes.yml` do DataCore)
 
 ### Tarefa 4: ferramentas e cartões do Guardi (HS.OS)
 **Files:** `backend/app/notas_guardi.py`, `sistemas/datacore.py`, `acoes.py`, `routers/mcp_bot.py`, `bots_pessoais.py`, `backend/tests/test_guardi_notas.py`
 **Consumes:** rotas da Tarefa 3. **Produces:** ferramentas `nota_preparar` e `nota_situacao`; executores `("datacore", "nota_criar")` e `("datacore", "nota_emitir")`.
-- [ ] Testes: a prévia vira payload gravado; `nota_criar` cria o cartão de emitir; `nota_emitir` **nunca** entra em lote; o id da ação é o `pedido`; ferramenta some para quem o DataCore não libera
-- [ ] `criar_pendente(..., sozinho=True)` ignora `_lote_aberto` e não aceita outras depois; implementar, suíte, commit
+- [x] Testes: a prévia vira payload gravado; `nota_criar` cria o cartão de emitir; `nota_emitir` **nunca** entra em lote; o id da ação é o `pedido`; ferramenta some para quem o DataCore não libera
+- [x] `criar_pendente(..., sozinho=True)` ignora `_lote_aberto` e não aceita outras depois; implementar, suíte, commit
 
 ### Tarefa 5: os dois cartões na tela (HS.OS)
 **Files:** `frontend/src/lib/acoes.ts`, `acoes.test.ts`, `data/changelog.ts`, `docs/claude/guardi.md`
-- [ ] Testes de `cartaoDaAcao("nota_criar", …)` e `("nota_emitir", …)`: cliente, natureza, itens, total, avisos; o de emitir diz "Ao confirmar, a nota vai para a SEFAZ" e "Nenhum e-mail é enviado ao cliente"
-- [ ] Implementar, vitest, tsc, lint, build; commit
+- [x] Testes de `cartaoDaAcao("nota_criar", …)` e `("nota_emitir", …)`: cliente, natureza, itens, total, avisos; o de emitir diz "Ao confirmar, a nota vai para a SEFAZ" e "Nenhum e-mail é enviado ao cliente"
+- [x] Implementar, vitest, tsc, lint, build; commit
+
+### O que mudou ao construir (23/12/2026)
+- As ações são `datacore_nota_criar` e `datacore_nota_emitir`; as ferramentas, `datacore_nota_preparar` e
+  `datacore_nota_situacao`. O módulo é `backend/app/notas_guardi.py`.
+- O `pedido` é um UUID gerado ao preparar: o executor não recebe o id da ação.
+- Em vez de `sozinho=True`, a lista fixa `acoes.SOZINHAS`: vale para quem quer que crie o cartão.
+- A ferramenta some por `NOTAS_GUARDI_BOTS` (HS.OS); quem pode de fato é a lista do DataCore.
+- Sem entrada no changelog ainda: desligado, ninguém percebe. Ela entra no dia em que ligar.
 
 ### Tarefa 6: ligar (com o Erick e o Financeiro)
+- [ ] Entrada no changelog; republicar o `hsos-bot-<bot>` (o `toolFilter` lista as ferramentas)
 - [ ] Respostas do Financeiro; banco e textos na configuração; migração; deploy; primeira nota acompanhada

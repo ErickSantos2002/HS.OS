@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     LEMBRETE_ACAO_SEGREDO: str = ""
     TASKHS_API_URL: str = "https://taskhsapi.healthsafetytech.com/api"
     DATACORE_API_URL: str = "https://tinyapi.healthsafetytech.com"
+    # Guardis que criam e emitem nota no Tiny, por cartão (ids separados por vírgula).
+    # Vazio = desligado: a ferramenta nem aparece. O DataCore tem a chave e a lista dele.
+    NOTAS_GUARDI_BOTS: str = ""
     # O front do DocsHS; a API é `DOCSHS_URL + "/api/v1"` (o nginx de lá repassa).
     # Também é a base dos links que o Guardi entrega (`/documentos/<id>`).
     DOCSHS_URL: str = "https://docshs.healthsafetytech.com"

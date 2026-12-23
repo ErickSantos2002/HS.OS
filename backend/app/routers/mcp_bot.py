@@ -55,6 +55,7 @@ from app.routers.mcp_anexos import recado_em_curso
 from app.routers.mcp_email import _Recusa as _RecusaDoCracha
 from app import chamadoshs as chd
 from app import datacore_consultas as dc
+from app import notas_guardi
 from app import docshs_consultas as dh
 from app import talenths_consultas as th
 from app import talenths_escrita as the
@@ -195,6 +196,48 @@ FERRAMENTAS = [
         "id": {"type": "string", "description": "só nas consultas que pedem id"},
         "parametros": {"type": "object", "description": "filtros da consulta (nome → valor)"}},
        ("consulta",)),
+    _f("datacore_nota_preparar", "Prepara uma nota de produto no Tiny. Só dois tipos: `retorno_conserto` "
+       "(o aparelho do cliente volta depois do conserto) e `venda`. Outro tipo de nota é na tela do Tiny. "
+       "Ache o cliente e os produtos com datacore_consultar (clientes, estoque) e use o id; mais de um "
+       "parecido? Pergunte qual é. Nunca invente valor, prazo, vendedor, série ou chave: falta algo, "
+       "pergunte tudo de uma vez.\n"
+       "Retorno pede: a chave de 44 números e a data da nota de remessa do cliente, o valor de cada "
+       "aparelho (o da remessa, nunca o do cadastro) e as séries. Se a pessoa mandar o PDF ou o XML da "
+       "remessa, tire de lá.\n"
+       "Venda pede: frete, forma de pagamento, prazo, vendedor e as séries; pergunte também o "
+       "solicitante e o pedido do cliente. Preço só se for diferente do cadastro.\n"
+       "Natureza e texto da observação quem monta é o servidor: não escreva imposto, banco nem CFOP no "
+       "`complemento`. Leia os avisos do retorno para o seu dono. São dois cartões: o primeiro cria a nota "
+       "no Tiny; o segundo mostra como ela ficou e só ele emite." + _CONFIRMA,
+       {"tipo": {"type": "string", "enum": ["retorno_conserto", "venda"]},
+        "cliente_id": {"type": "integer", "description": "id do cliente no DataCore"},
+        "itens": {"type": "array", "minItems": 1, "maxItems": 20, "items": {
+            "type": "object", "required": ["produto_id", "quantidade"], "properties": {
+                "produto_id": {"type": "integer", "description": "id na consulta de estoque"},
+                "quantidade": {"type": "integer"},
+                "valor_unitario": {"type": "number", "description": "obrigatório no retorno"}}}},
+        "series": {"type": "array", "items": {"type": "string"}, "description": "um número de série por aparelho"},
+        "natureza": {"type": "string", "enum": ["5102", "6102", "6108", "5916", "6916"],
+                     "description": "só se a pessoa pedir uma diferente da sugerida"},
+        "remessa_chave": {"type": "string", "description": "retorno: chave de acesso da nota do cliente"},
+        "remessa_emissao": _DIA,
+        "frete": {"type": "string", "enum": ["R", "D", "S"],
+                  "description": "venda: R por nossa conta, D por conta do cliente, S sem frete"},
+        "forma_pagamento": {"type": "string", "enum": ["boleto", "pix", "credito"]},
+        "prazos": {"type": "array", "items": _INT, "description": "dias de cada parcela, ex.: [30] ou [30, 60]"},
+        "vendedor": {"type": "string"}, "solicitante": {"type": "string"},
+        "pedido_cliente": {"type": "string", "description": "número do pedido de compra do cliente"},
+        "pc": {"type": "string", "description": "o número P.C. da casa, se a pessoa disser"},
+        "comercial": {"type": "array", "items": {"type": "string", "enum": [
+            "garantia_fabricacao", "garantia_calibracao", "incluso_calibracao", "incluso_calibracao_frete",
+            "incluso_plataforma"]}, "description": "textos prontos que a pessoa pedir"},
+        "complemento": {"type": "string", "description": "uma frase a mais na observação, com as palavras da pessoa"}},
+       ("tipo", "cliente_id", "itens")),
+    _f("datacore_nota_situacao", "Como está uma nota que eu criei no Tiny: pendente, emitida, rejeitada ou sem "
+       "resposta. Use quando algo falhou ou a pessoa corrigiu a nota no Tiny. Com `preparar_emissao`, mostra "
+       "de novo o cartão de emitir, com a nota como está agora." + _CONFIRMA,
+       {"nota": {"type": "integer", "description": "o número de controle, dito no resultado do cartão de criar"},
+        "preparar_emissao": {"type": "boolean"}}, ("nota",)),
     _f("docshs_criar_documento", "Cria um documento ou uma apresentação no DocsHS como RASCUNHO, com o "
        "arquivo montado do seu texto e o próximo código da série. Só para quem é da Qualidade. Validar, "
        "aprovar e distribuir continuam na tela do DocsHS." + _CONFIRMA,
@@ -1769,9 +1812,32 @@ async def _openapi_do_datacore() -> dict:
     return dados
 
 
-async def _datacore(bot: str, nome: str, args: dict, ctx: dict) -> str:
+async def _datacore_nota(conn, bot: str, nome: str, args: dict, ctx: dict) -> str:
+    if not notas_guardi.ligado(bot):
+        raise _Recusa("Emitir nota pelo Guardi ainda não está ligado para mim.")
+    dono = ctx["dono"]
+    if nome == "datacore_nota_preparar":
+        if not isinstance(args.get("itens"), list) or not all(isinstance(i, dict) for i in args["itens"]):
+            raise _Recusa("Faltam os itens da nota.")
+        payload, resumo, avisos = await notas_guardi.previa(ctx["email"], bot, dono, args)
+        await acoes.criar_pendente(conn, dono, bot, "datacore", "datacore_nota_criar", payload, resumo)
+        return _preparado(ctx, resumo, "DataCore", "\n".join(avisos) or None)
+    n = args.get("nota")
+    if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+        raise _Recusa("Diga o número de controle da nota.")
+    r = await notas_guardi.ler(ctx["email"], bot, dono, n)
+    texto = como_dado_externo(notas_guardi.texto_da_situacao(r), origem="DataCore")
+    if args.get("preparar_emissao") is True and notas_guardi.pode_emitir(r):
+        await notas_guardi.cartao_de_emitir(conn, dono, bot, r)
+        texto += f"\nMostrei o cartão de emitir. Só sai quando {ctx['primeiro']} confirmar: não diga que foi emitida."
+    return texto
+
+
+async def _datacore(bot: str, nome: str, args: dict, ctx: dict, conn=None) -> str:
     if "datacore" not in ctx["sistemas"]:
         raise _Recusa("O DataCore ainda não está ligado para mim.")
+    if nome in notas_guardi.FERRAMENTAS:
+        return await _datacore_nota(conn, bot, nome, args, ctx)
     if nome == "datacore_consultas":
         api = await _openapi_do_datacore()
         so = str(args.get("consulta") or "").strip()
@@ -2941,7 +3007,7 @@ async def _executar_cru(agent_id: str, nome: str, args: dict) -> tuple[str, bool
             if nome.startswith("agenda_"):
                 return await _agenda(conn, agent_id, nome, args or {}, ctx), False
             if nome.startswith("datacore_"):
-                return await _datacore(agent_id, nome, args or {}, ctx), False
+                return await _datacore(agent_id, nome, args or {}, ctx, conn), False
             if nome.startswith("docshs_"):
                 return await _docshs(agent_id, nome, args or {}, ctx, conn), False
             if nome.startswith("chamadoshs_"):
@@ -2992,7 +3058,7 @@ async def mcp_bot(agent_id: str, assinatura: str, request: Request,
         return _resposta(ident, {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}},
                                  "serverInfo": {"name": "hsos-bot", "version": "1.0.0"}})
     if metodo == "tools/list":
-        return _resposta(ident, {"tools": FERRAMENTAS})
+        return _resposta(ident, {"tools": notas_guardi.visiveis(FERRAMENTAS, normalizar_agent_id(agent_id))})
     if metodo == "tools/call":
         nome = str(params.get("name") or "")
         if nome not in NOMES:

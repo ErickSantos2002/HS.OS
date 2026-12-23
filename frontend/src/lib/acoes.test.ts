@@ -481,3 +481,40 @@ describe("cartão do ChamadosHS", () => {
     expect(cartaoDaAcao("chamadoshs_cancelar", { chamado_id: 7 }).titulo).toBe("chamado 7");
   });
 });
+
+describe("nota no Tiny (#2793)", () => {
+  const itens = [{ descricao: "Aparelho", quantidade: 2, valor_unitario: "1000.00", total: "2000.00", cfop: "6102", ncm: "9027.89.99" }];
+
+  it("criar mostra o pedido, os avisos e que ainda não emite", () => {
+    const c = cartaoDaAcao("datacore_nota_criar", { pedido: "x", nota: {}, _exibir: { avisos: ["Preço diferente."], resumo: {
+      tipo: "venda", cliente: "Cliente Exemplo", documento: "1", natureza_texto: "CFOP 6102 - Venda", frete: "R", itens,
+      total: "2000.00", forma_pagamento: "boleto", prazos: [30, 60], vendedor: "Vendas Um", observacao: "SN: A1" } } });
+    expect([c.verbo, c.titulo]).toEqual(["Criar nota", "Cliente Exemplo"]);
+    expect(c.linhas).toContainEqual(["Total", "R$ 2.000,00"]);
+    expect(c.linhas).toContainEqual(["Pagamento", "Boleto · 30/60 dias"]);
+    expect(c.linhas).toContainEqual(["Frete", "por nossa conta"]);
+    expect(Object.fromEntries(c.linhas)["Ao confirmar"]).toContain("sem emitir");
+    expect(c.checklists[1]).toEqual({ titulo: "Confira", itens: [{ texto: "Preço diferente." }] });
+    expect(c.texto?.valor).toBe("SN: A1");
+  });
+
+  it("emitir mostra a nota do Tiny, com imposto, SEFAZ e sem e-mail", () => {
+    const c = cartaoDaAcao("datacore_nota_emitir", { nota: 7, impressao: "abc", _exibir: { avisos: [], nota: {
+      numero: "10", cliente: "Cliente Exemplo", natureza_texto: "CFOP 6102 - Venda", frete: "S", itens, total: "2000.00",
+      valor_icms: "0.00", valor_ipi: "0.00", observacao: "" } } });
+    expect([c.verbo, c.titulo]).toEqual(["Emitir nota", "Nota 10 · Cliente Exemplo"]);
+    expect(c.linhas).toContainEqual(["ICMS", "R$ 0,00"]);
+    expect(c.linhas.some(([k]) => k === "IPI")).toBe(false);
+    const aviso = Object.fromEntries(c.linhas)["Ao confirmar"];
+    expect(aviso).toContain("SEFAZ");
+    expect(aviso).toContain("Nenhum e-mail");
+    expect(c.checklists[0].itens[0].texto).toContain("CFOP 6102");
+    expect(c.checklists).toHaveLength(1);
+  });
+
+  it("dado faltando aparece como falta, nunca some", () => {
+    const c = cartaoDaAcao("datacore_nota_emitir", { nota: 7 });
+    expect(c.linhas).toContainEqual(["Natureza", "não informada"]);
+    expect(c.texto?.valor).toBe("(vazia)");
+  });
+});

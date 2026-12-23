@@ -149,6 +149,12 @@ _SV_LER = (("GET", _SV_CARD), ("GET", "/service-boards/{board_id}/lists"))
 # As ações de escrita, por sistema. Chave = (sistema, ação) de `acoes.EXECUTORES`
 # (o teste confere que nenhuma fica de fora). O TalentHS sai de `talenths_escrita`.
 ACOES: dict[tuple[str, str], Item] = {
+    # O DataCore só lista estas rotas para quem está liberado lá (chave geral + lista).
+    ("datacore", "datacore_nota_criar"): Item("Criar uma nota no Tiny: venda ou retorno de conserto", (
+        ("POST", "/notas_guardi/previa"), ("POST", "/notas_guardi/")),
+        "faz a nota de retorno do conserto deste cliente"),
+    ("datacore", "datacore_nota_emitir"): Item("Emitir a nota que você conferiu", (
+        ("GET", "/notas_guardi/{id_nota}"), ("POST", "/notas_guardi/{id_nota}/emitir"))),
     ("docshs", "docshs_criar_documento"): Item("Criar um documento ou uma apresentação, como rascunho", (
         ("GET", "/administracao/tipos"), ("GET", "/setores"), ("POST", "/agente/documentos")),
         "cria um procedimento de limpeza da bancada"),
@@ -242,7 +248,7 @@ def catalogo(sistema: str) -> tuple[dict[str, Item], dict[str, Item]]:
     if sistema == "taskhs":
         return dict(TASKHS_CONSULTAS), _acoes_de("taskhs")
     if sistema == "datacore":
-        return _de_consultas(dc.CONSULTAS, dc.EXEMPLOS), {}
+        return _de_consultas(dc.CONSULTAS, dc.EXEMPLOS), _acoes_de("datacore")
     if sistema == "docshs":
         return _de_consultas(dh.CONSULTAS, dh.EXEMPLOS,
                              {k: _EU_DOCSHS for k in dh.CONSULTAS if dh.precisa_de_eu(k)}), _acoes_de("docshs")

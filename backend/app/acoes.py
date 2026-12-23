@@ -14,6 +14,7 @@ import httpx
 
 from app.gestorhs_escrita import texto_lote_parcial
 from app import hsgrowth_escrita as hge
+from app import notas_guardi
 from app import hsgrowth_servicos_escrita as hgse
 from app import talenths_escrita as te
 from app import talenths_preparo as tp
@@ -938,7 +939,12 @@ async def _docshs_criar(email, bot, p, dono=None) -> str:
             f"Link: {settings.DOCSHS_URL.rstrip('/')}/documentos/{int(r['id'])}")
 
 
+# Uma nota, um clique: estas nunca dividem cartão com outra ação (ver `SQL_LOTE_ABERTO`).
+SOZINHAS = frozenset({("datacore", "datacore_nota_criar"), ("datacore", "datacore_nota_emitir")})
+
 EXECUTORES: dict[tuple[str, str], Executor] = {
+    ("datacore", "datacore_nota_criar"): notas_guardi.criar,
+    ("datacore", "datacore_nota_emitir"): notas_guardi.emitir,
     ("docshs", "docshs_criar_documento"): _docshs_criar,
     ("outlook", "agenda_reuniao"): _outlook_reuniao,
     # Prefixo `chamadoshs_`: o `cartaoDaAcao` do front despacha pelo nome.
@@ -1035,7 +1041,8 @@ SELECT c.id::text AS id, c.media::text AS media
                     WHERE u.user_id = $1::uuid AND u.agent_id = $2 AND u.role = 'user'
                       AND u.created_at > c.created_at)
    AND NOT EXISTS (SELECT 1 FROM public.acoes_pendentes x
-                    WHERE x.conversa_id = c.id AND (x.status <> 'pendente' OR x.par_id IS NOT NULL))
+                    WHERE x.conversa_id = c.id AND (x.status <> 'pendente' OR x.par_id IS NOT NULL
+                                                 OR x.sistema = 'datacore'))
 """
 
 
@@ -1070,7 +1077,7 @@ async def criar_pendente(conn, dono: str, bot: str, sistema: str, acao: str, pay
     primeira em vez de abrir outra — ver `_lote_aberto`."""
     if (sistema, acao) not in EXECUTORES:
         raise ValueError(f"ação desconhecida: {sistema}/{acao}")
-    lote = None if silencioso or criado_em else await _lote_aberto(conn, dono, bot)
+    lote = None if silencioso or criado_em or (sistema, acao) in SOZINHAS else await _lote_aberto(conn, dono, bot)
     aid = await conn.fetchval(
         "INSERT INTO public.acoes_pendentes (user_id, agent_id, sistema, acao, payload, resumo) "
         "VALUES ($1::uuid, $2, $3, $4, $5::text::jsonb, $6) RETURNING id::text",

@@ -144,6 +144,12 @@ Lida em 23/12/2026 (api-docs.erp.olist.com). A conferir com uma nota real acompa
 2. O Tiny calcula os impostos da nota incluída pela API como faz na tela?
 3. O que `emitir` devolve quando a SEFAZ rejeita?
 4. Não achei ambiente de teste. Alternativa a perguntar: a conta pode emitir em homologação?
+5. A observação (`obs`) está documentada com 100 caracteres, e as da casa são maiores. Se o Tiny cortar, o
+   segundo cartão avisa.
+6. O frete documenta só R e D; a casa usa S (sem frete).
+
+Já tratado no código: natureza desconhecida é trocada pela padrão **sem aviso** (vai o id configurado, e a nota
+relida é conferida), e `atualizar_cliente` tem padrão S (vai sempre N).
 
 ## Perguntas para o Financeiro (na volta das férias)
 O estudo já respondeu quais notas são mais feitas e a natureza de cada uma. Falta:

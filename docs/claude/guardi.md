@@ -733,3 +733,19 @@ Código em `app/hsgrowth_reunioes.py`.
 - `app/parece_senha.py` recusa nos dois lugares e na edição pela tela, e manda para o FortiPAM. É
   aviso, não cofre: a senha já está escrita na conversa.
 - Sem a 065 o Guardi diz que o baú não está ligado e a tela não mostra o quadro.
+
+## Nota de produto no Tiny (23/12/2026, #2793) — pronta e DESLIGADA
+
+Spec e plano em `docs/superpowers/` (`2026-12-23-emitir-nota-pelo-guardi*`). Só venda e retorno de conserto.
+A regra da nota mora no DataCore (`/notas_guardi`); daqui saem as ferramentas `datacore_nota_preparar` e
+`datacore_nota_situacao` (`app/notas_guardi.py`) e dois cartões: `datacore_nota_criar` cria a nota pendente e
+abre `datacore_nota_emitir`, que mostra a nota relida do Tiny.
+
+- ⚠️ **Emitir não se desfaz.** O cartão leva o id e a `impressao` do que foi mostrado: se a nota mudou no Tiny
+  depois, o DataCore recusa (409).
+- ⚠️ **Nunca em lote**: `acoes.SOZINHAS`, `SQL_LOTE_ABERTO` e `decidir_lote`. Ação nova do DataCore que possa
+  dividir cartão exige rever a consulta, que barra o sistema inteiro.
+- ⚠️ Estado `desconhecido` não é "não foi": não se repete, confere-se no Tiny.
+- Para ligar são três chaves: no DataCore, `NOTAS_GUARDI_ATIVO` com `NOTAS_GUARDI_EMAILS` (e as naturezas, o
+  banco e a migração 026); aqui, `NOTAS_GUARDI_BOTS`; e republicar o `hsos-bot-<bot>` por causa do `toolFilter`.
+- `datacore.chamar_nota` mostra o `detail` do DataCore, ao contrário de `chamar`: é ele que diz o que falta.

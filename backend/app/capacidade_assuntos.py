@@ -224,6 +224,10 @@ _DATACORE = (
     A("compras", "Compras", "shopping-cart", "violet"),
     A("banco", "Banco e caixa", "wallet", "emerald"),
 )
+_DATACORE_FAZ = {
+    "datacore_nota_criar": o("notas", "criar nota de venda ou de retorno de conserto no Tiny"),
+    "datacore_nota_emitir": o("notas", "emitir a nota que você conferiu"),
+}
 _DATACORE_VE = {
     "faturamento_filtros": INTERNO,
     "faturamento_resumo": o("vendas", "o resumo comercial do período"),
@@ -444,7 +448,7 @@ VE: dict[str, dict[str, Onde | str]] = {
 }
 FAZ: dict[str, dict[str, Onde | str]] = {
     "taskhs": _TASKHS_FAZ, "talenths": _TALENTHS_FAZ, "docshs": _DOCSHS_FAZ, "gestorhs": _GESTORHS_FAZ,
-    "hsgrowth": _HSGROWTH_FAZ, "hsgrowth_servicos": _HSGROWTH_SERVICOS_FAZ, "datacore": {},
+    "hsgrowth": _HSGROWTH_FAZ, "hsgrowth_servicos": _HSGROWTH_SERVICOS_FAZ, "datacore": _DATACORE_FAZ,
     "chamadoshs": _CHAMADOSHS_FAZ,
 }
 

@@ -20,7 +20,7 @@ from app.config import settings
 from app.pessoas_chave import NICHOLSON_ID, email_atual
 from app.sistemas.taskhs import ErroSistema, chamar_sistema
 
-__all__ = ["ErroSistema", "chamar", "chamar_como_financeiro", "AGENTE_FINANCEIRO"]
+__all__ = ["ErroSistema", "chamar", "chamar_nota", "chamar_como_financeiro", "AGENTE_FINANCEIRO"]
 
 AUD = "datacore"
 AGENTE_FINANCEIRO = "midas"
@@ -47,6 +47,15 @@ _MSG_GUARDI = {
     403: "o login do seu dono no DataCore não permite ver isso",
     404: "não encontrado no DataCore",
 }
+
+
+async def chamar_nota(email: str, bot: str, metodo: str, caminho: str, json: Any = None,
+                      dono: str | None = None, timeout: float | None = None) -> Any:
+    """As rotas `/notas_guardi`, como o dono. Só o 401 tem texto daqui: nas outras recusas
+    quem explica o que falta é o DataCore."""
+    return await chamar_sistema(AUD, "DataCore", settings.DATACORE_API_URL, _transporte,
+                                {401: _MSG_GUARDI[401]}, email, bot, metodo, caminho, json=json, dono=dono,
+                                timeout=timeout)
 
 
 async def chamar_como_financeiro(metodo: str, caminho: str, params: dict | list | None = None,

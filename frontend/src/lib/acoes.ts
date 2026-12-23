@@ -116,7 +116,7 @@ const legivel = (k: string, x: unknown) =>
 /** Nome do sistema no cabeçalho do cartão. */
 const SISTEMA: Record<string, string> = {
   taskhs: "TaskHS", gestorhs: "GestorHS", hsgrowth: "HSGrowth", hsgrowth_servicos: "HSGrowth", talenths: "TalentHS",
-  chamadoshs: "ChamadosHS", docshs: "DocsHS", outlook: "Outlook",
+  chamadoshs: "ChamadosHS", docshs: "DocsHS", outlook: "Outlook", datacore: "Tiny",
 };
 export const nomeDoSistema = (s?: string) => (s ? SISTEMA[s] ?? s : "");
 
@@ -733,6 +733,50 @@ function cartaoDoChamadosHS(acao: string, p: Record<string, unknown>, ex: Record
   return null;
 }
 
+interface ItemDaNota {
+  descricao?: string; quantidade?: number | string; valor_unitario?: string; total?: string;
+  cfop?: string | null; ncm?: string | null;
+}
+const FRETE_NOTA: Record<string, string> = { R: "por nossa conta", D: "por conta do cliente", S: "sem frete" };
+const TIPO_NOTA: Record<string, string> = { venda: "Venda", retorno_conserto: "Retorno de conserto" };
+const PAGAMENTO_NOTA: Record<string, string> = { boleto: "Boleto", pix: "Pix", credito: "Cartão de crédito" };
+
+/** Nota no Tiny (#2793), dois cartões. No de criar, o que foi pedido; no de emitir, a
+ *  nota COMO O TINY A MONTOU. Tudo do `_exibir` foi montado pelo DataCore: no primeiro
+ *  sobre o mesmo pedido, no segundo preso pela `impressao` do payload. */
+function cartaoDaNota(acao: string, ex: Record<string, unknown>): CartaoDaAcao | null {
+  const emitir = acao === "datacore_nota_emitir";
+  if (!emitir && acao !== "datacore_nota_criar") return null;
+  const n = ((emitir ? ex.nota : ex.resumo) as Record<string, unknown> | undefined) ?? {};
+  const tem = (x: unknown) => x != null && x !== "";
+  const itens = ((n.itens as ItemDaNota[] | undefined) ?? []).map((i) => ({
+    texto: `${i.quantidade ?? "?"} × ${i.descricao || "item"} — ${reais(i.valor_unitario)}`
+      + (i.cfop ? ` · CFOP ${i.cfop}` : "") + (i.ncm ? ` · NCM ${i.ncm}` : "") }));
+  const linhas: [string, string][] = [["Total", reais(n.total)]];
+  if (tem(n.documento)) linhas.push(["CNPJ/CPF", String(n.documento)]);
+  if (!emitir && n.tipo) linhas.push(["Tipo", TIPO_NOTA[String(n.tipo)] ?? String(n.tipo)]);
+  linhas.push(["Natureza", tem(n.natureza_texto) ? String(n.natureza_texto) : "não informada"]);
+  linhas.push(["Frete", FRETE_NOTA[String(n.frete)] ?? "não informado"]);
+  if (emitir) for (const [k, rotulo] of [["valor_icms", "ICMS"], ["valor_ipi", "IPI"], ["valor_frete", "Valor do frete"],
+    ["valor_desconto", "Desconto"]] as const) if (k === "valor_icms" || Number(n[k] ?? 0) > 0) linhas.push([rotulo, reais(n[k])]);
+  const prazos = ((n.prazos as number[] | undefined) ?? []).filter((d) => d > 0);
+  if (tem(n.forma_pagamento)) {
+    const quando = emitir ? (tem(n.condicao_pagamento) ? ` · ${String(n.condicao_pagamento)} dias` : "")
+      : prazos.length ? ` · ${prazos.join("/")} dias` : "";
+    linhas.push(["Pagamento", (PAGAMENTO_NOTA[String(n.forma_pagamento)] ?? String(n.forma_pagamento)) + quando]);
+  }
+  if (tem(n.vendedor)) linhas.push(["Vendedor", String(n.vendedor)]);
+  const checklists: CartaoDaAcao["checklists"] = [{ titulo: "Itens", itens }];
+  const avisos = (ex.avisos as string[] | undefined) ?? [];
+  if (avisos.length) checklists.push({ titulo: "Confira", itens: avisos.map((texto) => ({ texto: String(texto) })) });
+  linhas.push(["Ao confirmar", emitir
+    ? "a nota vai para a SEFAZ, e isso não se desfaz por aqui. Nenhum e-mail é enviado ao cliente"
+    : "a nota é criada no Tiny, ainda sem emitir"]);
+  const numero = emitir && tem(n.numero) ? `Nota ${String(n.numero)} · ` : "";
+  return { verbo: emitir ? "Emitir nota" : "Criar nota", titulo: numero + (n.cliente ? String(n.cliente) : "cliente"),
+           linhas, checklists, texto: { rotulo: "Observação da nota", valor: String(n.observacao ?? "") || "(vazia)" } };
+}
+
 /** Reunião no Outlook (#2655). Quem está ocupado vai no cartão: depois do clique
  *  o convite sai para todos na hora. */
 function cartaoDaReuniao(p: Record<string, unknown>, ex: Record<string, unknown>): CartaoDaAcao {
@@ -836,6 +880,8 @@ export function cartaoDaAcao(acao: string, p: Record<string, unknown>): CartaoDa
                       ["Tipo", ex.tipo ? String(ex.tipo) : `tipo ${v(p.tipo_id)}`],
                       ["Setor", ex.setor ? String(ex.setor) : `setor ${v(p.setor_id)}`]],
              texto: { rotulo: "Conteúdo", valor: v(p.conteudo) } };
+  const nota = cartaoDaNota(acao, ex);
+  if (nota) return nota;
   const chamados = cartaoDoChamadosHS(acao, p, ex);
   if (chamados) return chamados;
   return { verbo: acao, titulo: "", checklists: [],
