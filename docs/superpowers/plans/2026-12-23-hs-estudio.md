@@ -385,7 +385,7 @@ Cores e letra do design system; logo oficial; avatares e telas com os agentes da
 - **Provas:** toda chave de `catalogo-animacoes.json` tem carregador e gera quadro sem erro; cena que falhar sai do catálogo e entra numa lista, em vez de quebrar o vídeo.
 - [x] 192 cenas conferidas a olho, 101 fora com motivo; Presets, Motion e Animações no editor (24/12/2026)
 - [x] Vídeo só de animação e vídeo de produto gerados pelo serviço (`testes/sem-gravacao.test.mjs`)
-- [ ] 2.63.0 publicada (motor, API e tela)
+- [x] 2.63.0 publicada em 24/12/2026 (motor, API e tela); vídeo só de animação montado pela Cora em 89 s
 
 ---
 
