@@ -353,10 +353,11 @@ mostra como etiqueta; antes de enviar, grava. A moldura acende com `estudio-trab
 - [x] Só pelo teclado: tocar, andar, cortar, aparar, desfazer, trocar legenda e exportar; foco sempre visível
 - [x] Clique duplo em Exportar → um pedido
 - [x] Revisão do código por um agente novo: 5 achados importantes e 8 menores, corrigidos
-- [ ] Prévia ao Erick
+- [x] Prévia ao Erick: aprovada em 24/12/2026
 
 ### Tarefa 3.6: abrir ao Marketing
-- [ ] Prévia aprovada; deploy; incluir as pessoas do Marketing na lista
+- [x] Prévia aprovada; deploy do motor, da API e da tela (2.60.0, 24/12/2026)
+- [ ] Incluir as pessoas do Marketing na lista, depois da prova da Cora com três vídeos reais
 - [ ] Acompanhar uma pessoa fazendo um vídeo do começo ao fim, sem ajudar; anotar onde parou
 - [ ] **Segunda medição da KVM 2**, já com uso real, contra os critérios de troca. Tempo de fila por dia fica em `docs/claude/estudio.md`
 
