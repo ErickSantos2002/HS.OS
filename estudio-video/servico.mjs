@@ -688,6 +688,14 @@ function ajustesDoTrecho(p, id) {
   const x = p.conteudo.pedacos.find((y) => y.id === id), { zoom = 1, zoom_fim = zoom } = x?.enquadramento ?? {};
   return { ...(zoom !== 1 || zoom_fim !== 1 ? { zoom, zoom_fim } : {}), ...(x?.velocidade && x.velocidade !== 1 ? { velocidade: x.velocidade } : {}), ...(x?.transicao ? { transicao: x.transicao.tipo } : {}) };
 }
+/** Como cada trecho estava e como ficou. Só com o "depois", a Cora tirou o zoom e respondeu que não havia zoom para tirar (#2801). */
+function mudancasNosTrechos(antes, depois) {
+  return depois.conteudo.pedacos.filter((x) => antes.conteudo.pedacos.some((y) => y.id === x.id)).flatMap((x) => {
+    const [a, d] = [antes, depois].map((p) => ({ zoom: 1, zoom_fim: 1, velocidade: 1, transicao: "nenhuma", ...ajustesDoTrecho(p, x.id) }));
+    const mudou = Object.keys(d).filter((k) => a[k] !== d[k]);
+    return mudou.length ? [{ id: x.id, antes: Object.fromEntries(mudou.map((k) => [k, a[k]])), depois: Object.fromEntries(mudou.map((k) => [k, d[k]])) }] : [];
+  });
+}
 function resumoDoProjeto(p) {
   const t = linhaDoTempo(p);
   return {
@@ -2430,7 +2438,9 @@ async function acaoOperar(c, autor) {
   gravarP(novo);
   let textoPequeno = [];
   if (areasAjustadas.length) { try { textoPequeno = await telasPequenas(novo); } catch { /* aviso é extra */ } }
+  const nosTrechos = mudancasNosTrechos(p, novo);
   return { ...resumoDoProjeto(novo), feito: r.map((x) => x.passo.resumo), criados: r.map((x) => x.criado).filter(Boolean),
+    ...(nosTrechos.length ? { voce_mudou_agora: nosTrechos } : {}),
     ...(textoPequeno.length ? { texto_pequeno: textoPequeno } : {}),
     ...(areasAjustadas.length ? { areas_das_telas: areasAjustadas, sobre_as_areas: "As bordas das áreas foram levadas até a margem vazia mais próxima da gravação (sem texto cortado). Aviso numa área = não havia margem perto: escolha outra área ou outro trecho." } : {}),
     para_conferir: "acao olhar (tempos, ou efeito com o id): fotos da edição na hora. Não gere vídeo só para conferir um ajuste." };

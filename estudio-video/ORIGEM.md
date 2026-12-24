@@ -43,7 +43,7 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | `reaplicar.ts`, `use-projeto-de-video.ts` | O marcado troca de id junto com o item; o passo é reconhecido também pelo resumo | Depois de juntar versões, Delete apagava o item de outra pessoa; dois ajustes no mesmo milésimo viravam um |
 | `estudio-ajustes-guardados.ts` (novo) | Ajuste que não gravou fica no navegador, por pessoa e vídeo, e volta na próxima abertura | Sair com a máquina de vídeo fora perdia o trabalho |
 | `vigia-de-exportacoes.ts` | Guarda só o link de leitura e é apagado ao sair da conta | Guardava no navegador a chave que escreve no vídeo sem login |
-| `servico.mjs` (`ler`, `operar`) | O `ler` traz aproximação, velocidade e transição do trecho; passo feito e desfeito não conta como "mexeram depois de você" | No primeiro uso, a Cora disse que não havia zoom e pediu confirmação por um corte já desfeito |
+| `servico.mjs` (`ler`, `operar`) | O `ler` traz aproximação, velocidade e transição do trecho; o `operar` devolve o antes e o depois do trecho (`voce_mudou_agora`); passo feito e desfeito não conta como "mexeram depois de você" | No primeiro uso, a Cora disse que não havia zoom e pediu confirmação por um corte já desfeito |
 | `servico.mjs` (`abrir_edicao`) | Não entrega a chave enquanto o vídeo está sendo enviado | A mesma chave envia arquivo e começa a análise, e isso é de quem criou |
 | Editor: abrir | Endereço `/estudio/editar/<projeto>`; o link do motor é pedido à API a cada abertura e de novo no 403. No original o link ia na barra de endereço | O link escreve no vídeo sem login por 7 dias |
 | Editor: looks da equipe | Pela API (`/estudio/looks`) no lugar do Supabase | Login e banco são os do HS.OS |

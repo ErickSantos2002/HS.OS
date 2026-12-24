@@ -30,6 +30,13 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.60.2",
+    date: "2026-12-24",
+    changes: [
+      { kind: "correcao", text: "HS.Estúdio: ao mudar um trecho, a Cora passa a saber como ele estava antes e conta certo o que mudou." },
+    ],
+  },
+  {
     version: "2.60.1",
     date: "2026-12-24",
     changes: [

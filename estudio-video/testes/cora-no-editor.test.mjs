@@ -1,5 +1,6 @@
-// A Cora ao lado do editor (#2801), dois tropeços do primeiro uso em produção, em 24/12/2026: ela disse "não tem zoom" num
-// trecho aproximado, porque o `ler` não trazia; e pediu confirmação por um corte que a pessoa já tinha desfeito.
+// A Cora ao lado do editor (#2801), tropeços do primeiro uso em produção, em 24/12/2026: ela disse "não tem zoom" num
+// trecho aproximado, porque o `ler` não trazia; e pediu confirmação por um corte que a pessoa já tinha desfeito. Depois,
+// tirou o zoom e respondeu que não havia zoom: o `operar` só devolvia como ficou.
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,6 +34,7 @@ test("cortou e desfez: a Cora grava sem perguntar; mudança que valeu, pergunta"
   await comProjeto((a) => [[zoom(a, 1.3), "cora"], cortar(a), desfazer], async ({ api, alvo }) => {
     const r = await operar(api, alvo);
     assert.notEqual(r.gravado, false, JSON.stringify(r).slice(0, 300));
+    assert.deepEqual(r.voce_mudou_agora, [{ id: alvo, antes: { zoom: 1.3, zoom_fim: 1.3 }, depois: { zoom: 1, zoom_fim: 1 } }]);
     assert.match(r.ultimos_passos?.at(-1) ?? JSON.stringify(r), /enquadramento do trecho/);
   });
   await comProjeto((a) => [[zoom(a, 1.3), "cora"], [zoom(a, 1.6), "ana"]], async ({ api, alvo }) => {
