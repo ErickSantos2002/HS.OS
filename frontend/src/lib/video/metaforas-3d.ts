@@ -22,11 +22,11 @@ export interface ObjetoDaMetafora { id: string; nome: string; descricao: string;
 
 /** O catálogo (o que a Cora e o painel veem). Cada peça tem o nome no objeto e uma sugestão do que ela significa. */
 export const OBJETOS_DA_METAFORA: Record<string, ObjetoDaMetafora> = {
-  carro: { id: "carro", nome: "Carro", descricao: "Um sedã que se abre em peças. A metáfora do agente (motor = LLM, combustível = tokens, volante = prompt, motorista = agente).",
-    pecas: [{ id: "motor", nome: "Motor", sugestao: "a LLM" }, { id: "combustivel", nome: "Combustível", sugestao: "os tokens" },
-      { id: "volante", nome: "Volante", sugestao: "o prompt" }, { id: "motorista", nome: "Motorista", sugestao: "o agente" },
-      { id: "porta-malas", nome: "Porta-malas", sugestao: "a memória" }, { id: "freio", nome: "Freio", sugestao: "as regras" },
-      { id: "marcador", nome: "Marcador", sugestao: "o consumo" }] },
+  carro: { id: "carro", nome: "Carro", descricao: "Um sedã que se abre em peças. A metáfora do detector (motor = sensor, combustível = calibração, volante = procedimento, motorista = quem usa).",
+    pecas: [{ id: "motor", nome: "Motor", sugestao: "o sensor" }, { id: "combustivel", nome: "Combustível", sugestao: "a calibração" },
+      { id: "volante", nome: "Volante", sugestao: "o procedimento" }, { id: "motorista", nome: "Motorista", sugestao: "quem usa" },
+      { id: "porta-malas", nome: "Porta-malas", sugestao: "os registros" }, { id: "freio", nome: "Freio", sugestao: "as regras" },
+      { id: "marcador", nome: "Marcador", sugestao: "a leitura" }] },
 };
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -52,7 +52,7 @@ function construirCarro(T: Tres, canvas: HTMLCanvasElement, w: number, h: number
   render.toneMapping = T.ACESFilmicToneMapping; render.outputColorSpace = T.SRGBColorSpace;
   const cena = new T.Scene();
   const cam = new T.PerspectiveCamera(28, w / h, 0.1, 100);
-  cena.add(new T.HemisphereLight("#d6dfff", claro ? "#c9cfdb" : "#0a0f1a", claro ? 1.1 : 0.75));
+  cena.add(new T.HemisphereLight("#d6dfff", claro ? "#c9cfdb" : "#132238", claro ? 1.1 : 0.75));
   const sol = new T.DirectionalLight("#ffffff", 2.4); sol.position.set(5, 9, 6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024);
   Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); cena.add(sol);
   const contra = new T.DirectionalLight("#6f8cff", 1.2); contra.position.set(-6, 4, -5); cena.add(contra);
@@ -88,7 +88,7 @@ function construirCarro(T: Tres, canvas: HTMLCanvasElement, w: number, h: number
     const v = malha(new T.TorusGeometry(0.26, 0.045, 16, 48), m("#2b3245"), 0.55, 1.08, -0.38, g); v.rotation.y = Math.PI / 2; v.rotation.x = 0.4;
     for (const a of [0, 2.1, 4.2]) { const r = malha(new T.BoxGeometry(0.03, 0.26, 0.03), m("#2b3245"), 0.55, 1.08, -0.38, g); r.rotation.x = a; } });
   peca("motorista", [-0.9, 2.2, 0.4], (g) => {
-    const azul = () => m("#3D61FF", { emissive: "#3D61FF", emissiveIntensity: 0.3 });
+    const azul = () => m("#1F89CA", { emissive: "#1F89CA", emissiveIntensity: 0.3 });
     malha(new T.CapsuleGeometry(0.2, 0.34, 8, 16), azul(), 0.0, 0.98, -0.38, g); malha(new T.SphereGeometry(0.16, 24, 16), azul(), 0.0, 1.4, -0.38, g); });
   peca("porta-malas", [-0.9, 1.4, -0.4], (g) => {
     malha(new T.BoxGeometry(0.6, 0.32, 0.5), m("#c9a96e", { roughness: 0.6 }), -1.75, 0.72, 0.3, g);
@@ -137,7 +137,7 @@ export function montarMetafora(area: HTMLElement, opcoes: { objeto: string; peca
     // estilo por cssText: o nome da fonte tem aspas, que quebravam o atributo style escrito em innerHTML
     const k = doc.createElement("div"), v = doc.createElement("div");
     k.style.cssText = `font:700 ${f3(U * 0.05)}px/1 ${opcoes.mono};letter-spacing:.16em;text-transform:uppercase;color:${cor}`;
-    v.style.cssText = `font:700 ${f3(U * 0.11)}px/1.08 ${opcoes.sora};letter-spacing:-.01em;color:${opcoes.texto};margin-top:${f3(U * 0.014)}px;text-shadow:0 0 ${f3(U * 0.03)}px ${opcoes.claro ? "rgba(255,255,255,.95)" : "rgba(3,6,12,.95)"}, 0 0 ${f3(U * 0.012)}px ${opcoes.claro ? "#fff" : "#03060C"}`;
+    v.style.cssText = `font:700 ${f3(U * 0.11)}px/1.08 ${opcoes.sora};letter-spacing:-.01em;color:${opcoes.texto};margin-top:${f3(U * 0.014)}px;text-shadow:0 0 ${f3(U * 0.03)}px ${opcoes.claro ? "rgba(255,255,255,.95)" : "rgba(3,6,12,.95)"}, 0 0 ${f3(U * 0.012)}px ${opcoes.claro ? "#fff" : "#0D1B2A"}`;
     k.textContent = pc.nome; v.textContent = pc.valor; d.appendChild(k); d.appendChild(v);
     caixa.appendChild(d);
     const l = doc.createElementNS(SVGNS, "line"); l.setAttribute("stroke", cor); l.setAttribute("stroke-width", f3(Math.max(1.5, U * 0.003))); fios.appendChild(l);

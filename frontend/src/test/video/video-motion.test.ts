@@ -1,3 +1,4 @@
+import { LOGO_BRANCO, LOGO_COR } from "@/lib/video/marca-hs";
 import { describe, expect, it } from "vitest";
 import { MODELOS_DE_MOTION, catalogoDeMotion, cenaDoEfeito, documentoDaCena, partesDoEfeito, valoresDaCena } from "@/lib/video/motion";
 import { RECEITAS, efeitoFixo, parametrosEfetivos } from "@/lib/video/efeitos";
@@ -25,7 +26,7 @@ describe("cena animada (motion)", () => {
     const c = cenaDoEfeito({ modelo: "numero", campos_motion: [{ chave: "valor", valor: "42" }, { chave: "x<script>", valor: "nada" }] });
     expect(c.modelo?.id).toBe("numero");
     expect(c.campos.find((x) => x.chave === "valor")?.valor).toBe("42");
-    expect(c.campos.find((x) => x.chave === "rotulo")?.valor).toBe("tempo de edição por vídeo");
+    expect(c.campos.find((x) => x.chave === "rotulo")?.valor).toBe("tempo de conferência");
     expect(c.campos.some((x) => x.chave.includes("<"))).toBe(false);
   });
   it("cena própria usa o código dela e os campos que ela declarou", () => {
@@ -34,15 +35,10 @@ describe("cena animada (motion)", () => {
     expect(c.codigo).toContain("desenhar");
     expect(c.campos).toEqual([{ chave: "titulo", rotulo: "Título", tipo: "texto", valor: "Oi" }]);
   });
-  it("mídia vira endereço; logo vazio = logo da dn.ia só no dn.os da dn.ia (no cliente, sem logo)", () => {
+  it("mídia vira endereço; logo vazio = o da H&S, branco no fundo escuro e colorido no claro", () => {
     const campos = cenaDoEfeito({ modelo: "abertura" }).campos;
-    const w = globalThis as unknown as { __dnosEndereco?: string };
-    w.__dnosEndereco = "https://dnos.dnia.ai";
-    const v = valoresDaCena(campos, { m2: { url: "https://x/logo.png" } });
-    expect(v.logo.startsWith("data:image/png;base64,")).toBe(true);
-    w.__dnosEndereco = "https://empresa-cliente.lovable.app";
-    expect(valoresDaCena(campos, {}).logo).toBe("");
-    delete w.__dnosEndereco;
+    expect(valoresDaCena(campos, {}).logo).toBe(LOGO_BRANCO);
+    expect(valoresDaCena(campos.map((c) => (c.chave === "fundo" ? { ...c, valor: "#F8FAFC" } : c)), {}).logo).toBe(LOGO_COR);
     const v2 = valoresDaCena(campos.map((c) => c.chave === "logo" ? { ...c, valor: "m2" } : c), { m2: { url: "https://x/logo.png" } });
     expect(v2.logo).toBe("https://x/logo.png");
   });

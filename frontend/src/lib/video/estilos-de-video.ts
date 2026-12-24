@@ -8,6 +8,7 @@ import { catalogoDeMotion } from "./motion";
 import { SONS_DE_EFEITO } from "./sons";
 import { PRESETS } from "./presets";
 import { LOOKS } from "./cor";
+import { nomesAntigos } from "./marca-hs";
 import { TRANSICOES } from "./transicoes";
 import { RECEITAS } from "./efeitos";
 import { estilosDeEdicaoParaAgentes } from "./estilos-de-edicao";
@@ -26,8 +27,8 @@ export interface EstiloDeVideo {
 }
 
 export const ESTILOS_DE_VIDEO: Record<string, EstiloDeVideo> = {
-  "dnia-reels": { id: "dnia-reels", nome: "dn.ia Reels", descricao: "A cara da dn.ia: look dn.ia, corte seco e barra de progresso.",
-    quando: "Padrão para Reels da marca, agentes e dn.os.", look: "dnia", transicao: "corte", progresso: true,
+  "hs-reels": { id: "hs-reels", nome: "H&S Reels", descricao: "A cara da H&S: look H&S, corte seco e barra de progresso.",
+    quando: "Padrão para Reels da marca.", look: "hs", transicao: "corte", progresso: true,
     efeitos: ["titulo-abertura", "cartao-agente", "agente-responde", "moldura-cartoes", "tela-dividida", "cta", "zoom-seco"] },
   anuncio: { id: "anuncio", nome: "Anúncio de impacto", descricao: "Teal & laranja, chicote nas viradas e barra de progresso.",
     quando: "Anúncio, oferta, gancho forte de venda.", look: "teal-laranja", transicao: "chicote", progresso: true,
@@ -56,7 +57,7 @@ export const ESTILOS_DE_VIDEO: Record<string, EstiloDeVideo> = {
     quando: "Trecho forte de podcast ou entrevista, com o nome de quem fala.", look: "matte", transicao: "corte", progresso: true,
     efeitos: ["titulo-abertura", "nome-cargo", "letreiro-mascara", "numero", "cta", "zoom-seco"] },
   "tutorial-tela": { id: "tutorial-tela", nome: "Tutorial de tela", descricao: "Cor natural, deslizar nas viradas e barra.",
-    quando: "Mostrar o dn.os ou um sistema na tela, passo a passo.", look: "natural", transicao: "deslizar", progresso: true,
+    quando: "Mostrar um sistema na tela, passo a passo.", look: "natural", transicao: "deslizar", progresso: true,
     efeitos: ["seta", "circulo", "scanner", "tela-dividida", "checklist"] },
   bastidores: { id: "bastidores", nome: "Bastidores", descricao: "Documental, corte seco, sem barra. Cru e verdadeiro.",
     quando: "Rotina do time, gravação, escritório.", look: "documental", transicao: "corte", progresso: false,
@@ -65,7 +66,7 @@ export const ESTILOS_DE_VIDEO: Record<string, EstiloDeVideo> = {
     quando: "Anúncio de produto, recurso novo, oferta premium.", look: "luxo", transicao: "flash", progresso: true,
     efeitos: ["titulo-abertura", "palavra-gigante", "telas-flutuantes", "letreiro-mascara", "zoom-impacto", "numero", "cta"] },
   "evento-noite": { id: "evento-noite", nome: "Evento à noite", descricao: "Neon, falha digital nas viradas e barra.",
-    quando: "Cobertura de evento, palco, ID360, festa da empresa.", look: "neon", transicao: "falha", progresso: true,
+    quando: "Cobertura de evento, palco, feira, festa da empresa.", look: "neon", transicao: "falha", progresso: true,
     efeitos: ["letreiro-espacado", "flash", "zoom-impacto", "cta"] },
   "dia-a-dia": { id: "dia-a-dia", nome: "Dia a dia leve", descricao: "Verão (quente e vivo), deslizar, sem barra.",
     quando: "Vlog curto, rotina, conteúdo descontraído.", look: "verao", transicao: "deslizar", progresso: false,
@@ -107,7 +108,8 @@ export const ESTILOS_DE_VIDEO: Record<string, EstiloDeVideo> = {
     quando: "Contar como começou, com fotos antigas.", look: "vintage", transicao: "esmaecer", progresso: false,
     efeitos: ["letreiro-espacado", "imagem-por-cima", "nome-cargo"] },
 };
-export const ORDEM_DOS_ESTILOS_DE_VIDEO = ["anuncio", "aula", "depoimento", "tecnologia", "editorial", "educacao", "preto-e-branco",
+nomesAntigos(ESTILOS_DE_VIDEO, { "dnia-reels": "hs-reels" });
+export const ORDEM_DOS_ESTILOS_DE_VIDEO = ["hs-reels", "anuncio", "aula", "depoimento", "tecnologia", "editorial", "educacao", "preto-e-branco",
   "cortes-podcast", "tutorial-tela", "bastidores", "lancamento", "evento-noite", "dia-a-dia", "perguntas", "case-cliente", "noticia-ia", "retro-90", "calma", "antes-depois", "convite", "vaga", "opiniao-30", "reacao", "texto-atras", "historia-fundador"];
 
 // sanidade: tudo que um estilo cita existe (quebra no teste, não no vídeo)

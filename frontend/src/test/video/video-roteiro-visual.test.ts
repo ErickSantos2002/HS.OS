@@ -24,7 +24,7 @@ describe("roteiro visual da etapa 2", () => {
       [{ recurso: "cromada", visual: "x", de: 1 }, /funcao/],
       [{ funcao: "dado", recurso: "foguete-3d", visual: "x", de: 1 }, /recurso/],
       [{ funcao: "dado", recurso: "palavra-gigante", de: 1 }, /visual/],
-      [{ funcao: "gancho", recurso: "cromada", visual: "ISSO É / O QUE | 100% | EDITADO / PELA CORA", de: 1 }, /exemplo do modelo/],
+      [{ funcao: "gancho", recurso: "cromada", visual: "ANTES / DE ENTRAR | 100% | DETECTOR / CONFERIDO", de: 1 }, /exemplo do modelo/],
       [{ funcao: "tese", recurso: "frase", visual: "uma frase visual muito longa que na verdade é a fala inteira dele", de: 1 }, /longo/],
       [{ funcao: "dado", recurso: "numero", visual: "50%", de: 9999 }, /"de"/],
     ];

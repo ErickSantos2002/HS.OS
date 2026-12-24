@@ -22,14 +22,14 @@ export const ORIGENS_DE_PESSOA = new Set(["dm", "voz", "channel"]); // tarefa fi
 export function temLogo(p, receitas = {}) {
   const logos = new Set((p?.midias ?? []).filter((m) => String(m.origem || "").startsWith("marca:") || /logo/i.test(`${m.nome || ""} ${m.arquivo || ""}`)).map((m) => m.id));
   for (const e of p?.conteudo?.efeitos ?? []) {
-    // o padrão da receita conta: marca-dnia e outras ligam o logo pelo padrão (logo: true) sem gravar em parametros
+    // o padrão da receita conta: marca-hs e outras ligam o logo pelo padrão (logo: true) sem gravar em parametros
     const q = { ...(receitas?.[e?.receita]?.padrao ?? {}), ...(e?.parametros ?? {}) };
     if (q.logo === true || (typeof q.logo === "string" && q.logo && !/^(nao|não|false|0)$/i.test(q.logo))) return true;
     if (/(^|\|)\s*logo\s*:/i.test(String(q.blocos || ""))) return true;
     const txt = JSON.stringify(q);
     for (const id of logos) if (txt.includes(`"${id}"`)) return true;
     // logo dentro do código da cena: arquivo do logo, ou atributo data-parte/id/class/alt com "logo" (03/12: a v2 usava <svg id="logo">)
-    if (/dnia-logo|logo-dnia|logo_dnia|(?:data-parte|id|class|alt)=\\?"[^"\\]*logo/i.test(txt)) return true;
+    if (/hs-logo|logo-hs|logo_hs|(?:data-parte|id|class|alt)=\\?"[^"\\]*logo/i.test(txt)) return true;
   }
   return false;
 }

@@ -6,14 +6,14 @@ import { rockV2 } from "./fixtures/video-rock";
 
 // 16/10: correções achadas editando o vídeo real IMG_3077 com a mesma ferramenta da Cora
 describe("texto de exemplo não vaza", () => {
-  it("título de abertura com só a 1ª linha não ganha o \"24 horas\" do exemplo", () => {
+  it("título de abertura com só a 1ª linha não ganha o \"em dia\" do exemplo", () => {
     const p = parametrosEfetivos("titulo-abertura", { titulo: "IA FRAGMENTADA" });
     expect(p.titulo).toBe("IA FRAGMENTADA");
     expect(p.destaque).toBeUndefined();
     expect(p.cor).toBeDefined(); // o que não é texto de exemplo continua com o padrão
   });
   it("sem nada preenchido, o exemplo aparece inteiro (amostra do catálogo)", () => {
-    expect(parametrosEfetivos("titulo-abertura", {}).destaque).toBe("24 horas");
+    expect(parametrosEfetivos("titulo-abertura", {}).destaque).toBe("em dia");
   });
   it("nome e cargo com só o nome não herda o cargo do exemplo", () => {
     expect(parametrosEfetivos("nome-cargo", { titulo: "Ana Souza" }).subtitulo).toBeUndefined();

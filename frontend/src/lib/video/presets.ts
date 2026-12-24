@@ -6,6 +6,8 @@
    Fontes: só fontes livres para uso comercial (Google Fonts, OFL). O motor
    carrega os arquivos de uma pasta de fontes; o editor, pelo Google Fonts. */
 
+import { AZUL, FONTE_DA_MARCA, nomesAntigos } from "./marca-hs";
+
 export interface Fonte { familia: string; peso: number; italico?: boolean; arquivo: string; variavel?: boolean /* arquivo com todos os pesos */ }
 
 export interface PresetDeLegenda {
@@ -85,13 +87,12 @@ export interface Preset {
   audio: { reduzir_ruido: boolean; volume_alvo: number; nivelar?: boolean; voz_clara?: boolean };
 }
 
-const AZUL_DNIA = "#3D61FF";
 const AMARELO = "#FFE14D";
 const AUDIO = { reduzir_ruido: true, volume_alvo: -14 };
 const SOMBRA = "0 4px 14px rgba(0,0,0,.75), 0 1px 3px rgba(0,0,0,.6)";
 // fontes livres (Google Fonts, OFL); o arquivo é o nome na pasta de fontes do motor (instalar.sh baixa)
 const F = {
-  sora: (peso: number): Fonte => ({ familia: "Sora", peso, arquivo: "Sora-SemiBold.ttf", variavel: true }),
+  marca: (peso: number): Fonte => ({ familia: FONTE_DA_MARCA, peso, arquivo: "PlusJakartaSans.ttf", variavel: true }),
   anton: { familia: "Anton", peso: 400, arquivo: "Anton-Regular.ttf" } as Fonte,
   poppins: { familia: "Poppins", peso: 800, arquivo: "Poppins-ExtraBold.ttf" } as Fonte,
   archivo: { familia: "Archivo Black", peso: 400, arquivo: "ArchivoBlack-Regular.ttf" } as Fonte,
@@ -114,6 +115,7 @@ const F = {
 /** Fontes que a pessoa escolhe à mão (05/10): na legenda e nos efeitos com texto. Todas estão em instalar.sh. */
 export interface FonteLivre { id: string; nome: string; fonte: Fonte; italico?: Fonte }
 export const FONTES_LIVRES: FonteLivre[] = [
+  { id: "jakarta", nome: "Plus Jakarta Sans (a da H&S)", fonte: F.marca(700) },
   { id: "sora", nome: "Sora", fonte: { familia: "Sora", peso: 700, arquivo: "Sora-SemiBold.ttf", variavel: true } },
   { id: "playfair", nome: "Playfair Display", fonte: { familia: "Playfair Display", peso: 700, arquivo: "PlayfairDisplay-Regular.ttf", variavel: true },
     italico: { familia: "Playfair Display", peso: 700, italico: true, arquivo: "PlayfairDisplay-Italic.ttf", variavel: true } },
@@ -129,13 +131,13 @@ export const FONTES_LIVRES: FonteLivre[] = [
 
 export const PRESETS: Record<string, Preset> = {
   moderno: {
-    id: "moderno", nome: "Moderno", descricao: "Sora, palavra por palavra, sublinhado azul que cresce na palavra-chave.",
+    id: "moderno", nome: "Moderno", descricao: "A letra da H&S, palavra por palavra, sublinhado azul que cresce na palavra-chave.",
     legenda: {
-      fonte: { familia: "Sora", peso: 600, arquivo: "Sora-SemiBold.ttf" },
+      fonte: F.marca(600),
       tamanho: 78, cor: "#FFFFFF", largura: 900, posicao_y: 0.69,
       sombra: "0 4px 14px rgba(0,0,0,.75), 0 1px 3px rgba(0,0,0,.6)",
       palavras_por_bloco: 5, entrada: "palavra", duracao_entrada: 0.16, subida: 18,
-      destaque: { tipo: "sublinhado", cor: AZUL_DNIA },
+      destaque: { tipo: "sublinhado", cor: AZUL },
     },
     imagem: {},
     audio: { reduzir_ruido: true, volume_alvo: -14 },
@@ -161,7 +163,7 @@ export const PRESETS: Record<string, Preset> = {
       tamanho: 150, cor: "#FFFFFF", maiusculas: true, largura: 980, posicao_y: 0.68,
       sombra: "0 5px 12px rgba(0,0,0,.7)",
       palavras_por_bloco: 3, entrada: "karaoke", duracao_entrada: 0.14, subida: 0, pulo: 0.14,
-      destaque: { tipo: "caixa", cor: AZUL_DNIA },
+      destaque: { tipo: "caixa", cor: AZUL },
     },
     imagem: {},
     audio: { reduzir_ruido: true, volume_alvo: -14 },
@@ -180,33 +182,33 @@ export const PRESETS: Record<string, Preset> = {
       palavras_por_bloco: 3, entrada: "pop", duracao_entrada: 0.32, subida: 0, destaque: { tipo: "escala", cor: AMARELO, escala: 1.18 } },
     imagem: { contraste: 1.04, saturacao: 1.06 }, audio: AUDIO,
   },
-  // ---- identidade da dn.ia para redes (29/11): B = marca-texto azul (você falando, tela dividida, celular);
-  //      D = cartão com filete azul (tela de produto, aula, demonstração). Só Sora; 3 a 5 palavras; um pouco abaixo
+  // ---- identidade da H&S para redes (29/11): B = marca-texto azul (você falando, tela dividida, celular);
+  //      D = cartão com filete azul (tela de produto, aula, demonstração). Só a letra da marca; 3 a 5 palavras; um pouco abaixo
   //      do meio (os 20% de baixo ficam livres); a já dita na cor, a próxima em cinza; nunca maiúsculas nem emoji.
-  "dnia-b": {
-    id: "dnia-b", proDesde: "2026-11-29", nome: "dn.ia · B (escura)", descricao: "Identidade de redes: Sora 700 branca com sombra, palavra-chave num marca-texto azul. Para você falando, tela dividida e celular.",
-    legenda: { fonte: F.sora(700), tamanho: 56, cor: "#FFFFFF", largura: 900, posicao_y: 0.64, sombra: "0 2px 14px rgba(0,0,0,.6)", palavras_por_bloco: 4,
-      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(255,255,255,.5)", destaque: { tipo: "marca", cor: AZUL_DNIA, texto: "#FFFFFF", reto: true } },
+  "hs-b": {
+    id: "hs-b", proDesde: "2026-11-29", nome: "H&S · marca-texto (escura)", descricao: "Identidade da H&S: letra branca com sombra, palavra-chave num marca-texto azul. Para você falando, tela dividida e celular.",
+    legenda: { fonte: F.marca(700), tamanho: 56, cor: "#FFFFFF", largura: 900, posicao_y: 0.64, sombra: "0 2px 14px rgba(0,0,0,.6)", palavras_por_bloco: 4,
+      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(255,255,255,.5)", destaque: { tipo: "marca", cor: AZUL, texto: "#FFFFFF", reto: true } },
     imagem: {}, audio: AUDIO,
   },
-  "dnia-d": {
-    id: "dnia-d", proDesde: "2026-11-29", nome: "dn.ia · D (escura)", descricao: "Identidade de redes: cartão escuro alinhado à esquerda com filete azul, Sora 600. Para tela de produto, aula e demonstração.",
-    legenda: { fonte: F.sora(600), tamanho: 46, cor: "#FFFFFF", largura: 860, posicao_y: 0.7, posicao_x: 0.05, alinhamento: "esquerda", sombra: "none",
-      fundo: { cor: "rgba(14,14,18,.86)", raio: 34, modo: "bloco" }, filete: { cor: AZUL_DNIA, largura: 14 }, palavras_por_bloco: 5,
-      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(255,255,255,.45)", destaque: { tipo: "cor", cor: "#8FA6FF" } },
+  "hs-d": {
+    id: "hs-d", proDesde: "2026-11-29", nome: "H&S · cartão (escura)", descricao: "Identidade da H&S: cartão escuro alinhado à esquerda com filete azul. Para tela de produto, aula e demonstração.",
+    legenda: { fonte: F.marca(600), tamanho: 46, cor: "#FFFFFF", largura: 860, posicao_y: 0.7, posicao_x: 0.05, alinhamento: "esquerda", sombra: "none",
+      fundo: { cor: "rgba(14,14,18,.86)", raio: 34, modo: "bloco" }, filete: { cor: AZUL, largura: 14 }, palavras_por_bloco: 5,
+      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(255,255,255,.45)", destaque: { tipo: "cor", cor: "#7BC0EA" } },
     imagem: {}, audio: AUDIO,
   },
-  "dnia-b-light": {
-    id: "dnia-b-light", proDesde: "2026-11-29", nome: "dn.ia · B (light)", descricao: "Identidade de redes, versão light: Sora 700 escura, palavra-chave num marca-texto azul com letra branca.",
-    legenda: { fonte: F.sora(700), tamanho: 56, cor: "#0B0B0C", largura: 900, posicao_y: 0.64, sombra: "none", palavras_por_bloco: 4,
-      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(11,11,12,.35)", destaque: { tipo: "marca", cor: AZUL_DNIA, texto: "#FFFFFF", reto: true } },
+  "hs-b-light": {
+    id: "hs-b-light", proDesde: "2026-11-29", nome: "H&S · marca-texto (light)", descricao: "Identidade da H&S, versão light: letra escura, palavra-chave num marca-texto azul com letra branca.",
+    legenda: { fonte: F.marca(700), tamanho: 56, cor: "#0B0B0C", largura: 900, posicao_y: 0.64, sombra: "none", palavras_por_bloco: 4,
+      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(11,11,12,.35)", destaque: { tipo: "marca", cor: AZUL, texto: "#FFFFFF", reto: true } },
     imagem: {}, audio: AUDIO,
   },
-  "dnia-d-light": {
-    id: "dnia-d-light", proDesde: "2026-11-29", nome: "dn.ia · D (light)", descricao: "Identidade de redes, versão light: cartão branco alinhado à esquerda com filete azul, Sora 600 escura.",
-    legenda: { fonte: F.sora(600), tamanho: 46, cor: "#0B0B0C", largura: 860, posicao_y: 0.7, posicao_x: 0.05, alinhamento: "esquerda", sombra: "none",
-      fundo: { cor: "rgba(255,255,255,.95)", raio: 34, modo: "bloco" }, filete: { cor: AZUL_DNIA, largura: 14 }, palavras_por_bloco: 5,
-      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(11,11,12,.35)", destaque: { tipo: "cor", cor: AZUL_DNIA } },
+  "hs-d-light": {
+    id: "hs-d-light", proDesde: "2026-11-29", nome: "H&S · cartão (light)", descricao: "Identidade da H&S, versão light: cartão branco alinhado à esquerda com filete azul, letra escura.",
+    legenda: { fonte: F.marca(600), tamanho: 46, cor: "#0B0B0C", largura: 860, posicao_y: 0.7, posicao_x: 0.05, alinhamento: "esquerda", sombra: "none",
+      fundo: { cor: "rgba(255,255,255,.95)", raio: 34, modo: "bloco" }, filete: { cor: AZUL, largura: 14 }, palavras_por_bloco: 5,
+      entrada: "karaoke", duracao_entrada: 0.12, subida: 0, cor_prox: "rgba(11,11,12,.35)", destaque: { tipo: "cor", cor: AZUL } },
     imagem: {}, audio: AUDIO,
   },
   "marca-texto": {
@@ -223,7 +225,7 @@ export const PRESETS: Record<string, Preset> = {
   },
   neon: {
     id: "neon", nome: "Neon", descricao: "Brilho colorido em volta das letras; a palavra-chave pulsa em outra cor.",
-    legenda: { fonte: F.sora(800), tamanho: 108, cor: "#E9FBFF", largura: 940, posicao_y: 0.66, sombra: "0 0 22px #22D3EE, 0 0 60px #22D3EE, 0 0 110px rgba(34,211,238,.6)",
+    legenda: { fonte: F.marca(800), tamanho: 108, cor: "#E9FBFF", largura: 940, posicao_y: 0.66, sombra: "0 0 22px #22D3EE, 0 0 60px #22D3EE, 0 0 110px rgba(34,211,238,.6)",
       palavras_por_bloco: 4, entrada: "palavra", duracao_entrada: 0.16, subida: 14, destaque: { tipo: "neon", cor: "#F472B6" } },
     imagem: { contraste: 1.08, saturacao: 1.1, vinheta: true }, audio: AUDIO,
   },
@@ -235,7 +237,7 @@ export const PRESETS: Record<string, Preset> = {
   },
   desfoque: {
     id: "desfoque", nome: "Do desfocado ao nítido", descricao: "Cada palavra entra desfocada e fica nítida. Elegante, sem pulo.",
-    legenda: { fonte: F.sora(600), tamanho: 102, cor: "#FFFFFF", largura: 940, posicao_y: 0.68, sombra: "0 6px 40px rgba(0,0,0,.6)",
+    legenda: { fonte: F.marca(600), tamanho: 102, cor: "#FFFFFF", largura: 940, posicao_y: 0.68, sombra: "0 6px 40px rgba(0,0,0,.6)",
       palavras_por_bloco: 4, entrada: "desfoque", duracao_entrada: 0.22, subida: 0, destaque: { tipo: "cor", cor: "#FBBF24" } },
     imagem: {}, audio: AUDIO,
   },
@@ -265,7 +267,7 @@ export const PRESETS: Record<string, Preset> = {
   },
   minimal: {
     id: "minimal", nome: "Minimal", descricao: "Minúsculas, sem efeito. Para quem quer só ler, sem distrair (aulas).",
-    legenda: { fonte: F.sora(600), tamanho: 76, cor: "#FFFFFF", minusculas: true, largura: 940, posicao_y: 0.72, sombra: "0 3px 18px rgba(0,0,0,.8)",
+    legenda: { fonte: F.marca(600), tamanho: 76, cor: "#FFFFFF", minusculas: true, largura: 940, posicao_y: 0.72, sombra: "0 3px 18px rgba(0,0,0,.8)",
       palavras_por_bloco: 6, entrada: "bloco", duracao_entrada: 0.2, subida: 0, destaque: { tipo: "cor", cor: "#FFFFFF" } },
     imagem: {}, audio: AUDIO,
   },
@@ -327,7 +329,7 @@ Object.assign(PRESETS, {
   "blocos-de-cor": {
     id: "blocos-de-cor", proDesde: "2026-10-16", nome: "Blocos de cor", descricao: "Cada frase entra num bloco de cor lisa, levemente torto; as cores se revezam a cada frase. Forte e alegre.",
     legenda: { fonte: F.archivo, tamanho: 84, cor: "#0A0A0A", maiusculas: true, largura: 900, posicao_y: 0.68, sombra: "none", fundo: { cor: AMARELO, raio: 14, modo: "bloco" },
-      cores_dos_blocos: [{ fundo: AMARELO, texto: "#0A0A0A" }, { fundo: AZUL_DNIA, texto: "#FFFFFF" }, { fundo: "#FFFFFF", texto: "#0A0A0A" }, { fundo: "#8B5CF6", texto: "#FFFFFF" }],
+      cores_dos_blocos: [{ fundo: AMARELO, texto: "#0A0A0A" }, { fundo: AZUL, texto: "#FFFFFF" }, { fundo: "#FFFFFF", texto: "#0A0A0A" }, { fundo: "#8B5CF6", texto: "#FFFFFF" }],
       palavras_por_bloco: 4, entrada: "bloco", duracao_entrada: 0.12, subida: 0, pulo: 0.16, destaque: { tipo: "escala", cor: "inherit", escala: 1.1 } },
     imagem: {}, audio: AUDIO,
   },
@@ -375,7 +377,8 @@ Object.assign(PRESETS, {
   },
 } satisfies Record<string, Preset>);
 
-export const ORDEM_DOS_PRESETS = ["marcador", "titulo-fixo", "blocos-de-cor", "acima-da-cabeca", "grossa-e-italico", "videogame", "palavra-estaciona", "minusculas-fortes", "moderno", "limpa", "documentario", "documentario-rosa", "documentario-cursiva", "serifa-chave", "uma-palavra", "alto-impacto", "impacto", "marca-texto", "palavra-em-caixa", "neon", "contorno",
+nomesAntigos(PRESETS, { "dnia-b": "hs-b", "dnia-d": "hs-d", "dnia-b-light": "hs-b-light", "dnia-d-light": "hs-d-light" });
+export const ORDEM_DOS_PRESETS = ["hs-b", "hs-d", "hs-b-light", "hs-d-light", "marcador", "titulo-fixo", "blocos-de-cor", "acima-da-cabeca", "grossa-e-italico", "videogame", "palavra-estaciona", "minusculas-fortes", "moderno", "limpa", "documentario", "documentario-rosa", "documentario-cursiva", "serifa-chave", "uma-palavra", "alto-impacto", "impacto", "marca-texto", "palavra-em-caixa", "neon", "contorno",
   "desfoque", "sobe", "duas-cores", "emoji", "editorial", "cinema", "minimal", "digitacao"];
 
 /** Pesos que o Google Fonts publica de cada fonte variável que o motor usa. */

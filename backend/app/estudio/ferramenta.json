@@ -1,5 +1,5 @@
 {
- "descricao": "dn.estudio: analisa vídeos brutos, monta pelo que você escolher, aplica ajustes e gera prévia, amostra e final. ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) e as regras de corte da dn.ia (a skill dnos-estudio-video). Siga essas regras. Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), prontas para usar: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. Na etapa 2, chame acao \"momentos\" (com projeto) antes do roteiro visual: aponta os momentos fortes da fala (gancho, números, perguntas, listas, viradas, nomes, frase forte, chamada) com tempo e recursos sugeridos. Vídeo de referência (a pessoa mostra um vídeo que gosta: \"quero assim\"): anexar, depois acao \"estudar\" (medidas e folhas de quadros), aplicar o jeito nos vídeos dela, gerar a amostra, acao \"comparar\" e, aprovado, \"salvar_estilo\"; nos próximos vídeos, \"usar_estilo\". COPIAR ESTILO (a pessoa manda uma imagem ou vídeo de referência e pede para aplicar o estilo/design/visual no vídeo dela, mesmo pedido curto): acao \"copiar_estilo\" em passos — passo \"referencia\" (traz a imagem do pedido e mostra para você OLHAR; a descrição em texto não serve), \"ficha\" (a ficha do estilo com números: letra, % da altura, cores em hex, margens, elementos e movimento), \"quadros\" (fotos paradas com a ficha aplicada, tempos), PARE e mostre; com a resposta da pessoa, \"aprovar\" (escolha). Amostra e final ficam TRAVADOS até isso. Releia a seção \"Modo COPIAR ESTILO\" da skill dnos-estudio-direcao.",
+ "descricao": "dn.estudio: analisa vídeos brutos, monta pelo que você escolher, aplica ajustes e gera prévia, amostra e final. ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) e as regras de corte da H&S (a skill dnos-estudio-video). Siga essas regras. Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), prontas para usar: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. Na etapa 2, chame acao \"momentos\" (com projeto) antes do roteiro visual: aponta os momentos fortes da fala (gancho, números, perguntas, listas, viradas, nomes, frase forte, chamada) com tempo e recursos sugeridos. Vídeo de referência (a pessoa mostra um vídeo que gosta: \"quero assim\"): anexar, depois acao \"estudar\" (medidas e folhas de quadros), aplicar o jeito nos vídeos dela, gerar a amostra, acao \"comparar\" e, aprovado, \"salvar_estilo\"; nos próximos vídeos, \"usar_estilo\". COPIAR ESTILO (a pessoa manda uma imagem ou vídeo de referência e pede para aplicar o estilo/design/visual no vídeo dela, mesmo pedido curto): acao \"copiar_estilo\" em passos — passo \"referencia\" (traz a imagem do pedido e mostra para você OLHAR; a descrição em texto não serve), \"ficha\" (a ficha do estilo com números: letra, % da altura, cores em hex, margens, elementos e movimento), \"quadros\" (fotos paradas com a ficha aplicada, tempos), PARE e mostre; com a resposta da pessoa, \"aprovar\" (escolha). Amostra e final ficam TRAVADOS até isso. Releia a seção \"Modo COPIAR ESTILO\" da skill dnos-estudio-direcao.",
  "parametros": {
   "type": "object",
   "additionalProperties": false,
@@ -114,7 +114,7 @@
    },
    "busca": {
     "type": "string",
-    "description": "legenda: nomes e termos a procurar na legenda, separados por vírgula (ex.: Bucar ID, Rock). Volta cada ocorrência parecida com midia e de exatos para corrigir_legenda. broll: o que procurar na biblioteca de b-roll, em palavras (ex.: escritório notebook digitando)"
+    "description": "legenda: nomes e termos a procurar na legenda, separados por vírgula (ex.: NR-35, calibração). Volta cada ocorrência parecida com midia e de exatos para corrigir_legenda. broll: o que procurar na biblioteca de b-roll, em palavras (ex.: escritório notebook digitando)"
    },
    "animacao": {
     "type": "string",
@@ -659,7 +659,7 @@
         },
         "modelo": {
          "type": "string",
-         "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; chat do dn.os em ação (minds respondendo, estilo SaaS): chat_dnos; apresentar um mind (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
+         "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; conversa do HS.OS em ação (agentes respondendo): chat_dnos; apresentar um agente (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
         },
         "partes_motion": {
          "type": "array",
@@ -882,7 +882,7 @@
         },
         "fundo": {
          "type": "string",
-         "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro)"
+         "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual da H&S; padrão do moldura-cartoes = dnos-escuro)"
         },
         "arranjo": {
          "type": "string",
@@ -916,7 +916,7 @@
         },
         "pecas": {
          "type": "string",
-         "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
+         "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: o sensor | combustivel: a calibração | volante: o procedimento | motorista: você\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
         },
         "cena": {
          "type": "string",
@@ -936,7 +936,7 @@
         },
         "passos": {
          "type": "string",
-         "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"
+         "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Agente: texto + Agente: texto | …\" (ex.: \"0 07:00 | 2 08:12 Guardi: Resumo do dia pronto.\"); a mais nova fica em cima"
         },
         "largura": {
          "type": "number",
@@ -992,19 +992,19 @@
         },
         "entregas": {
          "type": "string",
-         "description": "entregas-minds: \"segundo: Mind: o que entrega | …\" (ex.: \"0.3: Kira: post | 1: Cora: vídeo\")"
+         "description": "entregas-minds: \"segundo: Agente: o que entrega | …\" (ex.: \"0.3: Cora: vídeo | 1: Guardi: resumo\")"
         },
         "time": {
          "type": "string",
-         "description": "organograma-ao-vivo: \"Chefe > Fulano, Mind | Fulano > Mind, Mind\" (minds pelo nome: Lia, Milo, Kira, Sigma, Rock, Radar, Malu, Cora; o resto é humano)"
+         "description": "organograma-ao-vivo: \"Chefe > Fulano, Agente | Fulano > Agente\" (agentes pelo nome: Nina, Guardi, Cora, Midas, Radar; o resto é pessoa)"
         },
         "cargos": {
          "type": "string",
-         "description": "organograma-ao-vivo: cargos dos humanos, \"Nome: cargo | …\" (os minds já vêm com a função)"
+         "description": "organograma-ao-vivo: cargos das pessoas, \"Nome: cargo | …\" (os agentes já vêm com a função)"
         },
         "caminho": {
          "type": "string",
-         "description": "organograma-ao-vivo: o fio do pedido, \"Rodrigo > Pedro > Kira\" (acende em azul e a câmera desce por ele)"
+         "description": "organograma-ao-vivo: o fio do pedido, \"Ana > Nina > Cora\" (acende em azul e a câmera desce por ele)"
         },
         "entrega_texto": {
          "type": "string",
@@ -1968,7 +1968,7 @@
            },
            "modelo": {
             "type": "string",
-            "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; chat do dn.os em ação (minds respondendo, estilo SaaS): chat_dnos; apresentar um mind (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
+            "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; conversa do HS.OS em ação (agentes respondendo): chat_dnos; apresentar um agente (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
            },
            "partes_motion": {
             "type": "array",
@@ -2191,7 +2191,7 @@
            },
            "fundo": {
             "type": "string",
-            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro)"
+            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual da H&S; padrão do moldura-cartoes = dnos-escuro)"
            },
            "arranjo": {
             "type": "string",
@@ -2225,7 +2225,7 @@
            },
            "pecas": {
             "type": "string",
-            "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
+            "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: o sensor | combustivel: a calibração | volante: o procedimento | motorista: você\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
            },
            "cena": {
             "type": "string",
@@ -2245,7 +2245,7 @@
            },
            "passos": {
             "type": "string",
-            "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"
+            "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Agente: texto + Agente: texto | …\" (ex.: \"0 07:00 | 2 08:12 Guardi: Resumo do dia pronto.\"); a mais nova fica em cima"
            },
            "largura": {
             "type": "number",
@@ -2301,19 +2301,19 @@
            },
            "entregas": {
             "type": "string",
-            "description": "entregas-minds: \"segundo: Mind: o que entrega | …\" (ex.: \"0.3: Kira: post | 1: Cora: vídeo\")"
+            "description": "entregas-minds: \"segundo: Agente: o que entrega | …\" (ex.: \"0.3: Cora: vídeo | 1: Guardi: resumo\")"
            },
            "time": {
             "type": "string",
-            "description": "organograma-ao-vivo: \"Chefe > Fulano, Mind | Fulano > Mind, Mind\" (minds pelo nome: Lia, Milo, Kira, Sigma, Rock, Radar, Malu, Cora; o resto é humano)"
+            "description": "organograma-ao-vivo: \"Chefe > Fulano, Agente | Fulano > Agente\" (agentes pelo nome: Nina, Guardi, Cora, Midas, Radar; o resto é pessoa)"
            },
            "cargos": {
             "type": "string",
-            "description": "organograma-ao-vivo: cargos dos humanos, \"Nome: cargo | …\" (os minds já vêm com a função)"
+            "description": "organograma-ao-vivo: cargos das pessoas, \"Nome: cargo | …\" (os agentes já vêm com a função)"
            },
            "caminho": {
             "type": "string",
-            "description": "organograma-ao-vivo: o fio do pedido, \"Rodrigo > Pedro > Kira\" (acende em azul e a câmera desce por ele)"
+            "description": "organograma-ao-vivo: o fio do pedido, \"Ana > Nina > Cora\" (acende em azul e a câmera desce por ele)"
            },
            "entrega_texto": {
             "type": "string",
@@ -3129,7 +3129,7 @@
            },
            "modelo": {
             "type": "string",
-            "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; chat do dn.os em ação (minds respondendo, estilo SaaS): chat_dnos; apresentar um mind (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
+            "description": "motion: id do modelo — tela cheia: blocos (cena montada por campo de texto, sem código: use antes de escrever uma cena sua), abertura, app, tipografia, numero, comente, chat_dnos, apresentacao_mind; por cima do vídeo: rodape, frase, topico, episodio, cromada, ficha, colagem, colagem_fundo, conversa; conversa do HS.OS em ação (agentes respondendo): chat_dnos; apresentar um agente (queda + nome + tela do trabalho): apresentacao_mind; ou o id de um modelo salvo pela equipe (mm-…, em acao catalogo com receita motion: modelos_salvos) (lista e campos em acao catalogo)"
            },
            "partes_motion": {
             "type": "array",
@@ -3352,7 +3352,7 @@
            },
            "fundo": {
             "type": "string",
-            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual do dn.os; padrão do moldura-cartoes = dnos-escuro)"
+            "description": "moldura / moldura-cartoes / demo-e-pessoa: escuro, claro ou azul; moldura e moldura-cartoes também dnos-escuro e dnos-claro (o visual da H&S; padrão do moldura-cartoes = dnos-escuro)"
            },
            "arranjo": {
             "type": "string",
@@ -3386,7 +3386,7 @@
            },
            "pecas": {
             "type": "string",
-            "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: a LLM | combustivel: os tokens | volante: o prompt | motorista: o agente\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
+            "description": "metafora-3d: peças e o que significam, na ordem da fala: \"motor: o sensor | combustivel: a calibração | volante: o procedimento | motorista: você\" (carro também tem porta-malas, freio, marcador); cada peça acende quando a fala diz o nome dela ou o que ela significa"
            },
            "cena": {
             "type": "string",
@@ -3406,7 +3406,7 @@
            },
            "passos": {
             "type": "string",
-            "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Mind: texto + Mind: texto | …\" (ex.: \"0 07:00 | 2 08:12 Lia: Resumo do dia pronto.\"); a mais nova fica em cima"
+            "description": "cena-pronta agente: as ferramentas, por |, cada uma \"tipo: nome — detalhe\" (tipo: grafico, banco, busca, ler, web, terminal, arquivo; ex.: \"grafico: Consultar o funil — últimos 7 dias\"). celular-notificacoes: \"segundo hora Agente: texto + Agente: texto | …\" (ex.: \"0 07:00 | 2 08:12 Guardi: Resumo do dia pronto.\"); a mais nova fica em cima"
            },
            "largura": {
             "type": "number",
@@ -3462,19 +3462,19 @@
            },
            "entregas": {
             "type": "string",
-            "description": "entregas-minds: \"segundo: Mind: o que entrega | …\" (ex.: \"0.3: Kira: post | 1: Cora: vídeo\")"
+            "description": "entregas-minds: \"segundo: Agente: o que entrega | …\" (ex.: \"0.3: Cora: vídeo | 1: Guardi: resumo\")"
            },
            "time": {
             "type": "string",
-            "description": "organograma-ao-vivo: \"Chefe > Fulano, Mind | Fulano > Mind, Mind\" (minds pelo nome: Lia, Milo, Kira, Sigma, Rock, Radar, Malu, Cora; o resto é humano)"
+            "description": "organograma-ao-vivo: \"Chefe > Fulano, Agente | Fulano > Agente\" (agentes pelo nome: Nina, Guardi, Cora, Midas, Radar; o resto é pessoa)"
            },
            "cargos": {
             "type": "string",
-            "description": "organograma-ao-vivo: cargos dos humanos, \"Nome: cargo | …\" (os minds já vêm com a função)"
+            "description": "organograma-ao-vivo: cargos das pessoas, \"Nome: cargo | …\" (os agentes já vêm com a função)"
            },
            "caminho": {
             "type": "string",
-            "description": "organograma-ao-vivo: o fio do pedido, \"Rodrigo > Pedro > Kira\" (acende em azul e a câmera desce por ele)"
+            "description": "organograma-ao-vivo: o fio do pedido, \"Ana > Nina > Cora\" (acende em azul e a câmera desce por ele)"
            },
            "entrega_texto": {
             "type": "string",

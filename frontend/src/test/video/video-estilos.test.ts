@@ -22,7 +22,7 @@ describe("estilos de vídeo (M4)", () => {
     // trocar para um sem barra tira a barra; corte tira as transições
     const r2 = aplicar(r.projeto, { tipo: "estilo_de_video", estilo: "preto-e-branco" }, "cora", AGORA);
     expect(r2.projeto.conteudo.efeitos.some((e) => e.receita === "progresso")).toBe(false);
-    const r3 = aplicar(r2.projeto, { tipo: "estilo_de_video", estilo: "dnia-reels" }, "cora", AGORA);
+    const r3 = aplicar(r2.projeto, { tipo: "estilo_de_video", estilo: "hs-reels" }, "cora", AGORA);
     expect(r3.projeto.conteudo.pedacos.every((x) => !x.transicao)).toBe(true);
     const d = aplicar(r.projeto, { tipo: "desfazer", passo: r.passo.id }, "rodrigo", AGORA);
     expect(d.projeto.conteudo.estilo.video).toBeUndefined();
@@ -31,7 +31,7 @@ describe("estilos de vídeo (M4)", () => {
 
   it("catálogo dos agentes traz estilos, efeitos com campos e opções", () => {
     const cat = catalogoParaAgentes();
-    expect(cat.estilos_de_video.map((e) => e.id)).toEqual(expect.arrayContaining(Object.keys(ESTILOS_DE_VIDEO).filter((id) => id !== "dnia-reels")));
+    expect(cat.estilos_de_video.map((e) => e.id)).toEqual(expect.arrayContaining(Object.keys(ESTILOS_DE_VIDEO)));
     const tela = cat.efeitos.find((e) => e.id === "tela-dividida")!;
     expect(tela.parametros.find((x) => x.chave === "lado")?.opcoes).toContain("esquerda");
     expect(cat.legendas.length).toBeGreaterThanOrEqual(16);
@@ -39,11 +39,11 @@ describe("estilos de vídeo (M4)", () => {
 
   it("preset dn.ia (pacote) aplica a cor exata salva, a transição e a barra", () => {
     const { p } = rockV2();
-    const pacote = { id: "dn-teste", nome: "Lançamento", descricao: "", quando: "", look: "dnia", imagem: { look: "dnia", contraste: 1.2 }, transicao: "zoom", progresso: true, efeitos: [], daEquipe: true };
+    const pacote = { id: "dn-teste", nome: "Lançamento", descricao: "", quando: "", look: "hs", imagem: { look: "hs", contraste: 1.2 }, transicao: "zoom", progresso: true, efeitos: [], daEquipe: true };
     const r = aplicar(p, { tipo: "estilo_de_video", estilo: "dn-teste", pacote }, "rodrigo", AGORA);
     const c = r.projeto.conteudo;
     expect(c.estilo.video).toBe("dn-teste");
-    expect(estiloDoPedaco(r.projeto, c.pedacos[0].id).propriedades.imagem).toEqual({ look: "dnia", contraste: 1.2 });
+    expect(estiloDoPedaco(r.projeto, c.pedacos[0].id).propriedades.imagem).toEqual({ look: "hs", contraste: 1.2 });
     expect(c.efeitos.some((e) => e.receita === "progresso")).toBe(true);
     expect(() => aplicar(p, { tipo: "estilo_de_video", estilo: "dn-xxx" }, "cora", AGORA)).toThrow(/preset/);
   });

@@ -53,8 +53,11 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | Editor: looks da equipe | Pela API (`/estudio/looks`) no lugar do Supabase | Login e banco são os do HS.OS |
 | Editor: conversa | A do nosso chat (`ConversaAoLado.tsx`), só com a Cora e sem voz. Botão de cartão vai sem a linha de contexto | A linha diz à Cora para não mandar cartão, e a aprovação precisa do próximo |
 | Editor: mensagem sem gravar | Se o vídeo não gravou, a mensagem não sai e fica no campo | Ela editaria a versão velha |
-| Editor: marca | 4 legendas da dn.ia não são oferecidas (projeto antigo ainda abre com elas), textos dos efeitos sem o nome deles, look do estilo "Você embaixo" `dnia` → `natural` | Marca de outra empresa |
-| Editor: fora | Presets, Motion e Animações (entrega 4), B-roll, Biblioteca da marca e enviar música (6), abas de vários vídeos, tema claro, baixar o `.json`, "Salvar como" do aplicativo deles, gravação de diagnóstico | Combinado no desenho, ou só existe no produto deles |
+| Marca (entrega 4) | Cor, letra e logo da H&S saem de `marca-hs.ts`; `identidade-dnia` → `identidade-hs`, com 6 fundos nossos; ids `dnia-*` → `hs-*` (o antigo abre projeto salvo e não aparece em lista). Look do estilo "Você embaixo" `dnia` → `natural` | Marca de outra empresa |
+| Agentes (entrega 4) | Os da H&S, pela inicial na cor de cada um (`AGENTES`); saíram os 9 retratos embutidos e o endereço `/minds/` | Eram personagens deles, e o endereço não existe aqui (imagem quebrada) |
+| Exemplos (entrega 4) | De segurança do trabalho, sem cliente real | Os deles vendiam agente de IA |
+| `motion.ts` (letra) | Cena sem kit usa a letra da H&S; no lugar da Archivo Black, peso 800; o texto é medido de novo depois da troca | A Archivo Black só existe com peso 400: trocada, o título ficava fino |
+| Editor: fora | Presets, Motion e Animações (tarefa 4.2), B-roll, Biblioteca da marca e enviar música (6), abas de vários vídeos, tema claro, baixar o `.json`, "Salvar como" do aplicativo deles, gravação de diagnóstico | Combinado no desenho, ou só existe no produto deles |
 
 ## Como comparar com um pacote novo
 ```bash

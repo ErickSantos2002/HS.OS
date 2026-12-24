@@ -1,48 +1,43 @@
-/* Identidade da dn.ia para redes (aprovada pelo Rodrigo em 29/11, kit em Novo site/storyboard-redes/). Peças do
-   dn.estudio que reproduzem o gabarito, nas duas versões:
-   - escura: fundos quente (madeira escura, luz de cima), quente com luz dn.ia e escuro dn.os; texto branco, destaque
-     azul claro #8FA6FF; logo branco;
-   - light: fundos creme, creme com luz dn.ia e areia; texto #0B0B0C, destaque no azul #3D61FF; logo preto.
-   Letra só Sora (nunca 200). Logo da dn.ia embaixo e no centro em todo quadro; rótulo "exemplo" quando é simulado.
-   As medidas saem do storyboard (quadro de 200×356): x em frações da largura, tamanhos em frações da largura. */
-import { AVATARES } from "./avatares-minds";
-import { LOGO_DNIA_CLARO } from "./logo-dnia-claro";
-import { LOGO_DNIA_ESCURO } from "./logo-dnia-escuro";
+/* Peças de vídeo com a identidade da H&S, em duas versões: escura (fundos marinho, texto branco, destaque azul claro,
+   logo branco) e light (fundos claros, texto escuro, destaque no azul da marca, logo colorido). Vieram do dn.estudio;
+   a troca de marca está em estudio-video/ORIGEM.md. As medidas saem de um quadro de 200×356, em frações da largura. */
+import { AZUL, AZUL_CLARO, FONTE_DA_MARCA, LOGO_BRANCO, LOGO_COR } from "./marca-hs";
 
-export const AZUL = "#3D61FF", AZUL_CLARO = "#8FA6FF";
-export const CORES_DOS_MINDS: Record<string, string> = { lia: "#3D61FF", milo: "#10B981", kira: "#E845A3", sigma: "#FACC15", rock: "#E7464A", radar: "#8B5CF6", malu: "#06B6D4", cora: "#FF7A59" };
+/** Os agentes da H&S que podem aparecer num vídeo: a cor e o que cada um faz. O avatar é a inicial na cor dele. */
+export const AGENTES: Record<string, { cor: string; funcao: string }> = {
+  nina: { cor: "#47A6E1", funcao: "coordenação" }, guardi: { cor: "#10B981", funcao: "assistente" }, cora: { cor: AZUL, funcao: "vídeo" },
+  midas: { cor: "#F59E0B", funcao: "financeiro" }, radar: { cor: "#7A7677", funcao: "mercado" },
+};
 
-/** Os 6 fundos aprovados (os 3 escuros e os 3 claros). Reprovados: textura (papel, madeira clara, linho…) e branco
-    com degradê de azul forte. */
+/** Os 6 fundos da identidade (3 escuros e 3 claros), com os tons do design system. */
 export const FUNDOS: Record<string, { css: string; claro: boolean; nome: string }> = {
-  "quente": { claro: false, nome: "Quente", css: "radial-gradient(ellipse 75% 45% at 50% 28%,#4a3526 0%,#24180f 55%,#0d0906 100%)" },
-  "quente-luz": { claro: false, nome: "Quente com luz dn.ia", css: "radial-gradient(circle at 12% 8%,rgba(61,97,255,.38),transparent 42%),radial-gradient(circle at 95% 95%,rgba(139,92,246,.22),transparent 40%),radial-gradient(ellipse 75% 45% at 50% 28%,#3e2e24 0%,#1d140e 55%,#0b0806 100%)" },
-  "escuro": { claro: false, nome: "Escuro dn.os", css: "radial-gradient(circle at 80% 0%,rgba(61,97,255,.3),transparent 45%),#0A0A0C" },
-  "creme": { claro: true, nome: "Creme", css: "#F6F5F1" },
-  "creme-luz": { claro: true, nome: "Creme com luz dn.ia", css: "radial-gradient(circle at 10% 6%,rgba(61,97,255,.20),transparent 40%),radial-gradient(circle at 96% 96%,rgba(139,92,246,.16),transparent 42%),#F6F5F1" },
-  "areia": { claro: true, nome: "Areia", css: "radial-gradient(ellipse 80% 50% at 50% 25%,#FFFDF8 0%,#EFE8DC 60%,#E4DACB 100%)" },
+  "marinho-luz": { claro: false, nome: "Marinho com luz azul", css: "radial-gradient(circle at 12% 8%,rgba(31,137,202,.42),transparent 44%),radial-gradient(circle at 95% 95%,rgba(71,166,225,.20),transparent 42%),#0D1B2A" },
+  "marinho": { claro: false, nome: "Marinho", css: "radial-gradient(ellipse 75% 45% at 50% 28%,#1A2F4A 0%,#132238 55%,#0D1B2A 100%)" },
+  "azul": { claro: false, nome: "Azul H&S", css: "linear-gradient(160deg,#1A71A8 0%,#104565 60%,#0B3047 100%)" },
+  "claro-luz": { claro: true, nome: "Claro com luz azul", css: "radial-gradient(circle at 10% 6%,rgba(31,137,202,.20),transparent 42%),radial-gradient(circle at 96% 96%,rgba(123,192,234,.24),transparent 42%),#F8FAFC" },
+  "claro": { claro: true, nome: "Claro", css: "#F8FAFC" },
+  "gelo": { claro: true, nome: "Gelo", css: "radial-gradient(ellipse 80% 50% at 50% 25%,#FFFFFF 0%,#F1F5F9 60%,#E2E8F0 100%)" },
 };
 const ehClaro = (versao: unknown) => /^(light|clar)/i.test(String(versao ?? ""));
 const sim = (v: unknown) => v === true || v === "sim" || v === "true";
 const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-const SORA = "Sora, system-ui, sans-serif";
+const LETRA = `"${FONTE_DA_MARCA}", system-ui, sans-serif`;
 const suave = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 const medida = (raiz: HTMLElement) => { const W = Math.max(1, raiz.clientWidth), H = Math.max(1, raiz.clientHeight); return { W, H, px: (f: number) => `${(f * W).toFixed(2)}px` }; };
 
-/** Avatar redondo de um mind (pelo nome), do Tuca, do WhatsApp ou a inicial numa bolinha. */
+/** Bolinha com a inicial (na cor do agente) ou a do WhatsApp. */
 function avatar(doc: Document, quem: string, tam: string): HTMLElement {
   const k = semAcento(quem);
-  if (AVATARES[k]) { const i = doc.createElement("img"); i.src = AVATARES[k]; i.alt = ""; i.style.cssText = `width:${tam};height:${tam};border-radius:99px;flex-shrink:0;object-fit:cover;background:#0b0b10`; return i; }
   const d = doc.createElement("div");
   const wpp = k.includes("whatsapp") || k === "cliente";
-  d.style.cssText = `width:${tam};height:${tam};border-radius:99px;flex-shrink:0;background:${wpp ? "#25D366" : AZUL};color:#fff;display:grid;place-items:center;font:700 calc(${tam} * .5) ${SORA}`;
+  d.style.cssText = `width:${tam};height:${tam};border-radius:99px;flex-shrink:0;background:${wpp ? "#25D366" : AGENTES[k]?.cor ?? AZUL};color:#fff;display:grid;place-items:center;font:700 calc(${tam} * .5) ${LETRA}`;
   if (!wpp) d.textContent = quem.trim().charAt(0).toUpperCase();
   return d;
 }
 
 /* ---------- fundo (vai por baixo da legenda) */
-export function montarFundoDnia(raiz: HTMLElement, p: { fundo?: string }) {
-  const f = FUNDOS[String(p.fundo ?? "")] ?? FUNDOS["quente-luz"];
+export function montarFundoHs(raiz: HTMLElement, p: { fundo?: string }) {
+  const f = FUNDOS[String(p.fundo ?? "")] ?? FUNDOS["marinho-luz"];
   const d = raiz.ownerDocument.createElement("div");
   d.style.cssText = `position:absolute;inset:0;background:${f.css}`;
   raiz.appendChild(d);
@@ -50,20 +45,20 @@ export function montarFundoDnia(raiz: HTMLElement, p: { fundo?: string }) {
 }
 
 /* ---------- marca: logo embaixo e no centro + "exemplo" no canto (o vídeo inteiro) */
-export function montarMarcaDnia(raiz: HTMLElement, p: { versao?: string; exemplo?: boolean | string; logo?: boolean | string }) {
+export function montarMarcaHs(raiz: HTMLElement, p: { versao?: string; exemplo?: boolean | string; logo?: boolean | string }) {
   const doc = raiz.ownerDocument, { H, px } = medida(raiz);
   const claro = ehClaro(p.versao);
   if (p.logo === undefined || sim(p.logo)) {
     const l = doc.createElement("img");
-    l.src = claro ? LOGO_DNIA_ESCURO : LOGO_DNIA_CLARO; l.alt = "";
-    // 11 px de altura num quadro de 200: ~5,5% da largura
-    l.style.cssText = `position:absolute;left:50%;bottom:${(10 / 356) * H}px;height:${px(0.055)};width:auto;transform:translateX(-50%);opacity:.92`;
+    l.src = claro ? LOGO_COR : LOGO_BRANCO; l.alt = "";
+    // 7,5% da largura: o símbolo da H&S é mais alto que uma palavra e some abaixo disso
+    l.style.cssText = `position:absolute;left:50%;bottom:${(10 / 356) * H}px;height:${px(0.075)};width:auto;transform:translateX(-50%);opacity:.92`;
     raiz.appendChild(l);
   }
   if (sim(p.exemplo)) {
     const e = doc.createElement("div");
     e.textContent = "exemplo";
-    e.style.cssText = `position:absolute;right:${px(0.045)};top:${px(0.04)};font:400 ${px(0.0375)} ${SORA};color:${claro ? "rgba(11,11,12,.45)" : "rgba(255,255,255,.55)"}`;
+    e.style.cssText = `position:absolute;right:${px(0.045)};top:${px(0.04)};font:400 ${px(0.0375)} ${LETRA};color:${claro ? "rgba(11,11,12,.45)" : "rgba(255,255,255,.55)"}`;
     raiz.appendChild(e);
   }
   return () => "md";
@@ -86,8 +81,8 @@ export function montarFraseGrande(raiz: HTMLElement, p: ParametrosDaFrase, ctx: 
     caixa.appendChild(logo);
   }
   const linha = doc.createElement("div");
-  // 17 px num quadro de 200 = 8,5% da largura (≈ 90 px no 1080); moderado, como o Rodrigo pediu
-  linha.style.cssText = `font:400 ${px(0.085)}/1.12 ${SORA};letter-spacing:-0.02em`;
+  // 17 px num quadro de 200 = 8,5% da largura (≈ 90 px no 1080); moderado de propósito
+  linha.style.cssText = `font:400 ${px(0.085)}/1.12 ${LETRA};letter-spacing:-0.02em`;
   const destaques = new Set(String(p.destaque ?? "").split(/[\s,|]+/).map(semAcento).filter(Boolean));
   const palavras: HTMLSpanElement[] = [];
   String(p.titulo ?? "").split(/(\s+|\n)/).forEach((w) => {
@@ -103,7 +98,7 @@ export function montarFraseGrande(raiz: HTMLElement, p: ParametrosDaFrase, ctx: 
   if (String(p.subtitulo ?? "").trim()) {
     sub = doc.createElement("div");
     sub.textContent = String(p.subtitulo);
-    sub.style.cssText = `margin-top:${px(0.03)};font:400 ${px(0.04)}/1.35 ${SORA};opacity:0;color:${claro ? "rgba(11,11,12,.7)" : "rgba(255,255,255,.75)"}`;
+    sub.style.cssText = `margin-top:${px(0.03)};font:400 ${px(0.04)}/1.35 ${LETRA};opacity:0;color:${claro ? "rgba(11,11,12,.7)" : "rgba(255,255,255,.75)"}`;
     caixa.appendChild(sub);
   }
   raiz.appendChild(caixa);
@@ -117,9 +112,9 @@ export function montarFraseGrande(raiz: HTMLElement, p: ParametrosDaFrase, ctx: 
   };
 }
 
-/* ---------- celular com as notificações dos minds, o relógio andando (o time trabalhando sozinho) */
+/* ---------- celular com as notificações dos agentes, o relógio andando (o time trabalhando sozinho) */
 export interface PassoDoCelular { em: number; hora: string; notas: { quem: string; texto: string }[] }
-/** "0 07:00 | 2 08:12 Lia: Resumo do dia pronto. | 4.5 13:20 Rock: Proposta enviada. + Kira: Post pronto para aprovar."
+/** "0 07:00 | 2 08:12 Guardi: Resumo do dia pronto. | 4.5 13:20 Midas: Relatório pronto. + Cora: Vídeo pronto para aprovar."
     = segundo, hora e as notificações que chegam nessa hora (várias com +). A mais nova fica em cima. */
 export function lerPassosDoCelular(v: unknown): PassoDoCelular[] {
   return String(v ?? "").split(/\s*\|\s*|\n/).map((parte) => {
@@ -129,7 +124,7 @@ export function lerPassosDoCelular(v: unknown): PassoDoCelular[] {
     return { em: Number(m[1].replace(",", ".")), hora: m[2].replace("h", ":"), notas };
   }).filter((x): x is PassoDoCelular => !!x).sort((a, b) => a.em - b.em);
 }
-export function montarCelularDnia(raiz: HTMLElement, p: { passos?: string; versao?: string }) {
+export function montarCelular(raiz: HTMLElement, p: { passos?: string; versao?: string }) {
   const doc = raiz.ownerDocument, { W, H, px } = medida(raiz);
   const claro = ehClaro(p.versao);
   const passos = lerPassosDoCelular(p.passos);
@@ -138,11 +133,11 @@ export function montarCelularDnia(raiz: HTMLElement, p: { passos?: string; versa
   const cel = doc.createElement("div");
   // em cima (9% da altura): a legenda B fica logo abaixo do celular, como no storyboard
   cel.style.cssText = `position:absolute;left:50%;top:${Math.max(0, Math.min(H * 0.09, H - ch - H * 0.2))}px;width:${cw}px;height:${ch}px;transform:translateX(-50%);border-radius:${cw * 0.157}px;overflow:hidden;`
-    + (claro ? `background:linear-gradient(180deg,#EEF1FF,#F6F5F1);color:#0B0B0C;box-shadow:0 ${cw * 0.1}px ${cw * 0.2}px -${cw * 0.08}px rgba(20,20,40,.35),0 0 0 ${cw * 0.014}px #1c1c20,0 0 0 ${cw * 0.018}px #3a3a40;`
+    + (claro ? `background:linear-gradient(180deg,#EEF1FF,#F1F5F9);color:#0B0B0C;box-shadow:0 ${cw * 0.1}px ${cw * 0.2}px -${cw * 0.08}px rgba(20,20,40,.35),0 0 0 ${cw * 0.014}px #1c1c20,0 0 0 ${cw * 0.018}px #3a3a40;`
       : `background:#08080b;color:#fff;box-shadow:0 0 0 ${cw * 0.014}px #1c1c20,0 0 0 ${cw * 0.021}px #3a3a40;`);
   raiz.appendChild(cel);
   const relogio = doc.createElement("div");
-  relogio.style.cssText = `text-align:center;font:300 ${cw * 0.2}px ${SORA};letter-spacing:-0.035em;margin-top:${cw * 0.13}px;font-variant-numeric:tabular-nums`;
+  relogio.style.cssText = `text-align:center;font:300 ${cw * 0.2}px ${LETRA};letter-spacing:-0.035em;margin-top:${cw * 0.13}px;font-variant-numeric:tabular-nums`;
   cel.appendChild(relogio);
   const lista = doc.createElement("div");
   cel.appendChild(lista);
@@ -152,7 +147,7 @@ export function montarCelularDnia(raiz: HTMLElement, p: { passos?: string; versa
   for (const ps of passos) for (const n of ps.notas) {
     const el = doc.createElement("div");
     el.style.cssText = `margin:${cw * 0.03}px ${cw * 0.043}px 0;padding:${cw * 0.03}px ${cw * 0.036}px;border-radius:${cw * 0.05}px;display:flex;gap:${cw * 0.03}px;align-items:flex-start;`
-      + `font:400 ${fonte}px/1.3 ${SORA};${claro ? "background:rgba(255,255,255,.88);box-shadow:0 4px 12px -6px rgba(0,0,0,.18);" : "background:rgba(40,40,46,.78);"}`;
+      + `font:400 ${fonte}px/1.3 ${LETRA};${claro ? "background:rgba(255,255,255,.88);box-shadow:0 4px 12px -6px rgba(0,0,0,.18);" : "background:rgba(40,40,46,.78);"}`;
     el.appendChild(avatar(doc, n.quem, `${cw * 0.086}px`));
     const t = doc.createElement("div");
     const b = doc.createElement("b"); b.textContent = n.quem; b.style.fontWeight = "600";
@@ -183,7 +178,7 @@ export function montarCelularDnia(raiz: HTMLElement, p: { passos?: string; versa
 
 /* ---------- cartões de aprovação: nada sai sem o seu OK */
 export interface CartaoDeAprovacao { em: number; rotulo: string; texto: string; botao: string }
-/** "3: E-MAIL · KIRA :: Enviar a resposta para o Fernando? :: Enviar | 6: PIX · SIGMA :: Pagar R$ 189,90? :: Pagar" */
+/** "3: E-MAIL · GUARDI :: Enviar a resposta para o cliente? :: Enviar | 6: VÍDEO · CORA :: Publicar? :: Publicar" */
 export function lerAprovacoes(v: unknown): CartaoDeAprovacao[] {
   return String(v ?? "").split(/\s*\|\s*|\n/).map((parte) => {
     const m = parte.trim().match(/^(-?[\d.,]+)\s*:\s*(.+)$/);
@@ -202,13 +197,13 @@ export function montarAprovacoes(raiz: HTMLElement, p: { aprovacoes?: string; ap
   raiz.appendChild(pilha);
   const itens = cartoes.map((c) => {
     const el = doc.createElement("div");
-    el.style.cssText = `margin-bottom:${px(0.03)};padding:${px(0.03)} ${px(0.035)};border-radius:${px(0.04)};font:400 ${px(0.0375)}/1.35 ${SORA};`
+    el.style.cssText = `margin-bottom:${px(0.03)};padding:${px(0.03)} ${px(0.035)};border-radius:${px(0.04)};font:400 ${px(0.0375)}/1.35 ${LETRA};`
       + (claro ? "background:#fff;color:#0B0B0C;box-shadow:0 10px 24px -12px rgba(20,20,40,.3);" : "background:rgba(28,28,34,.92);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.08);");
     const r = doc.createElement("div"); r.textContent = c.rotulo.toUpperCase();
-    r.style.cssText = `font:600 ${px(0.0275)} ${SORA};letter-spacing:.08em;color:${claro ? AZUL : AZUL_CLARO};margin-bottom:${px(0.008)}`;
+    r.style.cssText = `font:600 ${px(0.0275)} ${LETRA};letter-spacing:.08em;color:${claro ? AZUL : AZUL_CLARO};margin-bottom:${px(0.008)}`;
     const t = doc.createElement("div"); t.textContent = c.texto;
     const b = doc.createElement("span"); b.textContent = c.botao;
-    b.style.cssText = `display:inline-block;margin-top:${px(0.015)};padding:${px(0.01)} ${px(0.03)};border-radius:99px;background:${AZUL};color:#fff;font:600 ${px(0.034)} ${SORA}`;
+    b.style.cssText = `display:inline-block;margin-top:${px(0.015)};padding:${px(0.01)} ${px(0.03)};border-radius:99px;background:${AZUL};color:#fff;font:600 ${px(0.034)} ${LETRA}`;
     el.append(r, t, b); pilha.appendChild(el);
     return { el, b, c };
   });
@@ -228,7 +223,7 @@ export function montarAprovacoes(raiz: HTMLElement, p: { aprovacoes?: string; ap
   };
 }
 
-/* ---------- entregas dos minds: cada mind entrega a sua parte (✓) */
+/* ---------- entregas: cada agente entrega a sua parte (✓) */
 export function lerEntregas(v: unknown): { em: number; quem: string; texto: string }[] {
   return String(v ?? "").split(/\s*\|\s*|\n/).map((parte) => {
     const m = parte.trim().match(/^(-?[\d.,]+)\s*:\s*([^:]{1,24}):\s*(.+)$/);
@@ -244,7 +239,7 @@ export function montarEntregas(raiz: HTMLElement, p: { entregas?: string; versao
   raiz.appendChild(lista);
   const itens = lerEntregas(p.entregas).map((x) => {
     const el = doc.createElement("div");
-    el.style.cssText = `display:flex;gap:${px(0.025)};align-items:center;margin-bottom:${px(0.02)};padding:${px(0.02)} ${px(0.03)};border-radius:${px(0.035)};font:500 ${px(0.0375)} ${SORA};`
+    el.style.cssText = `display:flex;gap:${px(0.025)};align-items:center;margin-bottom:${px(0.02)};padding:${px(0.02)} ${px(0.03)};border-radius:${px(0.035)};font:500 ${px(0.0375)} ${LETRA};`
       + (claro ? "background:rgba(255,255,255,.85);color:#0B0B0C;" : "background:rgba(255,255,255,.07);color:#fff;");
     el.appendChild(avatar(doc, x.quem, px(0.075)));
     const t = doc.createElement("span"); t.textContent = `${x.quem} · ${x.texto}`;
@@ -265,12 +260,11 @@ export function montarEntregas(raiz: HTMLElement, p: { entregas?: string; versao
   };
 }
 
-/* ---------- organogram.ia ao vivo (29/11, a peça principal): humanos e minds no mesmo organograma. A câmera sai do
+/* ---------- organograma ao vivo (29/11, a peça principal): pessoas e agentes no mesmo organograma. A câmera sai do
    plano aberto, desce pelo fio do pedido (que acende em azul), abre a entrega real com "✓ aprovado por você" e volta
    ao plano aberto com o time inteiro aceso, cada um com o seu ✓. */
-export const FUNCOES_DOS_MINDS: Record<string, string> = { lia: "orquestra", milo: "dados", kira: "marketing", sigma: "operações", rock: "comercial", radar: "mercado", malu: "sucesso do cliente", cora: "vídeo" };
-interface No { nome: string; filhos: No[]; nivel: number; x: number; y: number; cargo: string; mind: boolean }
-/** "Rodrigo > Ana, Lia, Pedro | Ana > Rock, Malu | Lia > Sigma, Milo | Pedro > Radar, Kira, Cora" */
+interface No { nome: string; filhos: No[]; nivel: number; x: number; y: number; cargo: string; agente: boolean }
+/** "Ana > Bruno, Nina, Carla | Bruno > Midas | Nina > Cora | Carla > Guardi" */
 export function lerTime(v: unknown, cargos: unknown): No | null {
   const pais = new Map<string, string[]>();
   let raiz: string | null = null;
@@ -283,9 +277,9 @@ export function lerTime(v: unknown, cargos: unknown): No | null {
   if (!raiz) return null;
   const mapaCargos = new Map(String(cargos ?? "").split(/\s*\|\s*/).map((x) => x.split(/\s*:\s*/)).filter((x) => x.length === 2).map(([a, b]) => [semAcento(a), b.trim()]));
   const fazer = (nome: string, nivel: number, vistos: Set<string>): No => {
-    const k = semAcento(nome), mind = !!AVATARES[k] && k !== "tuca";
+    const k = semAcento(nome), agente = !!AGENTES[k];
     const filhos = vistos.has(nome) ? [] : (pais.get(nome) ?? []).map((f) => fazer(f, nivel + 1, new Set([...vistos, nome])));
-    return { nome, filhos, nivel, x: 0, y: 0, cargo: mapaCargos.get(k) ?? (mind ? FUNCOES_DOS_MINDS[k] ?? "" : ""), mind };
+    return { nome, filhos, nivel, x: 0, y: 0, cargo: mapaCargos.get(k) ?? (agente ? AGENTES[k].funcao : ""), agente };
   };
   return fazer(raiz, 0, new Set());
 }
@@ -294,7 +288,7 @@ export function montarOrganograma(raiz: HTMLElement, p: { time?: string; cargos?
   const claro = ehClaro(p.versao);
   const arvore = lerTime(p.time, p.cargos);
   const fundo = doc.createElement("div");
-  fundo.style.cssText = claro ? `position:absolute;inset:0;background:#F4F1EA radial-gradient(rgba(11,11,12,.13) ${px(0.0028)},transparent ${px(0.0032)}) 0 0/${px(0.04)} ${px(0.04)}`
+  fundo.style.cssText = claro ? `position:absolute;inset:0;background:#F8FAFC radial-gradient(rgba(11,11,12,.13) ${px(0.0028)},transparent ${px(0.0032)}) 0 0/${px(0.04)} ${px(0.04)}`
     : `position:absolute;inset:0;background:#0A0A0C radial-gradient(rgba(255,255,255,.10) ${px(0.0028)},transparent ${px(0.0032)}) 0 0/${px(0.04)} ${px(0.04)}`;
   raiz.appendChild(fundo);
   if (!arvore) return () => "og-";
@@ -314,7 +308,7 @@ export function montarOrganograma(raiz: HTMLElement, p: { time?: string; cargos?
   const mundo = doc.createElement("div");
   mundo.style.cssText = "position:absolute;inset:0;transform-origin:0 0";
   raiz.appendChild(mundo);
-  const azul = claro ? AZUL : "#5B7BFF", linhaCor = claro ? "rgba(11,11,12,.22)" : "rgba(255,255,255,.22)", texto = claro ? "#0B0B0C" : "#FFFFFF";
+  const azul = claro ? AZUL : "#47A6E1", linhaCor = claro ? "rgba(11,11,12,.22)" : "rgba(255,255,255,.22)", texto = claro ? "#0B0B0C" : "#FFFFFF";
   const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", String(W)); svg.setAttribute("height", String(H)); svg.setAttribute("style", "position:absolute;left:0;top:0;overflow:visible");
   mundo.appendChild(svg);
@@ -330,20 +324,19 @@ export function montarOrganograma(raiz: HTMLElement, p: { time?: string; cargos?
     svg.append(base, acesa);
     ligacoes.push({ de: n, para: f, base, acesa, comp });
   }
-  // nós: círculo (avatar do mind na cor dele, ou as iniciais / foto do humano), nome e cargo embaixo, ✓ no canto
+  // nós: círculo (as iniciais, na cor do agente ou neutras para a pessoa), nome e cargo embaixo, ✓ no canto
   const nos = new Map<No, { anel: HTMLDivElement; ok: HTMLDivElement; caixa: HTMLDivElement }>();
   for (const n of todos) {
     const caixa = doc.createElement("div");
-    caixa.style.cssText = `position:absolute;left:${n.x * W}px;top:${n.y * H}px;transform:translate(-50%,-${raio}px);display:flex;flex-direction:column;align-items:center;width:${raio * 4}px;font-family:${SORA};color:${texto}`;
+    caixa.style.cssText = `position:absolute;left:${n.x * W}px;top:${n.y * H}px;transform:translate(-50%,-${raio}px);display:flex;flex-direction:column;align-items:center;width:${raio * 4}px;font-family:${LETRA};color:${texto}`;
     const anel = doc.createElement("div");
-    const cor = n.mind ? CORES_DOS_MINDS[semAcento(n.nome)] ?? AZUL : claro ? "#d9d4c9" : "#2a2a30";
-    anel.style.cssText = `width:${raio * 2}px;height:${raio * 2}px;border-radius:99px;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 ${W * 0.004}px ${cor};background:${n.mind ? "#0b0b10" : claro ? "#ECE7DD" : "#1d1d22"}`;
-    if (n.mind) { const i = doc.createElement("img"); i.src = AVATARES[semAcento(n.nome)]; i.alt = ""; i.style.cssText = "width:100%;height:100%;object-fit:cover"; anel.appendChild(i); }
-    else { anel.textContent = n.nome.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(); anel.style.font = `600 ${raio * 0.7}px ${SORA}`; anel.style.color = claro ? "#55524c" : "#cfcfd6"; }
-    const nome = doc.createElement("div"); nome.textContent = n.nome; nome.style.cssText = `margin-top:${raio * 0.25}px;font:600 ${raio * 0.48}px ${SORA};white-space:nowrap`;
-    const cargo = doc.createElement("div"); cargo.textContent = n.cargo; cargo.style.cssText = `font:400 ${raio * 0.36}px ${SORA};opacity:.6;white-space:nowrap`;
+    const cor = n.agente ? AGENTES[semAcento(n.nome)].cor : claro ? "#CBD5E1" : "#2a2a30";
+    anel.style.cssText = `width:${raio * 2}px;height:${raio * 2}px;border-radius:99px;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 0 ${W * 0.004}px ${cor};background:${n.agente ? "#0b0b10" : claro ? "#ECE7DD" : "#1d1d22"}`;
+    anel.textContent = n.nome.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(); anel.style.font = `600 ${raio * 0.7}px ${LETRA}`; anel.style.color = n.agente ? AGENTES[semAcento(n.nome)].cor : claro ? "#55524c" : "#cfcfd6";
+    const nome = doc.createElement("div"); nome.textContent = n.nome; nome.style.cssText = `margin-top:${raio * 0.25}px;font:600 ${raio * 0.48}px ${LETRA};white-space:nowrap`;
+    const cargo = doc.createElement("div"); cargo.textContent = n.cargo; cargo.style.cssText = `font:400 ${raio * 0.36}px ${LETRA};opacity:.6;white-space:nowrap`;
     const ok = doc.createElement("div"); ok.textContent = "✓";
-    ok.style.cssText = `position:absolute;left:calc(50% + ${raio * 0.55}px);top:${-raio * 0.1}px;width:${raio * 0.62}px;height:${raio * 0.62}px;border-radius:99px;background:#1A8F57;color:#fff;display:grid;place-items:center;font:700 ${raio * 0.4}px ${SORA};opacity:0`;
+    ok.style.cssText = `position:absolute;left:calc(50% + ${raio * 0.55}px);top:${-raio * 0.1}px;width:${raio * 0.62}px;height:${raio * 0.62}px;border-radius:99px;background:#1A8F57;color:#fff;display:grid;place-items:center;font:700 ${raio * 0.4}px ${LETRA};opacity:0`;
     caixa.append(anel, nome, cargo, ok);
     mundo.appendChild(caixa);
     nos.set(n, { anel, ok, caixa });
@@ -354,7 +347,7 @@ export function montarOrganograma(raiz: HTMLElement, p: { time?: string; cargos?
     const t = doc.createElement("div");
     tituloEl = t;
     const destaques = new Set(String(p.destaque ?? "").split(/[\s,|]+/).map(semAcento).filter(Boolean));
-    t.style.cssText = `position:absolute;left:7%;right:7%;top:6%;font:400 ${px(0.07)}/1.12 ${SORA};color:${texto};letter-spacing:-0.02em`;
+    t.style.cssText = `position:absolute;left:7%;right:7%;top:6%;font:400 ${px(0.07)}/1.12 ${LETRA};color:${texto};letter-spacing:-0.02em`;
     String(p.titulo).split(/\s+/).forEach((w) => { const s = doc.createElement("span"); s.textContent = w + " "; if (destaques.has(semAcento(w))) { s.style.fontWeight = "700"; s.style.color = claro ? AZUL : AZUL_CLARO; } t.appendChild(s); });
     raiz.appendChild(t);
   }
@@ -363,7 +356,7 @@ export function montarOrganograma(raiz: HTMLElement, p: { time?: string; cargos?
   const caminho = String(p.caminho ?? "").split(/\s*>\s*/).map((x) => porNome.get(semAcento(x))).filter((x): x is No => !!x);
   const ligDoCaminho = caminho.slice(1).map((f, i) => ligacoes.find((l) => l.de === caminho[i] && l.para === f)).filter((x): x is (typeof ligacoes)[number] => !!x);
   const destino = caminho[caminho.length - 1];
-  // a entrega: o cartão com a imagem real e "✓ aprovado por você", saindo do nó do mind
+  // a entrega: o cartão com a imagem real e "✓ aprovado por você", saindo do nó do destino
   const img = p.midia ? ctx.midias?.[p.midia] : undefined;
   let cartao: HTMLDivElement | null = null;
   if (destino) {
@@ -371,7 +364,7 @@ export function montarOrganograma(raiz: HTMLElement, p: { time?: string; cargos?
     cartao.style.cssText = `position:absolute;left:${destino.x * W}px;top:${destino.y * H + raio * 2.6}px;width:${W * 0.36}px;transform:translateX(-50%) scale(.6);transform-origin:50% 0;opacity:0;border-radius:${W * 0.02}px;overflow:hidden;background:${claro ? "#fff" : "#16161b"};box-shadow:0 ${W * 0.02}px ${W * 0.05}px -${W * 0.015}px rgba(0,0,0,.35)`;
     if (img?.url && img.tipo === "imagem") { const i = doc.createElement("img"); i.src = img.url; i.alt = ""; i.style.cssText = "display:block;width:100%;height:auto"; cartao.appendChild(i); }
     const selo = doc.createElement("div"); selo.textContent = String(p.entrega_texto ?? "").trim() || "✓ aprovado por você";
-    selo.style.cssText = `margin:${W * 0.012}px;display:inline-block;padding:${W * 0.006}px ${W * 0.018}px;border-radius:99px;background:${AZUL};color:#fff;font:600 ${W * 0.022}px ${SORA}`;
+    selo.style.cssText = `margin:${W * 0.012}px;display:inline-block;padding:${W * 0.006}px ${W * 0.018}px;border-radius:99px;background:${AZUL};color:#fff;font:600 ${W * 0.022}px ${LETRA}`;
     cartao.appendChild(selo);
     mundo.appendChild(cartao);
   }

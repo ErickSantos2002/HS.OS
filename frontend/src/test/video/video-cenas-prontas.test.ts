@@ -109,7 +109,7 @@ describe("catálogo de animações (28/11)", () => {
   it("camada de marca: tema escuro, destaque na cor do kit (ou o azul), letra do kit; o que a Cora manda vale por cima", async () => {
     const { comMarca } = await import("@/lib/video/cenas-prontas");
     const padroes = { theme: "light", accent: "#2563eb", fontFamily: "Unbounded", text: "Hello", speed: 1 };
-    expect(comMarca(padroes, {}, {})).toEqual({ theme: "dark", accent: "#3D61FF", fontFamily: "Inter", text: "Hello", speed: 1 });
+    expect(comMarca(padroes, {}, {})).toEqual({ theme: "dark", accent: "#1F89CA", fontFamily: "Plus Jakarta Sans", text: "Hello", speed: 1 });
     expect(comMarca(padroes, { text: "Olá" }, { cor: "#E41A11", fonte: "Sora" })).toMatchObject({ accent: "#E41A11", fontFamily: "Sora", text: "Olá" });
     expect(comMarca(padroes, { accent: "#00FF00" }, {}).accent).toBe("#00FF00");
     // sem tema, a letra escura (feita para fundo claro) vira clara; a clara fica

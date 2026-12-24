@@ -10,6 +10,7 @@
    - motor: eq + blend do ffmpeg com fontes de cor, nos mesmos modos e forças.
    Ordem: exposição/contraste/saturação → temperatura → sombras → realces →
    desbotar → granulação → vinheta. */
+import { nomesAntigos } from "./marca-hs";
 
 export interface Grade {
   exposicao: number;    // -0.3 … 0.3 (brilho somado)
@@ -30,8 +31,8 @@ const g = (x: Partial<Grade>): Grade => ({ ...NEUTRO, ...x });
 
 export const LOOKS: Record<string, Look> = {
   natural: { id: "natural", nome: "Natural", descricao: "Sem tratamento de cor.", grade: NEUTRO },
-  dnia: { id: "dnia", nome: "dn.ia", descricao: "Sombras puxadas para o azul da marca, realce levemente quente: gráficos e cartões parecem parte da imagem.",
-    grade: g({ contraste: 1.07, saturacao: 0.94, temperatura: -0.05, sombras: { cor: "#3D61FF", forca: 0.32 }, realces: { cor: "#F6EBDD", forca: 0.18 }, vinheta: 0.22 }) },
+  hs: { id: "hs", nome: "H&S", descricao: "Sombras puxadas para o azul da marca, realce levemente quente: gráficos e cartões parecem parte da imagem.",
+    grade: g({ contraste: 1.07, saturacao: 0.94, temperatura: -0.05, sombras: { cor: "#1F89CA", forca: 0.32 }, realces: { cor: "#F6EBDD", forca: 0.18 }, vinheta: 0.22 }) },
   "cinema-quente": { id: "cinema-quente", nome: "Cinema quente", descricao: "Tom dourado e acolhedor, sombras marrons. Bom para história e depoimento.",
     grade: g({ contraste: 1.08, saturacao: 0.95, temperatura: 0.38, sombras: { cor: "#3A2614", forca: 0.3 }, realces: { cor: "#FFD9A0", forca: 0.22 }, vinheta: 0.3 }) },
   "teal-laranja": { id: "teal-laranja", nome: "Teal & laranja", descricao: "O look de blockbuster: sombras azul-petróleo, pele alaranjada. Energia e contraste.",
@@ -64,7 +65,8 @@ export const LOOKS: Record<string, Look> = {
   fresco: { id: "fresco", nome: "Fresco", descricao: "Verde nas sombras, ar limpo. Bem-estar e gente.",
     grade: g({ exposicao: 0.03, contraste: 1.04, saturacao: 1.02, temperatura: -0.1, sombras: { cor: "#1F3B2D", forca: 0.3 }, realces: { cor: "#E9FFF1", forca: 0.18 } }) },
 };
-export const ORDEM_DOS_LOOKS = ["natural", "cinema-quente", "teal-laranja", "frio-tech", "filme-desbotado", "pb-dramatico", "vintage",
+nomesAntigos(LOOKS, { dnia: "hs" });
+export const ORDEM_DOS_LOOKS = ["natural", "hs", "cinema-quente", "teal-laranja", "frio-tech", "filme-desbotado", "pb-dramatico", "vintage",
   "matte", "documental", "luxo", "neon", "verao", "pastel", "impacto", "vhs", "fresco"];
 
 const lim = (x: number, a: number, b: number) => Math.max(a, Math.min(b, Number.isFinite(x) ? x : a));

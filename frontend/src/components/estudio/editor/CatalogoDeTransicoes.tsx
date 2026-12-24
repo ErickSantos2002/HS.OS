@@ -18,7 +18,7 @@ function quadros(fundo: string | null): Promise<[CanvasImageSource, CanvasImageS
     x.fillStyle = "rgba(255,255,255,.85)"; x.font = "700 44px Sora, Inter, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(letra, W / 2, H / 2);
     return c;
   };
-  const b = pintar("#3D61FF", "#1B2A7A", "B");
+  const b = pintar("#1F89CA", "#1B2A7A", "B");
   if (!fundo) return Promise.resolve([pintar("#2A2F45", "#11141F", "A"), b]);
   return new Promise((ok) => {
     const i = new Image();

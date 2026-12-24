@@ -378,7 +378,7 @@ function executar(p: Projeto, op: Operacao, autor: string): { resumo: string; cr
       // 29/11 (Rodrigo: "a legenda dn.ia B não está funcionando o destaque azul"): as legendas da identidade (B e D) só
       // pintam a palavra-chave, e trocar de legenda não marcava nenhuma. Vídeo sem nenhuma marcada ganha uma por frase,
       // como no estilo de edição; a pessoa tira ou troca no painel ("Palavra-chave").
-      if (/^dnia-/.test(op.preset)) {
+      if (/^(hs|dnia)-/.test(op.preset)) {
         const linha = linhaDoTempo(p);
         if (linha.legenda.length && !linha.legenda.some((w) => w.destaque)) {
           let marcadas = 0;

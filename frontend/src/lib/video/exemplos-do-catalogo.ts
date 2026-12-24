@@ -14,25 +14,25 @@ function capa(i: number): string {
 <rect width="360" height="640" rx="18" fill="url(#g)"/><rect x="2" y="2" width="356" height="636" rx="16" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="4"/>`);
 }
 
-/** Tela do dn.os (16:10): menu à esquerda, conversa com um mind e o campo de mensagem. */
+/** Tela de conversa (16:10): menu à esquerda, conversa com um agente e o campo de mensagem. */
 function telaDoApp(): string {
-  return svg(800, 500, `<rect width="800" height="500" rx="18" fill="#0B1120"/><rect width="150" height="500" rx="18" fill="#060A14"/>
+  return svg(800, 500, `<rect width="800" height="500" rx="18" fill="#0D1B2A"/><rect width="150" height="500" rx="18" fill="#060A14"/>
 ${[0, 1, 2, 3, 4].map((i) => `<rect x="24" y="${70 + i * 52}" width="102" height="30" rx="8" fill="${i === 1 ? "#1B2A55" : "#111A2B"}"/>`).join("")}
-<rect x="24" y="24" width="70" height="20" rx="6" fill="#3D61FF"/>
-<rect x="420" y="60" width="330" height="56" rx="16" fill="#1B2A55"/><rect x="440" y="80" width="230" height="14" rx="7" fill="#8EA5FF" fill-opacity=".7"/>
-<circle cx="196" cy="168" r="18" fill="#FF4FA0"/><rect x="226" y="146" width="360" height="110" rx="16" fill="#111A2B"/>
+<rect x="24" y="24" width="70" height="20" rx="6" fill="#1F89CA"/>
+<rect x="420" y="60" width="330" height="56" rx="16" fill="#1B2A55"/><rect x="440" y="80" width="230" height="14" rx="7" fill="#7BC0EA" fill-opacity=".7"/>
+<circle cx="196" cy="168" r="18" fill="#1F89CA"/><rect x="226" y="146" width="360" height="110" rx="16" fill="#111A2B"/>
 <rect x="246" y="168" width="300" height="12" rx="6" fill="#EDF1FA" fill-opacity=".8"/><rect x="246" y="192" width="260" height="12" rx="6" fill="#EDF1FA" fill-opacity=".5"/><rect x="246" y="216" width="200" height="12" rx="6" fill="#2DD4BF" fill-opacity=".8"/>
-<rect x="226" y="276" width="300" height="80" rx="14" fill="#111A2B" stroke="#F5A524" stroke-opacity=".6"/><rect x="246" y="296" width="150" height="12" rx="6" fill="#F5A524"/><rect x="246" y="320" width="90" height="22" rx="11" fill="#3D61FF"/><rect x="346" y="320" width="90" height="22" rx="11" fill="#1B2440"/>
-<rect x="180" y="424" width="590" height="50" rx="14" fill="#111A2B"/><rect x="722" y="432" width="36" height="34" rx="10" fill="#3D61FF"/>`);
+<rect x="226" y="276" width="300" height="80" rx="14" fill="#111A2B" stroke="#F5A524" stroke-opacity=".6"/><rect x="246" y="296" width="150" height="12" rx="6" fill="#F5A524"/><rect x="246" y="320" width="90" height="22" rx="11" fill="#1F89CA"/><rect x="346" y="320" width="90" height="22" rx="11" fill="#1B2440"/>
+<rect x="180" y="424" width="590" height="50" rx="14" fill="#111A2B"/><rect x="722" y="432" width="36" height="34" rx="10" fill="#1F89CA"/>`);
 }
 
-/** Tela de celular (9:19,5): a conversa do dn.os em pé. */
+/** Tela de celular (9:19,5): a conversa em pé. */
 function telaDoCelular(): string {
-  return svg(390, 844, `<rect width="390" height="844" fill="#0B1120"/><rect x="0" y="0" width="390" height="96" fill="#060A14"/><circle cx="48" cy="56" r="20" fill="#FF4FA0"/><rect x="80" y="44" width="120" height="14" rx="7" fill="#EDF1FA" fill-opacity=".85"/>
+  return svg(390, 844, `<rect width="390" height="844" fill="#0D1B2A"/><rect x="0" y="0" width="390" height="96" fill="#060A14"/><circle cx="48" cy="56" r="20" fill="#1F89CA"/><rect x="80" y="44" width="120" height="14" rx="7" fill="#EDF1FA" fill-opacity=".85"/>
 <rect x="150" y="130" width="214" height="64" rx="18" fill="#1B2A55"/><rect x="26" y="220" width="280" height="150" rx="18" fill="#111A2B"/>
 <rect x="46" y="246" width="220" height="12" rx="6" fill="#EDF1FA" fill-opacity=".8"/><rect x="46" y="270" width="190" height="12" rx="6" fill="#EDF1FA" fill-opacity=".5"/><rect x="46" y="294" width="150" height="12" rx="6" fill="#2DD4BF" fill-opacity=".85"/>
-<rect x="26" y="392" width="300" height="110" rx="18" fill="#111A2B" stroke="#F5A524" stroke-opacity=".6"/><rect x="46" y="416" width="160" height="12" rx="6" fill="#F5A524"/><rect x="46" y="444" width="110" height="34" rx="17" fill="#3D61FF"/>
-<rect x="18" y="760" width="354" height="56" rx="18" fill="#111A2B"/><rect x="322" y="768" width="40" height="40" rx="12" fill="#3D61FF"/>`);
+<rect x="26" y="392" width="300" height="110" rx="18" fill="#111A2B" stroke="#F5A524" stroke-opacity=".6"/><rect x="46" y="416" width="160" height="12" rx="6" fill="#F5A524"/><rect x="46" y="444" width="110" height="34" rx="17" fill="#1F89CA"/>
+<rect x="18" y="760" width="354" height="56" rx="18" fill="#111A2B"/><rect x="322" y="768" width="40" height="40" rx="12" fill="#1F89CA"/>`);
 }
 
 const ID = (s: string) => `exemplo-${s}`;

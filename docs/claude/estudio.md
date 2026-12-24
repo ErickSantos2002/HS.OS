@@ -164,6 +164,12 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
 - **Ajuste que o motor não gravou** fica em `hsos-estudio-ajustes:<pessoa>:<vídeo>` neste navegador e volta quando a pessoa
   abre o vídeo de novo nele. Em outro computador, não.
 
+## A marca no vídeo (entrega 4)
+- Cor, letra e logo saem de `lib/video/marca-hs.ts`; fundos e agentes, de `identidade-hs.ts`. O vídeo é desenhado pelo motor,
+  fora da página: variável CSS do design system não chega lá.
+- **Folha para olhar** (o teste não vê letra fina nem texto cortado):
+  `node estudio-video/scripts/folha-de-estilos.mjs <pasta> [identidade|estilos|efeitos|animacoes]`. Rode ao mexer em `lib/video/`.
+
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.
 

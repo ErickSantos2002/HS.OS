@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { PalcoDaCena, esperasPendentes } from "./motor-de-cena";
 import { esperarAntesDaFoto } from "../motion";
+import { AZUL, FONTE_DA_MARCA } from "../marca-hs";
 import { CARREGADORES } from "./carregadores";
 import PALCO from "./catalogo-palco.json";
 import { CenteredWordBuild } from "./catalogo/registry/remocn/centered-word-build";
@@ -23,7 +24,6 @@ export type CenaPronta = (typeof CENAS_PRONTAS)[number]["valor"];
 /** a cena começa depois de a pessoa ir para a moldura (s) */
 export const ENTRA_EM = 0.45;
 const FPS_DA_CENA = 30;
-const AZUL = "#3D61FF";
 
 /** campos que a cena lê (os outros são da moldura) */
 export interface CamposDaCena {
@@ -74,7 +74,7 @@ function escura(c: string): boolean {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.35;
 }
 const CAMPOS_DE_DESTAQUE = /^(accent|accentColor|accentColour|primary|primaryColor|highlight|highlightColor|activeColor|markerColor|barColor|lineColor|brandColor|tint)$/;
-/** Camada de marca (28/11): toda animação nasce com a cara da dn.ia (fundo escuro, azul de destaque, a letra da marca)
+/** Camada de marca (28/11): toda animação nasce com a cara da H&S (fundo escuro, azul de destaque, a letra da marca)
     ou, com kit no vídeo, com a letra e a cor do kit. O que a Cora mandar no campo vale por cima. Só mexe nos campos que a
     animação tem. */
 export function comMarca(padroes: Record<string, unknown>, daCora: Record<string, unknown>, kit: { cor?: string; fonte?: string }): Record<string, unknown> {
@@ -84,7 +84,7 @@ export function comMarca(padroes: Record<string, unknown>, daCora: Record<string
     const v = padroes[k];
     if (k === "theme" && typeof v === "string" && /light|dark/.test(v)) marca[k] = "dark";
     else if (CAMPOS_DE_DESTAQUE.test(k) && typeof v === "string") marca[k] = cor;
-    else if (k === "fontFamily" && typeof v === "string") marca[k] = kit.fonte || "Inter";
+    else if (k === "fontFamily" && typeof v === "string") marca[k] = kit.fonte || FONTE_DA_MARCA;
     // sem tema, a animação vem com letra escura (feita para fundo claro): no fundo escuro da moldura, ela fica clara
     else if (CAMPOS_DE_TINTA.test(k) && typeof v === "string" && escura(v)) marca[k] = CLARO;
   }
@@ -178,11 +178,11 @@ export function montagemDaCena(p: CamposDaCena, quadros: number, larguraLivre: n
 }
 
 let medidor: CanvasRenderingContext2D | null = null;
-function medirInter(doc: Document) {
+function medirLetra(doc: Document) {
   return (t: string, px: number) => {
     medidor ??= doc.createElement("canvas").getContext("2d");
     if (!medidor) return t.length * px * 0.58;
-    medidor.font = `700 ${px}px Inter, sans-serif`;
+    medidor.font = `700 ${px}px "${FONTE_DA_MARCA}", sans-serif`;
     return medidor.measureText(t).width;
   };
 }
@@ -203,13 +203,13 @@ export function montarCenaPronta(area: HTMLElement, p: CamposDaCena, dur: number
   if (ehDoCatalogo(p.cena)) return montarDoCatalogo(area, p, dur);
   const aw = Math.max(1, area.clientWidth), ah = Math.max(1, area.clientHeight);
   const quadros = Math.max(1, Math.round((dur - ENTRA_EM) * FPS_DA_CENA));
-  const m = montagemDaCena(p, quadros, aw, medirInter(area.ownerDocument));
+  const m = montagemDaCena(p, quadros, aw, medirLetra(area.ownerDocument));
   const L = Math.round(m.largura ?? aw), A = Math.round(m.altura ?? ah);
   const s = Math.min(aw / L, ah / A);
   const palco = area.ownerDocument.createElement("div");
   palco.style.cssText = `position:absolute;left:${(aw - L * s) / 2}px;top:${(ah - A * s) / 2}px;width:${L}px;height:${A}px;transform:scale(${s});transform-origin:0 0;overflow:hidden;font-family:Inter,sans-serif;opacity:0`;
-  // as animações pedem a letra pela variável --font-geist-sans: aqui ela é a Inter (a letra da dn.ia)
-  palco.style.setProperty("--font-geist-sans", "Inter");
+  // as animações pedem a letra pela variável --font-geist-sans: aqui ela é a da marca
+  palco.style.setProperty("--font-geist-sans", FONTE_DA_MARCA);
   area.style.position = "absolute";
   area.appendChild(palco);
   faxina();
@@ -243,7 +243,7 @@ function montarDoCatalogo(area: HTMLElement, p: CamposDaCena, dur: number) {
   const s = Math.min(aw / L, ah / A) * (Math.max(L, A) <= 200 ? 0.45 : 1);
   const palco = area.ownerDocument.createElement("div");
   palco.style.cssText = `position:absolute;left:${(aw - L * s) / 2}px;top:${(ah - A * s) / 2}px;width:${L}px;height:${A}px;transform:scale(${s});transform-origin:0 0;overflow:hidden;font-family:Inter,sans-serif;opacity:0`;
-  palco.style.setProperty("--font-geist-sans", p.kit_fonte || "Inter");
+  palco.style.setProperty("--font-geist-sans", p.kit_fonte || FONTE_DA_MARCA);
   area.style.position = "absolute";
   area.appendChild(palco);
   faxina();

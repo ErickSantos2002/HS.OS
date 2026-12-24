@@ -1,11 +1,11 @@
 /* Tela de produto (28/11): a camada do vídeo de produto "modelo Notion". O vídeo da gravação é desenhado por baixo
    (editor: no quadro; motor: no ffmpeg) dentro do cartão; esta camada pinta o creme em volta do cartão (um recorte de
    cantos redondos com sombra suave), o título no alto palavra a palavra (1 ou 2 palavras em azul), o selo escuro
-   embaixo. O logo da dn.ia que vinha no canto saiu em 23/12/2026. Regras do Rodrigo: uma mensagem por tela, mostrar o resultado, sem pausa morta. */
+   embaixo. Sem logo embutido. Regras do Rodrigo: uma mensagem por tela, mostrar o resultado, sem pausa morta. */
 import { aspectoDoCartao, aspectoDoCartaoDaTela, cartaoNoQuadro } from "./camera-de-produto";
+import { AZUL, FONTE_DA_MARCA } from "./marca-hs";
 
-export const CREME = "#F6F5F1";
-const AZUL = "#3D61FF";
+export const CREME = "#F1F5F9";
 
 export interface ParametrosDaTela {
   midia?: string; formato?: string; areas?: unknown; titulo?: string; destaque?: string; selo?: string; selo_em?: number;
@@ -63,7 +63,7 @@ export function montarTelaDeProduto(raiz: HTMLElement, p: ParametrosDaTela, ctx:
     const topo = (c.cy - c.h / 2) / 2;
     deslocChamada = (0.5 - topo) * H; // do alto até o meio do quadro, em px
     linha.style.cssText = `position:absolute;left:6%;right:6%;top:${topo * 100}%;transform:translateY(-50%);text-align:center;`
-      + `font:600 ${px(0.0205)} Inter, system-ui, sans-serif;letter-spacing:-0.01em;color:#16171d;white-space:normal`;
+      + `font:600 ${px(0.0205)} ${FONTE_DA_MARCA}, system-ui, sans-serif;letter-spacing:-0.01em;color:#16171d;white-space:normal`;
     titulo.split(/\s+/).forEach((w, i) => {
       const s = doc.createElement("span");
       s.textContent = w + " ";
@@ -83,7 +83,7 @@ export function montarTelaDeProduto(raiz: HTMLElement, p: ParametrosDaTela, ctx:
     selo = doc.createElement("div");
     selo.textContent = `• ${textoSelo}`;
     selo.style.cssText = `position:absolute;left:${(c.cx - c.w / 2 + 0.012) * 100}%;top:${(c.cy + c.h / 2) * 100}%;transform:translateY(-140%);`
-      + `background:#17181d;color:#fff;border-radius:999px;padding:${px(0.0042)} ${px(0.0085)};font:600 ${px(0.0094)} Inter, system-ui, sans-serif;`
+      + `background:#17181d;color:#fff;border-radius:999px;padding:${px(0.0042)} ${px(0.0085)};font:600 ${px(0.0094)} ${FONTE_DA_MARCA}, system-ui, sans-serif;`
       + `box-shadow:0 ${px(0.003)} ${px(0.01)} rgba(0,0,0,.18);opacity:0;white-space:nowrap`;
     raiz.appendChild(selo);
   }
@@ -146,7 +146,7 @@ export function montarLetreiroDeProduto(raiz: HTMLElement, p: ParametrosDoLetrei
   const titulo = String(p.titulo ?? "").trim();
   if (titulo) {
     const linha = doc.createElement("div");
-    linha.style.cssText = `max-width:70%;text-align:center;font:600 ${px(0.032)}/1.15 Inter, system-ui, sans-serif;letter-spacing:-0.015em;color:#16171d`;
+    linha.style.cssText = `max-width:70%;text-align:center;font:600 ${px(0.032)}/1.15 ${FONTE_DA_MARCA}, system-ui, sans-serif;letter-spacing:-0.015em;color:#16171d`;
     titulo.split(/\s+/).forEach((w) => {
       const s = doc.createElement("span");
       s.textContent = w + " ";
@@ -159,7 +159,7 @@ export function montarLetreiroDeProduto(raiz: HTMLElement, p: ParametrosDoLetrei
   let subEl: HTMLDivElement | null = null;
   if (sub) {
     subEl = doc.createElement("div");
-    subEl.style.cssText = `font:600 ${px(0.0125)} Inter, system-ui, sans-serif;color:#16171d;opacity:0`;
+    subEl.style.cssText = `font:600 ${px(0.0125)} ${FONTE_DA_MARCA}, system-ui, sans-serif;color:#16171d;opacity:0`;
     sub.split(/\s+/).forEach((w) => { const s = doc.createElement("span"); s.textContent = w + " "; if (destaques.has(semAcento(w))) s.style.color = AZUL; subEl!.appendChild(s); });
     caixa.appendChild(subEl);
   }
@@ -203,16 +203,16 @@ export function montarLigacao(raiz: HTMLElement, p: ParametrosDaLigacao) {
   raiz.appendChild(veu);
   const painel = doc.createElement("div");
   painel.style.cssText = `position:absolute;left:50%;top:${(c.cy * 100).toFixed(3)}%;width:${px(0.36)};transform:translate(-50%,-50%) scale(.96);opacity:0;background:#fff;border-radius:${px(0.016)};`
-    + `box-shadow:0 ${px(0.014)} ${px(0.045)} rgba(0,0,0,.25);padding:${px(0.02)} ${px(0.022)};font-family:Inter, system-ui, sans-serif;color:#16171d`;
+    + `box-shadow:0 ${px(0.014)} ${px(0.045)} rgba(0,0,0,.25);padding:${px(0.02)} ${px(0.022)};font-family:${FONTE_DA_MARCA}, system-ui, sans-serif;color:#16171d`;
   painel.innerHTML = "";
   const topo = doc.createElement("div");
   topo.style.cssText = `display:flex;align-items:center;gap:${px(0.009)}`;
   const icone = doc.createElement("div");
-  icone.style.cssText = `width:${px(0.03)};height:${px(0.03)};border-radius:50%;background:${cor}1f;display:grid;place-items:center;color:${cor};font:700 ${px(0.016)} Inter`;
+  icone.style.cssText = `width:${px(0.03)};height:${px(0.03)};border-radius:50%;background:${cor}1f;display:grid;place-items:center;color:${cor};font:700 ${px(0.016)} ${FONTE_DA_MARCA}`;
   icone.textContent = "✆";
   const textos = doc.createElement("div");
-  const t1 = doc.createElement("div"); t1.style.cssText = `font:700 ${px(0.0145)} Inter`; t1.textContent = String(p.titulo ?? "Ligação em andamento");
-  const t2 = doc.createElement("div"); t2.style.cssText = `font:500 ${px(0.0105)} Inter;color:#6b6b75`;
+  const t1 = doc.createElement("div"); t1.style.cssText = `font:700 ${px(0.0145)} ${FONTE_DA_MARCA}`; t1.textContent = String(p.titulo ?? "Ligação em andamento");
+  const t2 = doc.createElement("div"); t2.style.cssText = `font:500 ${px(0.0105)} ${FONTE_DA_MARCA};color:#6b6b75`;
   textos.append(t1, t2); topo.append(icone, textos); painel.appendChild(topo);
   const ondas = doc.createElement("div");
   ondas.style.cssText = `display:flex;align-items:center;gap:${px(0.0016)};height:${px(0.045)};margin:${px(0.014)} 0`;
@@ -220,7 +220,7 @@ export function montarLigacao(raiz: HTMLElement, p: ParametrosDaLigacao) {
   for (let i = 0; i < 38; i++) { const b = doc.createElement("div"); b.style.cssText = `flex:1;border-radius:2px;background:${cor};height:20%`; barras.push(b); ondas.appendChild(b); }
   painel.appendChild(ondas);
   const legenda = doc.createElement("div");
-  legenda.style.cssText = `min-height:${px(0.034)};font:500 ${px(0.0128)}/1.35 Inter`;
+  legenda.style.cssText = `min-height:${px(0.034)};font:500 ${px(0.0128)}/1.35 ${FONTE_DA_MARCA}`;
   painel.appendChild(legenda);
   raiz.appendChild(painel);
   const fim = String(p.fim ?? "").trim();
@@ -267,7 +267,7 @@ export function montarNarracao(raiz: HTMLElement, p: ParametrosDaNarracao) {
   const pilula = doc.createElement("div");
   pilula.style.cssText = `position:absolute;left:50%;bottom:${px(0.035)};transform:translateX(-50%);display:flex;align-items:center;gap:${px(0.008)};`
     + `max-width:70%;padding:${px(0.007)} ${px(0.014)} ${px(0.007)} ${px(0.008)};border-radius:999px;background:rgba(22,23,29,.9);color:#fff;opacity:0;`
-    + `font:500 ${px(0.0115)}/1.3 Inter, system-ui, sans-serif;box-shadow:0 ${px(0.006)} ${px(0.02)} rgba(0,0,0,.18)`;
+    + `font:500 ${px(0.0115)}/1.3 ${FONTE_DA_MARCA}, system-ui, sans-serif;box-shadow:0 ${px(0.006)} ${px(0.02)} rgba(0,0,0,.18)`;
   const mic = doc.createElement("div");
   mic.style.cssText = `flex:none;width:${px(0.02)};height:${px(0.02)};border-radius:50%;background:${cor};display:grid;place-items:center`;
   mic.innerHTML = `<svg viewBox="0 0 24 24" width="60%" height="60%" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;

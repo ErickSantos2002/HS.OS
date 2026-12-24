@@ -2082,7 +2082,7 @@ async function acaoCopiarEstilo(c, autor) {
     let semLogo = false;
     try { semLogo = !temLogo(lerP(id), RECEITAS); } catch { /* sem a medida, segue */ }
     return { ...foto, copiar_estilo: resumoCE(ce, id),
-      ...(semLogo ? { aviso_logo: "SEM LOGO: não achei o logo da marca neste vídeo. As DUAS versões (cores da referência e cores da marca) levam o logo da marca de quem pediu (na dn.ia, o da dn.ia; Biblioteca da marca: marca_buscar → anexar com marca). Ponha e fotografe de novo antes de mostrar." } : {}),
+      ...(semLogo ? { aviso_logo: "SEM LOGO: não achei o logo da marca neste vídeo. As DUAS versões (cores da referência e cores da marca) levam o logo da H&S. Ponha e fotografe de novo antes de mostrar." } : {}),
       proximo: "Mostre estas fotos à pessoa junto com a ficha, diga qual é a versão A (cores da referência) e a B (cores da marca) e PARE. Amostra e final ficam travados até ela responder; com a resposta dela, registre com acao copiar_estilo passo aprovar (escolha = o que ela escolheu)." };
   }
   if (passo === "aprovar") {
@@ -3058,7 +3058,7 @@ async function gerarComConferencia(c, autor) {
       const r = await acaoOlhar({ projeto: p.id, __so_avisos: true }, autor);
       const serios = (r.avisos ?? []).filter((a) => AVISO_SERIO.test(a));
       // copiar estilo (03/12): o logo da marca é obrigatório nas duas versões
-      if (lerCE(p) && !lerCE(p).saiu && !temLogo(p, RECEITAS)) serios.push("sem o logo da marca: no copiar estilo, as duas versões levam o logo de quem pediu (na dn.ia, o da dn.ia)");
+      if (lerCE(p) && !lerCE(p).saiu && !temLogo(p, RECEITAS)) serios.push("sem o logo da marca: no copiar estilo, as duas versões levam o logo da H&S");
       if (serios.length) {
         writeFileSync(arq, JSON.stringify({ estado, quando: new Date().toISOString(), avisos: serios }));
         return { pendente: true, antes_do_final: serios, _imagem_b64: r._imagem_b64,

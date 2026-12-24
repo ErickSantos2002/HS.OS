@@ -30,6 +30,14 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.62.0",
+    date: "2026-12-24",
+    changes: [
+      { kind: "novidade", text: "HS.Estúdio: legendas, fundos e logo com a cara da H&S, em versão escura e clara." },
+      { kind: "melhoria", text: "HS.Estúdio: efeitos e animações já vêm com a nossa letra, as nossas cores e exemplos de segurança do trabalho." },
+    ],
+  },
+  {
     version: "2.61.0",
     date: "2026-12-24",
     changes: [

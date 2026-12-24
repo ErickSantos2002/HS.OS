@@ -17,6 +17,8 @@ ainda diz `dnos`/`dn.os`/`dn.ia` no front é **deliberado** — não "conserte":
 | `DB_NAME = "dnos-fs"` em `useFileSystem.ts` | renomear o IndexedDB apaga o que está no navegador |
 | rota `/dnos` e `?tab=dnos` | link antigo |
 | `DocumentationPage` + `dnos-documentation-yaml.ts` | a documentação herdada, só do admin, rotulada como tal |
+| `dnos-escuro`, `dnos-claro`, `chat_dnos`, `apresentacao_mind`, `entregas-minds`, campos `mind*` e `__dnos*` em `lib/video/` | id gravado no projeto de vídeo; quem usa vê só o nome. O teste `estudio-marca` cobra o resto |
+| `dnia-b`, `dnia-d`, `dnia-reels`, `fundo-dnia`, `marca-dnia` e o look `dnia`, em `nomesAntigos(...)` | abrem vídeo salvo antes da troca; não aparecem em lista |
 | comentários e docstrings | contam de onde veio a decisão — história, não marca |
 
 Saíram no 5.3: o favicon da dn.ia como logo padrão de conector (aparecia em todo

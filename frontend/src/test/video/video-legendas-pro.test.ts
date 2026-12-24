@@ -8,11 +8,10 @@ const bloco = (txt: string): BlocoDeLegenda => ({ inicio: 0, fim: 1, palavras: t
 describe("legendas Pro", () => {
   it("as novas estão no catálogo, no começo, com o selo", () => {
     const novas = ["marcador", "titulo-fixo", "blocos-de-cor", "acima-da-cabeca", "grossa-e-italico", "videogame", "palavra-estaciona", "minusculas-fortes"];
-    // no original, as da identidade da dn.ia vêm antes de todas; aqui existem no motor e não são oferecidas (#2801)
-    const daIdentidade = ["dnia-b", "dnia-d", "dnia-b-light", "dnia-d-light"];
-    for (const id of daIdentidade) expect(ORDEM_DOS_PRESETS).not.toContain(id);
-    for (const id of daIdentidade) expect(PRESETS[id].legenda.fonte.familia).toBe("Sora");
-    expect(ORDEM_DOS_PRESETS.slice(0, novas.length)).toEqual(novas);
+    const daIdentidade = ["hs-b", "hs-d", "hs-b-light", "hs-d-light"];
+    expect(ORDEM_DOS_PRESETS.slice(0, 4)).toEqual(daIdentidade); // as da casa vêm antes de todas
+    for (const id of daIdentidade) expect(PRESETS[id].legenda.fonte.familia).toBe("Plus Jakarta Sans");
+    expect(ORDEM_DOS_PRESETS.slice(4, 4 + novas.length)).toEqual(novas);
     for (const id of [...novas, "uma-palavra", "documentario"]) expect(PRESETS[id].proDesde).toBe("2026-10-16");
     expect(PRESETS.moderno.proDesde).toBeUndefined();
   });

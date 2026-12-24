@@ -3,8 +3,8 @@ import { LOOKS, gradeDoEstilo, grafoFfmpeg, filtroCss } from "@/lib/video/cor";
 
 describe("looks de cor", () => {
   it("look por baixo, ajustes por cima; formato antigo continua valendo", () => {
-    const g = gradeDoEstilo({ look: "dnia", saturacao: 1.2, sombras: { cor: "#112233", forca: 0.5 } });
-    expect(g.contraste).toBe(LOOKS.dnia.grade.contraste);
+    const g = gradeDoEstilo({ look: "hs", saturacao: 1.2, sombras: { cor: "#112233", forca: 0.5 } });
+    expect(g.contraste).toBe(LOOKS.hs.grade.contraste);
     expect(g.saturacao).toBe(1.2);
     expect(g.sombras).toEqual({ cor: "#112233", forca: 0.5 });
     expect(gradeDoEstilo({ contraste: 1.05, saturacao: 0.86, vinheta: true }).vinheta).toBe(0.35);

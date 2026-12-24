@@ -9,13 +9,13 @@ test("logo: acha pelo campo, pelo bloco, pela mídia da marca e pelo código da 
   assert.equal(temLogo(proj([{ parametros: { texto: "oi" } }])), false);
   assert.equal(temLogo(proj([{ parametros: { logo: true } }])), true);
   assert.equal(temLogo(proj([{ parametros: { logo: "nao" } }])), false);
-  const R = { "marca-dnia": { padrao: { versao: "escura", logo: true } }, legenda: { padrao: {} } };
-  assert.equal(temLogo(proj([{ receita: "marca-dnia", parametros: { versao: "light" } }]), R), true, "logo pelo padrão da receita");
-  assert.equal(temLogo(proj([{ receita: "marca-dnia", parametros: { logo: false } }]), R), false, "desligado no efeito");
+  const R = { "marca-hs": { padrao: { versao: "escura", logo: true } }, legenda: { padrao: {} } };
+  assert.equal(temLogo(proj([{ receita: "marca-hs", parametros: { versao: "light" } }]), R), true, "logo pelo padrão da receita");
+  assert.equal(temLogo(proj([{ receita: "marca-hs", parametros: { logo: false } }]), R), false, "desligado no efeito");
   assert.equal(temLogo(proj([{ receita: "legenda", parametros: {} }]), R), false);
   assert.equal(temLogo(proj([{ parametros: { blocos: "titulo: oi | logo: m4" } }])), true);
   assert.equal(temLogo(proj([{ parametros: { foto: "m7" } }], [{ id: "m7", origem: "marca:abc", arquivo: "x.png" }])), true);
-  assert.equal(temLogo(proj([{ parametros: { foto: "m8" } }], [{ id: "m8", arquivo: "dnia-logo-branco.png" }])), true);
+  assert.equal(temLogo(proj([{ parametros: { foto: "m8" } }], [{ id: "m8", arquivo: "hs-logo-branco.png" }])), true);
   assert.equal(temLogo(proj([{ parametros: { codigo: '<img data-parte="logo" src="x">' } }])), true);
   assert.equal(temLogo(proj([{ parametros: { codigo: '<svg id="logo" viewBox="0 0 100 32"></svg>' } }])), true);
   assert.equal(temLogo(proj([{ parametros: { codigo: '<div id="kicker"><span>bastidores · dn.ia day</span></div>' } }])), false, "nome escrito não é logo");

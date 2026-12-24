@@ -279,7 +279,7 @@ function CorQueGravaAoFechar({ valor, onSalvar, id, rotulo }: { valor: string; o
     return () => el.removeEventListener("change", fechou);
   }, []);
   // 16/10 (pedido da equipe): o código HEX fica à vista e editável ao lado da amostra — o seletor do navegador abre em
-  // RGB e a página não consegue mudar isso. Digita "#3D61FF" (ou sem #, ou 3 dígitos) e grava ao sair ou no Enter
+  // RGB e a página não consegue mudar isso. Digita "#1F89CA" (ou sem #, ou 3 dígitos) e grava ao sair ou no Enter
   const [hex, setHex] = useState(valor);
   useEffect(() => setHex(/^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : v), [v]);
   const gravarHex = () => {
@@ -414,7 +414,7 @@ export function CampoDoEfeito({ campo, valor, onSalvar }: { campo: Campo; valor:
       <div className="estudio-opt estudio-opt--col"><span>{campo.rotulo.replace(/\s*\(vazio[^)]*\)/i, "")}</span>
         <div className="estudio-seg" role="radiogroup" aria-label={campo.rotulo}>
           <button type="button" role="radio" aria-checked={vazio} className={vazio ? "is-on" : ""} onClick={() => !vazio && onSalvar("")}>Sem fundo · o vídeo aparece</button>
-          <button type="button" role="radio" aria-checked={!vazio} className={!vazio ? "is-on" : ""} onClick={() => vazio && onSalvar("#04070F")}>Cor</button>
+          <button type="button" role="radio" aria-checked={!vazio} className={!vazio ? "is-on" : ""} onClick={() => vazio && onSalvar("#08121D")}>Cor</button>
         </div>
         {!vazio && <CorQueGravaAoFechar id={id} rotulo={campo.rotulo} valor={String(v)} onSalvar={(cor) => onSalvar(cor)} />}
       </div>
@@ -422,7 +422,7 @@ export function CampoDoEfeito({ campo, valor, onSalvar }: { campo: Campo; valor:
   }
   if (campo.tipo === "cor" && /metal/i.test(campo.rotulo)) {
     const atual = typeof v === "string" && v ? v.toUpperCase() : "#FFFFFF";
-    const amostras = [["#FFFFFF", "Prata"], ["#3D61FF", "Azul"], ["#D9B45A", "Ouro"], ["#E8A0B4", "Rosé"]];
+    const amostras = [["#FFFFFF", "Prata"], ["#1F89CA", "Azul"], ["#D9B45A", "Ouro"], ["#E8A0B4", "Rosé"]];
     return (
       <div className="estudio-opt"><span>Cor do metal</span>
         <span className="estudio-cores-metal">

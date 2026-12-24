@@ -232,7 +232,7 @@ export function conferenciaAutomatica(linha: LinhaDoTempo, janela: { de: number;
   const padrao = efeitosComTextoPadrao(linha).filter(dentro);
   if (padrao.length) avisos.push(`texto de exemplo do modelo: ${padrao.join("; ")}`);
   // 29/11: legenda B ou D sem nenhuma palavra-chave = o marca-texto azul (ou a cor) nunca aparece
-  if (/^dnia-/.test(extra?.legenda?.preset ?? "") && linha.legenda.length >= 8 && !linha.legenda.some((w) => w.destaque))
+  if (/^(hs|dnia)-/.test(extra?.legenda?.preset ?? "") && linha.legenda.length >= 8 && !linha.legenda.some((w) => w.destaque))
     avisos.push("legenda da identidade sem palavra-chave: a B e a D só pintam a palavra marcada. Marque uma por frase com corrigir_legenda (destaque: \"sim\"), números sempre");
   if (roteiro?.itens?.length) { const fora = efeitosForaDoRoteiro(linha, roteiro.itens, roteiro.autor ?? "cora").filter(dentro); if (fora.length) avisos.push(`fora do roteiro aprovado: ${fora.join("; ")}`); }
   if (roteiro?.itens?.length) { const a_mais = textoForaDoRoteiro(linha, roteiro.itens as { recurso: string; modelo?: string; visual?: string; de?: number }[], roteiro.autor ?? "cora").filter(dentro); if (a_mais.length) avisos.push(`texto que não estava no roteiro aprovado nem foi dito: ${a_mais.join("; ")} — tire, ou diga à pessoa por que entrou`); }

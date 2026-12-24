@@ -20,7 +20,7 @@ describe("kit do vídeo: de onde vêm a letra e a cor", () => {
     delete antigo.conteudo.estilo.kit;
     expect(kitDoProjeto(antigo)).toBeNull();
     const k = kitDoProjeto(comKit())!;
-    expect(k).toMatchObject({ fonte: "legenda", familia: "Sora", cor: "#3D61FF", recursos: [] }); // preset Moderno
+    expect(k).toMatchObject({ fonte: "legenda", familia: "Plus Jakarta Sans", cor: "#1F89CA", recursos: [] }); // preset Moderno
     const limpa = kitDoProjeto(op(comKit(), { tipo: "trocar_preset", preset: "limpa" }))!; // trocar a legenda leva o kit junto
     expect(limpa).toMatchObject({ familia: "Plus Jakarta Sans", cor: "#FF8A3D" });
     expect(kitDoProjeto(op(comKit(), { tipo: "trocar_preset", preset: "minimal" }))!.cor).toBeNull(); // destaque branco: cada efeito fica com a cor dele
@@ -28,7 +28,7 @@ describe("kit do vídeo: de onde vêm a letra e a cor", () => {
   it("a operação kit escolhe letra, cor e recursos; recusa o que não existe; null tira", () => {
     const p = op(comKit(), { tipo: "kit", kit: { fonte: "montserrat", cor: "#00cc88", recursos: ["palavra-gigante", "motion:numero", "palavra-gigante"] } });
     expect(kitDoProjeto(p)).toEqual({ fonte: "montserrat", familia: "Montserrat", cor: "#00CC88", recursos: ["palavra-gigante", "motion:numero"] });
-    expect(kitDoProjeto(op(p, { tipo: "kit", kit: { cor: "legenda" } }))).toMatchObject({ familia: "Montserrat", cor: "#3D61FF" }); // só a cor volta ao automático
+    expect(kitDoProjeto(op(p, { tipo: "kit", kit: { cor: "legenda" } }))).toMatchObject({ familia: "Montserrat", cor: "#1F89CA" }); // só a cor volta ao automático
     expect(() => op(p, { tipo: "kit", kit: { fonte: "comic-sans" } })).toThrow(/fonte/);
     expect(() => op(p, { tipo: "kit", kit: { cor: "azul" } })).toThrow(/#RRGGBB/);
     expect(() => op(p, { tipo: "kit", kit: { recursos: ["foguete-3d"] } })).toThrow(/catálogo/);
@@ -53,17 +53,17 @@ describe("kit do vídeo: herança", () => {
     expect(parametrosEfetivos("checklist", { kit_cor: "#FF8A3D" }).cor).toBe("#4DE38A"); // verde de "feito"
     expect(parametrosEfetivos("circulo", { kit_cor: "#FF8A3D" }).cor).toBe("#FF5A5F"); // vermelho de alerta
     expect(parametrosEfetivos("nome-cargo", { kit_cor: "#FF8A3D", cor: "#111111" }).cor).toBe("#111111"); // escolhida no efeito
-    expect(parametrosEfetivos("nome-cargo", {}).cor).toBe("#3D61FF"); // sem kit, como sempre
+    expect(parametrosEfetivos("nome-cargo", {}).cor).toBe("#1F89CA"); // sem kit, como sempre
   });
   it("cena animada: o campo de cor de fábrica do modelo vira a do kit, e a cena recebe KIT e as variáveis", () => {
     const p = { modelo: "numero", kit_cor: "#FF8A3D", kit_fonte: "Montserrat" };
     const cena = cenaDoEfeito(p);
-    const fabrica = cena.campos.filter((c) => c.tipo === "cor" && ["#3D61FF", "#FFE14D"].includes(c.valor.toUpperCase())).map((c) => c.chave);
+    const fabrica = cena.campos.filter((c) => c.tipo === "cor" && ["#1F89CA", "#FFE14D"].includes(c.valor.toUpperCase())).map((c) => c.chave);
     expect(fabrica.length).toBeGreaterThan(0);
     const campos = camposComKit(p, cena);
     for (const k of fabrica) expect(campos.find((c) => c.chave === k)!.valor).toBe("#FF8A3D");
-    const mexido = { ...p, campos_motion: [{ chave: fabrica[0], valor: "#3D61FF" }] }; // a pessoa quis o azul
-    expect(camposComKit(mexido, cenaDoEfeito(mexido)).find((c) => c.chave === fabrica[0])!.valor).toBe("#3D61FF");
+    const mexido = { ...p, campos_motion: [{ chave: fabrica[0], valor: "#1F89CA" }] }; // a pessoa quis o azul
+    expect(camposComKit(mexido, cenaDoEfeito(mexido)).find((c) => c.chave === fabrica[0])!.valor).toBe("#1F89CA");
     const doc = documentoDaCena("<p>x</p>", {}, {}, false, { w: 1080, h: 1920 }, { fonte: "Montserrat", cor: "#FF8A3D" });
     expect(doc).toContain('window.KIT={"fonte":"Montserrat","cor":"#FF8A3D"}');
     expect(doc).toContain('--kit-fonte:"Montserrat";--kit-cor:#FF8A3D;');

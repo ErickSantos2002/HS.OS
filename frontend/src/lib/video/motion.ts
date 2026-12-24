@@ -13,6 +13,8 @@
        saida(t,dur) (1 → 0 nos últimos 0,6 s) e caber(el, largura) (diminui a letra até caber).
      - Biblioteca de movimento em mov.* (10/10): curvas sem quique, tempos-chave, escalonamento, máscara, câmera. */
 
+import { AGENTES } from "./identidade-hs";
+import { corClara, FONTE_DA_MARCA, LOGO_BRANCO, LOGO_COR } from "./marca-hs";
 import { fontesDoGoogle } from "./presets";
 
 export type TipoDeCampoMotion = "texto" | "cor" | "midia";
@@ -21,7 +23,6 @@ export interface ModeloDeMotion { id: string; nome: string; descricao: string; d
   /** fundo transparente, por cima do vídeo: a cena inteira se move e muda de tamanho (07/10) */
   porCima?: boolean }
 
-const LOGO_DNIA = "data:image/png;base64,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";
 const FONTES_DO_MOTION = "https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@1,600;1,700&family=Sora:wght@600;700;800"
   + "&family=Archivo+Black&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@700;800&family=Mrs+Saint+Delafield&display=block";
 
@@ -72,7 +73,7 @@ var nx=C.x+(c.cx-C.x-a.x-dx)*k,ny=C.y+(c.cy-C.y-a.y-dy)*k;var foco=Math.abs(z-a.
 e.style.transform="translate("+(nx-c.cx).toFixed(2)+"px,"+(ny-c.cy).toFixed(2)+"px) scale("+k.toFixed(4)+")";e.style.filter=bl>0.25?"blur("+bl.toFixed(2)+"px)":""});return a}}}
 // golpe de abertura: o elemento vem de longe e BATE no lugar em "em" (segundos), com tremor no palco, faíscas,
 // anéis e clarão. opc: {cor, chegada (s, padrão 0.35), faiscas (padrão 22), aneis (padrão 3), clarao (sim por padrão), tremor (px, padrão 9)}
-function golpe(el,palco,t,em,opc){opc=opc||{};var cor=opc.cor||"#3D61FF",cheg=opc.chegada||0.35,c=caixa(el,palco);
+function golpe(el,palco,t,em,opc){opc=opc||{};var cor=opc.cor||"#1F89CA",cheg=opc.chegada||0.35,c=caixa(el,palco);
 if(!el.__golpe){var g=document.createElement("div");g.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5";palco.appendChild(g);
 var r=semente(opc.semente||7),fa=[],an=[];for(var i=0;i<(opc.faiscas==null?28:opc.faiscas);i++){var f=document.createElement("i");var ang=r()*Math.PI*2,len=14+r()*34,dist=70+r()*190;f.style.cssText="position:absolute;display:block;width:3px;height:"+len+"px;border-radius:2px;background:linear-gradient("+cor+",#fff);left:"+c.cx+"px;top:"+c.cy+"px;transform-origin:50% 0;opacity:0";g.appendChild(f);fa.push({el:f,ang:ang,dist:dist,atraso:r()*0.06})}
 for(var j=0;j<(opc.aneis==null?3:opc.aneis);j++){var a=document.createElement("i");a.style.cssText="position:absolute;display:block;border:2px solid "+cor+";border-radius:50%;width:40px;height:40px;left:"+(c.cx-20)+"px;top:"+(c.cy-20)+"px;opacity:0;box-shadow:0 0 12px "+cor;g.appendChild(a);an.push({el:a,atraso:j*0.09})}
@@ -96,10 +97,10 @@ var kmax=Math.max(W/Math.max(c.w,1),H/Math.max(c.h,1))*(opc.alem||1.25),q=Math.p
 palco.style.transformOrigin=c.cx+"px "+c.cy+"px";palco.style.transform="translate("+((W/2-c.cx)*q).toFixed(2)+"px,"+((H/2-c.cy)*q).toFixed(2)+"px) scale("+k.toFixed(4)+")";palco.style.filter=p>0.55?"blur("+((p-0.55)*10).toFixed(2)+"px)":"";
 if(opc.cor){if(!palco.__veu){var v=document.createElement("i");v.style.cssText="position:absolute;display:block;left:-200%;top:-200%;width:500%;height:500%;pointer-events:none;z-index:9";palco.appendChild(v);palco.__veu=v}palco.__veu.style.background=opc.cor;palco.__veu.style.opacity=cl((p-0.7)/0.3).toFixed(3)}return p}
 // --- matéria e multidões (29/10, etapa 3 do motion de marca)
-function rgba(hex,a){var c=String(hex||"#3D61FF").replace("#","");if(c.length===3)c=c.split("").map(function(x){return x+x}).join("");return "rgba("+parseInt(c.substr(0,2),16)+","+parseInt(c.substr(2,2),16)+","+parseInt(c.substr(4,2),16)+","+a+")"}
+function rgba(hex,a){var c=String(hex||"#1F89CA").replace("#","");if(c.length===3)c=c.split("").map(function(x){return x+x}).join("");return "rgba("+parseInt(c.substr(0,2),16)+","+parseInt(c.substr(2,2),16)+","+parseInt(c.substr(4,2),16)+","+a+")"}
 function relativo(el){if(getComputedStyle(el).position==="static")el.style.position="relative"}
 // vidro: card translúcido com borda clara, luz por cima e sombra macia (chame uma vez, em montar)
-function vidro(el,opc){opc=opc||{};var cor=opc.cor||"#3D61FF";relativo(el);el.style.overflow="hidden";if(!el.style.borderRadius)el.style.borderRadius="18px";
+function vidro(el,opc){opc=opc||{};var cor=opc.cor||"#1F89CA";relativo(el);el.style.overflow="hidden";if(!el.style.borderRadius)el.style.borderRadius="18px";
 el.style.background="linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 42%,rgba(255,255,255,.02))";el.style.border="1px solid rgba(255,255,255,.24)";
 el.style.boxShadow="inset 0 1px 0 rgba(255,255,255,.4),inset 0 -14px 28px rgba(0,0,0,.28),0 18px 50px rgba(0,0,0,.55),0 0 42px "+rgba(cor,0.2);el.style.backdropFilter="blur(14px) saturate(140%)";el.style.webkitBackdropFilter="blur(14px) saturate(140%)"}
 // bisel: borda com volume (luz em cima, sombra embaixo) por dentro do elemento (chame uma vez, em montar)
@@ -118,7 +119,7 @@ var c=raiz.__grao,g=c.getContext("2d"),r=semente(Math.floor(t*24)+11),img=g.crea
 function multidao(raiz,opc){opc=opc||{};var n=Math.max(1,Math.min(1500,opc.n||300)),W=raiz.offsetWidth||360,H=raiz.offsetHeight||640,ES=opc.escala||3;
 var cv=document.createElement("canvas");cv.width=W*ES;cv.height=H*ES;cv.style.cssText="position:absolute;left:0;top:0;width:"+W+"px;height:"+H+"px;pointer-events:none;z-index:"+(opc.camada==null?4:opc.camada);raiz.appendChild(cv);var g=cv.getContext("2d");
 var r=semente(opc.semente||5),ps=[];for(var i=0;i<n;i++)ps.push({bx:r()*1.2-0.1,by:r()*1.2-0.1,atraso:r(),ang:r()*Math.PI*2,s:0.6+r()*0.8,k:i});
-var cores=opc.cores&&opc.cores.length?opc.cores:[opc.cor||"#3D61FF"],tam=opc.tamanho||(opc.tipo==="cartao"?16:3);
+var cores=opc.cores&&opc.cores.length?opc.cores:[opc.cor||"#1F89CA"],tam=opc.tamanho||(opc.tipo==="cartao"?16:3);
 var imgs=(opc.imagens||[]).slice(0,40).map(function(u){var im=document.createElement("img");im.src=u;im.style.cssText="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none";raiz.appendChild(im);return im});
 function forma(f,p,t){var nome=typeof f==="string"?f:(f&&f.forma)||"nuvem",o=typeof f==="string"?{}:f||{};
 if(nome==="grade"){var cols=o.colunas||Math.ceil(Math.sqrt(n*W/H)),rows=Math.ceil(n/cols),cw=W/cols,ch=o.altura||cw*(opc.tipo==="cartao"?0.62:1);return {x:(p.k%cols+0.5)*cw,y:H/2+(Math.floor(p.k/cols)-rows/2+0.5)*ch,a:1,e:o.escala||1}}
@@ -146,16 +147,10 @@ function suave(x){x=cl(x);return 1-Math.pow(1-x,3)}
 function vai(x){x=cl(x);return x*x*(3-2*x)}
 function mola(x){x=cl(x);if(x===0||x===1)return x;var c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)}
 function saida(t,dur){return 1-vai(entre(t,dur-0.65,dur-0.1))}
-var MINDS_DNIA={lia:"#3D61FF",milo:"#2DD4BF",kira:"#FF4FA0",sigma:"#F5A524",rock:"#F04438",radar:"#7C6BFF",malu:"#22D3EE",cora:"#FF6B4A"};
-function idDoMind(nome){var k=String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();return MINDS_DNIA[k]?k:""}
-// mind oficial: SEMPRE a imagem oficial dele (fundo transparente), seja qual for a foto do campo (12/10, regra
-// do Rodrigo). A foto do campo só vale para quem não é um dos 8 minds.
-// A imagem vem do dn.os DESTA instalação (24/10): no remix do cliente não pode vir de dnos.dnia.ai.
-// No navegador é a própria origem; no motor da VPS, window.__dnosEndereco (o endereço do dn.os).
-function enderecoDoDnos(){try{var e=window.__dnosEndereco||(/^https?:/.test(location.origin)?location.origin:"");return String(e||"").replace(/[/]$/,"")}catch(x){return ""}}
-function fotoDoMind(nome,foto){var id=idDoMind(nome),base=enderecoDoDnos();return id&&base?base+"/minds/"+id+".png":(foto||"")}
-// cor oficial do mind quando a cena ficou com a cor padrão do modelo
-function corDoMind(nome,cor,padrao){var id=idDoMind(nome);return id&&(!cor||String(cor).toLowerCase()===String(padrao).toLowerCase())?MINDS_DNIA[id]:(cor||padrao)}
+var AGENTES_HS=${JSON.stringify(Object.fromEntries(Object.entries(AGENTES).map(([k, a]) => [k, a.cor])))};
+// a foto é a do campo; sem foto, a cena desenha a inicial. A cor do agente vale quando a cena ficou com a do modelo.
+function fotoDoMind(nome,foto){return foto||""}
+function corDoMind(nome,cor,padrao){var k=String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase(),a=AGENTES_HS[k];return a&&(!cor||String(cor).toLowerCase()===String(padrao).toLowerCase())?a:(cor||padrao)}
 ` + BIBLIOTECA_DE_MOVIMENTO + `
 var __caber=[];function caber(el,largura,denovo){var item=__caber.find(function(x){return x[0]===el});if(!item){item=[el,largura,false];__caber.push(item);el.__fonte=getComputedStyle(el).fontSize}else item[1]=largura;if(denovo)el.style.fontSize=el.__fonte;if(item&&el.getBoundingClientRect().width>0)item[2]=true;var s=parseFloat(getComputedStyle(el).fontSize);var k=el.offsetWidth?el.getBoundingClientRect().width/el.offsetWidth:1;function w(){var r=document.createRange();r.selectNodeContents(el);return r.getBoundingClientRect().width/(k||1)}while(w()>largura&&s>8){s-=1;el.style.fontSize=s+"px"}}
 `;
@@ -198,7 +193,8 @@ const PONTE = `
     for(var i=0;i<els.length;i++){
       var el=els[i];if(el.__kit||el.tagName==="SCRIPT"||el.tagName==="STYLE")continue;el.__kit=1;
       var f=(getComputedStyle(el).fontFamily.split(",")[0]||"").trim().replace(/^["']|["']$/g,"");
-      if(TROCA[f]&&f!==KIT.fonte)el.style.fontFamily='"'+KIT.fonte+'","'+f+'",system-ui,sans-serif';
+      if(TROCA[f]&&f!==KIT.fonte){if(f==="Archivo Black"&&Number(getComputedStyle(el).fontWeight)<800)el.style.fontWeight=800; // ela só existe grossa, com peso 400
+      el.style.fontFamily='"'+KIT.fonte+'","'+f+'",system-ui,sans-serif'}
     }
   }
   // conferência (14/11): o texto que está na tela agora — caixa (frações do quadro da cena), letra e cor de cada pedaço.
@@ -243,7 +239,7 @@ const PONTE = `
     Promise.all(esperas).then(function(){
       // o texto foi medido com a fonte de reserva: com a fonte de verdade carregada, mede de novo (07/10: título saía da tela)
       try{if(typeof __caber!=="undefined")__caber.forEach(function(x){if(x[0].isConnected)caber(x[0],x[1],true)})}catch(e){}
-      try{if(typeof montar==="function"&&window.__remontar){montar(window.CAMPOS||{});vistos=0;aplicarKit()}}catch(e){}avisa({tipo:"pronto"})});
+      try{if(typeof montar==="function"&&window.__remontar){montar(window.CAMPOS||{});vistos=0;aplicarKit();if(typeof __caber!=="undefined")__caber.forEach(function(x){if(x[0].isConnected)caber(x[0],x[1],true)})}}catch(e){}avisa({tipo:"pronto"})});
   }
   if(document.readyState==="complete")iniciar();else addEventListener("load",iniciar);
 })();
@@ -313,11 +309,11 @@ export const MODELOS_DE_MOTION: Record<string, ModeloDeMotion> = {
     id: "abertura", nome: "Abertura com logo", duracao: 4.5,
     descricao: "Linha que se desenha, logo, nome subindo letra a letra, frase e selo. Primeiros segundos do vídeo.",
     campos: [
-      { chave: "nome", rotulo: "Nome", tipo: "texto", valor: "CORA" },
-      { chave: "frase", rotulo: "Frase", tipo: "texto", valor: "mind de Design e Vídeo" },
-      { chave: "selo", rotulo: "Selo (número no começo conta)", tipo: "texto", valor: "8 minds no mesmo time" },
+      { chave: "nome", rotulo: "Nome", tipo: "texto", valor: "ATENÇÃO" },
+      { chave: "frase", rotulo: "Frase", tipo: "texto", valor: "espaço confinado" },
+      { chave: "selo", rotulo: "Selo (número no começo conta)", tipo: "texto", valor: "3 passos antes de entrar" },
       { chave: "logo", rotulo: "Logo", tipo: "midia", valor: "" },
-      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#3D61FF" },
+      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#1F89CA" },
       { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#0A0A0A" },
     ],
     codigo: `<div id="palco"><div id="fundo"></div><div id="linha"></div><img id="logo" alt="" data-parte="logo"><div id="nome" data-parte="nome"></div><div id="frase" data-parte="frase"></div><div id="selo" data-parte="selo"></div></div>
@@ -327,7 +323,7 @@ export const MODELOS_DE_MOTION: Record<string, ModeloDeMotion> = {
 #logo{left:0;right:0;margin:auto;top:222px;height:24px;width:auto}
 #nome{left:0;right:0;top:316px;display:flex;justify-content:center;gap:2px;font:700 96px/1 Rajdhani,sans-serif;color:#fff;white-space:nowrap}
 #nome span{position:relative;display:inline-block}
-#frase{left:20px;right:20px;top:428px;text-align:center;font:italic 600 22px 'Playfair Display',serif;color:#cfd6ff}
+#frase{left:20px;right:20px;top:428px;text-align:center;font:italic 600 22px 'Playfair Display',serif;color:#DBEEFA}
 #selo{left:50%;top:484px;padding:8px 18px;border-radius:99px;font:500 14px Inter,sans-serif;color:#fff;white-space:nowrap}
 </style>
 <script>
@@ -373,7 +369,7 @@ function desenhar(t, dur) {
       { chave: "resposta", rotulo: "Cartão de resposta", tipo: "texto", valor: "Montagem pronta · 44 s" },
       { chave: "botao", rotulo: "Botão", tipo: "texto", valor: "Aprovar corte" },
       { chave: "imagem", rotulo: "Imagem no cartão (print, capa)", tipo: "midia", valor: "" },
-      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#3D61FF" },
+      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#1F89CA" },
       { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#0A0A0A" },
     ],
     codigo: `<div id="palco"><div id="fundo"></div><div id="tit" data-parte="titulo"></div>
@@ -388,12 +384,12 @@ function desenhar(t, dur) {
 #fone{left:70px;top:150px;width:220px;height:440px;border-radius:30px;background:#0f1117;border:6px solid #1d2130;box-shadow:0 30px 60px #0008;overflow:hidden}
 #topo{left:0;right:0;top:0;height:46px;border-bottom:1px solid #1d2130;display:flex;align-items:center;gap:8px;padding:0 12px;font:600 12px Inter,sans-serif;color:#fff}
 #topo *{position:static}
-#av{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#ff7a59,#d9412b);display:inline-block}
+#av{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#47A6E1,#1A71A8);display:inline-block}
 #b1{right:10px;top:62px;max-width:160px;padding:8px 10px;border-radius:12px 12px 2px 12px;font:12px/1.35 Inter,sans-serif;color:#fff}
 #b2{left:10px;top:122px;padding:8px 10px;border-radius:12px 12px 12px 2px;background:#1b1f2b;font:12px Inter,sans-serif;color:#cfd3dd}
 #card{left:10px;right:10px;top:166px;border-radius:12px;background:#161a25;border:1px solid #262b3a;padding:10px;font:12px Inter,sans-serif;color:#fff}
 #card>*{position:relative;display:block}
-#capa{height:96px;border-radius:8px;margin-bottom:8px;background:linear-gradient(135deg,#2a3566,#121628) center/cover}
+#capa{height:96px;border-radius:8px;margin-bottom:8px;background:linear-gradient(135deg,#1A71A8,#132238) center/cover}
 #trilho{margin-top:8px;height:4px;border-radius:4px;background:#262b3a}
 #barra{height:4px;border-radius:4px;width:0}
 #btn{left:10px;right:10px;top:338px;padding:10px 0;border-radius:10px;text-align:center;font:600 13px Inter,sans-serif;color:#fff}
@@ -431,11 +427,11 @@ function desenhar(t, dur) {
     id: "tipografia", nome: "Tipografia", duracao: 4.5,
     descricao: "Uma palavra grande, uma ponte em itálico, uma palavra riscada e a virada que bate na tela. Para a frase central.",
     campos: [
-      { chave: "palavra", rotulo: "Palavra grande", tipo: "texto", valor: "IA" },
+      { chave: "palavra", rotulo: "Palavra grande", tipo: "texto", valor: "EPI" },
       { chave: "ponte", rotulo: "Ponte (itálico)", tipo: "texto", valor: "não é" },
-      { chave: "riscada", rotulo: "Palavra riscada", tipo: "texto", valor: "ferramenta." },
-      { chave: "virada", rotulo: "Virada", tipo: "texto", valor: "É TIME." },
-      { chave: "cor", rotulo: "Cor da virada", tipo: "cor", valor: "#3D61FF" },
+      { chave: "riscada", rotulo: "Palavra riscada", tipo: "texto", valor: "detalhe." },
+      { chave: "virada", rotulo: "Virada", tipo: "texto", valor: "É VIDA." },
+      { chave: "cor", rotulo: "Cor da virada", tipo: "cor", valor: "#1F89CA" },
       { chave: "risco", rotulo: "Cor do risco", tipo: "cor", valor: "#E41A11" },
       { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#0A0A0A" },
     ],
@@ -480,14 +476,14 @@ function desenhar(t, dur) {
     id: "numero", nome: "Número com barras", duracao: 4.5,
     descricao: "Rótulo, número que conta até o valor e barras que crescem em sequência. Para um resultado.",
     campos: [
-      { chave: "rotulo", rotulo: "Rótulo", tipo: "texto", valor: "tempo de edição por vídeo" },
+      { chave: "rotulo", rotulo: "Rótulo", tipo: "texto", valor: "tempo de conferência" },
       { chave: "prefixo", rotulo: "Antes do número", tipo: "texto", valor: "−" },
       { chave: "valor", rotulo: "Número", tipo: "texto", valor: "63" },
       { chave: "sufixo", rotulo: "Depois do número", tipo: "texto", valor: "%" },
-      { chave: "frase", rotulo: "Frase", tipo: "texto", valor: "com a Cora no time" },
+      { chave: "frase", rotulo: "Frase", tipo: "texto", valor: "com o checklist na mão" },
       { chave: "antes", rotulo: "Legenda da 1ª barra", tipo: "texto", valor: "antes" },
       { chave: "depois", rotulo: "Legenda da última barra", tipo: "texto", valor: "depois" },
-      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#3D61FF" },
+      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#1F89CA" },
       { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#0A0A0A" },
     ],
     codigo: `<div id="palco"><div id="fundo"></div><div id="rot" data-parte="rotulo"></div><div id="num" data-parte="numero"></div><div id="frase" data-parte="frase"></div><div id="barras" data-parte="barras"></div><div id="eixo"><span id="ea"></span><span id="ed"></span></div></div>
@@ -534,7 +530,7 @@ Object.assign(MODELOS_DE_MOTION, {
     campos: [
       { chave: "nome", rotulo: "Nome", tipo: "texto", valor: "Seu nome" },
       { chave: "cargo", rotulo: "Cargo", tipo: "texto", valor: "Cargo · Empresa" },
-      { chave: "cor", rotulo: "Cor da barra", tipo: "cor", valor: "#3D61FF" },
+      { chave: "cor", rotulo: "Cor da barra", tipo: "cor", valor: "#1F89CA" },
     ],
     codigo: `<div id="palco"><div id="etiqueta" data-parte="etiqueta"><i id="barra"></i><div id="caixa"><b id="nome"></b><span id="cargo"></span></div></div></div>
 <style>${PALCO}
@@ -567,7 +563,7 @@ function desenhar(t, dur) {
     campos: [
       { chave: "frase", rotulo: "Frase", tipo: "texto", valor: "Isso muda tudo" },
       { chave: "destaque", rotulo: "Palavra em destaque", tipo: "texto", valor: "tudo" },
-      { chave: "cor", rotulo: "Cor do destaque", tipo: "cor", valor: "#3D61FF" },
+      { chave: "cor", rotulo: "Cor do destaque", tipo: "cor", valor: "#1F89CA" },
     ],
     codigo: `<div id="palco"><div id="linha" data-parte="frase"></div></div>
 <style>${PALCO}
@@ -600,10 +596,10 @@ function desenhar(t, dur) {
     id: "topico", nome: "Título de tópico", duracao: 3, porCima: true,
     descricao: "No alto da tela: uma palavra em serifa e o termo entre aspas em letra grossa, com um segundo termo opcional ligado por um itálico. Para listas e tutoriais.",
     campos: [
-      { chave: "antes", rotulo: "Antes (serifa)", tipo: "texto", valor: "Use" },
-      { chave: "termo", rotulo: "Termo (grosso, entre aspas)", tipo: "texto", valor: "KEYBOARD" },
-      { chave: "ligacao", rotulo: "Ligação (itálico)", tipo: "texto", valor: "ou" },
-      { chave: "termo2", rotulo: "Segundo termo (vazio = sem)", tipo: "texto", valor: "TYPING" },
+      { chave: "antes", rotulo: "Antes (serifa)", tipo: "texto", valor: "Confira" },
+      { chave: "termo", rotulo: "Termo (grosso, entre aspas)", tipo: "texto", valor: "BATERIA" },
+      { chave: "ligacao", rotulo: "Ligação (itálico)", tipo: "texto", valor: "e" },
+      { chave: "termo2", rotulo: "Segundo termo (vazio = sem)", tipo: "texto", valor: "SENSOR" },
       { chave: "cor", rotulo: "Cor", tipo: "cor", valor: "#F2E4B6" },
     ],
     codigo: `<div id="palco"><div id="topico" data-parte="topico"><div id="antes"></div><div id="t1"></div><div id="lig"></div><div id="t2"></div></div></div>
@@ -645,7 +641,7 @@ function desenhar(t, dur) {
     descricao: "No meio da tela: \"Episódio 1\" em itálico entre linhas finas, o título em serifa alta e estreita, e os créditos embaixo. Para séries.",
     campos: [
       { chave: "episodio", rotulo: "Episódio", tipo: "texto", valor: "Episódio 1" },
-      { chave: "titulo", rotulo: "Título (quebre a linha com |)", tipo: "texto", valor: "AS LIÇÕES|DA TAY" },
+      { chave: "titulo", rotulo: "Título (quebre a linha com |)", tipo: "texto", valor: "ANTES|DE ENTRAR" },
       { chave: "creditos", rotulo: "Créditos (separe com ·)", tipo: "texto", valor: "Direção · Roteiro · Edição" },
       { chave: "cor", rotulo: "Cor", tipo: "cor", valor: "#FFFFFF" },
     ],
@@ -693,7 +689,7 @@ function desenhar(t, dur) {
     id: "cromada", nome: "Abertura cromada", duracao: 3, porCima: true,
     descricao: "Frases gigantes em letras cromadas (prata), uma por vez, trocando seco no ritmo da fala. Por cima do vídeo; com o fundo tirado, ligue \"Atrás da pessoa\" para a cabeça passar na frente.",
     campos: [
-      { chave: "frases", rotulo: "Frases (separe com |; / quebra a linha)", tipo: "texto", valor: "ISSO É / O QUE | 100% | EDITADO / PELA CORA" },
+      { chave: "frases", rotulo: "Frases (separe com |; / quebra a linha)", tipo: "texto", valor: "ANTES / DE ENTRAR | 100% | DETECTOR / CONFERIDO" },
       { chave: "fundo", rotulo: "Fundo (vazio = o vídeo aparece)", tipo: "cor", valor: "" },
       // 15/10: o campo existia mas a cena não lia (o Rodrigo trocou e nada mudou). Agora pinta o metal: branco = prata
       { chave: "brilho", rotulo: "Cor do metal (branco = prata)", tipo: "cor", valor: "#FFFFFF" },
@@ -753,9 +749,9 @@ function desenhar(t, dur) {
     campos: [
       { chave: "marca", rotulo: "Marca (pequena, em cima)", tipo: "texto", valor: "Sua marca" },
       { chave: "nome", rotulo: "Nome do produto", tipo: "texto", valor: "Nome do produto" },
-      { chave: "itens", rotulo: "Dados (separe com |; \"valor: rótulo\")", tipo: "texto", valor: "8 minds: no mesmo time | 24/7: trabalhando | 1 tela: tudo junto" },
+      { chave: "itens", rotulo: "Dados (separe com |; \"valor: rótulo\")", tipo: "texto", valor: "4 gases: ao mesmo tempo | 24 h: de bateria | 1 botão: para ligar" },
       { chave: "preco", rotulo: "Preço (vazio = sem etiqueta)", tipo: "texto", valor: "R$ 997" },
-      { chave: "rotulo_preco", rotulo: "Rótulo do preço", tipo: "texto", valor: "por mês" },
+      { chave: "rotulo_preco", rotulo: "Rótulo do preço", tipo: "texto", valor: "a partir de" },
       { chave: "etiqueta", rotulo: "Cor da etiqueta", tipo: "cor", valor: "#E53935" },
       { chave: "cor", rotulo: "Cor do texto", tipo: "cor", valor: "#FFFFFF" },
     ],
@@ -764,9 +760,9 @@ function desenhar(t, dur) {
 #ficha{left:16px;top:64px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-shadow:0 2px 10px #000c}
 #ficha *{position:relative}
 #ficha .marca{font:700 8px/1 Inter,sans-serif;letter-spacing:.12em;opacity:.85}
-#ficha .nome{font:400 25px/.95 'Archivo Black',sans-serif;margin-bottom:3px}
+#ficha .nome{font:400 25px/1.15 'Archivo Black',sans-serif;margin-bottom:3px}
 #ficha .i{display:flex;flex-direction:column;transform-origin:0 50%}
-#ficha .v{font:400 20px/1 'Archivo Black',sans-serif}
+#ficha .v{font:400 20px/1.25 'Archivo Black',sans-serif}
 #ficha .r{font:700 7px/1.3 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
 #ficha .preco{margin-top:2px;padding:3px 7px;border-radius:4px;font:400 19px/1 'Archivo Black',sans-serif;color:#fff;text-shadow:none;box-shadow:0 4px 14px #0006}
 </style>
@@ -804,12 +800,12 @@ function desenhar(t, dur) {
     descricao: "Chamada final: \"Comente EDIT\" com a palavra em destaque, os comentários chegando um a um e a resposta azul na DM. Tela cheia escura (ou por cima, sem fundo).",
     campos: [
       { chave: "antes", rotulo: "Antes da palavra", tipo: "texto", valor: "Comente" },
-      { chave: "palavra", rotulo: "Palavra", tipo: "texto", valor: "CORA" },
+      { chave: "palavra", rotulo: "Palavra", tipo: "texto", valor: "GÁS" },
       { chave: "sub", rotulo: "Embaixo", tipo: "texto", valor: "e eu te mando o guia" },
-      { chave: "comentarios", rotulo: "Comentários (separe com |; \"Nome: texto\")", tipo: "texto", valor: "Maya: CORA 🙏 | Sam: CORA" },
+      { chave: "comentarios", rotulo: "Comentários (separe com |; \"Nome: texto\")", tipo: "texto", valor: "Ana: GÁS 🙏 | Bruno: GÁS" },
       { chave: "resposta", rotulo: "Resposta na DM (vazio = sem)", tipo: "texto", valor: "DM enviada ✓ Confira sua caixa de entrada." },
       { chave: "entregue", rotulo: "Embaixo da resposta", tipo: "texto", valor: "Entregue" },
-      { chave: "cor", rotulo: "Cor da palavra", tipo: "cor", valor: "#FF8A3D" },
+      { chave: "cor", rotulo: "Cor da palavra", tipo: "cor", valor: "#7BC0EA" },
       { chave: "fundo", rotulo: "Fundo (vazio = o vídeo aparece)", tipo: "cor", valor: "#0E0E10" },
     ],
     codigo: `<div id="palco"><div id="fundo"></div><div id="tit" data-parte="titulo"><div id="l1"></div><div id="l2"></div></div><div id="bolhas" data-parte="bolhas"></div></div>
@@ -834,7 +830,7 @@ function montar(c) {
   document.getElementById("fundo").style.background = c.fundo || "transparent";
   var l1 = document.getElementById("l1"); l1.innerHTML = "";
   l1.appendChild(document.createTextNode((c.antes || "") + " "));
-  var w = document.createElement("span"); w.textContent = c.palavra || ""; w.style.color = c.cor || "#FF8A3D"; l1.appendChild(w); caber(l1, 328);
+  var w = document.createElement("span"); w.textContent = c.palavra || ""; w.style.color = c.cor || "#7BC0EA"; l1.appendChild(w); caber(l1, 328);
   document.getElementById("l2").textContent = c.sub || "";
   var b = document.getElementById("bolhas"); b.innerHTML = ""; itens = [];
   String(c.comentarios || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (m) {
@@ -897,11 +893,11 @@ function desenhar(t, dur) {
     campos: [
       { chave: "nome", rotulo: "Nome", tipo: "texto", valor: "NOME DA PESSOA" },
       { chave: "cargo", rotulo: "Etiqueta (cargo)", tipo: "texto", valor: "Cargo na empresa" },
-      { chave: "frase", rotulo: "Frase no papel", tipo: "texto", valor: "“E sinceramente… é melhor que eu.”" },
-      { chave: "destaque", rotulo: "Trecho com marca-texto", tipo: "texto", valor: "é melhor que eu." },
-      { chave: "icone", rotulo: "Adesivo (um símbolo ou emoji; vazio = sem)", tipo: "texto", valor: "✳" },
+      { chave: "frase", rotulo: "Frase no papel", tipo: "texto", valor: "“A gente só entra… depois de medir o ar.”" },
+      { chave: "destaque", rotulo: "Trecho com marca-texto", tipo: "texto", valor: "depois de medir o ar." },
+      { chave: "icone", rotulo: "Adesivo (um símbolo ou emoji; vazio = sem)", tipo: "texto", valor: "!" },
       { chave: "imagem", rotulo: "Adesivo com imagem (opcional)", tipo: "midia", valor: "" },
-      { chave: "cor_icone", rotulo: "Cor do símbolo", tipo: "cor", valor: "#E8622C" },
+      { chave: "cor_icone", rotulo: "Cor do símbolo", tipo: "cor", valor: "#1F89CA" },
       { chave: "marca_texto", rotulo: "Cor do marca-texto", tipo: "cor", valor: "#FFE14D" },
       { chave: "circulo", rotulo: "Cor do círculo desenhado", tipo: "cor", valor: "#E53935" },
     ],
@@ -941,7 +937,7 @@ function montar(c) {
     fr.appendChild(marca); poe(d, marca); poe(frase.slice(k + d.length), fr);
   } else poe(frase, fr);
   var ic = document.getElementById("ic"), im = document.getElementById("img");
-  ic.textContent = c.imagem ? "" : (c.icone || ""); ic.style.color = c.cor_icone || "#E8622C";
+  ic.textContent = c.imagem ? "" : (c.icone || ""); ic.style.color = c.cor_icone || "#1F89CA";
   if (c.imagem) { im.src = c.imagem; im.style.display = "block"; }
   document.getElementById("adesivo").style.display = (c.icone || c.imagem) ? "grid" : "none";
   document.getElementById("cp").setAttribute("stroke", c.circulo || "#E53935");
@@ -966,7 +962,7 @@ function desenhar(t, dur) {
     id: "conversa", nome: "Bolhas de conversa", duracao: 4, porCima: true,
     descricao: "Mensagens de chat entrando uma a uma, como no celular: as recebidas à esquerda (cinza, com o nome de quem mandou) e as enviadas à direita (azul), com \"Entregue\" e uma reação. Para exemplo, prova social, pergunta e resposta.",
     campos: [
-      { chave: "mensagens", rotulo: "Mensagens (separe com |; > no começo = enviada, à direita; \"Nome: \" = quem mandou)", tipo: "texto", valor: "viu isso? 👀 | > quem editou?? | Cora: Eu. Tudo. | > olha isso! 🤯" },
+      { chave: "mensagens", rotulo: "Mensagens (separe com |; > no começo = enviada, à direita; \"Nome: \" = quem mandou)", tipo: "texto", valor: "posso entrar? | > já mediu o ar? | Bruno: Medi. Tudo certo. | > então vamos 👷" },
       { chave: "entregue", rotulo: "Embaixo da última enviada (vazio = sem)", tipo: "texto", valor: "Entregue" },
       { chave: "reacao", rotulo: "Reação na última mensagem (emoji; vazio = sem)", tipo: "texto", valor: "" },
       { chave: "fundo", rotulo: "Cor da recebida", tipo: "cor", valor: "#E9E9EB" },
@@ -1017,28 +1013,28 @@ function desenhar(t, dur) {
 </script>`,
   },
   chat_dnos: {
-    id: "chat_dnos", nome: "Chat do dn.os", duracao: 8,
-    descricao: "A frase sozinha primeiro; depois a janela do chat do dn.os sobe e a conversa acontece: a pessoa digita e envia, um mind digita e responde com as atividades concluídas, e outro mind pede uma decisão (\"Precisa de você\") que é aprovada. Para mostrar os minds trabalhando, em estilo SaaS. Tela cheia, 6 a 10 s.",
+    id: "chat_dnos", nome: "Chat do HS.OS", duracao: 8,
+    descricao: "A frase sozinha primeiro; depois a janela do chat do HS.OS sobe e a conversa acontece: a pessoa digita e envia, um agente digita e responde com as atividades concluídas, e outro agente pede uma decisão (\"Precisa de você\") que é aprovada. Para mostrar os agentes trabalhando, em estilo SaaS. Tela cheia, 6 a 10 s.",
     campos: [
       { chave: "titulo", rotulo: "Frase (1ª linha)", tipo: "texto", valor: "Seu time de IA" },
       { chave: "destaque", rotulo: "Frase (2ª linha, em destaque)", tipo: "texto", valor: "trabalhando junto." },
-      { chave: "chat", rotulo: "Nome do chat no topo", tipo: "texto", valor: "Vendas da semana" },
-      { chave: "pedido", rotulo: "Mensagem da pessoa", tipo: "texto", valor: "@Milo como fechamos a semana? @Rock e os leads?" },
-      { chave: "mind1", rotulo: "1º mind (nome)", tipo: "texto", valor: "Milo" },
-      { chave: "area1", rotulo: "1º mind (área)", tipo: "texto", valor: "Dados" },
-      { chave: "cor1", rotulo: "1º mind (cor)", tipo: "cor", valor: "#2DD4BF" },
-      { chave: "avatar1", rotulo: "1º mind (foto)", tipo: "midia", valor: "" },
-      { chave: "resposta", rotulo: "Resposta do 1º mind (**negrito**)", tipo: "texto", valor: "Fechamos **R$ 482 mil**, 18% acima da meta. Destaque: linha Pro com **41% da receita**." },
-      { chave: "atividades", rotulo: "Atividades concluídas (separe com |)", tipo: "texto", valor: "Consultou o CRM | Comparou com a meta da semana" },
-      { chave: "mind2", rotulo: "2º mind (nome; vazio = sem)", tipo: "texto", valor: "Rock" },
-      { chave: "area2", rotulo: "2º mind (área)", tipo: "texto", valor: "Comercial" },
-      { chave: "cor2", rotulo: "2º mind (cor)", tipo: "cor", valor: "#F04438" },
-      { chave: "avatar2", rotulo: "2º mind (foto)", tipo: "midia", valor: "" },
-      { chave: "pergunta", rotulo: "Pergunta do 2º mind", tipo: "texto", valor: "23 leads abriram a proposta hoje. Mando a sequência de follow-up?" },
-      { chave: "opcoes", rotulo: "Opções (separe com |; a 1ª é a escolhida)", tipo: "texto", valor: "Sim, pode mandar | Só os 10 mais quentes" },
+      { chave: "chat", rotulo: "Nome do chat no topo", tipo: "texto", valor: "Operação da semana" },
+      { chave: "pedido", rotulo: "Mensagem da pessoa", tipo: "texto", valor: "@Guardi como foi a semana? @Cora e o vídeo?" },
+      { chave: "mind1", rotulo: "1º agente (nome)", tipo: "texto", valor: "Guardi" },
+      { chave: "area1", rotulo: "1º agente (área)", tipo: "texto", valor: "Assistente" },
+      { chave: "cor1", rotulo: "1º agente (cor)", tipo: "cor", valor: "#2DD4BF" },
+      { chave: "avatar1", rotulo: "1º agente (foto)", tipo: "midia", valor: "" },
+      { chave: "resposta", rotulo: "Resposta do 1º agente (**negrito**)", tipo: "texto", valor: "Foram **48 calibrações**, 12% acima da semana passada. **Nenhum prazo** ficou para trás." },
+      { chave: "atividades", rotulo: "Atividades concluídas (separe com |)", tipo: "texto", valor: "Consultou a agenda | Comparou com a semana anterior" },
+      { chave: "mind2", rotulo: "2º agente (nome; vazio = sem)", tipo: "texto", valor: "Cora" },
+      { chave: "area2", rotulo: "2º agente (área)", tipo: "texto", valor: "Vídeo" },
+      { chave: "cor2", rotulo: "2º agente (cor)", tipo: "cor", valor: "#F04438" },
+      { chave: "avatar2", rotulo: "2º agente (foto)", tipo: "midia", valor: "" },
+      { chave: "pergunta", rotulo: "Pergunta do 2º agente", tipo: "texto", valor: "O vídeo sobre espaço confinado está pronto. Posso gerar o final?" },
+      { chave: "opcoes", rotulo: "Opções (separe com |; a 1ª é a escolhida)", tipo: "texto", valor: "Sim, pode gerar | Quero ver antes" },
       { chave: "logo", rotulo: "Logo", tipo: "midia", valor: "" },
-      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#3D61FF" },
-      { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#04070F" },
+      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#1F89CA" },
+      { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#08121D" },
     ],
     codigo: `<div id="palco"><div id="fundo"></div><div id="vert"><div id="tit" data-parte="titulo"></div><img id="logo" alt="" data-parte="logo">
 <div id="cena" data-parte="chat"><div id="janela">
@@ -1059,7 +1055,7 @@ function desenhar(t, dur) {
 #tit em{font-style:italic;display:block}
 #logo{left:0;right:0;margin:auto;bottom:11px;height:11px;width:auto}
 #cena{left:20px;right:20px;top:122px;bottom:34px;transform-origin:50% 40%}
-#janela{position:absolute;inset:0;border-radius:16px;background:linear-gradient(180deg,#0F1729,#0A1020);border:1px solid #ffffff17;box-shadow:0 30px 70px #000a,0 0 0 1px #ffffff06 inset;overflow:hidden}
+#janela{position:absolute;inset:0;border-radius:16px;background:linear-gradient(180deg,#132238,#0D1B2A);border:1px solid #ffffff17;box-shadow:0 30px 70px #000a,0 0 0 1px #ffffff06 inset;overflow:hidden}
 #janela *{position:relative}
 #topo{position:absolute!important;left:0;right:0;top:0;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #ffffff10;font:700 11px Sora,sans-serif;color:#F0F4FF}
 #bol{display:flex;gap:4px}#bol i{width:6px;height:6px;border-radius:9px;background:#ffffff22;display:block}
@@ -1072,11 +1068,11 @@ function desenhar(t, dur) {
 .av{width:23px;height:23px;border-radius:7px;display:block;background-size:cover;background-position:center}
 .nm{font:700 12px Sora,sans-serif;color:#F0F4FF}
 .ar{font:500 7.5px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:5px}
-.mind .bal{max-width:96%;padding:9px 12px;border-radius:3px 14px 14px 14px;background:#141E33;border-left:2px solid;font:400 12.5px/1.45 Inter,sans-serif;color:#DDE4F5}
+.mind .bal{max-width:96%;padding:9px 12px;border-radius:3px 14px 14px 14px;background:#1A2F4A;border-left:2px solid;font:400 12.5px/1.45 Inter,sans-serif;color:#DDE4F5}
 .mind .bal b{color:#fff;font-weight:700}
-.dig{position:absolute!important;left:0;top:30px;display:flex;gap:4px;padding:9px 11px;border-radius:3px 13px 13px 13px;background:#141E33}
+.dig{position:absolute!important;left:0;top:30px;display:flex;gap:4px;padding:9px 11px;border-radius:3px 13px 13px 13px;background:#1A2F4A}
 .dig i{width:5px;height:5px;border-radius:9px;background:#A8B3C7;display:block}
-.ativ{margin-top:7px;width:96%;border:1px solid #ffffff12;border-radius:10px;padding:7px 9px;background:#0B1120}
+.ativ{margin-top:7px;width:96%;border:1px solid #ffffff12;border-radius:10px;padding:7px 9px;background:#0D1B2A}
 .ok{font:600 8px 'JetBrains Mono',monospace;letter-spacing:.12em;margin-bottom:4px}
 .lin div{display:flex;align-items:center;gap:6px;font:500 11px/1.9 Inter,sans-serif;color:#C9D2E6}
 .lin s{text-decoration:none;font-weight:700}
@@ -1085,7 +1081,7 @@ function desenhar(t, dur) {
 .pq{font:500 12.5px/1.4 Inter,sans-serif;color:#F0F4FF;margin-bottom:8px}
 .ops{display:flex;flex-wrap:nowrap;gap:6px}
 .ops span{display:inline-block;padding:7px 11px;border-radius:9px;border:1px solid #ffffff26;font:600 10.5px Inter,sans-serif;color:#E6ECFA;background:#ffffff08;white-space:nowrap}
-#campo{position:absolute!important;left:12px;right:12px;bottom:12px;height:34px;border-radius:11px;border:1px solid #ffffff17;background:#0B1120;display:flex;align-items:center;padding:0 40px 0 12px;font:500 11.5px Inter,sans-serif;color:#F0F4FF;white-space:nowrap;overflow:hidden}
+#campo{position:absolute!important;left:12px;right:12px;bottom:12px;height:34px;border-radius:11px;border:1px solid #ffffff17;background:#0D1B2A;display:flex;align-items:center;padding:0 40px 0 12px;font:500 11.5px Inter,sans-serif;color:#F0F4FF;white-space:nowrap;overflow:hidden}
 #ph{position:absolute!important;left:12px;color:#6B7895}
 #env{position:absolute!important;right:5px;top:5px;width:24px;height:24px;border-radius:8px;display:block}
 /* deitado (16:9): a frase à esquerda e a janela do chat à direita */
@@ -1095,7 +1091,7 @@ body.fmt-horizontal #logo{left:30px;right:auto;margin:0;bottom:24px}
 #env:after{content:"";position:absolute;left:8px;top:7px;border-left:9px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
 </style>
 <script>
-${PRELUDIO_ADAPTAVEL}var dxTit = null, Q = {}, palavrasTit = [], linhas = [], opcoes = [], pedido = "", temM2 = true, cor = "#3D61FF";
+${PRELUDIO_ADAPTAVEL}var dxTit = null, Q = {}, palavrasTit = [], linhas = [], opcoes = [], pedido = "", temM2 = true, cor = "#1F89CA";
 function q(s) { return document.querySelector(s); }
 function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 function negrito(s) { return esc(s).replace(/\\*\\*(.+?)\\*\\*/g, "<b>$1</b>").replace(/(@[\\wÀ-ú.]+)/g, "<b>$1</b>"); }
@@ -1107,11 +1103,11 @@ function mind(el, nome, area, c, foto) {
   else { av.style.background = "linear-gradient(135deg," + c + "," + c + "99)"; av.textContent = String(nome || "?").charAt(0); av.style.cssText += ";font:700 11px/23px Sora,sans-serif;color:#fff;text-align:center"; }
 }
 function montar(c) {
-  cor = c.cor || "#3D61FF";
+  cor = c.cor || "#1F89CA";
   // minds oficiais: imagem e cor certas pelo nome (a foto de outro mind ou a cor padrão não passam)
   c.avatar1 = fotoDoMind(c.mind1, c.avatar1); c.cor1 = corDoMind(c.mind1, c.cor1, "#2DD4BF");
   c.avatar2 = fotoDoMind(c.mind2, c.avatar2); c.cor2 = corDoMind(c.mind2, c.cor2, "#F04438");
-  q("#fundo").style.background = "radial-gradient(90% 55% at 50% 30%," + cor + "2e 0%,transparent 65%)," + (c.fundo || "#04070F");
+  q("#fundo").style.background = "radial-gradient(90% 55% at 50% 30%," + cor + "2e 0%,transparent 65%)," + (c.fundo || "#08121D");
   var tit = q("#tit"); tit.innerHTML = "";
   var l1 = document.createElement("div"); tit.appendChild(l1);
   var l2 = document.createElement("em"); l2.style.color = cor; tit.appendChild(l2);
@@ -1135,7 +1131,7 @@ function montar(c) {
   if (temM2) {
     mind(m2, c.mind2, c.area2, c.cor2 || "#F04438", c.avatar2);
     var pv = m2.querySelector(".pv"); pv.style.background = cor + "14"; pv.style.border = "1px solid " + cor + "55";
-    m2.querySelector(".rt").style.color = "#7D97FF";
+    m2.querySelector(".rt").style.color = "#7BC0EA";
     m2.querySelector(".pq").textContent = c.pergunta || "";
     var ops = m2.querySelector(".ops"); ops.innerHTML = ""; opcoes = [];
     String(c.opcoes || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3).forEach(function (o) {
@@ -1169,7 +1165,7 @@ function desenhar(t, dur) {
   q("#env").style.transform = "scale(" + (1 + 0.18 * Math.sin(entre(t, T(2.85), T(3.10)) * Math.PI)) + ")";
   var e = mola(entre(t, T(2.95), T(3.30))), eu = q("#eu");
   eu.style.opacity = cl(e * 3); eu.style.transform = "translateY(" + (1 - e) * 14 + "px) scale(" + (0.9 + 0.1 * e) + ")"; eu.style.transformOrigin = "100% 100%";
-  // 4. o 1º mind digita e responde, com as atividades
+  // 4. o 1º agente digita e responde, com as atividades
   var m1 = q("#m1"), c1 = mov.assenta(t, T(3.40), 0.5);
   m1.querySelector(".cab").style.opacity = c1; m1.querySelector(".cab").style.transform = "translateX(" + (1 - c1) * -10 + "px)";
   var d = m1.querySelector(".dig"), digitando = t >= T(3.50) && t < T(4.15);
@@ -1180,7 +1176,7 @@ function desenhar(t, dur) {
   var at = m1.querySelector(".ativ"), pa = mov.assenta(t, T(4.70), 0.45);
   at.style.opacity = pa; at.style.transform = "translateY(" + (1 - pa) * 10 + "px)";
   linhas.forEach(function (l, i) { var p = mov.assenta(t, T(4.85) + i * 0.16, 0.4); l.style.opacity = p; l.style.transform = "translateX(" + (1 - p) * -8 + "px)"; });
-  // 5. o 2º mind pede uma decisão, e a 1ª opção é escolhida
+  // 5. o 2º agente pede uma decisão, e a 1ª opção é escolhida
   if (temM2) {
     var m2 = q("#m2"), p2 = mov.assenta(t, T(5.45), 0.55);
     m2.style.opacity = p2; m2.style.transform = "translateY(" + (1 - p2) * 18 + "px)";
@@ -1199,19 +1195,19 @@ function desenhar(t, dur) {
 </script>`,
   },
   apresentacao_mind: {
-    id: "apresentacao_mind", nome: "Apresentação de um mind", duracao: 8,
-    descricao: "O mind cai no centro (amassa no chão, onda de luz na cor dele), o nome entra grande com a área; depois ele vira o avatar de uma tela do dn.os e mostra o trabalho: título, números contando, gráfico e passos concluídos. Para apresentar um mind ou o que ele entrega. Tela cheia, 7 a 10 s.",
+    id: "apresentacao_mind", nome: "Apresentação de um agente", duracao: 8,
+    descricao: "O agente cai no centro (amassa no chão, onda de luz na cor dele), o nome entra grande com a área; depois ele vira o avatar de uma tela do HS.OS e mostra o trabalho: título, números contando, gráfico e passos concluídos. Para apresentar um agente ou o que ele entrega. Tela cheia, 7 a 10 s.",
     campos: [
-      { chave: "mind", rotulo: "Nome do mind", tipo: "texto", valor: "Milo" },
-      { chave: "area", rotulo: "Área", tipo: "texto", valor: "Dados" },
-      { chave: "cor", rotulo: "Cor do mind", tipo: "cor", valor: "#2DD4BF" },
-      { chave: "foto", rotulo: "Imagem do mind (fundo transparente)", tipo: "midia", valor: "" },
+      { chave: "mind", rotulo: "Nome do agente", tipo: "texto", valor: "Guardi" },
+      { chave: "area", rotulo: "Área", tipo: "texto", valor: "Assistente" },
+      { chave: "cor", rotulo: "Cor do agente", tipo: "cor", valor: "#2DD4BF" },
+      { chave: "foto", rotulo: "Imagem do agente (fundo transparente)", tipo: "midia", valor: "" },
       { chave: "titulo", rotulo: "Título da tela", tipo: "texto", valor: "Resultados · setembro" },
-      { chave: "numeros", rotulo: "Números (valor: rótulo, separe com |; até 3)", tipo: "texto", valor: "R$ 1,92 mi: Receita | 312: Negócios | +18%: vs meta" },
-      { chave: "passos", rotulo: "Passos concluídos (separe com |; até 3)", tipo: "texto", valor: "Puxou o CRM | Comparou com a meta | Montou o painel" },
+      { chave: "numeros", rotulo: "Números (valor: rótulo, separe com |; até 3)", tipo: "texto", valor: "212: Calibrações | 38: Treinamentos | +12%: vs agosto" },
+      { chave: "passos", rotulo: "Passos concluídos (separe com |; até 3)", tipo: "texto", valor: "Leu a agenda | Comparou os meses | Montou o painel" },
       { chave: "pronto", rotulo: "Selo no fim", tipo: "texto", valor: "✓ pronto agora" },
       { chave: "logo", rotulo: "Logo", tipo: "midia", valor: "" },
-      { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#04070F" },
+      { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#08121D" },
     ],
     codigo: `<div id="palco"><div id="fundo"></div><div id="vert">
 <div id="tela" data-parte="tela"><div id="topo"><i id="slot"></i><b id="tnome"></b><span id="tarea"></span><span id="sel"></span></div>
@@ -1232,7 +1228,7 @@ function desenhar(t, dur) {
 #nome *{position:relative}
 #nm{font:800 96px/0.95 Sora,sans-serif;letter-spacing:-.045em;color:#F0F4FF;white-space:nowrap;display:inline-block}
 #ar{font:700 14px 'JetBrains Mono',monospace;letter-spacing:.42em;margin-top:14px;padding-left:.42em;text-transform:uppercase}
-#tela{left:18px;right:18px;top:118px;bottom:46px;border-radius:16px;background:linear-gradient(180deg,#0F1729,#0A1020);border:1px solid #ffffff17;box-shadow:0 30px 70px #000a;overflow:hidden;transform-origin:50% 30%}
+#tela{left:18px;right:18px;top:118px;bottom:46px;border-radius:16px;background:linear-gradient(180deg,#132238,#0D1B2A);border:1px solid #ffffff17;box-shadow:0 30px 70px #000a;overflow:hidden;transform-origin:50% 30%}
 #tela *{position:relative}
 #topo{position:absolute!important;left:0;right:0;top:0;height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #ffffff10}
 #slot{width:30px;height:30px;display:block}
@@ -1241,10 +1237,10 @@ function desenhar(t, dur) {
 #sel{margin-left:auto;font:600 8px 'JetBrains Mono',monospace;padding:4px 8px;border-radius:99px;border:1px solid #ffffff2a;color:#A8B3C7;white-space:nowrap}
 #tt{position:absolute!important;left:14px;right:14px;top:62px;font:700 16px Sora,sans-serif;letter-spacing:-.02em;color:#F0F4FF}
 #nums{position:absolute!important;left:14px;right:14px;top:96px;display:flex;gap:7px}
-#nums>div{flex:1;min-width:0;border-radius:11px;background:#0E1630;border:1px solid #ffffff14;padding:9px 9px 10px}
+#nums>div{flex:1;min-width:0;border-radius:11px;background:#1A2F4A;border:1px solid #ffffff14;padding:9px 9px 10px}
 #nums span{display:block;font:500 8px Inter,sans-serif;color:#A8B3C7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #nums b{display:block;font:800 17px Sora,sans-serif;letter-spacing:-.03em;color:#F0F4FF;margin-top:5px;white-space:nowrap}
-#graf{position:absolute!important;left:14px;right:14px;top:172px;height:184px;border-radius:11px;background:#0E1630;border:1px solid #ffffff14;display:flex;align-items:flex-end;gap:7px;padding:14px 12px}
+#graf{position:absolute!important;left:14px;right:14px;top:172px;height:184px;border-radius:11px;background:#1A2F4A;border:1px solid #ffffff14;display:flex;align-items:flex-end;gap:7px;padding:14px 12px}
 #graf i{flex:1;display:block;border-radius:5px 5px 2px 2px;transform-origin:50% 100%}
 #pas{position:absolute!important;left:14px;right:14px;top:372px;display:flex;flex-direction:column;gap:11px}
 #pas>div{display:flex;align-items:center;gap:9px;font:500 12.5px Inter,sans-serif;color:#C9D2E6}
@@ -1269,7 +1265,7 @@ function fmt(p, k) { if (!p) return ""; var n = (p.num * k).toFixed(p.casas); if
 function montar(c) {
   c.foto = fotoDoMind(c.mind, c.foto); // mind oficial: sempre a imagem dele (12/10)
   C = corDoMind(c.mind, c.cor, "#2DD4BF");
-  q("#fundo").style.background = "radial-gradient(70% 45% at 50% 32%," + C + "33 0%,transparent 70%)," + (c.fundo || "#04070F");
+  q("#fundo").style.background = "radial-gradient(70% 45% at 50% 32%," + C + "33 0%,transparent 70%)," + (c.fundo || "#08121D");
   q("#luz").style.background = "radial-gradient(closest-side," + C + ",transparent)";
   q("#onda").style.borderColor = C;
   temFoto = !!c.foto;
@@ -1279,7 +1275,7 @@ function montar(c) {
   q("#tnome").textContent = c.mind || "";
   var ta = q("#tarea"); ta.textContent = c.area || ""; ta.style.color = C; ta.style.background = C + "22";
   q("#tt").textContent = c.titulo || "";
-  window.__pronto = c.pronto || "✓ pronto agora"; window.__fazendo = "● " + (c.mind || "mind") + " trabalhando…";
+  window.__pronto = c.pronto || "✓ pronto agora"; window.__fazendo = "● " + (c.mind || "agente") + " trabalhando…";
   var nums = q("#nums"); nums.innerHTML = ""; numeros = [];
   String(c.numeros || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3).forEach(function (x) {
     var i = x.lastIndexOf(":"), valor = i > 0 ? x.slice(0, i).trim() : x, rot = i > 0 ? x.slice(i + 1).trim() : "";
@@ -1317,7 +1313,7 @@ function desenhar(t, dur) {
   // 2. o nome entra grande ao lado (12–17 quadros depois)
   var ne = mov.firme(entre(t, 0.4, 0.62)), vai2 = mov.firme(entre(t, T(2.75), T(3.25))), nome = q("#nome");
   nome.style.opacity = ne * (1 - vai2); nome.style.transform = "translateY(" + ((1 - ne) * 24 - vai2 * 40) + "px)";
-  // 3. o mind vira o avatar da tela do dn.os
+  // 3. o mind vira o avatar da tela do HS.OS
   var vira = mov.firme(entre(t, T(2.85), T(3.45)));
   // vira o avatar no topo da tela (o lugar do avatar muda com o formato)
   mind.style.transform = "translate(" + ((HORIZONTAL ? -38 : -135) * vira) + "px," + ((HORIZONTAL ? -124 : -104) * vira) + "px) scale(" + (1 - 0.81 * vira) + ")";
@@ -1361,12 +1357,12 @@ Object.assign(MODELOS_DE_MOTION, {
     id: "blocos", nome: "Cena de blocos", duracao: 4.5,
     descricao: "Cena de tela cheia montada com blocos que entram em sequência, sem escrever código. No campo blocos, um bloco por trecho separado por | no formato tipo: conteúdo. Tipos: rotulo, titulo, texto, numero (conta até o valor; 100>48 conta de um ao outro; aceita R$, %, mil), barra (48 ou 100>48), barras (Jan 120, Fev 180, Mar 310), lista (itens separados por ;), botao, selo, linha, logo, imagem. *palavra* entre asteriscos sai em destaque. // separa partes: cada parte troca a tela (a seguinte entra enquanto a anterior sai). Até 5 blocos por parte e 4 partes. Use antes de escrever uma cena sua.",
     campos: [
-      { chave: "blocos", rotulo: "Blocos (tipo: conteúdo, separados por | ; // troca de parte)", tipo: "texto", valor: "rotulo: tempo de edição por vídeo | numero: -52% | barra: 100>48 | texto: com a *Cora* no time" },
+      { chave: "blocos", rotulo: "Blocos (tipo: conteúdo, separados por | ; // troca de parte)", tipo: "texto", valor: "rotulo: tempo de conferência | numero: -52% | barra: 100>48 | texto: com o *checklist* na mão" },
       { chave: "alinhamento", rotulo: "Alinhamento (vazio = esquerda; centro)", tipo: "texto", valor: "" },
       { chave: "posicao", rotulo: "Posição (vazio = meio; topo; baixo)", tipo: "texto", valor: "" },
       { chave: "imagem", rotulo: "Imagem (bloco imagem)", tipo: "midia", valor: "" },
       { chave: "logo", rotulo: "Logo (bloco logo)", tipo: "midia", valor: "" },
-      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#3D61FF" },
+      { chave: "cor", rotulo: "Cor de destaque", tipo: "cor", valor: "#1F89CA" },
       { chave: "fundo", rotulo: "Fundo", tipo: "cor", valor: "#0A0A0A" },
     ],
     codigo: `<div id="palco"><div id="fundo"></div><div id="pilha" data-parte="blocos"></div></div>
@@ -1408,7 +1404,7 @@ function num(x) { var s = String(x).replace(/[^0-9,.]/g, ""); if (/,/.test(s)) s
 function casasDe(x) { var m = /,(\\d+)\\s*$/.exec(String(x).replace(/[^0-9,.]/g, "")); return m ? m[1].length : 0; }
 function par(s) { var m = String(s).split(">"); return m.length > 1 ? [num(m[0]), num(m[1])] : [0, num(m[0])]; }
 function montar(c) {
-  C = c; var cor = c.cor || "#3D61FF";
+  C = c; var cor = c.cor || "#1F89CA";
   document.getElementById("fundo").style.background = "radial-gradient(120% 70% at 50% 30%, " + cor + "2e 0%, transparent 62%), " + (c.fundo || "#0A0A0A");
   var pilha = document.getElementById("pilha"); pilha.innerHTML = ""; PS = [];
   var centro = /centro/i.test(c.alinhamento || ""), pos = /topo/i.test(c.posicao || "") ? "topo" : /baixo/i.test(c.posicao || "") ? "baixo" : "meio";
@@ -1521,7 +1517,7 @@ export function cenaDoEfeito(p: Record<string, unknown>): { codigo: string; camp
 
 /** Kit do vídeo (14/11): no modelo, o campo de cor que ainda está com o azul ou o amarelo de fábrica vira a cor do kit;
     campo que a pessoa (ou o mind) preencheu fica como está. Cena com código próprio usa KIT.cor / var(--kit-cor). */
-const COR_DE_FABRICA = new Set(["#3D61FF", "#FFE14D"]);
+const COR_DE_FABRICA = new Set(["#1F89CA", "#FFE14D"]);
 export function camposComKit(p: Record<string, unknown>, cena: { campos: CampoMotion[]; modelo?: ModeloDeMotion }): CampoMotion[] {
   const cor = typeof p.kit_cor === "string" ? p.kit_cor : "";
   if (!cor || !cena.modelo) return cena.campos;
@@ -1529,21 +1525,10 @@ export function camposComKit(p: Record<string, unknown>, cena: { campos: CampoMo
   return cena.campos.map((c) => (c.tipo === "cor" && !mexidos.has(c.chave) && COR_DE_FABRICA.has(c.valor.toUpperCase()) ? { ...c, valor: cor } : c));
 }
 
-/** A cena roda no dn.os da própria dn.ia? (no remix do cliente, nada da dn.ia aparece sozinho, 24/10) */
-function ehDnosDaDnia(): boolean {
-  try {
-    const w = globalThis as unknown as { __dnosEndereco?: string; location?: { origin?: string } };
-    const endereco = String(w.__dnosEndereco || w.location?.origin || "");
-    return /^https:\/\/dnos\.dnia\.ai\/?$/.test(endereco);
-  } catch {
-    return false;
-  }
-}
-
-/** Valores que a cena recebe em montar(c): mídia vira endereço. "logo" vazio = logo da dn.ia só no dn.os da dn.ia; no cliente fica sem logo. */
+/** Valores que a cena recebe em montar(c): mídia vira endereço. "logo" vazio = o da H&S, branco ou colorido conforme o fundo da cena. */
 export function valoresDaCena(campos: CampoMotion[], midias?: Record<string, { url: string }>): Record<string, string> {
   const v: Record<string, string> = {};
-  const logoPadrao = ehDnosDaDnia() ? LOGO_DNIA : "";
+  const logoPadrao = corClara(campos.find((c) => c.chave === "fundo")?.valor ?? "") ? LOGO_COR : LOGO_BRANCO;
   // Mídia: id de uma mídia do projeto ou, desde 12/10, um endereço https direto (ex.: a foto pública de um mind).
   for (const c of campos) v[c.chave] = c.tipo === "midia" ? (midias?.[c.valor]?.url ?? (/^https:\/\/\S+$/.test(c.valor) ? c.valor : (c.chave === "logo" ? logoPadrao : ""))) : c.valor;
   return v;
@@ -1587,7 +1572,8 @@ export function montarMotion(raiz: HTMLElement, p: Record<string, unknown>, esca
   f.style.cssText = `position:absolute;left:${enc.left}px;top:${enc.top}px;width:${quadro.w}px;height:${quadro.h}px;border:0;margin:0;transform:scale(${enc.s});transform-origin:0 0;pointer-events:none;background:transparent;color-scheme:normal`;
   // as partes movidas ficam salvas em frações do vídeo; a cena trabalha em frações do quadro dela
   const partes = Object.fromEntries(Object.entries(partesDoEfeito(p)).map(([k, [x, y]]) => [k, [x / fx, y / fy] as [number, number]]));
-  const kit: KitDaCena | null = typeof p.kit_fonte === "string" || typeof p.kit_cor === "string" ? { fonte: p.kit_fonte as string | undefined, cor: p.kit_cor as string | undefined } : null;
+  // sem kit no vídeo, a letra é a da marca
+  const kit: KitDaCena = typeof p.kit_fonte === "string" || typeof p.kit_cor === "string" ? { fonte: p.kit_fonte as string | undefined, cor: p.kit_cor as string | undefined } : { fonte: FONTE_DA_MARCA };
   f.srcdoc = documentoDaCena(cena.codigo, valoresDaCena(camposComKit(p, cena), midias), partes, motor, quadro, kit);
   raiz.appendChild(f);
   // alças invisíveis por cima de cada parte (o editor não enxerga dentro do iframe): o arrasto da prévia
@@ -1647,14 +1633,14 @@ export function montarMotion(raiz: HTMLElement, p: Record<string, unknown>, esca
 export const CONTRATO_DA_CENA = [
   "A cena é HTML + <style> + <script> num quadro de 1080×1920 px. Fundo: pinte o quadro inteiro (cena de tela cheia) ou deixe transparente (por cima do vídeo).",
   "Formato (12/10): se o código ler FORMATO, a cena recebe o quadro na proporção do vídeo — FORMATO = {w, h, orientacao: vertical|horizontal|quadrado} (16:9 = 1920×1080, 1:1 = 1080×1080). Monte o layout para a orientação; sem ler FORMATO, a cena fica 1080×1920 e num vídeo deitado é cortada.",
-  "Minds: fotoDoMind(nome) devolve a imagem oficial (fundo transparente) e corDoMind(nome, cor, padrao) a cor oficial de cada um dos 8 minds — use sempre, nunca desenhe um mind como letra ou ícone.",
+  "Agentes da H&S: corDoMind(nome, cor, padrao) devolve a cor de cada um; o avatar é a foto do campo ou, sem ela, a inicial do nome nessa cor.",
   "function montar(c) roda uma vez com os valores dos campos (c.titulo, c.cor…; campo midia chega como endereço da imagem). function desenhar(t, dur) roda a cada quadro: t = segundos desde o início da cena.",
   "Só o tempo manda: posições, opacidade e escala calculadas a partir de t. Nada de animação/transition CSS, setTimeout, setInterval, requestAnimationFrame, Date ou Math.random sem semente — o vídeo final é gravado quadro a quadro e tem que sair igual à prévia.",
   "Ajudas prontas: entre(t,a,b) vai de 0 a 1 entre a e b; suave(x) desacelera; vai(x) entra e sai macio; mola(x) passa um pouco e volta; cl(x) prende em 0..1; saida(t,dur) some nos últimos 0,6 s; caber(el, largura) diminui a letra até caber.",
   "Biblioteca de movimento em mov (use no lugar de curvas feitas à mão): mov.assenta(t, inicio, dur) entra e assenta sem passar do ponto — padrão para texto e blocos; mov.quique(t, inicio, dur) passa um pouco e volta — só para botão, ícone ou selo; mov.rapido(x) e mov.firme(x) curvas de saída rápida; mov.kf(t, [[0,0],[0.4,1],[2,1],[2.3,0]]) valor por tempos-chave (números ou listas); mov.cada(t, i, inicio, passo, dur) progresso do item i, escalonado; mov.palavras(el, texto) quebra em palavras com máscara e devolve os spans, e mov.subir(span, p) faz a palavra subir de trás da linha; mov.mascara(el, p, 'direita'|'esquerda'|'cima'|'baixo') revela por recorte; mov.inundar(el, p, x, y) cor que se espalha em círculo a partir de um ponto (em %; boa transição); mov.digitar(texto, p) e mov.contar(de, ate, p, casas) para digitação e número subindo (formato pt-BR); mov.camera(el, t, dur, zoom) aproximação lenta com leve deriva — dá vida a uma cena parada; mov.deriva(t, amp, s) flutuação suave; mov.por(el, {x, y, s, r, o}) aplica posição, escala, giro e opacidade de uma vez; mov.mix(a, b, p) e mov.corEntre('#hex', '#hex', p) misturam número e cor; mov.semente(n) dá um sorteio que se repete igual em todo quadro.",
-  "Roteiro de uma cena sua, nesta ordem: (1) intenção numa frase e a palavra da fala em que a cena entra; (2) zona: por cima do vídeo, use o topo (de 12% a 28% da altura) ou logo abaixo do rosto (de 55% a 64%), deixando a legenda (perto de 69%) livre; em vídeo em pé nada acima de 11% nem abaixo de 76% (a interface do Instagram cobre); nada cobre o rosto; (3) paleta com papel: um fundo, uma cor de texto e um único acento; duas fontes no máximo; (4) tempos: entra em 0,3 a 0,6 s, cada texto parado pelo menos 1,2 s, o dado principal (número, total, nome do produto) parado pelo menos 1,5 s, sai em 0,3 s; a parte seguinte entra enquanto a anterior sai (nunca tela vazia); (5) movimento: texto entra por máscara (mov.palavras + mov.subir) ou mov.assenta, nunca girando nem quicando; um objeto liga uma parte à outra (a linha que vira sublinhado, o círculo que vira botão); (6) proibido: animação CSS, piscar, arco-íris, emoji como desenho, sombra pesada, mais de três coisas mexendo ao mesmo tempo, texto encostado na borda (margem de 60 px); (7) conferir os quadros (logo após a entrada, no meio, no meio de cada troca de parte e 0,3 s antes do fim) com gerar imagem antes de mostrar; nomes com a grafia da marca (dn.os, dn.sheets minúsculos, nunca em caixa alta) e 48 px entre blocos, inclusive o logo.",
-  "Fontes da marca já carregadas: Rajdhani (títulos), Inter (texto), Playfair Display itálico (destaque), JetBrains Mono (rótulos), Sora. Azul #3D61FF, fundo #0A0A0A. Sem internet: imagens só pelos campos midia.",
-  "Kit do vídeo (14/11): com kit no projeto, a cena recebe KIT = {fonte, cor} e as variáveis CSS --kit-fonte e --kit-cor. Escreva os títulos e textos em Rajdhani, Inter ou Sora como sempre — elas viram a letra do kit sozinhas — e use var(--kit-cor, #3D61FF) na cor de destaque. Não escolha outra família nem outra cor de destaque sem motivo: o vídeo tem uma letra e uma cor.",
+  "Roteiro de uma cena sua, nesta ordem: (1) intenção numa frase e a palavra da fala em que a cena entra; (2) zona: por cima do vídeo, use o topo (de 12% a 28% da altura) ou logo abaixo do rosto (de 55% a 64%), deixando a legenda (perto de 69%) livre; em vídeo em pé nada acima de 11% nem abaixo de 76% (a interface do Instagram cobre); nada cobre o rosto; (3) paleta com papel: um fundo, uma cor de texto e um único acento; duas fontes no máximo; (4) tempos: entra em 0,3 a 0,6 s, cada texto parado pelo menos 1,2 s, o dado principal (número, total, nome do produto) parado pelo menos 1,5 s, sai em 0,3 s; a parte seguinte entra enquanto a anterior sai (nunca tela vazia); (5) movimento: texto entra por máscara (mov.palavras + mov.subir) ou mov.assenta, nunca girando nem quicando; um objeto liga uma parte à outra (a linha que vira sublinhado, o círculo que vira botão); (6) proibido: animação CSS, piscar, arco-íris, emoji como desenho, sombra pesada, mais de três coisas mexendo ao mesmo tempo, texto encostado na borda (margem de 60 px); (7) conferir os quadros (logo após a entrada, no meio, no meio de cada troca de parte e 0,3 s antes do fim) com gerar imagem antes de mostrar; nomes com a grafia da marca (H&S, HS.OS) e 48 px entre blocos, inclusive o logo.",
+  "A letra da H&S (Plus Jakarta Sans) entra sozinha no lugar de Rajdhani, Inter e Sora. Também carregadas: Playfair Display itálico (destaque) e JetBrains Mono (rótulos). Azul #1F89CA, fundo #0A0A0A. Sem internet: imagens só pelos campos midia.",
+  "Kit do vídeo (14/11): com kit no projeto, a cena recebe KIT = {fonte, cor} e as variáveis CSS --kit-fonte e --kit-cor. Escreva os títulos e textos em Rajdhani, Inter ou Sora como sempre — elas viram a letra do kit sozinhas — e use var(--kit-cor, #1F89CA) na cor de destaque. Não escolha outra família nem outra cor de destaque sem motivo: o vídeo tem uma letra e uma cor.",
   "Todo texto que a pessoa pode querer trocar vira campo em campos_motion (chave, rotulo, tipo texto|cor|midia, valor) — aparece no painel do editor.",
 ];
 export function catalogoDeMotion(comCodigo: boolean) {
