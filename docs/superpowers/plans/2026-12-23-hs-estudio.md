@@ -361,7 +361,7 @@ mostra como etiqueta; antes de enviar, grava. A moldura acende com `estudio-trab
   feitos para o teste, do envio ao final, em 24/12/2026. Reel de iPhone com erros e repetições, aula deitada em duas partes
   com foto, 4K a 60 quadros, voz muito baixa, arquivo quebrado e arquivo que não é vídeo. Os defeitos achados saíram na 2.61.0
 - [x] Guia de uso na própria tela ("Como usar")
-- [ ] Incluir as pessoas do Marketing na lista
+- [x] 2.61.0 publicada e Marketing incluído na lista, em 24/12/2026
 - [ ] Acompanhar uma pessoa fazendo um vídeo do começo ao fim, sem ajudar; anotar onde parou
 - [ ] **Segunda medição da KVM 2**, já com uso real, contra os critérios de troca. Tempo de fila por dia fica em `docs/claude/estudio.md`
 
