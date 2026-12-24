@@ -294,13 +294,67 @@ O pedaço é de 16 MB (`lib/video/envio.ts`), não de 50: a Cloudflare corta o p
 
 # Entrega 3 — editor, e o Marketing começa
 
-### Tarefa 3.1: editor
-**Files:** Create: `frontend/src/components/estudio/` (`PlayerDoProjeto`, `LinhaDoTempoDoProjeto`, `PainelDeAjustes`, catálogos de legenda, efeito, transição e edição, `JanelaDeExportar`, `PreviaNoComputador`), `frontend/src/hooks/use-projeto-de-video.ts`; Test: os do pacote, `frontend/e2e/estudio-editor.spec.ts`
+Detalhada em 24/12/2026, depois de ler o editor original inteiro (`EstudioVideoPage.tsx`, 1.720 linhas, e os componentes que ele usa).
+O recorte não traz `use-projeto-de-video` e outros 18 arquivos: saem do pacote completo pelo `extrair-estudio-dnos.py`.
 
-Prévia, linha do tempo, legenda, áudio, cor, transições, histórico com desfazer e exportar trecho. Área de edição sempre escura.
-- **Provas:** o quadro da prévia e o do final no mesmo segundo têm SSIM ≥ 0,97; gravação com versão velha → 409 e pedido para recarregar, sem perder o que a pessoa fez; a Cora editando acende a moldura na tela; vídeo de 12 min abre e arrasta sem travar; tudo pelo teclado.
+**O que esta entrega mostra:** prévia, linha do tempo, painel de ajustes, histórico, exportar trecho, narração pelo microfone, e as abas
+Mídia, Edição, Legendas, Efeitos, Transições e Sons (com as músicas CC0 já instaladas). **Ainda não:** Presets, Motion e Animações (4), B-roll e
+Biblioteca da marca (6), abas de vários vídeos e tema claro. A aba que falta não aparece; o vídeo que já usa algo dela abre e toca igual.
+Item de catálogo com nome, cor ou logo da dn.ia não é oferecido até a entrega 4; quem decide é uma lista só (`frontend/src/lib/estudio-catalogo.ts`).
 
-### Tarefa 3.2: abrir ao Marketing
+**Diferenças do original** (vão ao `ORIGEM.md`): endereço `/estudio/editar/:projeto` no lugar de `?projeto=<link assinado>`, porque o link é chave de
+escrita e ficaria no histórico do navegador; o link novo vem da API a cada abertura e quando o motor responde 403. Looks pela API. Sem os
+caminhos do app de computador da dn.ia. Sem a gravação de diagnóstico.
+
+### Tarefa 3.1: a API abre a edição e guarda os looks
+**Files:** Modify: `estudio-video/servico.mjs` (ação `editar`), `backend/app/routers/estudio.py`; Test: `estudio-video/testes/link.test.mjs`, `backend/tests/test_estudio_rotas.py`
+
+**Produces:** `POST /estudio/projetos/{projeto}/editar` → `{base, nome}`; `GET /estudio/looks` → `{looks: [{id, nome, grade}]}`; `POST /estudio/looks {nome, grade}` → 201 com o look.
+
+- [ ] Motor: `editar` devolve link que escreve; `link` continua só lendo; projeto inexistente recusa; a ação não é oferecida pelo MCP
+- [ ] API: quem vê o vídeo e está na lista recebe o link; quem não vê → 404 **sem pedir ao motor**; fora da lista → 403; motor fora → 503
+- [ ] Looks: a leitura e a gravação passam pela RLS da pessoa; nome vazio ou `grade` acima de 4 KB → 422
+- [ ] Suítes → passam; commit
+
+### Tarefa 3.2: o projeto aberto, salvo e sem perder nada
+**Files:** Create: `frontend/src/hooks/use-projeto-de-video.ts` (do pacote), `frontend/src/hooks/use-projeto-no-motor.ts` (o salvar, o conflito e o acompanhar, que no original moram dentro da página); Test: `frontend/src/test/estudio-projeto-no-motor.test.tsx`
+
+**Produces:** `useProjetoNoMotor({servico, inicial, autor, renovar})` → `{ed, estado: "salvo"|"salvando"|"falhou", salvar(): Promise<boolean>, receberVersao, etapa, aviso}`.
+
+- [ ] Grava 1,2 s depois da última mudança, um salvamento por vez
+- [ ] 409: refaz os ajustes da pessoa por cima da versão nova e grava; o que não couber é dito com o motivo
+- [ ] **403 (link vencido): pede outro à API e grava; sem acesso, para e avisa, com os ajustes na tela.** No original o salvamento falhava para sempre
+- [ ] Rede fora: "Não salvou · tentar de novo", e o próximo sucesso leva tudo; sair da tela grava antes; fechar a aba pergunta
+- [ ] Versão nova da Cora entra em até 4 s, menos durante o play; passo de outra pessoa pede confirmação para desfazer
+- [ ] Suítes → passam; commit
+
+### Tarefa 3.3: a tela do editor
+**Files:** Create: `frontend/src/pages/EditorDeVideoPage.tsx`, `frontend/src/components/estudio/editor/` (`PlayerDoProjeto`, `LinhaDoTempoDoProjeto`, `PainelDeAjustes`, `CatalogoDe{Legendas,Efeitos,Transicoes,Edicao}`, `EfeitosSonoros`, `BibliotecaDeMusicas`, `JanelaDeExportarDoEditor`, `JanelaDeAndamento`, `PreviaNoComputador`, `ReguaDasEtapas`, `Confirmar`), `frontend/src/styles/estudio.css`, `frontend/src/lib/{estudio-catalogo,estudio-autor,salvar-como}.ts`; Modify: `App.tsx`, `VideosDoEstudio.tsx`, `DetalheDoVideo.tsx`, `CartaoDoEstudio.tsx`; Test: `estudio-catalogo.test.ts`, `estudio-peso.test.ts`, `frontend/e2e/estudio-editor.spec.ts`
+
+- [ ] `estudio-catalogo.test.ts`: nenhum item oferecido (legenda, efeito, edição, look, transição) tem "dn.ia", "dn.os" ou "dnia" em id, nome, descrição ou opção
+- [ ] O editor e o `lib/video` pesado seguem fora do pacote inicial e fora da lista de vídeos
+- [ ] "Editar" na lista, no detalhe e no cartão do chat; em análise, a tela avisa e abre sozinha; vídeos apagados → diz para reenviar
+- [ ] Área sempre escura; cor da interface sai do design system; menu, janela e lista abertos por ela também ficam escuros
+- [ ] No celular, a rota diz que o editor é de computador e oferece o vídeo
+- [ ] Suítes → passam; commit
+
+### Tarefa 3.4: a Cora ao lado
+**Files:** Create: `frontend/src/components/estudio/editor/ConversaAoLado.tsx`, `frontend/src/hooks/use-cora-no-video.ts`; Test: `estudio-cora-no-video.test.tsx`
+
+A conversa é a do chat, na mesma sessão, com `useConversaAgente`. Cada mensagem leva o ponto da agulha e o que está selecionado, numa linha que o balão
+mostra como etiqueta; antes de enviar, grava. A moldura acende com `estudio-trabalhando` **do projeto aberto** e com versão nova feita por ela; apaga 20 s depois da última.
+- [ ] Aviso de outro projeto não acende; a linha de contexto não aparece como texto; nome de vídeo com `]` ou quebra de linha não escapa dela
+- [ ] Suítes → passam; commit
+
+### Tarefa 3.5: provas
+- [ ] **SSIM ≥ 0,97** entre o quadro da prévia e o do final no mesmo segundo, em cinco pontos: fala com legenda, corte, transição, efeito e cor
+- [ ] Duas telas no mesmo vídeo: nenhuma perde o que fez
+- [ ] Vídeo de 12 min com 200 trechos abre em até 5 s e arrasta sem quadro acima de 100 ms (medido, não estimado)
+- [ ] Só pelo teclado: tocar, andar, cortar, aparar, desfazer, trocar legenda e exportar; foco sempre visível
+- [ ] Clique duplo em Exportar → um pedido
+- [ ] Revisão do código por um agente novo; prévia ao Erick
+
+### Tarefa 3.6: abrir ao Marketing
 - [ ] Prévia aprovada; deploy; incluir as pessoas do Marketing na lista
 - [ ] Acompanhar uma pessoa fazendo um vídeo do começo ao fim, sem ajudar; anotar onde parou
 - [ ] **Segunda medição da KVM 2**, já com uso real, contra os critérios de troca. Tempo de fila por dia fica em `docs/claude/estudio.md`
