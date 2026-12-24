@@ -324,7 +324,7 @@ function executar(p: Projeto, op: Operacao, autor: string): { resumo: string; cr
       const x = c.pedacos.find((i) => i.id === op.alvo) ?? c.apoios.find((i) => i.id === op.alvo);
       if (!x) throw Error(`Nada com o id ${op.alvo} para enquadrar.`);
       x.enquadramento = enq({ ...x.enquadramento, ...op.enquadramento });
-      return { resumo: `ajustou o enquadramento d${descreverItem(c, op.alvo).slice(1)}` };
+      return { resumo: `ajustou o enquadramento d${descreverItem(c, op.alvo)}` };
     }
     case "mover": {
       // apoio, efeito ou nota arrastado para outro ponto (outra âncora e/ou deslocamento)

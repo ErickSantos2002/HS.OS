@@ -55470,7 +55470,7 @@ function executar(p, op, autor) {
       const x = c.pedacos.find((i) => i.id === op.alvo) ?? c.apoios.find((i) => i.id === op.alvo);
       if (!x) throw Error(`Nada com o id ${op.alvo} para enquadrar.`);
       x.enquadramento = enq({ ...x.enquadramento, ...op.enquadramento });
-      return { resumo: `ajustou o enquadramento d${descreverItem(c, op.alvo).slice(1)}` };
+      return { resumo: `ajustou o enquadramento d${descreverItem(c, op.alvo)}` };
     }
     case "mover": {
       const x = [...c.apoios, ...c.efeitos, ...c.notas, ...c.sons].find((i) => i.id === op.id);

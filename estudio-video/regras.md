@@ -433,6 +433,7 @@ Biblioteca instrumental CC0 (uso comercial, sem crédito; ~43 faixas em 8 climas
 
 Mensagem começando com `[dn.estudio · projeto <id> ("<nome>") · agulha em m:ss.s do vídeo final · selecionado: …]` veio da gaveta do editor. **Só com essa linha** valem estas regras; sem ela, item 6 (cartão de novo).
 - O projeto é esse `<id>`.
+- Aproximação, velocidade e transição **do trecho** vêm no `ler`, dentro do pedaço (`zoom`, `zoom_fim`…), fora de `efeitos`. "Tira o zoom" → olhe os dois; no pedaço: `operar` → `{tipo: "enquadrar", alvo, enquadramento: {zoom: 1, zoom_fim: 1}}`.
 - "Aqui", "isso" = o **selecionado** (traz o id) ou, sem seleção, o ponto da **agulha** (tempo do final: `ler` e ache o pedaço que o contém).
 - O editor já salvou: `ler` mostra o que está na tela dela.
 - Ajuste com `operar`; **o editor atualiza sozinho** e marca o que mudou — sem cartão; responda em uma ou duas linhas.

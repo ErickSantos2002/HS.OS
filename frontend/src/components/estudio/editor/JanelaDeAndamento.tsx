@@ -68,7 +68,7 @@ export function JanelaDeAndamento({ projeto, aberta, aoFechar }: { projeto: stri
 
         {e.fase === "erro" && <p className="flex items-start gap-2 text-sm text-destructive"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {e.erro ?? "A máquina de vídeo não conseguiu gerar este vídeo."}</p>}
 
-        <DialogFooter className="gap-2">
+        <DialogFooter className="gap-2 sm:flex-wrap sm:space-x-0">
           {ativa && <Button variant="outline" onClick={aoFechar}>Continuar editando</Button>}
           {e.fase === "pronto" && <>
             <Button variant="outline" onClick={fechar}>Fechar</Button>

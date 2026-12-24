@@ -683,6 +683,11 @@ function kitParaOCartao(p, roteiro) {
   return { letra: k.familia, cor: k.cor, recursos: [...new Set(recursos)].slice(0, 8) };
 }
 
+/** O que foi mudado no trecho em si. Sem isto a Cora só via os efeitos e respondia "não tem zoom" num trecho aproximado (#2801). */
+function ajustesDoTrecho(p, id) {
+  const x = p.conteudo.pedacos.find((y) => y.id === id), { zoom = 1, zoom_fim = zoom } = x?.enquadramento ?? {};
+  return { ...(zoom !== 1 || zoom_fim !== 1 ? { zoom, zoom_fim } : {}), ...(x?.velocidade && x.velocidade !== 1 ? { velocidade: x.velocidade } : {}), ...(x?.transicao ? { transicao: x.transicao.tipo } : {}) };
+}
 function resumoDoProjeto(p) {
   const t = linhaDoTempo(p);
   return {
@@ -696,7 +701,7 @@ function resumoDoProjeto(p) {
     // mídias do projeto (03/10): o agente vê quais existem e quais têm fala transcrita; sem fala, use acao ver para olhar
     midias: p.midias.map((m) => ({ id: m.id, nome: m.nome ?? m.arquivo, tipo: m.tipo, duracao: Math.round(m.duracao * 10) / 10, transcrita: m.transcricao.length > 0 })),
     cenas: t.cenas.map((c) => ({ id: c.id, nome: c.nome, inicio: c.inicio, fim: c.fim, estado: c.estado,
-      pedacos: t.pedacos.filter((x) => x.cena === c.id).map((x) => ({ id: x.id, midia: x.midia, de: x.de, ate: x.ate, inicio: x.inicio })) })),
+      pedacos: t.pedacos.filter((x) => x.cena === c.id).map((x) => ({ id: x.id, midia: x.midia, de: x.de, ate: x.ate, inicio: x.inicio, ...ajustesDoTrecho(p, x.id) })) })),
     apoios: t.apoios.map((a) => ({ id: a.id, inicio: a.inicio, fim: a.fim, de: a.de, motivo: a.motivo })),
     notas: t.notas.map((n) => ({ id: n.id, tempo: n.tempo, autor: n.autor, texto: n.texto, estado: n.estado })),
     // 04/10: efeitos com os textos (para trocar o título de um gancho ou traduzir com ajustar_efeito), narração, formato e capa
@@ -2413,7 +2418,10 @@ async function acaoOperar(c, autor) {
   // mexe em item que outra pessoa mudou depois do seu último passo? não grava: confirme antes (06/10, um
   // ajuste antigo da Cora quase passou por cima do que o Rodrigo tinha feito no editor)
   const meus = new Set(r.flatMap((x) => Object.keys(x.passo.depois)));
-  const choques = mudancasDosOutros(p, autor).filter((h) => Object.keys(h.depois).some((k) => meus.has(k)));
+  const dosOutros = mudancasDosOutros(p, autor);
+  // fez e desfez: o item está como este autor deixou, e perguntar "posso passar por cima?" só confundia (#2801)
+  const mudou = (k) => { const v = dosOutros.filter((h) => k in h.depois); return JSON.stringify(v[0].antes[k]) !== JSON.stringify(v[v.length - 1].depois[k]); };
+  const choques = dosOutros.filter((h) => Object.keys(h.depois).some((k) => meus.has(k) && mudou(k)));
   if (choques.length && c.confirmar !== true && c.confirmar !== "sim") {
     return { gravado: false, pendente: "mexeram_depois_de_voce", mexeram: choques.map(descreverPasso),
       instrucao: "NÃO GRAVEI. Depois da sua última mudança, a pessoa (ou outro agente) mexeu nesses mesmos itens. Não passe por cima sem perguntar: diga à pessoa, numa linha, o que você ia mudar e o que ela tinha feito, e pergunte se pode. Se ela disser que pode, chame operar de novo com confirmar sim. Se não, ajuste sem mexer nesses itens." };

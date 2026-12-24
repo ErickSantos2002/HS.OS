@@ -30,6 +30,14 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.60.1",
+    date: "2026-12-24",
+    changes: [
+      { kind: "correcao", text: "HS.Estúdio: a Cora passa a enxergar a aproximação, a velocidade e a transição de cada trecho, e não pede mais confirmação por um corte que você já desfez." },
+      { kind: "correcao", text: "HS.Estúdio: o botão Baixar vídeo não fica mais cortado na janela de vídeo pronto." },
+    ],
+  },
+  {
     version: "2.60.0",
     date: "2026-12-24",
     changes: [
