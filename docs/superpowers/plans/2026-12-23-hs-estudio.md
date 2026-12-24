@@ -377,8 +377,8 @@ mostra como etiqueta; antes de enviar, grava. A moldura acende com `estudio-trab
 Cores e letra do design system; logo oficial; avatares e telas com os agentes da HS; exemplos do setor de segurança do trabalho, sem cliente real. Id interno pode ficar, listado em `docs/claude/rebrand.md`.
 - **Provas:** nenhum texto que chega à tela, ao catálogo, ao vídeo ou às skills contém `dn.ia`, `dnia`, `dn.os` ou nome de agente deles (a exceção é a lista do `rebrand.md`); projeto da entrega 1 continua abrindo; folha com um quadro de cada estilo **aprovada pelo Erick**.
 - [x] Marca, agentes e exemplos trocados; nome antigo abre projeto salvo (24/12/2026)
-- [ ] Folha aprovada (`scripts/folha-de-estilos.mjs`)
-- [ ] Publicado (2.62.0)
+- [x] Folha aprovada em 24/12/2026 (`scripts/folha-de-estilos.mjs`)
+- [x] 2.62.0 publicada em 24/12/2026 (motor, API e tela); final de teste montado pela Cora com legenda, título, fundo e logo da H&S
 
 ### Tarefa 4.2: catálogo
 12 estilos, presets próprios, efeitos, as cenas prontas, vídeo só de animação e vídeo de produto. Script grava um quadro de cada cena.
