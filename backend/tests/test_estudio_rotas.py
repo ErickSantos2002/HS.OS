@@ -37,6 +37,9 @@ class Banco:
         self.pasta_visivel = set()
 
     async def fetchrow(self, sql, *a):
+        if sql == r.SQL_GRAVAR_LOOK:
+            self.look = a
+            return {"id": PASTA, "nome": a[0], "grade": a[1]}
         assert sql == r.SQL_GUARDADO
         return {"pasta_id": PASTA, "arquivado": True} if a[0] in self.linhas else None
 
@@ -67,6 +70,8 @@ class Banco:
         if sql == r.SQL_QUEM_USA:
             return [{"id": ANA, "nome": "Ana", "usa": True, "admin": False},
                     {"id": BIA, "nome": "Bia", "usa": False, "admin": False}]
+        if sql == r.SQL_LOOKS:
+            return [{"id": PASTA, "nome": "Obra", "grade": '{"contraste": 1.1}'}]
         assert sql == r.SQL_PESSOAS
         return [{"id": p} for p in a[0] if p in self.pessoas]
 
@@ -215,6 +220,7 @@ def cliente(quem):
 EXEMPLOS = {
     ("PATCH", "/estudio/projetos/{projeto}"): {"nome": "Outro"},
     ("POST", "/estudio/projetos/{projeto}/retomar"): None,
+    ("POST", "/estudio/projetos/{projeto}/editar"): None,
     ("DELETE", "/estudio/projetos/{projeto}"): None,
     ("POST", "/estudio/projetos/{projeto}/exportar"): {"qualidade": "leve"},
     ("GET", "/estudio/projetos/{projeto}/final"): None,
@@ -305,6 +311,32 @@ def test_chave_de_envio_so_para_quem_criou_mesmo_que_outro_veja(banco, motor):
     assert cliente(pessoa(ANA, "administrador")).post("/estudio/projetos/da-bia/retomar").status_code == 404
     assert c.post("/estudio/projetos/da-ana/retomar").json() == {"base": "https://video.exemplo/a/chave", "comecou": False}
     assert motor.pedidos == [("retomar", {"projeto": "da-ana"})]
+
+
+def test_quem_ve_o_video_recebe_a_chave_de_edicao(banco, motor):
+    """⚠️ A chave escreve no vídeo sem login até vencer: a conferência é antes de pedir."""
+    motor.respostas["abrir_edicao"] = {"base": "https://video.exemplo/a/9.e.x/da-ana"}
+    c = cliente(pessoa())
+    assert c.post("/estudio/projetos/da-bia/editar").status_code == 404 and motor.pedidos == []
+    banco.linhas["da-bia"] = BIA
+    banco.ve.add((ANA, "da-bia"))  # pasta dividida: editar junto é o combinado
+    assert c.post("/estudio/projetos/da-bia/editar").json() == {"base": "https://video.exemplo/a/9.e.x/da-ana", "autor": "ana"}
+    assert motor.pedidos == [("abrir_edicao", {"projeto": "da-bia"})]
+    motor.erro = servico.EstudioRecusou("projeto não encontrado")
+    assert c.post("/estudio/projetos/da-ana/editar").status_code == 404
+    motor.erro = servico.EstudioFora("x")
+    assert c.post("/estudio/projetos/da-ana/editar").status_code == 503
+
+
+def test_looks_da_equipe_passam_pela_regra_do_banco(banco, motor):
+    c = cliente(pessoa())
+    assert c.get("/estudio/looks").json() == {"looks": [{"id": PASTA, "nome": "Obra", "grade": {"contraste": 1.1}}]}
+    assert banco.papeis[-1] == {"role": "authenticated", "user_id": ANA}
+    novo = c.post("/estudio/looks", json={"nome": "  Quente ", "grade": {"temperatura": 0.2}})
+    assert novo.status_code == 201 and novo.json()["grade"] == {"temperatura": 0.2}
+    assert banco.look[0] == "Quente" and banco.papeis[-1]["role"] == "authenticated"
+    for ruim in ({"nome": "  ", "grade": {}}, {"nome": "x" * 61, "grade": {}}, {"nome": "x", "grade": {"a": "y" * 5000}}):
+        assert c.post("/estudio/looks", json=ruim).status_code == 422
 
 
 def test_cancelar_envio_so_apaga_rascunho(banco, motor):

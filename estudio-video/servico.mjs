@@ -3943,6 +3943,11 @@ const ACOES = {
     if (!ped) throw Error("projeto não encontrado");
     return ped.rascunho ? { base: base(c.projeto, "e"), comecou: false } : { base: null, comecou: true };
   },
+  // o editor da tela (#2801): endereço de escrita. A API já conferiu que a pessoa vê o vídeo.
+  abrir_edicao: (c) => {
+    if (!existsSync(pasta(c.projeto))) throw Error("projeto não encontrado");
+    return { base: base(c.projeto, "e") };
+  },
   apagar: (c, autor) => acaoApagar(c, autor),
   lixeira: (c) => acaoLixeira(c),
   restaurar: (c, autor) => acaoRestaurar(c, autor),
@@ -4268,7 +4273,7 @@ async function mensagemMcp(m, quem) {
       // apagar projeto é só pela tela do dn.os (botão Apagar, com confirmação): agente nunca apaga
       // login dos conectores (oauth_*) é só pela função do dn.os, que confere quem está logado: pelo MCP, um app
       // conectado não lista nem corta a conexão de ninguém (21/10)
-      const fazer = ["apagar", "rascunho", "retomar", "final", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
+      const fazer = ["apagar", "rascunho", "retomar", "abrir_edicao", "final", "broll_apagar", "lixeira", "restaurar", "apagar_de_vez"].includes(c.acao) || /^oauth_/.test(String(c.acao)) ? null : ACOES[c.acao];
       const barrado = await estudioBarrado(c, quem);
       if (barrado) return ok({ content: [{ type: "text", text: JSON.stringify(barrado) }], isError: true });
       let resposta;

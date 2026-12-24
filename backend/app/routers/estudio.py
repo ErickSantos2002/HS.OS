@@ -57,6 +57,11 @@ SQL_TIRAR = "DELETE FROM public.estudio_projetos WHERE projeto_id = $1"
 SQL_GUARDADO = "SELECT pasta_id::text AS pasta_id, arquivado FROM public.estudio_projetos WHERE projeto_id = $1"
 SQL_E_DONO = "SELECT EXISTS (SELECT 1 FROM public.estudio_projetos WHERE projeto_id = $1 AND dono_id = $2::uuid)"
 SQL_NOME = "SELECT COALESCE(NULLIF(btrim(full_name), ''), email) FROM public.profiles WHERE id = $1::uuid"
+SQL_LOOKS = "SELECT id::text AS id, nome, grade::text AS grade FROM public.estudio_looks ORDER BY criado_em"
+SQL_GRAVAR_LOOK = """
+    INSERT INTO public.estudio_looks (nome, grade, criado_por) VALUES ($1, $2::text::jsonb, $3::uuid)
+    RETURNING id::text AS id, nome, grade::text AS grade
+"""
 SQL_QUEM_USA = """
     SELECT p.id::text AS id, COALESCE(NULLIF(p.full_name, ''), p.email) AS nome,
            public.estudio_pode_usar(p.id) AS usa, public.has_role(p.id, 'administrador') AS admin
@@ -218,6 +223,23 @@ async def retomar_envio(projeto: str, usuario: Usuario = Depends(exige_estudio))
     except servico.EstudioFora as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "O estúdio de vídeo está fora do ar.") from e
     return {"base": r.get("base"), "comecou": bool(r.get("comecou"))}
+
+
+@router.post("/projetos/{projeto}/editar")
+async def abrir_edicao(projeto: str, usuario: Usuario = Depends(exige_estudio)):
+    """O endereço de escrita, para o editor. ⚠️ Escreve sem login por 7 dias: sai só
+    daqui, a cada abertura, e a tela não o põe na barra de endereço."""
+    async with sessao(role="service_role") as conn:
+        if not await pode_ver(conn, usuario.id, projeto):
+            raise _sem_video()
+        autor = await _autor(conn, usuario.id)
+    try:
+        r = await servico.chamar("abrir_edicao", {"projeto": projeto})
+    except servico.EstudioRecusou as e:
+        raise _sem_video() from e
+    except servico.EstudioFora as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "O estúdio de vídeo está fora do ar.") from e
+    return {"base": r["base"], "autor": autor}
 
 
 @router.patch("/projetos/{projeto}")
@@ -397,3 +419,39 @@ async def mudar_pasta(pasta: uuid.UUID, dados: PastaMudanca, usuario: Usuario = 
 async def apagar_pasta(pasta: uuid.UUID, usuario: Usuario = Depends(exige_estudio)):
     await pastas.apagar(usuario.id, str(pasta))
     return {"ok": True}
+
+# ── Looks de cor da equipe ──────────────────────────────────────────────────
+
+class LookNovo(BaseModel):
+    nome: str = Field(max_length=60)
+    grade: dict
+
+    @field_validator("nome")
+    @classmethod
+    def _nome(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("dê um nome ao look")
+        return v.strip()
+
+    @field_validator("grade")
+    @classmethod
+    def _tamanho(cls, v: dict) -> dict:
+        if len(json.dumps(v)) > 4096:
+            raise ValueError("look grande demais")
+        return v
+
+
+def _look(linha) -> dict:
+    return {"id": linha["id"], "nome": linha["nome"], "grade": json.loads(linha["grade"])}
+
+
+@router.get("/looks")
+async def looks(usuario: Usuario = Depends(exige_estudio)):
+    async with pastas.da_pessoa(usuario.id) as conn:
+        return {"looks": [_look(l) for l in await conn.fetch(SQL_LOOKS)]}
+
+
+@router.post("/looks", status_code=status.HTTP_201_CREATED)
+async def criar_look(dados: LookNovo, usuario: Usuario = Depends(exige_estudio)):
+    async with pastas.da_pessoa(usuario.id) as conn:
+        return _look(await conn.fetchrow(SQL_GRAVAR_LOOK, dados.nome, json.dumps(dados.grade), usuario.id))

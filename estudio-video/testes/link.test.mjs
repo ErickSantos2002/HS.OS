@@ -1,9 +1,20 @@
 // A API pede o link de um projeto depois de conferir quem vê; o motor assina só para leitura.
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { comServico } from "./rodar-servico.mjs";
+
+test("abrir_edicao assina escrita; projeto que não existe é recusado; o agente não tem essa ação", async () => {
+  await comServico(async ({ url, dados, api }) => {
+    mkdirSync(join(dados, "projetos", "um-video"), { recursive: true });
+    const gravar = async (acao) => (await fetch(`${url}${new URL((await api({ acao, projeto: "um-video" })).base).pathname}/projeto.json`, { method: "PUT", body: "{}" })).status;
+    assert.equal(await gravar("link"), 403);
+    assert.notEqual(await gravar("abrir_edicao"), 403);
+    assert.equal((await api({ acao: "abrir_edicao", projeto: "nao-existe" })).ok, false);
+  });
+  assert.match(readFileSync(new URL("../servico.mjs", import.meta.url), "utf8").split("\n").find((l) => l.includes("const fazer = [\"apagar\"")), /"abrir_edicao"/);
+});
 
 test("link assina só leitura, com validade, e recusa projeto que não existe", async () => {
   await comServico(async ({ url, dados, api }) => {
