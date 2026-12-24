@@ -105,6 +105,15 @@ export function filtroCss(gr: Grade): string {
   return f.join(" ") || "none";
 }
 
+const anguloDaVinheta = (forca: number) => Math.PI / (5.5 - forca * 2.5);
+/** Fundo CSS da vinheta com a conta do filtro `vignette` do ffmpeg (cos⁴ da distância ao centro): a prévia escurecia bem menos que o final. */
+export function vinhetaCss(gr: Grade): string {
+  if (gr.vinheta <= 0) return "none";
+  const a = Number(anguloDaVinheta(gr.vinheta).toFixed(3));
+  const paradas = Array.from({ length: 17 }, (_, i) => `rgba(0,0,0,${(1 - Math.cos(a * i / 16) ** 4).toFixed(3)}) ${i * 6.25}%`);
+  return `radial-gradient(circle farthest-corner at center, ${paradas.join(", ")})`;
+}
+
 let ruido: HTMLCanvasElement | null = null;
 /** Depois do quadro desenhado: temperatura, sombras, realces, desbotar e granulação, por composição. */
 export function comporGrade(ctx: CanvasRenderingContext2D, gr: Grade, W: number, H: number, t = 0) {
@@ -163,7 +172,7 @@ export function grafoFfmpeg(gr: Grade, entrada: string, W: number, H: number, fp
   if (gr.desbotar > 0) { const v = Math.round(255 * gr.desbotar * K.desbotar).toString(16).padStart(2, "0"); camada("lighten", `#${v}${v}${v}`, 1); }
   const fim: string[] = [];
   if (gr.granulacao > 0) fim.push(`noise=alls=${Math.round(gr.granulacao * 14)}:allf=t`);
-  if (gr.vinheta > 0) fim.push(`vignette=angle=${(Math.PI / (5.5 - gr.vinheta * 2.5)).toFixed(3)}`);
+  if (gr.vinheta > 0) fim.push(`vignette=angle=${anguloDaVinheta(gr.vinheta).toFixed(3)}`);
   fim.push("format=yuv420p");
   const s = prox();
   f.push(`${atual}${fim.join(",")}${s}`);

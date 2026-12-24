@@ -12,7 +12,9 @@ import { aplicar, type Operacao } from "./operacoes";
 import type { Projeto } from "./projeto";
 
 export interface Pendente { op: Operacao; passo: string; criado?: string }
-export interface Reaplicado { projeto: Projeto; pendentes: Pendente[]; perdidas: { op: Operacao; erro: string }[] }
+export interface Reaplicado { projeto: Projeto; pendentes: Pendente[]; perdidas: { op: Operacao; erro: string }[];
+  /** id criado aqui → id na versão nova (`null` = não coube). */
+  trocados: Map<string, string | null> }
 
 // campos das operações que guardam id de algo do projeto
 const CAMPOS_DE_ID = new Set(["id", "ancora", "alvo", "pedaco", "nota", "passo", "cena"]);
@@ -48,5 +50,6 @@ export function reaplicar(remoto: Projeto, pendentes: Pendente[], autor: string,
       perdidas.push({ op, erro: e instanceof Error ? e.message : String(e) });
     }
   }
-  return { projeto: atual, pendentes: novos, perdidas };
+  const trocados = new Map(pendentes.flatMap((p) => (p.criado ? [[p.criado, mapa.get(p.criado) ?? null] as const] : [])));
+  return { projeto: atual, pendentes: novos, perdidas, trocados };
 }

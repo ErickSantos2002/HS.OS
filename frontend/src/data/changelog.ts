@@ -30,6 +30,15 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.60.0",
+    date: "2026-12-24",
+    changes: [
+      { kind: "novidade", text: "Editor de vídeo no HS.Estúdio, no computador: corte, ajuste a legenda, ponha efeitos, transições, música e cor, e veja o resultado na hora. Abra pelo botão Editar do vídeo ou do cartão na conversa." },
+      { kind: "novidade", text: "Cora ao lado do vídeo: peça a mudança sem sair do editor. Ela sabe em que ponto você está, e a moldura acende enquanto ela mexe." },
+      { kind: "novidade", text: "O editor salva sozinho. Se você e outra pessoa (ou a Cora) mexerem no mesmo vídeo ao mesmo tempo, as mudanças se juntam; se alguma não couber, ele avisa. Se a máquina de vídeo cair, seus ajustes ficam guardados no navegador e voltam quando você abrir o vídeo de novo." },
+    ],
+  },
+  {
     version: "2.59.0",
     date: "2026-12-23",
     changes: [

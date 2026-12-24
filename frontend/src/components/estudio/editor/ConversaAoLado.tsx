@@ -74,7 +74,9 @@ export function ConversaAoLado({ contexto, aoFechar }: { contexto: () => Promise
     } finally { ocupado.current = false; setEnviando(false); }
   }, [contexto, conversa, media.finalizeStaged]);
 
+  // enquanto grava o vídeo e envia, o campo trava: o que entrasse ali seria apagado junto com a mensagem enviada
   const colar = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (enviando) return;
     if (e.clipboardData.files.length) { e.preventDefault(); void media.handlePasteOrDrop(e.clipboardData); return; }
     const texto = e.clipboardData.getData("text");
     if (texto && media.stagePastedText(texto)) e.preventDefault(); // texto enorme vira anexo, como no chat
@@ -137,8 +139,8 @@ export function ConversaAoLado({ contexto, aoFechar }: { contexto: () => Promise
           </ul>
         )}
         <div className="flex items-end gap-1.5">
-          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={media.pickFile} title="Anexar arquivo" aria-label="Anexar arquivo"><Paperclip size={16} /></Button>
-          <textarea ref={campo} rows={1} value={rascunho} onChange={(e) => setRascunho(e.target.value)} onPaste={colar} placeholder="Mensagem para Cora" aria-label="Mensagem para Cora"
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={media.pickFile} disabled={enviando} title="Anexar arquivo" aria-label="Anexar arquivo"><Paperclip size={16} /></Button>
+          <textarea ref={campo} rows={1} value={rascunho} readOnly={enviando} onChange={(e) => setRascunho(e.target.value)} onPaste={colar} placeholder="Mensagem para Cora" aria-label="Mensagem para Cora"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void enviar(); } }}
             className="min-h-9 min-w-0 flex-1 resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           {isAgentWorking && !rascunho.trim()

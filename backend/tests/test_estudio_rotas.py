@@ -322,6 +322,8 @@ def test_quem_ve_o_video_recebe_a_chave_de_edicao(banco, motor):
     banco.ve.add((ANA, "da-bia"))  # pasta dividida: editar junto é o combinado
     assert c.post("/estudio/projetos/da-bia/editar").json() == {"base": "https://video.exemplo/a/9.e.x/da-ana", "autor": "ana"}
     assert motor.pedidos == [("abrir_edicao", {"projeto": "da-bia"})]
+    motor.respostas["abrir_edicao"] = {"base": None, "enviando": True}
+    assert c.post("/estudio/projetos/da-bia/editar").status_code == 409  # envio em curso é só de quem criou
     motor.erro = servico.EstudioRecusou("projeto não encontrado")
     assert c.post("/estudio/projetos/da-ana/editar").status_code == 404
     motor.erro = servico.EstudioFora("x")

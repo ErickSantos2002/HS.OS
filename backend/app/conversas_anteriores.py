@@ -14,6 +14,8 @@ trecho de volta.
 import re
 from bisect import bisect_left
 
+from app.estudio.contexto import sem_contexto
+
 _TETO_TITULO = 80
 _SEM_PERGUNTA = "Conversa sem pergunta"
 
@@ -33,7 +35,7 @@ def titulo_da_conversa(mensagens: list[dict]) -> str:
     """A primeira pergunta com mais de 3 palavras — "oi" e "olha os arquivos"
     não dizem do que a conversa tratou. Sem isso, a primeira pergunta; sem
     pergunta nenhuma, um nome fixo."""
-    perguntas = [_limpar(m.get("content")) for m in mensagens if m.get("role") == "user"]
+    perguntas = [_limpar(sem_contexto(m.get("content"))) for m in mensagens if m.get("role") == "user"]
     perguntas = [p for p in perguntas if p]
     if not perguntas:
         return _SEM_PERGUNTA

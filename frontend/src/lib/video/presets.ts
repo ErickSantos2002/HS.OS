@@ -378,6 +378,9 @@ Object.assign(PRESETS, {
 export const ORDEM_DOS_PRESETS = ["marcador", "titulo-fixo", "blocos-de-cor", "acima-da-cabeca", "grossa-e-italico", "videogame", "palavra-estaciona", "minusculas-fortes", "moderno", "limpa", "documentario", "documentario-rosa", "documentario-cursiva", "serifa-chave", "uma-palavra", "alto-impacto", "impacto", "marca-texto", "palavra-em-caixa", "neon", "contorno",
   "desfoque", "sobe", "duas-cores", "emoji", "editorial", "cinema", "minimal", "digitacao"];
 
+/** Pesos que o Google Fonts publica de cada fonte variável que o motor usa. */
+const FAIXA_DE_PESOS: Record<string, string> = { "Sora": "100..800", "Montserrat": "100..900", "Nunito": "200..1000", "Plus Jakarta Sans": "200..800", "Playfair Display": "400..900" };
+
 /** Endereço do Google Fonts com todas as fontes dos presets (o editor; o motor usa os arquivos). */
 export function fontesDoGoogle(): string {
   const porFamilia = new Map<string, Set<string>>();
@@ -398,7 +401,9 @@ export function fontesDoGoogle(): string {
   const mont = porFamilia.get("Montserrat") ?? new Set<string>(); mont.add("0,500"); porFamilia.set("Montserrat", mont);
   const serifa = porFamilia.get("DM Serif Display") ?? new Set<string>(); serifa.add("1,400"); porFamilia.set("DM Serif Display", serifa); // palavra gigante
   const familias = [...porFamilia].map(([nome, pesos]) => {
-    const lista = [...pesos].sort();
+    // fonte variável: o motor tem todos os pesos no arquivo; pedindo só alguns, o editor engrossava a letra do efeito
+    const faixa = FAIXA_DE_PESOS[nome];
+    const lista = faixa ? [...new Set([...pesos].map((x) => `${x[0]},${faixa}`))].sort() : [...pesos].sort();
     const temItalico = lista.some((x) => x.startsWith("1"));
     return `family=${nome.replace(/ /g, "+")}:${temItalico ? `ital,wght@${lista.join(";")}` : `wght@${lista.map((x) => x.split(",")[1]).sort().join(";")}`}`;
   });

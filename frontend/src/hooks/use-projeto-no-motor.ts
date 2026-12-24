@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useProjetoDeVideo } from "@/hooks/use-projeto-de-video";
+import { esquecerAjustes, guardarAjustes, pegarAjustes } from "@/lib/estudio-ajustes-guardados";
 import { nomeDoAutor } from "@/lib/estudio-autor";
 import type { EtapaDoProjeto } from "@/lib/video/etapas";
 import { lerProjeto, type Projeto } from "@/lib/video/projeto";
@@ -17,11 +18,12 @@ export type EstadoDoSalvar = "salvo" | "salvando" | "falhou" | "sem_acesso";
 export interface AvisoDoEditor { texto: string }
 export type RespostaDoMotor = { ok?: boolean; erro?: string; aviso?: string; projeto?: unknown; midia?: { id?: string } } & Record<string, unknown>;
 
-const ESPERA_MS = 1200, OLHAR_MS = 4000, DE_NOVO_MS = 15_000, AVISO_MS = 6000;
+const ESPERA_MS = 1200, OLHAR_MS = 4000, DE_NOVO_MS = 15_000, AVISO_MS = 6000, LIMITE_MS = 30_000;
 const json = (method: string, corpo: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
 
-export function useProjetoNoMotor({ base: inicialDaBase, inicial, autor, renovar, aoMexerem }: {
-  base: string; inicial: Projeto; autor: string; renovar: () => Promise<LinkDeEdicao>; aoMexerem?: (autor: string) => void;
+export function useProjetoNoMotor({ base: inicialDaBase, inicial, autor, quem, renovar, aoMexerem, aoSairSemGravar }: {
+  /** `quem`: id da pessoa, dono dos ajustes guardados neste navegador. `aoSairSemGravar`: saiu e o motor não gravou. */
+  base: string; inicial: Projeto; autor: string; quem: string; aoSairSemGravar?: (guardou: boolean) => void; renovar: () => Promise<LinkDeEdicao>; aoMexerem?: (autor: string) => void;
 }) {
   const ed = useProjetoDeVideo(inicial, autor);
   const { projeto } = ed;
@@ -35,7 +37,7 @@ export function useProjetoNoMotor({ base: inicialDaBase, inicial, autor, renovar
   // o salvamento roda fora do desenho: lê sempre a versão mais nova por aqui
   const vivo = useRef({ projeto, salvos, base: inicialDaBase, fechado: false });
   vivo.current.projeto = projeto; vivo.current.salvos = salvos;
-  const fora = useRef({ renovar, aoMexerem, ed }); fora.current = { renovar, aoMexerem, ed };
+  const fora = useRef({ renovar, aoMexerem, aoSairSemGravar, ed }); fora.current = { renovar, aoMexerem, aoSairSemGravar, ed };
   const salvando = useRef<Promise<boolean> | null>(null);
   const renovando = useRef<Promise<LinkDeEdicao> | null>(null);
 
@@ -47,7 +49,13 @@ export function useProjetoNoMotor({ base: inicialDaBase, inicial, autor, renovar
 
   /** Fala com o motor. Link vencido: pede outro uma vez e repete. `null` = sem resposta. */
   const pedir = useCallback(async (caminho: string, init?: RequestInit): Promise<Response | null> => {
-    const ir = () => fetch(`${vivo.current.base}/${caminho}`, { cache: "no-store", ...init }).catch(() => null);
+    // motor que aceita a conexão e não responde: sem limite, a tela ficava em "Salvando…" e nada mais era gravado
+    const ir = async () => {
+      const limite = new AbortController(), id = caminho === "projeto.json" ? window.setTimeout(() => limite.abort(), LIMITE_MS) : undefined;
+      try { return await fetch(`${vivo.current.base}/${caminho}`, { cache: "no-store", signal: limite.signal, ...init }); }
+      catch { return null; }
+      finally { window.clearTimeout(id); }
+    };
     if (vivo.current.fechado) return null;
     const usada = vivo.current.base, r = await ir();
     if (r?.status !== 403) return r;
@@ -80,7 +88,7 @@ export function useProjetoNoMotor({ base: inicialDaBase, inicial, autor, renovar
   const salvarAgora = useCallback(async (): Promise<boolean> => {
     for (let tentativa = 0; tentativa < 5; tentativa++) {
       const { projeto: p, salvos: ate } = vivo.current;
-      if (p.historico.length === ate) { setProblema((x) => (x === "falhou" ? null : x)); return true; }
+      if (p.historico.length === ate) { esquecerAjustes(p.id, quem); setProblema((x) => (x === "falhou" ? null : x)); return true; }
       const r = await pedir("projeto.json", json("PUT", { projeto: p, base_passos: ate }));
       const j = (await r?.json().catch(() => null)) as RespostaDoMotor | null | undefined;
       if (r?.status === 409 && j?.projeto) {
@@ -92,9 +100,24 @@ export function useProjetoNoMotor({ base: inicialDaBase, inicial, autor, renovar
       setSalvos(p.historico.length);
       fora.current.ed.confirmar(p.historico.length);
     }
+    // guarda já, e não ao sair: a aba pode fechar ou travar antes
+    if (!vivo.current.fechado) guardarAjustes(vivo.current.projeto.id, quem, fora.current.ed.pendencias());
     setProblema((x) => x ?? "falhou");
     return false;
-  }, [pedir, receberVersao]);
+  }, [pedir, receberVersao, quem]);
+
+  // ajustes da última vez que o motor não gravou
+  useEffect(() => {
+    const g = pegarAjustes(vivo.current.projeto.id, quem);
+    if (!g) return;
+    const { voltaram, perdidas } = fora.current.ed.recuperar(g);
+    // continuam guardados até o motor confirmar: fechar a aba agora não pode perdê-los
+    if (voltaram) guardarAjustes(vivo.current.projeto.id, quem, fora.current.ed.pendencias());
+    if (voltaram || perdidas) setAviso({ texto: `Recuperei ${voltaram === 1 ? "1 ajuste seu que não tinha sido gravado" : `${voltaram} ajustes seus que não tinham sido gravados`}.${perdidas ? ` ${perdidas === 1 ? "1 não coube" : `${perdidas} não couberam`} na versão de agora.` : ""}` });
+  }, [quem]);
+
+  /** Resposta de ação ou envio: se um salvamento passou na frente, ela é velha e apagaria da tela o último ajuste. */
+  const receberResposta = useCallback((novo: Projeto) => { if (novo.historico.length >= vivo.current.salvos) receberVersao(novo); }, [receberVersao]);
 
   /** Um salvamento por vez; quem chama durante um espera por ele e grava o que sobrou. */
   const salvar = useCallback((): Promise<boolean> => {
@@ -150,20 +173,20 @@ export function useProjetoNoMotor({ base: inicialDaBase, inicial, autor, renovar
     return () => {
       window.removeEventListener("pagehide", aoEsconder);
       window.removeEventListener("beforeunload", perguntar);
-      if (pendente()) void salvar();
+      if (pendente()) void salvar().then((gravou) => { if (!gravou && !vivo.current.fechado) fora.current.aoSairSemGravar?.(guardarAjustes(vivo.current.projeto.id, quem, fora.current.ed.pendencias())); });
     };
-  }, [salvar]);
+  }, [salvar, quem]);
 
   /** Ação que o motor faz no projeto (som, música, estilo…): grava antes e recebe a versão que ele devolve. */
   const acionar = useCallback(async (rota: string, corpo: Record<string, unknown>): Promise<RespostaDoMotor> => {
     if (!(await salvar())) return { ok: false, erro: "seus ajustes ainda não foram salvos" };
     const r = await pedir(rota, json("POST", { ...corpo, autor }));
     const j = ((await r?.json().catch(() => null)) as RespostaDoMotor | null | undefined) ?? { ok: false, erro: "a máquina de vídeo não respondeu" };
-    if (j.ok && j.projeto) try { receberVersao(lerProjeto(j.projeto)); } catch { /* a próxima olhada traz */ }
+    if (j.ok && j.projeto) try { receberResposta(lerProjeto(j.projeto)); } catch { /* a próxima olhada traz */ }
     if (j.ok && j.aviso) setAviso({ texto: j.aviso });
     return j;
-  }, [autor, pedir, receberVersao, salvar]);
+  }, [autor, pedir, receberResposta, salvar]);
 
   const estado: EstadoDoSalvar = problema ?? (mudou ? "salvando" : "salvo");
-  return { ed, base, estado, salvos, etapa, aviso, setAviso, salvar, pedir, acionar, receberVersao };
+  return { ed, base, estado, salvos, etapa, aviso, setAviso, salvar, pedir, acionar, receberVersao: receberResposta };
 }

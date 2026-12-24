@@ -347,12 +347,13 @@ mostra como etiqueta; antes de enviar, grava. A moldura acende com `estudio-trab
 - [x] Suítes → passam; commit
 
 ### Tarefa 3.5: provas
-- [ ] **SSIM ≥ 0,97** entre o quadro da prévia e o do final no mesmo segundo, em cinco pontos: fala com legenda, corte, transição, efeito e cor
-- [ ] Duas telas no mesmo vídeo: nenhuma perde o que fez
-- [ ] Vídeo de 12 min com 200 trechos abre em até 5 s e arrasta sem quadro acima de 100 ms (medido, não estimado)
-- [ ] Só pelo teclado: tocar, andar, cortar, aparar, desfazer, trocar legenda e exportar; foco sempre visível
-- [ ] Clique duplo em Exportar → um pedido
-- [ ] Revisão do código por um agente novo; prévia ao Erick
+- [x] **SSIM ≥ 0,97** entre o quadro da prévia e o do final no mesmo segundo, em cinco pontos: fala com legenda, corte, transição, efeito e cor. Medidas em `docs/claude/estudio.md`
+- [x] Duas telas no mesmo vídeo: nenhuma perde o que fez
+- [x] Vídeo de 12 min com 200 trechos abre em até 5 s e arrasta sem quadro acima de 100 ms (medido, não estimado)
+- [x] Só pelo teclado: tocar, andar, cortar, aparar, desfazer, trocar legenda e exportar; foco sempre visível
+- [x] Clique duplo em Exportar → um pedido
+- [x] Revisão do código por um agente novo: 5 achados importantes e 8 menores, corrigidos
+- [ ] Prévia ao Erick
 
 ### Tarefa 3.6: abrir ao Marketing
 - [ ] Prévia aprovada; deploy; incluir as pessoas do Marketing na lista

@@ -3943,9 +3943,11 @@ const ACOES = {
     if (!ped) throw Error("projeto não encontrado");
     return ped.rascunho ? { base: base(c.projeto, "e"), comecou: false } : { base: null, comecou: true };
   },
-  // o editor da tela (#2801): endereço de escrita. A API já conferiu que a pessoa vê o vídeo.
+  // o editor da tela (#2801): endereço de escrita. A API já conferiu que a pessoa vê o vídeo. Rascunho não: a mesma chave
+  // envia arquivo e começa a análise, e isso é de quem criou (`retomar`).
   abrir_edicao: (c) => {
     if (!existsSync(pasta(c.projeto))) throw Error("projeto não encontrado");
+    if (lerJson(join(pasta(c.projeto), "pedido.json"), null)?.rascunho) return { base: null, enviando: true };
     return { base: base(c.projeto, "e") };
   },
   apagar: (c, autor) => acaoApagar(c, autor),

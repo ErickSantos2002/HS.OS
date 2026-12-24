@@ -41,3 +41,129 @@ test("a Cora ao lado: a mensagem leva o ponto e a moldura acende com a versão d
   await expect(page.getByText(/dn\.estudio/)).toHaveCount(0);
   expect(motor.mensagens).toEqual(['[dn.estudio · projeto capacete-1 ("Capacete certo") · agulha em 0:00.0 do vídeo final]\n\ntira isso']);
 });
+
+const passos = (m: MotorFalso) => m.projeto.historico.slice(1).map((x) => x.resumo);
+
+test("duas telas no mesmo vídeo: nenhuma perde o que fez", async ({ context }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  const [a, b] = [await context.newPage(), await context.newPage()];
+  for (const p of [a, b]) { await p.setViewportSize({ width: 1440, height: 900 }); await motor.abrir(p); await pronto(p); }
+  const pedacos = motor.projeto.conteudo.pedacos.length;
+  // cada uma corta um ponto diferente, sem ver o corte da outra
+  await a.keyboard.press("Shift+ArrowRight"); await a.keyboard.press("Shift+ArrowRight");
+  for (let i = 0; i < 9; i++) await b.keyboard.press("Shift+ArrowRight");
+  await Promise.all([a.keyboard.press("s"), b.keyboard.press("s")]);
+  await expect.poll(() => motor.projeto.conteudo.pedacos.length, { timeout: 15_000 }).toBe(pedacos + 2);
+  for (const p of [a, b]) await expect(p.locator(".estudio-clip--video")).toHaveCount(pedacos + 2, { timeout: 15_000 });
+});
+
+test("link vencido no meio da edição: pega outro sozinho e grava", async ({ page }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  await motor.abrir(page);
+  await pronto(page);
+  const pedacos = motor.projeto.conteudo.pedacos.length;
+  motor.vencidas.add(`${motor.chaves}.e.x`);
+  await page.keyboard.press("Shift+ArrowRight"); await page.keyboard.press("s");
+  await expect.poll(() => motor.projeto.conteudo.pedacos.length, { timeout: 10_000 }).toBe(pedacos + 1);
+  expect(motor.chaves).toBe(2);
+  await expect(page.locator(".estudio-tocar")).toBeVisible();
+});
+
+test("clique duplo em Exportar: um pedido só", async ({ page }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  await motor.abrir(page);
+  await pronto(page);
+  await page.getByRole("button", { name: "Exportar vídeo" }).click();
+  motor.demoraDoGerar = 800;
+  // os dois cliques no mesmo instante, antes de a tela se redesenhar
+  await page.getByRole("dialog").getByRole("button", { name: "Exportar", exact: true }).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("dnos-estudio-exportacoes") ?? "")).toContain("/a/9.l.x/");
+  expect(motor.pedidos.filter((p) => p === "POST gerar")).toHaveLength(1);
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain(".e.x"); // a chave de escrita não fica guardada
+});
+
+test("motor fora: sair pela conversa e voltar não perde o ajuste", async ({ page }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  await motor.abrir(page);
+  await pronto(page);
+  const pedacos = motor.projeto.conteudo.pedacos.length;
+  motor.fora = true;
+  await page.keyboard.press("Shift+ArrowRight"); await page.keyboard.press("s");
+  await page.getByRole("button", { name: "Cora", exact: true }).click();
+  await page.getByRole("link", { name: "Abrir no chat" }).click();
+  await expect(page.getByText(/ficaram neste navegador/)).toBeVisible({ timeout: 10_000 });
+  motor.fora = false;
+  await page.goBack();
+  await pronto(page);
+  await expect(page.getByText(/Recuperei 1 ajuste seu/)).toBeVisible();
+  await expect.poll(() => motor.projeto.conteudo.pedacos.length, { timeout: 10_000 }).toBe(pedacos + 1);
+});
+
+test("duplo clique na faixa de notas abre a nota; arrastar leva a agulha", async ({ page }) => {
+  await new MotorFalso(projetoDeTeste()).abrir(page);
+  await pronto(page);
+  const faixa = page.locator(".estudio-tl__faixa--notas"), c = (await faixa.boundingBox())!;
+  await page.mouse.move(c.x + 200, c.y + 8); await page.mouse.down(); await page.mouse.move(c.x + 260, c.y + 8, { steps: 4 });
+  await expect(page.locator(".estudio-raspando")).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator(".estudio-raspando")).toHaveCount(0);
+  await faixa.dblclick({ position: { x: 300, y: 8 } });
+  await expect(page.locator(".estudio-balao")).toBeVisible();
+});
+
+test("só pelo teclado: tocar, andar, cortar, aparar, desfazer, trocar a legenda e exportar", async ({ page }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  await motor.abrir(page);
+  await pronto(page);
+  const n = () => motor.projeto.conteudo.pedacos.length, inicio = n();
+  /** Anda de Tab até o controle; todo ponto em que o foco para tem de aparecer na tela. */
+  const semFoco = new Set<string>();
+  const ateChegar = async (nome: RegExp, limite = 150) => {
+    for (let i = 0; i < limite; i++) {
+      await page.keyboard.press("Tab");
+      const f = await page.evaluate(() => {
+        const e = document.activeElement as HTMLElement, c = getComputedStyle(e), k = e.getBoundingClientRect();
+        return { nome: (e.getAttribute("aria-label") || e.innerText || e.title || e.tagName).trim().slice(0, 60), corpo: e === document.body,
+          visivel: k.width > 0 && ((c.outlineStyle !== "none" && parseFloat(c.outlineWidth) > 0) || c.boxShadow !== "none") };
+      });
+      if (!f.corpo && !f.visivel) semFoco.add(f.nome);
+      if (nome.test(f.nome)) return;
+    }
+    throw Error(`o Tab não chegou em ${nome}`);
+  };
+  await page.keyboard.press("Space");
+  const tocando = () => page.locator(".estudio-player video").evaluateAll((vs) => vs.some((v) => !(v as HTMLVideoElement).paused));
+  await expect.poll(tocando).toBe(true);
+  await page.keyboard.press("Space");
+  await expect.poll(tocando).toBe(false);
+  await page.keyboard.press("Shift+ArrowLeft"); // volta ao começo
+  for (let i = 0; i < 2; i++) await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("s");
+  await expect.poll(n).toBe(inicio + 1);
+  const durou = () => motor.projeto.conteudo.pedacos.reduce((s, p) => s + p.ate - p.de, 0), antes = durou();
+  await page.keyboard.press("Shift+ArrowRight"); await page.keyboard.press("q");
+  await expect.poll(durou).toBeLessThan(antes - 0.5);
+  await page.keyboard.press("Control+z");
+  await expect.poll(durou).toBeCloseTo(antes, 1);
+  await ateChegar(/^Legendas$/); await page.keyboard.press("Enter");
+  const legenda = () => JSON.stringify(motor.projeto.conteudo.estilo), era = legenda();
+  await ateChegar(/marcador/i); await page.keyboard.press("Enter");
+  await expect.poll(legenda).not.toBe(era);
+  await ateChegar(/Exportar vídeo/); await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await ateChegar(/^Exportar$/); await page.keyboard.press("Enter");
+  await expect.poll(() => motor.pedidos.filter((p) => p === "POST gerar").length).toBe(1);
+  expect([...semFoco]).toEqual([]);
+});
+
+test("espaço logo que abre: toca, mesmo com o vídeo ainda carregando", async ({ page }) => {
+  // a hora do quadro vem antes da do play, como o Chrome faz com a página ocupada
+  await page.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => f(t - 40)); });
+  const motor = new MotorFalso(projetoDeTeste());
+  motor.demoraDosRecortes = 1500;
+  await motor.abrir(page);
+  await pronto(page);
+  await page.keyboard.press("Space");
+  await expect.poll(() => page.locator(".estudio-player video").evaluateAll((vs) => vs.some((v) => (v as HTMLVideoElement).currentTime > 0.3))).toBe(true);
+  await expect(page.locator(".estudio-tocar")).toHaveAttribute("aria-label", "Pausar");
+});

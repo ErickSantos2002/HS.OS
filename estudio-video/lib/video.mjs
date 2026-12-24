@@ -43932,6 +43932,7 @@ Object.assign(PRESETS, {
     audio: AUDIO
   }
 });
+var FAIXA_DE_PESOS = { "Sora": "100..800", "Montserrat": "100..900", "Nunito": "200..1000", "Plus Jakarta Sans": "200..800", "Playfair Display": "400..900" };
 function fontesDoGoogle() {
   const porFamilia = /* @__PURE__ */ new Map();
   for (const p of Object.values(PRESETS)) for (const f of [p.legenda.fonte, p.legenda.fonte_destaque, p.legenda.titulo_fixo?.fonte, p.legenda.duas_linhas?.fonte]) {
@@ -43953,7 +43954,8 @@ function fontesDoGoogle() {
   serifa.add("1,400");
   porFamilia.set("DM Serif Display", serifa);
   const familias = [...porFamilia].map(([nome, pesos]) => {
-    const lista2 = [...pesos].sort();
+    const faixa = FAIXA_DE_PESOS[nome];
+    const lista2 = faixa ? [...new Set([...pesos].map((x) => `${x[0]},${faixa}`))].sort() : [...pesos].sort();
     const temItalico = lista2.some((x) => x.startsWith("1"));
     return `family=${nome.replace(/ /g, "+")}:${temItalico ? `ital,wght@${lista2.join(";")}` : `wght@${lista2.map((x) => x.split(",")[1]).sort().join(";")}`}`;
   });
@@ -54279,6 +54281,7 @@ var QUENTE = "#FF9A3C";
 var FRIO = "#3C8CFF";
 var K = { temperatura: 0.35, sombras: 0.5, realces: 0.4, desbotar: 0.14 };
 var ehNeutra = (gr) => JSON.stringify(gr) === JSON.stringify(NEUTRO);
+var anguloDaVinheta = (forca) => Math.PI / (5.5 - forca * 2.5);
 function grafoFfmpeg(gr, entrada, W, H, fps, prefixo) {
   if (ehNeutra(gr)) return { filtros: [], saida: entrada };
   const f = [];
@@ -54310,7 +54313,7 @@ function grafoFfmpeg(gr, entrada, W, H, fps, prefixo) {
   }
   const fim = [];
   if (gr.granulacao > 0) fim.push(`noise=alls=${Math.round(gr.granulacao * 14)}:allf=t`);
-  if (gr.vinheta > 0) fim.push(`vignette=angle=${(Math.PI / (5.5 - gr.vinheta * 2.5)).toFixed(3)}`);
+  if (gr.vinheta > 0) fim.push(`vignette=angle=${anguloDaVinheta(gr.vinheta).toFixed(3)}`);
   fim.push("format=yuv420p");
   const s = prox();
   f.push(`${atual}${fim.join(",")}${s}`);

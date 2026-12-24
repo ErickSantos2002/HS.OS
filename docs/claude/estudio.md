@@ -145,6 +145,16 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
   `[dn.estudio · projeto … · agulha em …]`, contrato com `estudio-video/regras.md`; o chat mostra como etiqueta
   (`lib/estudio-no-chat.ts`). A moldura acende com `estudio-trabalhando` do vídeo aberto ou versão nova dela.
 - E2E: `e2e/estudio-editor.spec.ts` com o motor de mentira `e2e/motor-falso.ts`. `RETRATOS_DIR=<pasta>` guarda as telas.
+- **Prévia × final**, medido em 24/12/2026 com `e2e/estudio-fidelidade.spec.ts` (usa o motor de verdade; SSIM, meta 0,97):
+  legenda 0,978, corte 0,978, efeito 0,977, cor 0,976, transição 0,972 a 0,986. A transição só existe tocando, e uma
+  passagem só dá de 0,918 a 0,980 conforme o instante em que a tela pinta: por isso a prova toca até um quadro coincidir.
+  Na prévia ela começa no corte, 0,2 s depois do final (veio do original). Rode ao mexer em `lib/video/` ou no player.
+- **Vídeo longo** (12 min, 200 trechos), medido com o pacote publicado (`e2e/estudio-medida.spec.ts`): abre em 1,7 s e o
+  pior quadro ao arrastar a agulha ficou entre 39 e 63 ms. Foi neste PC, com o motor de mentira: não mede a internet.
+- ⚠️ **A chave de escrita (`/a/<venc>.e.<ass>/`) nunca vai para `localStorage`, endereço ou registro**: escreve no vídeo sem
+  login por 7 dias. O que precisa ficar guardado (acompanhar exportação) usa o link de leitura, de `linkNovoDe`.
+- **Ajuste que o motor não gravou** fica em `hsos-estudio-ajustes:<pessoa>:<vídeo>` neste navegador e volta quando a pessoa
+  abre o vídeo de novo nele. Em outro computador, não.
 
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.

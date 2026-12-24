@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { aplicar, aplicarVarias, filaDeRefazer, type Operacao } from "@/lib/video/operacoes";
 
 export const LIMITE_DE_DESFAZER = 10;
-import { reaplicar, type Pendente } from "@/lib/video/reaplicar";
+import { reaplicar, type Pendente, type Reaplicado } from "@/lib/video/reaplicar";
+import type { AjustesGuardados } from "@/lib/estudio-ajustes-guardados";
 import { linhaDoTempo } from "@/lib/video/linha-do-tempo";
 import type { Projeto } from "@/lib/video/projeto";
 
@@ -15,6 +16,17 @@ export type Selecao =
   | { tipo: "musica" }
   | { tipo: "legenda"; pedaco: string; de_midia: number; mais?: { pedaco: string; de_midia: number }[] } // mais: blocos a mais (shift/⌘ + clique, 11/10)
   | { tipo: "projeto" };
+
+// com o resumo: a mesma pessoa em duas telas faz dois ajustes no mesmo milésimo, e um passava pelo outro e sumia
+const chaveDoPasso = (h: { id: string; autor: string; quando: string; resumo: string }) => `${h.id}|${h.autor}|${h.quando}|${h.resumo}`;
+/** O que estava marcado muda de id junto com o item: sem isto, Delete apagava o item de outra pessoa que ficou com o id antigo. */
+function trocarSelecao(s: Selecao, trocados: Reaplicado["trocados"]): Selecao {
+  const id = (x: string) => (trocados.has(x) ? trocados.get(x)! : x);
+  if ("id" in s) { const novo = id(s.id); return novo === s.id ? s : novo ? { ...s, id: novo } : { tipo: "projeto" }; }
+  if (s.tipo !== "legenda" || ![s, ...(s.mais ?? [])].some((x) => trocados.has(x.pedaco))) return s;
+  const pedaco = id(s.pedaco);
+  return pedaco ? { ...s, pedaco, ...(s.mais ? { mais: s.mais.map((x) => ({ ...x, pedaco: id(x.pedaco) })).filter((x) => x.pedaco) } : {}) } : { tipo: "projeto" };
+}
 
 export function useProjetoDeVideo(inicial: Projeto, autor: string) {
   const [projeto, setProjetoDoEstado] = useState(inicial);
@@ -69,7 +81,7 @@ export function useProjetoDeVideo(inicial: Projeto, autor: string) {
   }, [autor, setProjeto]);
 
   // desfazer/refazer de teclado: o último passo ainda valendo / o último "desfazer"
-  // até 10 passos para trás (06/10, pedido do Rodrigo); o Histórico do rodapé continua desfazendo qualquer passo
+  // até 10 passos para trás (06/10, pedido da equipe); o Histórico do rodapé continua desfazendo qualquer passo
   const fila = filaDeRefazer(projeto.historico);
   const ultimoValendo = fila.length >= LIMITE_DE_DESFAZER ? undefined : [...projeto.historico].reverse().find((h) => !h.desfeito && h.operacao !== "desfazer");
   // refazer: volta um passo por vez, na ordem inversa dos "desfazer" (uma mudança nova encerra a fila)
@@ -93,14 +105,28 @@ export function useProjetoDeVideo(inicial: Projeto, autor: string) {
   /** Versão nova do serviço: os ajustes ainda não salvos são refeitos por cima dela. Devolve o que não coube. */
   const receber = useCallback((remoto: Projeto) => {
     // #2801: gravou e a resposta se perdeu na rede. O passo já está na versão nova; refazê-lo gravaria duas vezes
-    const chegou = new Set(remoto.historico.map((h) => `${h.id}|${h.autor}|${h.quando}`));
-    const feitos = new Set(vivo.current.historico.filter((h) => chegou.has(`${h.id}|${h.autor}|${h.quando}`)).map((h) => h.id));
+    const chegou = new Set(remoto.historico.map(chaveDoPasso));
+    const feitos = new Set(vivo.current.historico.filter((h) => chegou.has(chaveDoPasso(h))).map((h) => h.id));
     const r = reaplicar(remoto, pendentes.current.filter((p) => !feitos.has(p.passo)), autor);
     pendentes.current = r.pendentes;
     setProjeto(r.projeto);
+    if (r.trocados.size) setSelecao((s) => trocarSelecao(s, r.trocados));
     return { projeto: r.projeto, perdidas: r.perdidas };
   }, [autor, setProjeto]);
+  /** O que falta gravar, para guardar no navegador. */
+  const pendencias = useCallback((): AjustesGuardados => {
+    const passos = new Set(pendentes.current.map((p) => p.passo));
+    return { pendentes: pendentes.current, feitos: vivo.current.historico.filter((h) => passos.has(h.id)).map(chaveDoPasso) };
+  }, []);
+  /** Ajustes guardados de outra vez, refeitos por cima da versão aberta. */
+  const recuperar = useCallback((g: AjustesGuardados) => {
+    const chegou = new Set(vivo.current.historico.map(chaveDoPasso)), feitos = new Set(g.feitos.filter((k) => chegou.has(k)).map((k) => k.split("|")[0]));
+    const r = reaplicar(vivo.current, g.pendentes.filter((p) => !feitos.has(p.passo)), autor);
+    pendentes.current = [...pendentes.current, ...r.pendentes];
+    setProjeto(r.projeto);
+    return { voltaram: r.pendentes.length, perdidas: r.perdidas.length };
+  }, [autor, setProjeto]);
 
-  return { projeto, setProjeto, confirmar, receber, temPendentes: () => pendentes.current.length > 0, linha, selecao, setSelecao, fazer, fazerVarias, erro, setErro, desfazer, refazer,
+  return { projeto, setProjeto, confirmar, receber, pendencias, recuperar, temPendentes: () => pendentes.current.length > 0, linha, selecao, setSelecao, fazer, fazerVarias, erro, setErro, desfazer, refazer,
     podeDesfazer: !!ultimoValendo, podeRefazer: !!ultimoDesfazer, avisoDoDesfazer, esquecerAviso: () => setAvisoEm(null) };
 }

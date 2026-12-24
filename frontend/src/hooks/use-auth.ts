@@ -160,6 +160,8 @@ export function useAuth() {
     }
     gravarToken(null);
     setState({ ...DESLOGADO });
+    // só agora: no topo do arquivo, o Estúdio entraria no pacote inicial de todo mundo
+    await import("@/lib/video/vigia-de-exportacoes").then((v) => v.esquecerExportacoes()).catch(() => localStorage.removeItem("dnos-estudio-exportacoes"));
   }, []);
 
   const hasAccess = useCallback(

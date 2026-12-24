@@ -73,7 +73,7 @@
 .estudio-player__fontes video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .estudio-player__tela { position: absolute; inset: 0; width: 100%; height: 100%; }
 .estudio-player__legenda { position: absolute; inset: 0; pointer-events: none; isolation: isolate; } /* 06/10: o z-index da camada do efeito fica dentro da camada (o "atrás da pessoa" escapava por cima do recorte) */
-.estudio-player__vinheta { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45) 100%); }
+.estudio-player__vinheta { position: absolute; inset: 0; pointer-events: none; }
 .estudio-player__vazio { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--e-mute); font-size: 12px; }
 .estudio-num { font: 12px var(--e-mono); font-variant-numeric: tabular-nums; }
 .estudio-num--fraco { color: var(--e-mute); }
@@ -120,7 +120,7 @@
 .estudio-opt input[type=color] { width: 30px; height: 20px; border: 0; background: none; padding: 0; }
 .estudio-cor-hex { display: inline-flex; align-items: center; gap: 6px; }
 .estudio-cor-hex input[type=text] { width: 76px; height: 24px; padding: 0 6px; border: 1px solid var(--e-line); border-radius: 6px; background: var(--e-bg); color: inherit; font: 500 11px/1 ui-monospace, "JetBrains Mono", monospace; text-transform: uppercase; }
-.estudio-cor-hex input[type=text]:focus { outline: none; border-color: var(--e-pri); }
+.estudio-cor-hex input[type=text]:focus { outline: 2px solid var(--e-pri); outline-offset: 1px; border-color: var(--e-pri); }
 .estudio-campo { width: 100%; background: var(--e-bg); border: 1px solid var(--e-line); border-radius: 7px; padding: 5px 8px; color: var(--e-txt); font-size: 12px; }
 .estudio-dica { color: var(--e-mute); font-size: 12px; margin: 6px 0; }
 .estudio-custo { font: 500 11px "Sora", var(--font-sans); color: var(--e-ok); background: hsl(var(--success) / 0.1); border-radius: 6px; padding: 4px 8px; text-align: center; }
@@ -155,7 +155,7 @@
 /* 08/10: cabeça da agulha, que se pega e arrasta (raspar); o resto da agulha continua deixando o clique passar */
 .estudio-tl__agulha-cabeca { position: absolute; top: 0; left: -6px; width: 14px; height: 14px; border-radius: 3px 3px 7px 7px; background: var(--e-txt); pointer-events: auto; cursor: ew-resize; }
 .estudio-tl__regua { cursor: ew-resize; }
-body.estudio-raspando, body.estudio-raspando * { cursor: ew-resize !important; user-select: none; }
+.estudio-raspando { position: fixed; inset: 0; z-index: 9999; cursor: ew-resize; }
 .estudio-clip { position: absolute; top: 6px; bottom: 6px; border-radius: 5px; font: 10px var(--e-mono); color: #fff; padding: 3px 7px; text-shadow: 0 1px 2px rgb(0 0 0 / .35); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
 .estudio-clip.is-sel { outline: 2px solid var(--e-txt); outline-offset: -1px; z-index: 2; }
 .estudio-clip.is-cora { outline: 2px solid var(--e-ia); outline-offset: -1px; box-shadow: 0 0 12px color-mix(in srgb, var(--e-ia) 60%, transparent); overflow: visible; }

@@ -35,6 +35,15 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | `lib/video.mjs`, `lib/camadas.js` | Gerados por nós | O `video.mjs` sai igual ao original. O `camadas.js` traz `adiantar` (monta o próximo efeito na folga), que já estava no fonte deles mas não no arquivo que empacotaram |
 | `frontend/src/test/video/` | Caminhos, e o nome de uma pessoa da transcrição virou "Fulana" | Repositório público |
 | `EstudioVideoPage.tsx` (deles) | Virou `components/estudio/editor/EditorDeVideo.tsx`, `pages/EditorDeVideoPage.tsx` e o hook `use-projeto-no-motor.ts` | Gravar e receber mudança de outra pessoa precisa de teste próprio |
+| `PlayerDoProjeto.tsx`, `cor.ts`, `presets.ts` | A prévia usa a cor de cada trecho, a vinheta com a conta do ffmpeg e todos os pesos das fontes variáveis; parada, mostra o quadro que começa no ponto | A comparação com o vídeo final (`e2e/estudio-fidelidade.spec.ts`) mostrou as quatro diferenças |
+| `PlayerDoProjeto.tsx` | Tempo nunca anda para trás no primeiro quadro; `AbortError` do `play()` não para a prévia | Espaço com o vídeo ainda carregando era ignorado |
+| `EditorDeVideo.tsx` | As setas andam por número de quadro, não por milésimos | Perdia um quadro a cada poucos segundos |
+| `LinhaDoTempoDoProjeto.tsx` | O cursor de arrastar a agulha vem de uma capa transparente | A regra em `body *` engasgava o clique em vídeo longo (122 → 45 ms) |
+| `EditorDeVideo.tsx` | Narração que não subiu fica na tela para tentar de novo ou baixar; sair solta o microfone; dois cliques abrem uma gravação só | A gravação se perdia se a máquina de vídeo não respondesse |
+| `reaplicar.ts`, `use-projeto-de-video.ts` | O marcado troca de id junto com o item; o passo é reconhecido também pelo resumo | Depois de juntar versões, Delete apagava o item de outra pessoa; dois ajustes no mesmo milésimo viravam um |
+| `estudio-ajustes-guardados.ts` (novo) | Ajuste que não gravou fica no navegador, por pessoa e vídeo, e volta na próxima abertura | Sair com a máquina de vídeo fora perdia o trabalho |
+| `vigia-de-exportacoes.ts` | Guarda só o link de leitura e é apagado ao sair da conta | Guardava no navegador a chave que escreve no vídeo sem login |
+| `servico.mjs` (`abrir_edicao`) | Não entrega a chave enquanto o vídeo está sendo enviado | A mesma chave envia arquivo e começa a análise, e isso é de quem criou |
 | Editor: abrir | Endereço `/estudio/editar/<projeto>`; o link do motor é pedido à API a cada abertura e de novo no 403. No original o link ia na barra de endereço | O link escreve no vídeo sem login por 7 dias |
 | Editor: looks da equipe | Pela API (`/estudio/looks`) no lugar do Supabase | Login e banco são os do HS.OS |
 | Editor: conversa | A do nosso chat (`ConversaAoLado.tsx`), só com a Cora e sem voz. Botão de cartão vai sem a linha de contexto | A linha diz à Cora para não mandar cartão, e a aprovação precisa do próximo |

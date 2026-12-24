@@ -19,24 +19,25 @@ import { lerProjeto, type Projeto } from "@/lib/video/projeto";
 const DE_NOVO_MS = 20_000;
 
 type Abertura =
-  | { fase: "abrindo" | "analisando" | "sem_acesso" | "apagado" | "fora" }
+  | { fase: "abrindo" | "analisando" | "enviando" | "sem_acesso" | "apagado" | "fora" }
   | { fase: "nao_analisou"; motivo?: string }
   | { fase: "aberto"; projeto: Projeto; base: string; autor: string };
 
-type Pedido = { base: string; autor: string } | { problema: "sem_acesso" | "sumiu" | "fora" };
+type Pedido = { base: string; autor: string } | { problema: "sem_acesso" | "sumiu" | "fora" | "enviando" };
 
 async function pedirEdicao(projeto: string): Promise<Pedido> {
   try { return await api<{ base: string; autor: string }>(`/estudio/projetos/${encodeURIComponent(projeto)}/editar`, { method: "POST" }); }
   catch (e) {
     const status = e instanceof ErroApi ? e.status : 0;
-    return { problema: status === 403 ? "sem_acesso" : status === 404 ? "sumiu" : "fora" };
+    return { problema: status === 403 ? "sem_acesso" : status === 404 ? "sumiu" : status === 409 ? "enviando" : "fora" };
   }
 }
 
 export default function EditorDeVideoPage() {
   const { projeto = "" } = useParams();
   const acesso = useAcessoAoEstudio();
-  const celular = useIsMobile();
+  // decidido ao abrir: estreitar a janela no meio da edição fechava o editor
+  const [celular] = useState(useIsMobile());
   const navegar = useNavigate();
   const verNoEstudio = useCallback(() => navegar(`/estudio?video=${encodeURIComponent(projeto)}`), [navegar, projeto]);
   if (!acesso) return <Recado girando titulo="Abrindo o vídeo" />;
@@ -55,6 +56,7 @@ function Abrir({ projeto, aoSair }: { projeto: string; aoSair: () => void }) {
     const tentar = async () => {
       const link = await pedirEdicao(projeto);
       if (!vivo) return;
+      if ("problema" in link && link.problema === "enviando") { por({ fase: "enviando" }); return depois(); }
       if ("problema" in link) return por({ fase: link.problema === "fora" ? "fora" : "sem_acesso" });
       const [r, lista] = await Promise.all([
         fetch(`${link.base}/projeto.json`, { cache: "no-store" }).catch(() => null),
@@ -75,13 +77,14 @@ function Abrir({ projeto, aoSair }: { projeto: string; aoSair: () => void }) {
   }, [projeto, vez]);
   const renovar = useCallback(async (): Promise<LinkDeEdicao> => {
     const r = await pedirEdicao(projeto);
-    return "base" in r ? { base: r.base } : r;
+    return "base" in r ? { base: r.base } : { problema: r.problema === "enviando" ? "fora" : r.problema };
   }, [projeto]);
 
   const voltar = <Button variant="outline" onClick={aoSair}><ArrowLeft size={15} className="mr-1.5" />Voltar ao Estúdio</Button>;
   switch (a.fase) {
     case "aberto": return <EditorDeVideo inicial={a.projeto} base={a.base} autor={a.autor} renovar={renovar} aoSair={aoSair} />;
     case "abrindo": return <Recado girando titulo="Abrindo o vídeo" />;
+    case "enviando": return <Recado girando titulo="O vídeo ainda está sendo enviado" texto="O editor abre sozinho depois do envio e da análise.">{voltar}</Recado>;
     case "analisando": return <Recado girando titulo="O vídeo ainda está sendo analisado" texto="O editor abre sozinho quando terminar. Pode sair desta tela: a Cora avisa no chat.">{voltar}</Recado>;
     case "nao_analisou": return <Recado titulo="Este vídeo não foi analisado" texto={`${a.motivo ? `${a.motivo}. ` : ""}Envie o vídeo de novo pelo Estúdio.`}>{voltar}</Recado>;
     case "apagado": return <Recado titulo="Os originais já saíram do Estúdio" texto="Para editar de novo, envie os vídeos originais outra vez. O final pronto continua para baixar.">{voltar}</Recado>;

@@ -161,17 +161,20 @@ export function LinhaDoTempoDoProjeto({ projeto, linha, tempo, tocando = false, 
     if (foco?.matches?.("input,textarea,select,[contenteditable]:not([contenteditable='false'])")) foco.blur();
     onTempo(tempoDoMouse(e.clientX));
     let pendente = 0, ultimoX = e.clientX;
+    // o cursor vem de uma capa por cima da tela: a regra em `body *` refazia o estilo de tudo e o clique engasgava em vídeo longo
+    // só depois que o mouse anda: soltar em cima dela tirava o duplo clique da faixa de notas
+    const capa = document.createElement("div"); capa.className = "estudio-raspando";
     const mover = (ev: MouseEvent) => {
       ultimoX = ev.clientX;
+      if (!capa.isConnected && Math.abs(ultimoX - e.clientX) > 3) document.body.appendChild(capa);
       if (!pendente) pendente = requestAnimationFrame(() => { pendente = 0; onTempo(tempoDoMouse(ultimoX)); });
     };
     const soltar = () => {
       if (pendente) cancelAnimationFrame(pendente);
       onTempo(tempoDoMouse(ultimoX));
-      document.body.classList.remove("estudio-raspando");
+      capa.remove();
       window.removeEventListener("mousemove", mover); window.removeEventListener("mouseup", soltar);
     };
-    document.body.classList.add("estudio-raspando");
     window.addEventListener("mousemove", mover); window.addEventListener("mouseup", soltar);
   }
   // ímã (04/10): as bordas do que se arrasta grudam na agulha, nos cortes e nas pontas dos outros blocos (8 px)

@@ -7,6 +7,7 @@ import { ehPessoal, tituloDoCanal } from "@/lib/conversa-pessoal";
 import { useAgents, type GatewayAgent } from "@/hooks/use-agents";
 import { useChannels } from "@/hooks/use-channels";
 import { useAuthContext } from "@/contexts/auth-context";
+import { semContextoDoEstudio } from "@/lib/estudio-no-chat";
 import { useNavigate } from "react-router-dom";
 
 type SearchResult = {
@@ -99,7 +100,7 @@ export function GlobalSearch({ compact = false }: { compact?: boolean }) {
           type: "agent-message",
           title: agentNameById.get(item.origem) ?? item.origem,
           subtitle: "Conversa privada",
-          preview: normalizePreview(item.content ?? ""),
+          preview: normalizePreview(semContextoDoEstudio(item.content ?? "")),
           target: destinoDaBusca(item),
           icon: "bot",
           createdAt: item.created_at,

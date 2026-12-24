@@ -28,7 +28,7 @@ import { comRostos } from "@/lib/video/rosto";
 import { cameraEm } from "@/lib/video/camera-de-produto";
 import { pontoDaTrilha, trilhaDoRosto } from "@/lib/video/rosto";
 import { criarCamadaDeEfeitos, dividirPorCamada, deslizeDaOutraMetade, efeitoFixo, escondeLegenda, janelaDoVideo, parametrosEfetivos, RECEITAS, vaiAtras, videosDaOutraMetade, videosPorCima, zoomDosEfeitos, centroDoZoom, type MidiasDosEfeitos } from "@/lib/video/efeitos";
-import { comporGrade, filtroCss, gradeDoEstilo } from "@/lib/video/cor";
+import { comporGrade, filtroCss, gradeDoEstilo, vinhetaCss } from "@/lib/video/cor";
 import { cenaDoEfeito } from "@/lib/video/motion";
 import { campoDaParteDaCena, campoDoTextoClicado, normalizarTexto, type CampoDeTexto } from "@/lib/video/texto-do-efeito";
 import { fontesDoGoogle, presetEfetivo } from "@/lib/video/presets";
@@ -100,6 +100,9 @@ function acelerar(v: HTMLVideoElement, vel: number) {
 
 /** Telas da prévia: 1,5× nas telas de retina, 1× nas comuns. Fixa, para não realocar no play/pause. */
 const ESCALA_DA_TELA = typeof window === "undefined" ? 1.5 : Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+
+/** Parado, o ponto cai bem na divisa entre dois quadros e o navegador às vezes mostrava o anterior; o final mostra o que começa ali. */
+const NO_QUADRO = 0.004;
 
 export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaVozLimpa, urlNoServidor, empilhados, silencio, salvo = true, tempo: tempoDoPai, tocando, onTempo, onParar, onAlternar, largura, controle, onMoverJanela, onMoverLegenda, onMoverEfeito, onMoverParte, onDiagnostico, selecionado, onEscalar, onMoverVideo, onSelecionarLegenda, onSelecionarEfeito, onEditarLegenda, onEditarBloco, onEditarTextoDoEfeito }: Props) {
   const altura = Math.round(largura * projeto.saida.altura / projeto.saida.largura);
@@ -444,7 +447,14 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
   // transição na prévia (M3): na troca de trecho tocando, guarda o último quadro do trecho que sai e
   // mistura com o que entra, imitando o xfade do motor (que centra a passagem no corte)
   const congelado = useRef<HTMLCanvasElement | null>(null);
-  const gradeRef = useRef(gradeDoEstilo({}));
+  // cor de cada trecho (a Cora pode dar um look a um só): a prévia usava a do primeiro no vídeo inteiro, e o final não
+  const cores = useMemo(() => new Map(linha.pedacos.map((x) => {
+    const e = estiloDoPedaco(projeto, x.id), grade = gradeDoEstilo(presetEfetivo(e.preset, e.propriedades).imagem as Record<string, unknown>);
+    return [x.id, { grade, filtro: filtroCss(grade), vinheta: vinhetaCss(grade) }] as const;
+  })), [projeto, linha]);
+  const coresRef = useRef(cores); coresRef.current = cores;
+  const corAgora = () => coresRef.current.get(pedacoNaTela.current ?? "") ?? { grade: gradeDoEstilo({}), filtro: "none", vinheta: "none" };
+  const vinhetaEl = useRef<HTMLDivElement>(null);
   const quadro = useRef<HTMLCanvasElement | null>(null);
   const passagem = useRef<{ tipo: string; p: number } | null>(null);
   const pedacoNaTela = useRef<string | null>(null);
@@ -467,6 +477,8 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
     const c = tela.current, q = atual.current;
     if (!c || !q || q.v.readyState < 2 || !q.v.videoWidth) return;
     marcar("primeiro_quadro");
+    const cor = corAgora();
+    if (vinhetaEl.current) vinhetaEl.current.style.background = cor.vinheta;
     const telaCtx = c.getContext("2d");
     if (!telaCtx) return;
     const W = c.width, H = c.height, { w, h } = tamanhoDe(q.v);
@@ -478,14 +490,14 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
     const x0 = q.ex * W + ((W - dw / q.ez) * q.fx - q.ex * W) * q.ez, y0 = q.ey * H + ((H - dh / q.ez) * q.fy - q.ey * H) * q.ez;
     const tr = passagem.current;
     if (!tr || !congelado.current) {
-      ctx.filter = filtro || "none";
+      ctx.filter = cor.filtro;
       ctx.drawImage(q.v, 0, 0, w, h, x0, y0, dw, dh);
-      comporGrade(ctx, gradeRef.current, W, H, tRef.current);
+      comporGrade(ctx, cor.grade, W, H, tRef.current);
     } else {
       const cur = tela2d(W, H, quadro), cx = cur.getContext("2d")!;
-      cx.filter = filtro || "none";
+      cx.filter = cor.filtro;
       cx.drawImage(q.v, 0, 0, w, h, x0, y0, dw, dh);
-      comporGrade(cx, gradeRef.current, W, H, tRef.current);
+      comporGrade(cx, cor.grade, W, H, tRef.current);
       comporPassagem(ctx, tr.tipo, tr.p, congelado.current, cur, W, H);
     }
     // a pessoa recortada, por cima dos efeitos "atrás da pessoa" (sem moldura nem passagem acontecendo)
@@ -556,7 +568,7 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
     // recorta só o que aparece na tela (a parte do vídeo que cabe no quadro)
     const k = dw / w, sx = Math.max(0, -x0 / k), sy = Math.max(0, -y0 / k), sw = Math.min(w - sx, W / k), sh = Math.min(h - sy, H / k);
     const comContorno = linha.efeitos.some((x) => vaiAtras(x) && ["sim", "true", true].includes((x.parametros as Record<string, unknown>)?.contorno_pessoa as string) && t >= x.inicio && t < x.fim);
-    desenharRecortado(pctx, q.v, [sx, sy, sw, sh], [Math.max(0, x0), Math.max(0, y0), sw * k, sh * k], (c) => { c.filter = filtro || "none"; }, comContorno ? Math.max(2, W * 0.009) : 0);
+    desenharRecortado(pctx, q.v, [sx, sy, sw, sh], [Math.max(0, x0), Math.max(0, y0), sw * k, sh * k], (c) => { c.filter = corAgora().filtro; }, comContorno ? Math.max(2, W * 0.009) : 0);
     comporGradeNaPessoa(pctx, W, H);
     pintarClones(pctx, W, H, t);
     return true;
@@ -585,7 +597,7 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
   function comporGradeNaPessoa(pctx: CanvasRenderingContext2D, W: number, H: number) {
     const g = tela2d(W, H, gradeDaPessoa), gc = g.getContext("2d")!;
     gc.clearRect(0, 0, W, H); gc.drawImage(pctx.canvas, 0, 0);
-    comporGrade(gc, gradeRef.current, W, H, tRef.current);
+    comporGrade(gc, corAgora().grade, W, H, tRef.current);
     gc.globalCompositeOperation = "destination-in"; gc.drawImage(pctx.canvas, 0, 0); gc.globalCompositeOperation = "source-over";
     pctx.clearRect(0, 0, W, H); pctx.drawImage(g, 0, 0);
   }
@@ -706,10 +718,12 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
         const acabouDePular = tocar && performance.now() - (ultimoPulo.get(v) ?? 0) < 1000;
         const folga = !tocar ? 0.02 : trocou ? (chegouEmMovimento ? 0.5 : 0.04) : suave ? 1 : acabouDePular ? 1.5 : porBuffer.current ? 0.35 : 0.5;
         if (Math.abs(v.currentTime - alvo) > folga) {
-          if (tocar) ultimoPulo.set(v, performance.now()); if (tocar) reg("pulo", { video: nomeDoVideo(v), de: +v.currentTime.toFixed(3), para: +alvo.toFixed(3), t: +t.toFixed(3) }); v.currentTime = alvo; }
+          if (tocar) ultimoPulo.set(v, performance.now()); if (tocar) reg("pulo", { video: nomeDoVideo(v), de: +v.currentTime.toFixed(3), para: +alvo.toFixed(3), t: +t.toFixed(3) }); v.currentTime = tocar ? alvo : alvo + NO_QUADRO; }
         const vol = p.volume ?? 1; // pedaço ou faixa de voz silenciados
         calar(v, tocar && porBuffer.current, Math.min(1, vol)); // som por trechos: o vídeo só desenha
-        if (tocar && v.paused) void v.play().catch(() => onParar());
+        // AbortError = uma pausa ou troca de endereço daqui mesmo interrompeu o pedido (vídeo ainda carregando); o próximo
+        // quadro pede de novo. Só para quando o navegador recusa tocar.
+        if (tocar && v.paused) void v.play().catch((e: unknown) => { if ((e as DOMException)?.name !== "AbortError") onParar(); });
         if (!tocar && !v.paused) v.pause();
         const dur = p.fim - p.inicio;
         const z = p.enquadramento.zoom + ((p.enquadramento.zoom_fim ?? p.enquadramento.zoom) - p.enquadramento.zoom) * Math.min(1, (t - p.inicio) / dur);
@@ -845,7 +859,8 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
       const p = linha.pedacos.find((x) => t >= x.inicio && t < x.fim);
       if (!p) { onTempo(linha.duracao); onParar(); return; }
       const v = falaDe(p.midia);
-      const dt = (agora - ultimo) / 1000;
+      // o 1º quadro pode ter hora anterior ao play: no ponto zero o tempo ficava negativo, fora de todo trecho, e o play morria
+      const dt = Math.max(0, agora - ultimo) / 1000;
       // o vídeo só dita o relógio quando está dentro do trecho (logo depois do pulo ele ainda pode estar fora)
       const dentroDoTrecho = v && !v.paused && !v.seeking && v.currentTime >= p.de - 0.05 && v.currentTime <= p.ate + 0.05;
       // vídeo ainda arrancando (começo do play, pulo): o relógio ESPERA em vez de correr na frente e depois
@@ -895,10 +910,6 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
   // depois do laço (as limpezas rodam antes de todos os efeitos novos): na limpeza acima, paiVisto ainda é o anterior
   useEffect(() => { paiVisto.current = tempoDoPai; });
 
-  // look de cor: brilho/contraste/saturação no desenho do quadro; o resto por composição (lib/video/cor.ts)
-  const grade = useMemo(() => gradeDoEstilo(geral.imagem as Record<string, unknown>), [geral]);
-  const filtro = filtroCss(grade);
-  gradeRef.current = grade;
 
   // arrastar na prévia (parado): a janela da moldura, um efeito com posição ou a legenda
   type Caixa = { x: number; y: number; w: number; h: number };
@@ -1208,7 +1219,7 @@ export function PlayerDoProjeto({ carregando, projeto, linha, urlDaMidia, urlDaV
       <canvas ref={tela} width={Math.round(largura * escalaDaTela)} height={Math.round(altura * escalaDaTela)} className="estudio-player__tela" />
       <div ref={efeitosAtrasEl} className="estudio-player__legenda" />
       <canvas ref={pessoaTela} width={Math.round(largura * escalaDaTela)} height={Math.round(altura * escalaDaTela)} className="estudio-player__tela" />
-      {grade.vinheta > 0 && <div className="estudio-player__vinheta" style={{ opacity: Math.min(1, grade.vinheta * 1.6) }} />}
+      <div ref={vinhetaEl} className="estudio-player__vinheta" />
       <div ref={fundoEl} className="estudio-player__legenda" />
       <div ref={camadaEl} className="estudio-player__legenda" />
       <div ref={efeitosEl} className="estudio-player__legenda" />

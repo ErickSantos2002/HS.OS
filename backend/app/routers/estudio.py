@@ -239,6 +239,9 @@ async def abrir_edicao(projeto: str, usuario: Usuario = Depends(exige_estudio)):
         raise _sem_video() from e
     except servico.EstudioFora as e:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "O estúdio de vídeo está fora do ar.") from e
+    # Envio em curso: a chave também serve para enviar arquivo e começar a análise, e isso é só de quem criou (`/retomar`).
+    if not r.get("base"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este vídeo ainda está sendo enviado.")
     return {"base": r["base"], "autor": autor}
 
 

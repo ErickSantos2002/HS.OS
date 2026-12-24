@@ -34,6 +34,7 @@ from app import encaminhamento as E
 from app.anexos import Anexo
 from app.database import sessao
 from app.dependencies import Usuario, usuario_atual
+from app.estudio.contexto import sem_contexto
 from app.realtime import hub, topico_canal
 from app.routers.anexos import buscar_anexo, membro_do_canal
 from app.routers.channels import (_COLUNAS_MSG, _VISIVEL_PARA_MIM, _msg_saida,
@@ -194,7 +195,7 @@ async def _ler_origem(o: OrigemIn, usuario: Usuario) -> _Origem:
                 perfil = await conn.fetchrow(
                     "SELECT full_name FROM public.profiles WHERE id = $1::uuid", usuario.id)
                 autor = nome_de_quem_envia(perfil, usuario)
-            texto = linha["content"] or ""
+            texto = sem_contexto(linha["content"])
 
     anexos = await _anexos_legiveis(E.ids_unicos(ids + ([id_audio] if id_audio else [])), usuario.id)
     audio = next((a for a in anexos if a.id == id_audio), None) if id_audio else None

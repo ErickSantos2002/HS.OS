@@ -7,7 +7,7 @@ export function autorDeConector(autor: string): { app: string; pessoa: string } 
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** Nome para mostrar: "Claude (Rodrigo)", "Cora", "Rodrigo". */
+/** Nome para mostrar: "Claude (Ana)", "Cora", "Ana". */
 export function nomeDoAutor(autor: string): string {
   const c = autorDeConector(autor);
   return c ? `${cap(c.app)} (${cap(c.pessoa)})` : cap(autor);

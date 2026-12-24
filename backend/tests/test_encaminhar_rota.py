@@ -28,3 +28,12 @@ def test_item_para_o_guardi_vai_como_ja_enviado():
         "type": "file", "id": "novo", "mimeType": "image/png", "base64": "",
         "name": "f.png", "size": 5, "url": ""}
     assert R.media_copiada(PDF, "n")["type"] == "file"
+
+
+def test_contexto_do_editor_de_video_sai_do_texto():
+    """Quem recebe a mensagem encaminhada não lê o endereço que era para a Cora (#2801)."""
+    from app.estudio.contexto import sem_contexto
+    assert sem_contexto('[dn.estudio · projeto a ("A") · agulha em 0:04.0 do vídeo final]\n\ntira isso') == "tira isso"
+    for igual in ("tira isso", "[nota] tira isso", "veja [dn.estudio · projeto a]\n\nx"):
+        assert sem_contexto(igual) == igual
+    assert sem_contexto(None) == ""

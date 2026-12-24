@@ -144,3 +144,9 @@ def test_pedido_so_com_anexo_diz_que_era_anexo():
     from app.conversas_anteriores import pedidos
 
     assert pedidos([], [_msg("p1", 1, content="  ")])[0]["pedido"] == "(só anexo)"
+
+
+def test_titulo_nao_mostra_a_linha_do_editor_de_video():
+    """A conversa ao lado do editor manda à Cora o vídeo e o ponto da agulha (#2801); a pessoa não escreveu isso."""
+    linha = '[dn.estudio · projeto capacete-1 ("Capacete") · agulha em 0:04.0 do vídeo final]\n\n'
+    assert titulo_da_conversa([m(1, content=linha + "tira a pausa depois do capacete")]) == "tira a pausa depois do capacete"

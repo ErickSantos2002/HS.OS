@@ -34,6 +34,8 @@ import { lerProjeto, type Projeto } from "@/lib/video/projeto";
 import { useTiras } from "@/lib/video/quadros";
 import { relogioDaPrevia } from "@/lib/video/relogio";
 import { TRANSICOES } from "@/lib/video/transicoes";
+import { linkNovoDe } from "@/lib/estudio-links";
+import { toast } from "sonner";
 import { registrarExportacao, useExportacao } from "@/lib/video/vigia-de-exportacoes";
 import { BibliotecaDeMusicas, type MusicaDaBiblioteca } from "./BibliotecaDeMusicas";
 import { CatalogoDeEdicao } from "./CatalogoDeEdicao";
@@ -84,12 +86,15 @@ function Contador({ tempo, fps }: { tempo: number; fps: number }) {
   return <span ref={el} className="estudio-num" />;
 }
 
+const baixarArquivo = (f: File) => { const u = URL.createObjectURL(f), a = document.createElement("a"); a.href = u; a.download = f.name; a.click(); window.setTimeout(() => URL.revokeObjectURL(u), 10_000); };
+const avisarSemGravar = (guardou: boolean) => { if (guardou) toast.warning("A máquina de vídeo não respondeu. Seus últimos ajustes ficaram neste navegador e voltam quando você abrir o vídeo de novo.", { duration: 12_000 }); else toast.error("A máquina de vídeo não respondeu e seus últimos ajustes não foram gravados."); };
+
 export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
   inicial: Projeto; base: string; autor: string; renovar: () => Promise<LinkDeEdicao>; aoSair: () => void;
 }) {
   const { user } = useAuthContext();
   const cora = useCoraNoVideo(inicial.id, user?.id);
-  const motor = useProjetoNoMotor({ base, inicial, autor, renovar, aoMexerem: cora.mexeram });
+  const motor = useProjetoNoMotor({ base, inicial, autor, quem: user?.id ?? "", renovar, aoMexerem: cora.mexeram, aoSairSemGravar: avisarSemGravar });
   const { ed, base: servico, estado, salvos, etapa: etapaViva, aviso, setAviso, salvar, pedir, acionar, receberVersao } = motor;
   const { projeto, linha, selecao, setSelecao, fazer, fazerVarias, erro, setErro } = ed;
   const [tempo, setTempo] = useState(0);
@@ -147,9 +152,10 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
       // ← → anda um quadro; com shift, um segundo
       if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
-        const passo = (e.shiftKey ? 1 : 1 / (projeto.saida.fps || 30)) * (e.key === "ArrowLeft" ? -1 : 1);
+        const fps = projeto.saida.fps || 30, passo = (e.shiftKey ? fps : 1) * (e.key === "ArrowLeft" ? -1 : 1);
         setTocando(false);
-        setTempo((t) => Math.max(0, Math.min(linha.duracao, Math.round((t + passo) * 1000) / 1000)));
+        // sempre em cima de um quadro: arredondar para milésimos perdia um quadro a cada poucos segundos de seta
+        setTempo((t) => Math.max(0, Math.min(linha.duracao, (Math.round(t * fps) + passo) / fps)));
       }
       if ((e.key === "Delete" || e.key === "Backspace") && podeApagar) { e.preventDefault(); apagarSelecao(); }
     };
@@ -244,14 +250,39 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
   // ao parar (ou o vídeo acabar), o áudio sobe ao projeto e entra na faixa Narração no ponto onde começou
   const [gravando, setGravando] = useState<{ t0: number; inicio: number } | null>(null);
   const [, setTique] = useState(0);
-  const gravador = useRef<MediaRecorder | null>(null);
+  const gravador = useRef<MediaRecorder | null>(null), pedindoMicrofone = useRef(false);
+  // a gravação só existe aqui até o motor recebê-la: não enviou, fica na tela para tentar de novo ou baixar
+  const [narracaoParada, setNarracaoParada] = useState<{ arquivo: File; t: number } | null>(null);
+  async function mandarNarracao(n: { arquivo: File; t: number }) {
+    setNarracaoParada(n); setEnviandoMidia(true);
+    try {
+      const id = await enviarMidia(n.arquivo);
+      if (id) { setSoltosPendentes((l) => [...l, { midia: id, t: n.t }]); setNarracaoParada((x) => (x === n ? null : x)); }
+      else if (saiu.current) toast.error("A narração que você gravou não foi enviada.", { duration: 60_000, action: { label: "Baixar", onClick: () => baixarArquivo(n.arquivo) } });
+    } finally { setEnviandoMidia(false); }
+  }
+  // saiu do editor gravando: para e solta o microfone (o que já gravou sobe para a Mídia do vídeo)
+  const saiu = useRef(false);
+  useEffect(() => { saiu.current = false; return () => { saiu.current = true; if (gravador.current?.state === "recording") gravador.current.stop(); }; }, []);
+  const temNarracao = !!gravando || !!narracaoParada;
+  useEffect(() => {
+    if (!temNarracao) return;
+    const perguntar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", perguntar);
+    return () => window.removeEventListener("beforeunload", perguntar);
+  }, [temNarracao]);
   useEffect(() => { if (!gravando) return; const id = window.setInterval(() => setTique((x) => x + 1), 250); return () => window.clearInterval(id); }, [gravando]);
   useEffect(() => { if (gravando && !tocando && gravador.current?.state === "recording") gravador.current.stop(); }, [gravando, tocando]);
   async function gravarNarracao() {
     if (gravando) { if (gravador.current?.state === "recording") gravador.current.stop(); return; }
+    if (narracaoParada) { setErro("Envie, baixe ou descarte a narração anterior antes de gravar outra."); return; }
+    if (pedindoMicrofone.current) return; // dois cliques antes da permissão abriam duas gravações
+    pedindoMicrofone.current = true;
     let fluxo: MediaStream;
     try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch { setErro("O microfone não foi liberado. Permita o microfone para o HS.OS e tente de novo."); return; }
+    finally { pedindoMicrofone.current = false; }
+    if (saiu.current) { fluxo.getTracks().forEach((x) => x.stop()); return; }
     const tipo = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((x) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(x)) ?? "";
     let rec: MediaRecorder;
     try { rec = new MediaRecorder(fluxo, tipo ? { mimeType: tipo } : undefined); }
@@ -268,8 +299,7 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
       if (blob.size < 2000) return; // nada gravado
       const ext = /mp4/.test(blob.type) ? "m4a" : "webm";
       const arquivo = new File([blob], `narracao-${new Date().toTimeString().slice(0, 8).replace(/:/g, "")}.${ext}`, { type: blob.type });
-      setEnviandoMidia(true);
-      try { const id = await enviarMidia(arquivo); if (id) setSoltosPendentes((l) => [...l, { midia: id, t: t0 }]); } finally { setEnviandoMidia(false); }
+      void mandarNarracao({ arquivo, t: t0 });
     };
     gravador.current = rec;
     rec.start(500);
@@ -473,6 +503,12 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
   const [andamentoAberto, setAndamentoAberto] = useState(false);
   const exportacao = useExportacao(projeto.id);
   const exportandoAgora = !!exportacao && (exportacao.fase === "fila" || exportacao.fase === "gerando");
+  // o acompanhamento fica guardado no navegador: vai com o link de leitura, nunca com a chave de escrita do editor
+  async function acompanhar(e: Omit<Parameters<typeof registrarExportacao>[0], "servico">) {
+    const r = await linkNovoDe(e.projeto);
+    if ("base" in r) registrarExportacao({ ...e, servico: r.base });
+    else setAviso({ texto: "O vídeo está sendo gerado, mas não consigo mostrar o andamento agora. O final aparece na lista de vídeos." });
+  }
   // abriu o editor com um final já na máquina (pedido por outra pessoa, outra aba, ou antes de recarregar): acompanha
   useEffect(() => {
     if (exportacao) return;
@@ -481,7 +517,7 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
       if (cancelado) return;
       const rodando = a?.trabalho?.tipo === "final";
       const esperando = Array.isArray(a?.na_fila) && a.na_fila.some((x: { tipo?: string }) => x?.tipo === "final");
-      if (rodando || esperando) registrarExportacao({ projeto: projeto.id, nome: projeto.nome, servico, desde: rodando && a.trabalho.desde ? a.trabalho.desde : Date.now(), duracao: linha.duracao });
+      if (rodando || esperando) void acompanhar({ projeto: projeto.id, nome: projeto.nome, desde: rodando && a.trabalho.desde ? a.trabalho.desde : Date.now(), duracao: linha.duracao });
     }).catch(() => {});
     return () => { cancelado = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir o projeto
@@ -495,7 +531,7 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
       if (!(await salvar())) { setErro("Não exportei: seus ajustes ainda não foram salvos."); return; }
       const r = await pedirExportacao(vivoRef.current, opcoes);
       if (r.tipo !== "aceito") { setAviso({ texto: r.texto }); return; }
-      registrarExportacao({ projeto: projeto.id, nome: opcoes.nome, servico: vivoRef.current, desde: Date.now(), duracao: opcoes.trecho ? opcoes.trecho.ate - opcoes.trecho.de : linha.duracao });
+      await acompanhar({ projeto: projeto.id, nome: opcoes.nome, desde: Date.now(), duracao: opcoes.trecho ? opcoes.trecho.ate - opcoes.trecho.de : linha.duracao });
       setAndamentoAberto(true);
     } finally { pedindo.current = false; setGerando(false); }
   }
@@ -512,7 +548,7 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
     try {
       const look = await api<LookDaEquipe>("/estudio/looks", { method: "POST", body: JSON.stringify({ nome, grade }) });
       setLooksDaEquipe((l) => [...l, look]);
-      fazer({ tipo: "aplicar_estilo", alcance: { tipo: "projeto" }, propriedades: { imagem: { look: `equipe:${look.id}` } } });
+      fazer({ tipo: "aplicar_estilo", alcance: { tipo: "projeto" }, propriedades: { imagem: { look: `equipe:${look.id}`, ...grade } } });
       setAviso({ texto: `Look "${nome}" salvo para a equipe.` });
       return true;
     } catch (e) { setErro(`Não consegui salvar o look: ${e instanceof Error ? e.message : "sem resposta"}`); return false; }
@@ -775,9 +811,10 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
   const onde = useRef({ tempo, selecao, linha, projeto, blocoSelecionado }); onde.current = { tempo, selecao, linha, projeto, blocoSelecionado };
   const contextoDoEnvio = useCallback(async (): Promise<string | null> => {
     // o ponto é o de quando a pessoa enviou, não o de depois de salvar com o vídeo tocando
-    const { tempo: parado, selecao: s, linha: l, projeto: p, blocoSelecionado: bloco } = onde.current;
-    const agulha = relogioDaPrevia.agora(parado);
+    const agulha = relogioDaPrevia.agora(onde.current.tempo);
     if (!(await salvar())) return null;
+    // o que está marcado, só depois: ao juntar com a versão de outra pessoa, o item criado aqui pode ter mudado de id
+    const { selecao: s, linha: l, projeto: p, blocoSelecionado: bloco } = onde.current;
     let selecionado: string | undefined;
     if (s.tipo === "pedaco") {
       const x = l.pedacos.find((q) => q.id === s.id), cena = p.conteudo.cenas.find((c) => c.id === x?.cena);
@@ -789,7 +826,7 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
     return montarContextoDoEstudio({ projeto: p.id, nome: p.nome, agulha, selecionado });
   }, [salvar]);
 
-  const sair = async () => { if (estado === "sem_acesso" || await salvar() || await confirmar({ titulo: "Sair sem salvar?", texto: "A máquina de vídeo não respondeu. Se sair agora, os últimos ajustes se perdem.", acao: "Sair assim mesmo", perigo: true })) aoSair(); };
+  const sair = async () => { if (temNarracao && !(await confirmar({ titulo: "Sair e perder a narração?", texto: "A narração gravada ainda não foi enviada para a máquina de vídeo.", acao: "Sair assim mesmo", perigo: true }))) return; if (estado === "sem_acesso" || await salvar() || await confirmar({ titulo: "Sair sem salvar?", texto: "A máquina de vídeo não respondeu. Os últimos ajustes ficam neste navegador e voltam quando você abrir o vídeo de novo aqui.", acao: "Sair assim mesmo", perigo: true })) aoSair(); };
 
 
   return (
@@ -825,6 +862,14 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
       </header>
 
       {erro && <div className="estudio-aviso" role="alert"><span>{erro}</span><button type="button" aria-label="Fechar" onClick={() => setErro(null)}>×</button></div>}
+      {narracaoParada && !enviandoMidia && (
+        <div className="estudio-aviso" role="alert">
+          <span>A narração que você gravou ainda não foi enviada.</span>
+          <Button size="sm" variant="secondary" className="h-7" onClick={() => void mandarNarracao(narracaoParada)}>Tentar de novo</Button>
+          <Button size="sm" variant="ghost" className="h-7" onClick={() => baixarArquivo(narracaoParada.arquivo)}>Baixar</Button>
+          <button type="button" aria-label="Descartar a narração" title="Descartar a narração" onClick={() => setNarracaoParada(null)}>×</button>
+        </div>
+      )}
       {estado === "sem_acesso" && <div className="estudio-aviso" role="alert"><span>Você não tem mais acesso a este vídeo, ou ele foi apagado. O que você mudou agora não será gravado.</span></div>}
       {avisosDaAnalise.length > 0 && (
         <div className="estudio-aviso estudio-aviso--info" role="status">

@@ -57,6 +57,17 @@ it.each([[404, "Não achei este vídeo"], [503, "O Estúdio não respondeu"]])("
   expect(await screen.findByText(titulo)).toBeTruthy();
 });
 
+it("vídeo ainda sendo enviado: avisa e tenta de novo sozinho", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const normal = m.api.getMockImplementation()!;
+  m.api.mockImplementation((c: string) => (c.endsWith("/editar") ? Promise.reject(new ErroApi(409, "x")) : normal(c)));
+  abrir();
+  expect(await screen.findByText("O vídeo ainda está sendo enviado")).toBeTruthy();
+  m.api.mockImplementation(normal);
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
+  expect(await screen.findByText(/editor: Capacete/)).toBeTruthy();
+});
+
 it("no celular oferece o vídeo e não pede a chave", async () => {
   m.celular = true;
   abrir();

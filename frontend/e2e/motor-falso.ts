@@ -30,7 +30,13 @@ export class MotorFalso {
   mensagens: string[] = [];
   vencidas = new Set<string>();
   chaves = 0;
+  /** Quanto a lista de recortes demora: até ela chegar, o editor ainda não tem os vídeos na página. */
+  demoraDosRecortes = 0;
   constructor(p: Projeto) { this.projeto = p; }
+  /** Máquina de vídeo fora: nenhum pedido responde. */
+  fora = false;
+  /** Quanto o pedido de exportar demora: sem isto o segundo clique chega com a janela já fechada. */
+  demoraDoGerar = 0;
   /** Outra pessoa (ou a Cora) mexe no vídeo direto no motor. */
   mexer(op: Operacao, autor = "cora") { this.projeto = aplicar(this.projeto, op, autor, new Date().toISOString()).projeto; }
 
@@ -40,6 +46,8 @@ export class MotorFalso {
       if (m === "OPTIONS") return r.fulfill({ status: 204, headers: LIVRE });
       const json = (status: number, corpo: unknown) => r.fulfill({ status, json: corpo, headers: LIVRE });
       if (m !== "GET") this.pedidos.push(`${m} ${rota}`);
+      if (this.fora) return r.abort();
+      if (rota === "gerar") await new Promise((ok) => setTimeout(ok, this.demoraDoGerar));
       if (this.vencidas.has(chave)) return json(403, { ok: false, erro: "link vencido" });
       if (rota === "projeto.json") {
         if (m === "GET") return json(200, this.projeto);
@@ -49,7 +57,7 @@ export class MotorFalso {
         return json(200, { ok: true });
       }
       if (rota === "exportar" || rota === "final") return json(200, { ok: true, trabalho: "t1" });
-      if (rota === "recortes.json") return json(200, { ok: true, recortes: {} });
+      if (rota === "recortes.json") { await new Promise((ok) => setTimeout(ok, this.demoraDosRecortes)); return json(200, { ok: true, recortes: {} }); }
       if (rota === "avisos.json") return json(200, { ok: true, avisos: [] });
       if (rota === "biblioteca.json") return json(200, { ok: true, musicas: [{ id: "m1", arquivo: "m1.mp3", nome: "Manhã calma", artista: "Domínio público", humor: ["calmo"], licenca: "CC0", duracao: 90, url: `${MOTOR}/m1.mp3` }] });
       if (/^(proxy|midias)\//.test(rota)) {
@@ -69,6 +77,7 @@ export class MotorFalso {
       "GET /estudio/acesso": { pode: true, admin: false, instalado: true },
       "GET /estudio/projetos": { projetos: [{ projeto: this.projeto.id, nome: this.projeto.nome, tem_videos: true, etapa: "montagem", cenas: 4, duracao: 24, autores: [], ultimo: null, final: false, capa: null, atualizado: new Date().toISOString() }], guardar_dias: 14 },
       "GET /estudio/looks": { looks: [] },
+      [`GET /estudio/projetos/${this.projeto.id}/link`]: { url: `${MOTOR}/a/9.l.x/${this.projeto.id}` },
       [`POST /estudio/projetos/${this.projeto.id}/editar`]: () => ({ base: `${MOTOR}/a/${++this.chaves}.e.x/${this.projeto.id}`, autor: "caio" }),
       "GET /agents": { agents: [{ id: "cora", name: "Cora", status: "online", model: "m", channels: [], channelConfigs: [], tools: [], systemPrompt: "", tokensUsed: 0, sessions: 0, lastActive: "", lastChannel: "" }] },
       "GET /conversations/cora": { messages: [], has_more: false },

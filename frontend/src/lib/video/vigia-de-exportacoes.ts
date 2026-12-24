@@ -28,7 +28,7 @@ const aoTerminar = new Set<(e: Exportacao) => void>();
 let relogio: number | null = null;
 
 function ler(): Exportacao[] {
-  try { return (JSON.parse(localStorage.getItem(CHAVE) ?? "[]") as Exportacao[]).filter((e) => e && e.projeto && e.servico); } catch { return []; }
+  try { return (JSON.parse(localStorage.getItem(CHAVE) ?? "[]") as Exportacao[]).filter((e) => e && e.projeto && e.servico && !/\/a\/\d+\.e\./.test(e.servico)); } catch { return []; }
 }
 function gravar() {
   try { localStorage.setItem(CHAVE, JSON.stringify(lista)); } catch { /* sem storage: vale só nesta aba */ }
@@ -41,12 +41,16 @@ function mudar(projeto: string, m: Partial<Exportacao>) {
 
 export const ativa = (e: Exportacao) => e.fase === "fila" || e.fase === "gerando";
 
-/** Começa a acompanhar (ou retoma, se já havia uma deste projeto). */
+/** ⚠️ `servico` fica no navegador: só o link de leitura (`linkNovoDe`), nunca a chave de escrita do editor.
+    Começa a acompanhar (ou retoma, se já havia uma deste projeto). */
 export function registrarExportacao(e: Omit<Exportacao, "fase">) {
   lista = [...lista.filter((x) => x.projeto !== e.projeto), { ...e, fase: "fila" }];
   gravar();
   ligar();
 }
+
+/** Saiu da conta: o próximo a usar este computador não acompanha nem abre os vídeos de quem saiu. */
+export function esquecerExportacoes() { lista = []; desligar(); try { localStorage.removeItem(CHAVE); } catch { /* sem storage */ } ouvintes.forEach((o) => o()); }
 
 /** Some da lista (a pessoa fechou o aviso de pronto/erro). */
 export function esquecerExportacao(projeto: string) {

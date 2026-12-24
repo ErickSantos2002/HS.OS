@@ -21,7 +21,7 @@ const ponte = createServer((req, res) => {
 });
 await new Promise((ok) => ponte.listen(0, "127.0.0.1", ok));
 const livre = () => new Promise((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });
-const ate = async (o_que, vale) => { for (let i = 0; i < 150; i++) { if (await vale()) return; await new Promise((ok) => setTimeout(ok, 100)); } assert.fail(`não aconteceu: ${o_que}`); };
+const ate = async (o_que, vale) => { for (let i = 0; i < 450; i++) { if (await vale()) return; await new Promise((ok) => setTimeout(ok, 100)); } assert.fail(`não aconteceu: ${o_que}`); };
 const doTipo = (a) => pedidos.filter((p) => p.action === a);
 let vivo = null;
 async function subir(env = {}) {

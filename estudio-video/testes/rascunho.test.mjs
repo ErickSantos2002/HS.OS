@@ -76,6 +76,14 @@ test("envio abandonado com vídeo já completo vai para a lixeira em 1 dia; o qu
   });
 });
 
+test("a chave de edição não sai enquanto o vídeo está sendo enviado", async () => {
+  await comServico(async ({ api }) => {
+    await api({ acao: "rascunho", projeto: "da-ana-1a2b3c", nome: "V", autor: "ana" });
+    const r = await api({ acao: "abrir_edicao", projeto: "da-ana-1a2b3c" });
+    assert.deepEqual([r.base, r.enviando], [null, true]);
+  });
+});
+
 test("o agente não abre rascunho: pelo MCP a ação não existe", () => {
   const fonte = readFileSync(new URL("../servico.mjs", import.meta.url), "utf8");
   assert.match(fonte.split("\n").find((l) => l.includes("const fazer = [\"apagar\"")), /"rascunho", "retomar"/);
