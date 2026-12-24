@@ -43797,7 +43797,7 @@ Object.assign(PRESETS, {
     id: "acima-da-cabeca",
     proDesde: "2026-10-16",
     nome: "Palavra acima da cabe\xE7a",
-    descricao: "A legenda corre pequena embaixo e a palavra-chave aparece grande acima da sua cabe\xE7a (o dn.estudio sabe onde ela est\xE1).",
+    descricao: "A legenda corre pequena embaixo e a palavra-chave aparece grande acima da sua cabe\xE7a (o Est\xFAdio sabe onde ela est\xE1).",
     legenda: {
       fonte: F.jakarta,
       fonte_destaque: F.anton,
@@ -50627,7 +50627,7 @@ var CAMPOS_DA_JANELA = [
   { chave: "altura", rotulo: "V\xEDdeo: altura", tipo: "fracao", min: 0.2, max: 1 },
   { chave: "foco", rotulo: "Enquadrar o rosto (sobe / desce)", tipo: "fracao" }
 ];
-var OPCOES_DE_FUNDO = [{ valor: "dnos-escuro", rotulo: "dn.os escuro" }, { valor: "dnos-claro", rotulo: "dn.os claro" }, { valor: "escuro", rotulo: "Escuro (roxo da marca)" }, { valor: "claro", rotulo: "Claro" }, { valor: "azul", rotulo: "Azul dn.ia" }, { valor: "preto", rotulo: "Preto" }];
+var OPCOES_DE_FUNDO = [{ valor: "dnos-escuro", rotulo: "Escuro" }, { valor: "dnos-claro", rotulo: "Claro" }, { valor: "escuro", rotulo: "Escuro (roxo da marca)" }, { valor: "claro", rotulo: "Claro" }, { valor: "azul", rotulo: "Azul" }, { valor: "preto", rotulo: "Preto" }];
 var TEMAS = {
   "dnos-escuro": {
     dnos: true,
@@ -52024,7 +52024,7 @@ var RECEITAS = {
   pergunta: {
     id: "pergunta",
     nome: "Pergunta ao agente",
-    descricao: "A pergunta feita ao agente aparece num bal\xE3o de chat, como a tela do dn.os.",
+    descricao: "A pergunta feita ao agente aparece num bal\xE3o de chat.",
     duracao: 3.5,
     camada: "sobre",
     padrao: { titulo: "VOC\xCA \u2192 ROCK", subtitulo: "Quais os principais gaps que eu preciso melhorar na minha venda?", cor: AZUL4 },
@@ -52470,7 +52470,7 @@ var RECEITAS = {
     janela: (p) => janelaDosParametros(p),
     alca: (p) => janelaDosParametros(p),
     campos: [
-      { chave: "rotulo", rotulo: "R\xF3tulo pequeno acima do t\xEDtulo (fundos do dn.os; opcional)", tipo: "texto" },
+      { chave: "rotulo", rotulo: "R\xF3tulo pequeno acima do t\xEDtulo (opcional)", tipo: "texto" },
       { chave: "titulo", rotulo: "T\xEDtulo: linha 1 (opcional)", tipo: "texto" },
       { chave: "destaque", rotulo: "T\xEDtulo: linha 2, na cor (opcional)", tipo: "texto" },
       { chave: "itens", rotulo: 'Itens (um por linha, at\xE9 5; "lampada: Ideia" p\xF5e um \xEDcone)', tipo: "lista" },
@@ -52487,7 +52487,7 @@ var RECEITAS = {
   "convite-aula": {
     id: "convite-aula",
     nome: "Convite com play",
-    descricao: 'Um cart\xE3o com a aula (miniatura com o play pulsando), o r\xF3tulo e o t\xEDtulo, e o bot\xE3o "Saiba mais" que um cursor vem clicar. Para o convite final: aula gratuita, lista, material. Visual do dn.os.',
+    descricao: 'Um cart\xE3o com a aula (miniatura com o play pulsando), o r\xF3tulo e o t\xEDtulo, e o bot\xE3o "Saiba mais" que um cursor vem clicar. Para o convite final: aula gratuita, lista, material.',
     duracao: 5,
     camada: "sobre",
     quadroParado: "editado",
@@ -52500,7 +52500,7 @@ var RECEITAS = {
       { chave: "midia", rotulo: "Miniatura (imagem; vazio = fundo da marca)", tipo: "midia", aceita: ["imagem"] },
       { chave: "botao", rotulo: 'Bot\xE3o ("-" = sem)', tipo: "texto" },
       { chave: "cursor", rotulo: "Cursor clicando no bot\xE3o", tipo: "sim_nao" },
-      { chave: "fundo", rotulo: "Visual", tipo: "escolha", opcoes: [{ valor: "dnos-escuro", rotulo: "dn.os escuro" }, { valor: "dnos-claro", rotulo: "dn.os claro" }] },
+      { chave: "fundo", rotulo: "Visual", tipo: "escolha", opcoes: [{ valor: "dnos-escuro", rotulo: "Escuro" }, { valor: "dnos-claro", rotulo: "Claro" }] },
       { chave: "cor", rotulo: "Cor do destaque", tipo: "cor" },
       { chave: "x", rotulo: "Centro: horizontal", tipo: "fracao" },
       { chave: "y", rotulo: "Topo do cart\xE3o", tipo: "fracao" }
@@ -52675,7 +52675,7 @@ var RECEITAS = {
     padrao: { fundo: "claro", y: 0.3, largura: 0.9, atras_da_pessoa: "sim" },
     campos: [
       { chave: "midia", rotulo: "Tela do app (imagem)", tipo: "midia", aceita: ["imagem"] },
-      { chave: "fundo", rotulo: "Fundo", tipo: "escolha", opcoes: [{ valor: "claro", rotulo: "Claro" }, { valor: "escuro", rotulo: "Escuro" }, { valor: "azul", rotulo: "Azul dn.ia" }] },
+      { chave: "fundo", rotulo: "Fundo", tipo: "escolha", opcoes: [{ valor: "claro", rotulo: "Claro" }, { valor: "escuro", rotulo: "Escuro" }, { valor: "azul", rotulo: "Azul" }] },
       { chave: "y", rotulo: "Altura da tela", tipo: "fracao" },
       { chave: "largura", rotulo: "Largura da tela", tipo: "fracao", min: 0.5, max: 1 },
       { chave: "atras_da_pessoa", rotulo: "Atr\xE1s da pessoa (precisa tirar o fundo)", tipo: "sim_nao" }
@@ -52981,7 +52981,7 @@ var RECEITAS = {
   "telas-flutuantes": {
     id: "telas-flutuantes",
     nome: "Telas flutuantes",
-    descricao: "Prints do produto entram flutuando em 3D e se empilham, um por vez, na ordem da fala. Use telas reais (grava\xE7\xE3o ou print do dn.os).",
+    descricao: "Prints do produto entram flutuando em 3D e se empilham, um por vez, na ordem da fala. Use telas reais (grava\xE7\xE3o ou print).",
     duracao: 5,
     camada: "sobre",
     padrao: { x: 0.5, y: 0.62, largura: 0.66 },
@@ -53121,7 +53121,7 @@ var RECEITAS = {
     fixo: true,
     letraPropria: true,
     nome: "organogram.ia ao vivo",
-    descricao: 'Humanos e minds no mesmo organograma. A c\xE2mera desce pelo fio do pedido (que acende em azul), abre a entrega real com "\u2713 aprovado por voc\xEA" e volta com o time inteiro aceso.',
+    descricao: 'Pessoas e agentes no mesmo organograma. A c\xE2mera desce pelo fio do pedido (que acende em azul), abre a entrega real com "\u2713 aprovado por voc\xEA" e volta com o time inteiro aceso.',
     duracao: 10,
     camada: "sobre",
     padrao: {
@@ -53138,14 +53138,14 @@ var RECEITAS = {
       fim_em: 7
     },
     campos: [
-      { chave: "time", rotulo: 'Time ("Chefe > Fulano, Mind | Fulano > Mind, Mind")', tipo: "texto" },
+      { chave: "time", rotulo: 'Time ("Chefe > Fulano, Agente | Fulano > Agente, Agente")', tipo: "texto" },
       { chave: "cargos", rotulo: 'Cargos dos humanos ("Nome: cargo | \u2026")', tipo: "texto" },
       { chave: "caminho", rotulo: 'Caminho do pedido ("Rodrigo > Pedro > Kira")', tipo: "texto" },
       { chave: "midia", rotulo: "A entrega real (imagem)", tipo: "midia", aceita: ["imagem"] },
       { chave: "entrega_texto", rotulo: "Selo da entrega (vazio = \u2713 aprovado por voc\xEA)", tipo: "texto" },
       { chave: "titulo", rotulo: "T\xEDtulo no alto", tipo: "texto" },
       { chave: "destaque", rotulo: "Palavras em azul", tipo: "texto" },
-      { chave: "versao", rotulo: "Vers\xE3o", tipo: "escolha", opcoes: [{ valor: "light", rotulo: "Creme com pontos" }, { valor: "escura", rotulo: "Preto do dn.os com pontos" }] },
+      { chave: "versao", rotulo: "Vers\xE3o", tipo: "escolha", opcoes: [{ valor: "light", rotulo: "Creme com pontos" }, { valor: "escura", rotulo: "Preto com pontos" }] },
       { chave: "caminho_em", rotulo: "A c\xE2mera come\xE7a a descer em (s)", tipo: "numero", min: 0, max: 60, passo: 0.1 },
       { chave: "entrega_em", rotulo: "A entrega abre em (s)", tipo: "numero", min: 0, max: 60, passo: 0.1 },
       { chave: "fim_em", rotulo: "Volta ao time inteiro em (s)", tipo: "numero", min: 0, max: 60, passo: 0.1 }
@@ -53233,13 +53233,13 @@ var RECEITAS = {
     id: "celular-notificacoes",
     fixo: true,
     letraPropria: true,
-    nome: "Celular com notifica\xE7\xF5es dos minds",
-    descricao: "Um celular com o rel\xF3gio andando e as notifica\xE7\xF5es dos minds chegando (a mais nova em cima): o time trabalhando sozinho.",
+    nome: "Celular com notifica\xE7\xF5es dos agentes",
+    descricao: "Um celular com o rel\xF3gio andando e as notifica\xE7\xF5es dos agentes chegando (a mais nova em cima): o time trabalhando sozinho.",
     duracao: 8,
     camada: "sobre",
     padrao: { passos: "0 07:00 | 2 08:12 Lia: Resumo do dia pronto: 3 pontos. | 4.5 13:20 Rock: Proposta enviada para a Atlas.", versao: "escura" },
     campos: [
-      { chave: "passos", rotulo: 'Passos ("segundo hora Mind: texto + Mind: texto | \u2026")', tipo: "texto" },
+      { chave: "passos", rotulo: 'Passos ("segundo hora Agente: texto + Agente: texto | \u2026")', tipo: "texto" },
       { chave: "versao", rotulo: "Vers\xE3o", tipo: "escolha", opcoes: [{ valor: "escura", rotulo: "Escura" }, { valor: "light", rotulo: "Light" }] }
     ],
     montar: (raiz, p) => montarCelularDnia(raiz, p)
@@ -53249,7 +53249,7 @@ var RECEITAS = {
     fixo: true,
     letraPropria: true,
     nome: "Cart\xF5es de aprova\xE7\xE3o",
-    descricao: "Os pedidos de aprova\xE7\xE3o dos minds chegando um a um (e-mail, pagamento, envio); no segundo escolhido, todos aprovados. Nada sai sem o seu OK.",
+    descricao: "Os pedidos de aprova\xE7\xE3o dos agentes chegando um a um (e-mail, pagamento, envio); no segundo escolhido, todos aprovados. Nada sai sem o seu OK.",
     duracao: 6,
     camada: "sobre",
     padrao: { aprovacoes: "0.3: E-MAIL \xB7 KIRA :: Enviar a resposta para o Fernando? :: Enviar | 1.5: PIX \xB7 SIGMA :: Pagar R$ 189,90 no Mercado Livre? :: Pagar", aprovado_em: 0, versao: "escura", y: 0 },
@@ -53264,13 +53264,13 @@ var RECEITAS = {
     id: "entregas-minds",
     fixo: true,
     letraPropria: true,
-    nome: "Entregas dos minds",
-    descricao: "Cada mind aparece com a sua parte e ganha o \u2713 quando entrega. Um pedido, v\xE1rias entregas.",
+    nome: "Entregas dos agentes",
+    descricao: "Cada agente aparece com a sua parte e ganha o \u2713 quando entrega. Um pedido, v\xE1rias entregas.",
     duracao: 6,
     camada: "sobre",
     padrao: { entregas: "0.3: Kira: post | 1: Cora: v\xEDdeo | 1.7: Milo: an\xFAncios", versao: "escura", y: 0 },
     campos: [
-      { chave: "entregas", rotulo: 'Entregas ("segundo: Mind: o que entrega | \u2026")', tipo: "texto" },
+      { chave: "entregas", rotulo: 'Entregas ("segundo: Agente: o que entrega | \u2026")', tipo: "texto" },
       { chave: "versao", rotulo: "Vers\xE3o", tipo: "escolha", opcoes: [{ valor: "escura", rotulo: "Escura" }, { valor: "light", rotulo: "Light" }] }
     ],
     montar: (raiz, p) => montarEntregas(raiz, p)
@@ -53359,7 +53359,7 @@ var RECEITAS = {
     id: "tela-dividida",
     fixo: true,
     nome: "Tela dividida",
-    descricao: "O v\xEDdeo vai para metade da tela e a outra metade mostra uma imagem ou outro v\xEDdeo (print, demonstra\xE7\xE3o, a tela do dn.os).",
+    descricao: "O v\xEDdeo vai para metade da tela e a outra metade mostra uma imagem ou outro v\xEDdeo (print, demonstra\xE7\xE3o).",
     duracao: 5,
     camada: "sobre",
     fundo: true,
@@ -54581,7 +54581,7 @@ var ESTILOS_DE_EDICAO = {
     referencia: "demonstra\xE7\xE3o de produto com a pessoa num cart\xE3o",
     descricao: "Nos trechos de demonstra\xE7\xE3o, a tela do produto fica em cima e voc\xEA embaixo; setas e c\xEDrculos mostram onde clicar e, no momento forte, sua cabe\xE7a sai do cart\xE3o. Legenda limpa.",
     quando: "Demonstra\xE7\xE3o de app ou ferramenta, tutorial de tela, review.",
-    look: "dnia",
+    look: "natural",
     transicao: "corte",
     progresso: false,
     legenda: "limpa",

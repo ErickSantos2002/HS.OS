@@ -1,10 +1,10 @@
 /** O detalhe de um vídeo: coluna à direita no computador, tela cheia no celular. */
-import { ArrowLeft, Archive, ArchiveRestore, Clapperboard, Clock, Download, MessageSquare, Trash2, X } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Clapperboard, Clock, Download, MessageSquare, Scissors, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { diasParaSair, emArvore, falarDias, falarDuracao, type Pasta, type ProjetoNaLista } from "@/lib/estudio-projetos";
 import { estimarRestante, falarTempo } from "@/lib/video/vigia-de-exportacoes";
-import { Capa, Selo, donoDe, ha, podeExportar, temFinal, type AcoesDoVideo } from "./VideosDoEstudio";
+import { Capa, Selo, donoDe, ha, podeEditar, podeExportar, temFinal, type AcoesDoVideo } from "./VideosDoEstudio";
 
 const nomeDe = (autor: string) => autor.charAt(0).toUpperCase() + autor.slice(1);
 
@@ -43,6 +43,7 @@ export function DetalheDoVideo({ video: v, pastas, eu, guardarDias, celular, aco
       <div className="flex flex-wrap gap-2">
         {temFinal(v) ? <Button size="sm" className="flex-1 gap-1.5" onClick={acoes.baixar}><Download size={15} />Baixar final</Button>
           : aprovar && <Button size="sm" className="flex-1 gap-1.5" onClick={acoes.conversar}><MessageSquare size={15} />Ver e aprovar com a Cora</Button>}
+        {!celular && podeEditar(v) && <Button size="sm" variant="outline" className="gap-1.5" onClick={acoes.editar}><Scissors size={15} />Editar</Button>}
         {podeExportar(v) && <Button size="sm" variant="outline" className="gap-1.5" onClick={acoes.exportar}><Clapperboard size={15} />{v.final ? "Exportar outro" : "Exportar"}</Button>}
         {v.etapaFinal === "erro" && <Button size="sm" onClick={aoEnviarOutro}>Enviar de novo</Button>}
       </div>

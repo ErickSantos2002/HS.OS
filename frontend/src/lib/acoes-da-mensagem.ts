@@ -11,6 +11,7 @@
  * na lista (`lib/conversas-marcadas-store.ts`). A versão por mensagem criava uma
  * notificação, e o re-sweep de 2 s da conversa aberta a apagava na hora.
  */
+import { semContextoDoEstudio } from "@/lib/estudio-no-chat";
 import { Copy, EyeOff, Forward, Info, Pencil, Reply, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,7 +29,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Uma linha da mensagem para o topo do seletor de encaminhar. */
 function previa(texto: string | null | undefined): string {
-  const t = (texto ?? "").replace(/\s+/g, " ").trim();
+  const t = semContextoDoEstudio(texto ?? "").replace(/\s+/g, " ").trim();
   return t.length > 120 ? `${t.slice(0, 120)}…` : t || "📎 Anexo";
 }
 
@@ -37,7 +38,7 @@ function previa(texto: string | null | undefined): string {
 export function acoesDaMensagemDoAgente(msg: ChatMessage, _effectiveAgentId?: string): AcaoDaMensagem[] {
   if (msg.id.startsWith("optimistic-") || msg.isError) return [];
   return [
-    ...(msg.content ? [{ rotulo: "Copiar", icone: Copy, aoEscolher: () => copiar(msg.content) }] : []),
+    ...(msg.content ? [{ rotulo: "Copiar", icone: Copy, aoEscolher: () => copiar(semContextoDoEstudio(msg.content)) }] : []),
     // Só a que já tem linha no banco: o servidor lê a origem pelo id
     // (spec 2026-11-27). Bolha local sem uuid não teria o que ler.
     ...(UUID.test(msg.id) && (msg.content || msg.media?.length) ? [{

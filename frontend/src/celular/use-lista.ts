@@ -7,6 +7,7 @@
  * A única fonte nova é `GET /channels/previas` — a última mensagem de cada DM
  * e canal, que a lateral do desktop nunca mostrou.
  */
+import { semContextoDoEstudio } from "@/lib/estudio-no-chat";
 import { ouvirConversaLimpa } from "@/lib/limpar-conversa";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -164,7 +165,7 @@ export function useListaDoCelular() {
       lista.push({
         chave: `agente:${a.id}`, tipo: "agente", id: a.id, canalId: null, nome: a.name,
         subtitulo: a.specialty || a.department || "Agente",
-        previa: ult ? { texto: semMarkdown(ult.content), quando: new Date(ult.created_at).getTime(), minha: false } : null,
+        previa: ult ? { texto: semMarkdown(semContextoDoEstudio(ult.content)), quando: new Date(ult.created_at).getTime(), minha: false } : null,
         naoLidas: naoLidasDoAgente(a.id, mapaDm, unreadByChannel, unreadByAgentOnly) || (naoLidasLocais.some((id) => aliases.includes(id)) ? 1 : 0),
         silenciado: false,
         pensando: pendentes.some((id) => aliases.includes(id)),

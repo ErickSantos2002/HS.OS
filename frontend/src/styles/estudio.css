@@ -1,0 +1,554 @@
+/* O editor do HS.Estúdio (#2801): sempre escuro, com as cores do design system da H&S no modo escuro. O palco do vídeo é
+   preto de propósito (é a referência de cor) e cada faixa da linha do tempo tem uma cor da paleta de séries. */
+.estudio {
+  --e-bg: hsl(var(--background)); --e-card: hsl(var(--card)); --e-s2: hsl(var(--secondary)); --e-line: hsl(var(--border));
+  --e-txt: hsl(var(--foreground)); --e-mute: hsl(var(--muted-foreground)); --e-pri: hsl(var(--primary));
+  --e-ok: hsl(var(--success)); --e-warn: hsl(var(--warning)); --e-no: hsl(var(--destructive));
+  --e-ia: hsl(var(--chart-2));
+  --e-pri-wash: hsl(var(--primary) / 0.12); --e-pri-wash-forte: hsl(var(--primary) / 0.2);
+  --e-mono: var(--font-mono); --e-raio: 12px;
+  position: relative; height: 100%; display: flex; flex-direction: column; /* dentro da casca do HS.OS */
+  background: var(--e-bg); color: var(--e-txt); font: 13px/1.5 var(--font-sans); overflow: hidden;
+}
+.estudio button:not([class*="inline-flex"]) { font: inherit; color: inherit; }
+/* claro (29/11): o mesmo desenho com os tokens claros; o palco do vídeo continua preto (é a referência de cor) */
+.estudio-link { display: inline-flex; gap: 6px; align-items: center; color: var(--e-mute); text-decoration: none; background: none; border: 0; padding: 4px; cursor: pointer; }
+.estudio-link:hover { color: var(--e-txt); }
+
+.estudio-topo { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--e-line); background: var(--e-card); }
+.estudio-topo__nome { font-size: 13px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estudio-topo__nome--botao { flex-shrink: 0; background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px 6px; margin-left: -6px; color: inherit; cursor: text; max-width: 28ch; }
+.estudio-topo__nome--botao:hover { border-color: var(--e-borda, rgb(255 255 255 / .18)); }
+.estudio-topo__nome--campo { background: rgb(0 0 0 / .35); border: 1px solid var(--e-pri); border-radius: 6px; padding: 3px 6px; margin-left: -6px; color: inherit; outline: none; width: 24ch; max-width: 40vw; font-family: inherit; }
+.estudio-topo__salvo { font: 11px var(--e-mono); color: var(--e-mute); min-width: 64px; text-align: right; }
+.estudio-topo__quem { margin-left: auto; font: 11px var(--e-mono); color: var(--e-mute); }
+.estudio-aviso { display: flex; gap: 10px; align-items: center; padding: 6px 12px; background: hsl(var(--destructive) / 0.1); color: var(--e-txt); border-bottom: 1px solid hsl(var(--destructive) / 0.35); font-size: 12px; }
+.estudio-aviso button { margin-left: auto; background: none; border: 0; cursor: pointer; font-size: 16px; }
+.estudio-aviso--info { background: var(--e-pri-wash); border-bottom-color: hsl(var(--primary) / 0.35); }
+.estudio-aviso a { color: var(--e-txt); text-decoration: underline; font-size: 12px !important; margin-left: 0 !important; }
+
+/* corpo redimensionável: em cima catálogo | vídeo | ajustes, embaixo a linha do tempo */
+.estudio-corpo { flex: 1; min-height: 0; }
+.estudio-corpo [data-panel] { min-height: 0; overflow: hidden; }
+.estudio-corpo [data-panel-resize-handle-id] { background: var(--e-line); }
+.estudio-corpo [data-panel-resize-handle-id]:hover, .estudio-corpo [data-panel-resize-handle-id][data-resize-handle-state="drag"] { background: var(--e-pri); }
+
+/* a conversa com a Cora, ao lado do editor */
+.estudio-lado { flex: 1; min-height: 0; display: flex; }
+.estudio-lado > .estudio-corpo { min-width: 0; }
+.estudio-gaveta { flex: none; width: clamp(320px, 27vw, 440px); min-height: 0; display: flex; flex-direction: column; background: var(--e-bg); border-left: 1px solid var(--e-line); }
+.estudio-gaveta > div { flex: 1; min-height: 0; }
+.estudio-centro.is-cora::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--e-ia); box-shadow: inset 0 0 24px color-mix(in srgb, var(--e-ia) 45%, transparent); pointer-events: none; z-index: 5; }
+.estudio-cora { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 3px 10px; border-radius: 99px; background: var(--e-ia); color: hsl(var(--background)); font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.estudio-cat { display: grid !important; grid-template-columns: 64px minmax(0, 1fr); background: var(--e-card); }
+/* trilho de ferramentas: ícone em cima, nome embaixo; ativo = barra de 2px à esquerda + fundo de baixa opacidade (DS) */
+.estudio-cat__ferr { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-right: 1px solid var(--e-line); }
+.estudio-cat__ferr button { display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; border-left: 2px solid transparent; padding: 8px 2px; font-size: 10px; color: var(--e-mute); cursor: pointer; }
+.estudio-cat__ferr button:hover { color: var(--e-txt); }
+.estudio-cat__ferr button.is-on { background: var(--e-pri-wash); border-left-color: var(--e-pri); color: var(--e-txt); }
+.estudio-cat__lista { padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+.estudio-cat__cab { display: flex; flex-direction: column; gap: 1px; padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid var(--e-line); }
+.estudio-cat__cab b { font-size: 13px; font-weight: 600; }
+.estudio-cat__cab small { font-size: 11px; color: var(--e-mute); }
+.estudio-midia { display: flex; gap: 10px; align-items: center; padding: 6px; border: 1px solid var(--e-line); border-radius: 8px; background: var(--e-bg); cursor: grab; }
+.estudio-midia:hover { border-color: hsl(var(--primary) / 0.5); }
+.estudio-midia__capa { width: 36px; height: 54px; border-radius: 5px; object-fit: cover; background: linear-gradient(160deg, hsl(var(--primary) / 0.35), hsl(var(--secondary))); flex: none; pointer-events: none; }
+.estudio-midia__capa.is-falta { background: repeating-linear-gradient(135deg, var(--e-line) 0 4px, var(--e-card) 4px 8px); }
+.estudio-midia span { min-width: 0; }
+.estudio-midia b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estudio-midia small { display: block; color: var(--e-mute); font-size: 10.5px; }
+
+/* 11/10: fundo da área da prévia um pouco mais claro que o app, para o preto do vídeo se destacar dele */
+.estudio-centro { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, hsl(var(--foreground)) 9%, hsl(var(--background))); overflow: hidden; }
+.estudio-player { position: relative; overflow: hidden; border-radius: 10px; background: #000; /* palco: preto de propósito */ flex: none; cursor: pointer; }
+/* 10/10: no app do Mac (WebKit), um clique duplo selecionava o vídeo e a prévia ficava azul; o clique da prévia é de
+   arrastar (preventDefault) e não desfazia a seleção. A prévia não se seleciona; editar a legenda continua com texto. */
+.estudio-player, .estudio-player * { -webkit-user-select: none; user-select: none; }
+.estudio-player .estudio-legenda__editando { -webkit-user-select: text; user-select: text; }
+/* clique duplo na legenda: a frase do bloco numa caixa sobre ela (10/10) */
+.estudio-legenda-bloco { position: absolute; z-index: 6; transform: translateY(-50%); padding: 6px 10px; border: 2px solid var(--e-pri); border-radius: 8px; background: rgb(0 0 0 / .78); color: #fff; font: 600 15px/1.3 var(--font-sans); text-align: center; outline: none; -webkit-user-select: text; user-select: text; }
+/* texto do efeito editado no próprio vídeo (10/10): várias linhas, Enter quebra a linha */
+.estudio-texto-efeito { position: absolute; z-index: 6; padding: 8px 10px; border: 2px solid var(--e-pri); border-radius: 8px; background: rgb(0 0 0 / .82); color: #fff; font: 600 15px/1.35 var(--font-sans); text-align: center; outline: none; resize: none; overflow: hidden; white-space: pre-wrap; -webkit-user-select: text; user-select: text; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+/* os vídeos ficam por baixo do canvas, do tamanho do player: "visíveis" para o navegador não parar de decodificar */
+.estudio-player__fontes video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.estudio-player__tela { position: absolute; inset: 0; width: 100%; height: 100%; }
+.estudio-player__legenda { position: absolute; inset: 0; pointer-events: none; isolation: isolate; } /* 06/10: o z-index da camada do efeito fica dentro da camada (o "atrás da pessoa" escapava por cima do recorte) */
+.estudio-player__vinheta { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.45) 100%); }
+.estudio-player__vazio { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--e-mute); font-size: 12px; }
+.estudio-num { font: 12px var(--e-mono); font-variant-numeric: tabular-nums; }
+.estudio-num--fraco { color: var(--e-mute); }
+.estudio-pill { font: 10.5px var(--e-mono); border: 1px solid var(--e-line); border-radius: 6px; padding: 1px 6px; color: var(--e-mute); }
+
+.estudio-dir { background: var(--e-card); padding: 12px; display: flex !important; }
+.estudio-insp { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+/* abas do DS: ativo = texto em destaque + barra inferior de 2px */
+.estudio-insp__abas { display: flex; gap: 2px; border-bottom: 1px solid var(--e-line); }
+.estudio-insp__abas button { flex: 1; font-size: 11.5px; font-weight: 600; color: var(--e-mute); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 2px; cursor: pointer; }
+.estudio-insp__abas button.is-on { color: var(--e-txt); border-bottom-color: var(--e-pri); }
+.estudio-insp__cab small { display: block; font: 10px var(--e-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--e-mute); }
+.estudio-insp__cab b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estudio-insp__corpo { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--e-line) transparent; }
+.estudio-escopo { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--e-mute); }
+.estudio-escopo button { font-size: 11px; font-weight: 600; border: 1px solid var(--e-line); background: var(--e-bg); color: var(--e-txt); border-radius: 6px; padding: 3px 7px; cursor: pointer; }
+.estudio-escopo button.is-on { border-color: var(--e-pri); background: var(--e-pri-wash-forte); color: var(--e-txt); }
+/* 16/10 revisão de UI/UX: escopo ao lado do controle, palavra da legenda no topo, "sem fundo" e amostras de cor, capas com miniatura */
+.estudio-escopo--ao-lado { margin: 2px 0 6px; }
+.estudio-dica--info { padding: 8px 10px; border-radius: 8px; background: var(--e-pri-wash-forte); color: var(--e-txt); }
+.estudio-palavra { display: grid; gap: 8px; padding: 10px; margin-bottom: 10px; border-radius: 10px; border: 1px solid var(--e-pri); background: var(--e-pri-wash-forte); }
+.estudio-palavra small { font-size: 11px; color: var(--e-mute); }
+.estudio-seg { display: flex; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid var(--e-line); background: var(--e-bg); }
+.estudio-seg button { flex: 1; border: 0; border-radius: 6px; padding: 5px 6px; font-size: 11px; font-weight: 600; background: transparent; color: var(--e-mute); cursor: pointer; }
+.estudio-seg button.is-on { background: var(--e-pri); color: #fff; }
+.estudio-cores-metal { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.estudio-cores-metal button { width: 26px; height: 20px; border-radius: 6px; border: 1px solid var(--e-line); cursor: pointer; padding: 0; }
+.estudio-cores-metal button.is-on { outline: 2px solid var(--e-txt); outline-offset: 1px; }
+.estudio-capas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.estudio-capas button { position: relative; aspect-ratio: 3 / 4; border-radius: 6px; overflow: hidden; border: 2px solid transparent; padding: 0; background: var(--e-s2); cursor: pointer; }
+.estudio-capas button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.estudio-capas button.is-on { border-color: var(--e-pri); }
+.estudio-capas button b { position: absolute; right: 3px; top: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--e-pri); color: #fff; font-size: 10px; line-height: 16px; text-align: center; }
+.estudio-lado-t { font: 10px var(--e-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--e-mute); margin-bottom: 6px; }
+.estudio-estilos { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.estudio-chip { font-size: 11.5px; border: 1px solid var(--e-line); background: var(--e-bg); border-radius: 7px; padding: 4px 9px; cursor: pointer; }
+.estudio-chip.is-on { border-color: var(--e-pri); background: var(--e-pri-wash-forte); }
+.estudio-opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--e-line); font-size: 12px; }
+.estudio-opt em { font: 11px var(--e-mono); font-style: normal; color: var(--e-mute); text-align: right; }
+.estudio-opt--col { flex-direction: column; align-items: stretch; }
+.estudio-opt__ctrl { display: flex; align-items: center; gap: 6px; }
+.estudio-opt__ctrl .estudio-slider { width: 96px; }
+.estudio-opt__ctrl em { min-width: 40px; }
+.estudio-opt input[type=color] { width: 30px; height: 20px; border: 0; background: none; padding: 0; }
+.estudio-cor-hex { display: inline-flex; align-items: center; gap: 6px; }
+.estudio-cor-hex input[type=text] { width: 76px; height: 24px; padding: 0 6px; border: 1px solid var(--e-line); border-radius: 6px; background: var(--e-bg); color: inherit; font: 500 11px/1 ui-monospace, "JetBrains Mono", monospace; text-transform: uppercase; }
+.estudio-cor-hex input[type=text]:focus { outline: none; border-color: var(--e-pri); }
+.estudio-campo { width: 100%; background: var(--e-bg); border: 1px solid var(--e-line); border-radius: 7px; padding: 5px 8px; color: var(--e-txt); font-size: 12px; }
+.estudio-dica { color: var(--e-mute); font-size: 12px; margin: 6px 0; }
+.estudio-custo { font: 500 11px "Sora", var(--font-sans); color: var(--e-ok); background: hsl(var(--success) / 0.1); border-radius: 6px; padding: 4px 8px; text-align: center; }
+
+.estudio-baixo { display: flex !important; flex-direction: column; }
+/* barra da linha do tempo: ferramentas | tocar | formato e zoom */
+.estudio-barra { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--e-line); background: var(--e-card); flex: none; }
+.estudio-barra__grupo { display: flex; align-items: center; gap: 2px; }
+.estudio-barra__grupo--dir { justify-content: flex-end; gap: 12px; }
+.estudio-barra__tocar { display: flex; align-items: center; gap: 10px; }
+.estudio-zoom { display: flex; align-items: center; gap: 6px; color: var(--e-mute); }
+.estudio-zoom input { width: 90px; accent-color: var(--e-pri); }
+
+.estudio-tl-area { flex: 1; min-height: 0; display: flex; overflow-y: auto; background: var(--e-card); scrollbar-width: thin; scrollbar-color: var(--e-line) transparent; }
+/* 11/10: min-width 0 — sem ele a linha do tempo crescia até a largura do conteúdo e o painel cortava a sobra: não havia o que rolar para o lado */
+.estudio-tl { display: flex; background: var(--e-card); flex: 1; min-width: 0; align-self: flex-start; user-select: none; }
+.estudio-tl__nomes { flex: none; border-right: 1px solid var(--e-line); }
+.estudio-tl__regua-nome { height: 22px; border-bottom: 1px solid var(--e-line); }
+.estudio-tl__nome { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 10px; font: 10px var(--e-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--e-mute); border-bottom: 1px solid var(--e-line); }
+.estudio-tl__nome.is-mudo span { text-decoration: line-through; }
+.estudio-tl__mudo { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 0; background: none; color: var(--e-mute); cursor: pointer; }
+.estudio-tl__mudo:hover { background: var(--e-s2); color: var(--e-txt); }
+.estudio-tl__mudo[aria-pressed="true"] { color: var(--e-no); }
+.estudio-tl__rolagem { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.estudio-tl__pistas { position: relative; }
+.estudio-tl__regua { position: relative; height: 22px; border-bottom: 1px solid var(--e-line); cursor: pointer; }
+.estudio-tl__regua span { position: absolute; top: 4px; font: 10px var(--e-mono); color: var(--e-mute); padding-left: 3px; border-left: 1px solid var(--e-line); }
+.estudio-tl__faixa { position: relative; height: 34px; border-bottom: 1px solid var(--e-line); }
+.estudio-tl__faixa--notas { background: hsl(var(--warning) / 0.04); overflow: visible; z-index: 3; }
+.estudio-tl__vazio { position: absolute; left: 8px; top: 9px; font-size: 11px; color: var(--e-mute); }
+.estudio-tl__agulha { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--e-txt); box-shadow: 0 0 6px hsl(var(--foreground) / 0.6); pointer-events: none; z-index: 4; }
+/* 08/10: cabeça da agulha, que se pega e arrasta (raspar); o resto da agulha continua deixando o clique passar */
+.estudio-tl__agulha-cabeca { position: absolute; top: 0; left: -6px; width: 14px; height: 14px; border-radius: 3px 3px 7px 7px; background: var(--e-txt); pointer-events: auto; cursor: ew-resize; }
+.estudio-tl__regua { cursor: ew-resize; }
+body.estudio-raspando, body.estudio-raspando * { cursor: ew-resize !important; user-select: none; }
+.estudio-clip { position: absolute; top: 6px; bottom: 6px; border-radius: 5px; font: 10px var(--e-mono); color: #fff; padding: 3px 7px; text-shadow: 0 1px 2px rgb(0 0 0 / .35); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.estudio-clip.is-sel { outline: 2px solid var(--e-txt); outline-offset: -1px; z-index: 2; }
+.estudio-clip.is-cora { outline: 2px solid var(--e-ia); outline-offset: -1px; box-shadow: 0 0 12px color-mix(in srgb, var(--e-ia) 60%, transparent); overflow: visible; }
+/* vídeo = a cor da marca */
+.estudio-clip--video { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.estudio-clip--apoio { background: hsl(var(--chart-3)); color: hsl(var(--background)); cursor: grab; }
+.estudio-clip--texto { background: hsl(var(--chart-2)); }
+.estudio-clip--efeito { background: hsl(var(--chart-4)); }
+.estudio-clip--musica { background: hsl(var(--chart-5) / 0.8); }
+.estudio-ponta { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; }
+.estudio-ponta--de { left: 0; } .estudio-ponta--ate { right: 0; }
+.estudio-ponta:hover { background: hsl(var(--foreground) / 0.35); }
+.estudio-onda { position: absolute; top: 11px; bottom: 11px; background: hsl(var(--success) / 0.6); border-radius: 2px; }
+.estudio-onda.is-mudo { background: var(--e-line); }
+.estudio-clip__txt { display: block; overflow: hidden; text-overflow: ellipsis; }
+.estudio-clip__mudo { display: inline-block; vertical-align: -1px; margin-right: 4px; }
+.estudio-cursor-cora { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; position: absolute; top: -12px; left: -2px; font: 700 9px var(--font-sans); font-style: normal; background: var(--e-ia); color: hsl(var(--primary-foreground)); border-radius: 99px; padding: 0 6px; }
+.estudio-pin { position: absolute; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%) rotate(-45deg); border-radius: 50% 50% 50% 0; border: 2px solid var(--e-bg); display: grid; place-items: center; cursor: pointer; padding: 0; z-index: 3; }
+.estudio-pin span { transform: rotate(45deg); font: 700 9px var(--font-sans); color: hsl(var(--background)); }
+.estudio-pin--vc { background: var(--e-warn); } .estudio-pin--ag { background: var(--e-ia); } .estudio-pin--ag span { color: hsl(var(--primary-foreground)); } .estudio-pin--ok { background: var(--e-ok); }
+/* 11/10: abre para baixo — a faixa Notas é a primeira, e para cima o balão ficava cortado atrás da régua */
+.estudio-balao { position: absolute; top: calc(100% + 4px); transform: translateX(-50%); width: 250px; background: var(--e-card); border: 1px solid var(--e-line); border-radius: 10px; padding: 8px 10px; font-size: 11.5px; line-height: 1.4; box-shadow: 0 16px 42px rgba(8,12,24,.25); z-index: 10; }
+.estudio-balao b { font: 700 10px var(--e-mono); color: var(--e-warn); margin-right: 4px; }
+.estudio-balao small { display: block; color: var(--e-mute); font-size: 10.5px; margin-top: 3px; }
+.estudio-balao__acoes { display: flex; gap: 5px; margin-top: 6px; }
+.estudio-balao .estudio-campo { margin-top: 4px; }
+
+.estudio-hist { flex: none; display: flex; align-items: center; gap: 14px; padding: 6px 12px; border-top: 1px solid var(--e-line); background: var(--e-card); font-size: 11.5px; color: var(--e-txt); overflow: hidden; white-space: nowrap; }
+.estudio-hist__t { font: 10px var(--e-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--e-mute); }
+.estudio-hist__passo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.estudio-hist__passo.is-desfeito { opacity: .45; text-decoration: line-through; }
+.estudio-hist__passo b { font: 700 10px var(--e-mono); padding: 1px 6px; border-radius: 99px; }
+.q-ag { color: var(--e-txt); background: color-mix(in srgb, var(--e-ia) 22%, transparent); } .q-vc { color: var(--e-txt); background: var(--e-pri-wash-forte); }
+.estudio-hist__passo button { background: none; border: 0; color: var(--e-mute); text-decoration: underline; cursor: pointer; font-size: 10.5px; }
+.estudio-hist__total { margin-left: auto; color: var(--e-mute); font: 10.5px var(--e-mono); }
+.estudio-hist__todos { background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.estudio-hist__todos:hover { color: var(--e-txt); }
+.estudio-hist__lista { background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
+.estudio-hist__lista-cab { padding: 10px 12px; font-size: 12px; font-weight: 600; border-bottom: 1px solid hsl(var(--border)); }
+.estudio-hist__lista ol { list-style: none; margin: 0; padding: 4px; max-height: 360px; overflow-y: auto; }
+.estudio-hist__lista li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+.estudio-hist__lista li:hover { background: hsl(var(--secondary)); }
+.estudio-hist__lista li.is-desfeito { opacity: .45; text-decoration: line-through; }
+.estudio-hist__lista-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estudio-hist__lista small { color: hsl(var(--muted-foreground)); font-size: 10.5px; white-space: nowrap; }
+.estudio-hist__lista li button { background: none; border: 0; color: hsl(var(--muted-foreground)); text-decoration: underline; cursor: pointer; font-size: 11px; }
+
+/* catálogo de legendas: cada estilo animado de verdade (o mesmo desenho do vídeo) */
+.estudio-amostras { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; justify-items: center; }
+/* catálogo de efeitos com busca e categorias (auditoria 10/10) */
+.estudio-amostras-cat { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.estudio-amostras-cat__filtros { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; background: var(--e-card); }
+.estudio-amostras-cat__busca { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 1px solid var(--e-line); border-radius: 8px; background: var(--e-card); color: var(--e-mute); }
+.estudio-amostras-cat__busca input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 12px; color: var(--e-txt); }
+.estudio-amostras-cat__chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-inline: -2px; padding-inline: 2px; }
+.estudio-amostras-cat__chips::-webkit-scrollbar { display: none; }
+.estudio-amostras-cat__chips button { flex: none; white-space: nowrap; border: 1px solid var(--e-line); background: var(--e-card); color: var(--e-mute); font-size: 11px; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+.estudio-amostras-cat__chips button.is-on { border-color: var(--e-pri); color: var(--e-txt); background: var(--e-pri-wash); }
+.estudio-amostra b { font-size: 11px; line-height: 1.25; text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.estudio-amostra { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--e-txt); }
+.estudio-amostra__tela { position: relative; display: block; border-radius: 8px; overflow: hidden; background: #000; /* palco */ border: 2px solid transparent; }
+.estudio-amostra:hover .estudio-amostra__tela { border-color: var(--e-line); }
+.estudio-amostra.is-on .estudio-amostra__tela { border-color: var(--e-pri); }
+.estudio-amostra__camada { position: absolute; inset: 0; background: linear-gradient(170deg, #2b2b30, #0d0d10) center / cover no-repeat; }
+.estudio-amostra__tela em { position: absolute; left: 4px; top: 4px; font: 700 8.5px var(--e-mono); font-style: normal; text-transform: uppercase; letter-spacing: .06em; background: var(--e-pri); color: hsl(var(--primary-foreground)); border-radius: 4px; padding: 1px 4px; }
+.estudio-amostra b { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.2; }
+.estudio-amostra__camada--efeito { background: none !important; }
+.estudio-amostra__mais { left: auto !important; right: 4px; display: grid; place-items: center; width: 18px; height: 18px; padding: 0 !important; border-radius: 6px !important; opacity: 0; transition: opacity .12s; }
+.estudio-amostra:hover .estudio-amostra__mais { opacity: 1; }
+/* efeito novo (15/10): selo violeta no canto de baixo, por 30 dias (efeitos.ts, ehPro) */
+.estudio-amostra__tela em.estudio-amostra__pro { top: auto; bottom: 4px; background: var(--e-ia); color: #fff; }
+.estudio-transicao__pro { margin-left: 6px; font: 700 8.5px var(--e-mono); font-style: normal; text-transform: uppercase; letter-spacing: .06em; background: var(--e-ia); color: #fff; border-radius: 4px; padding: 1px 4px; vertical-align: middle; }
+/* marca de transição na entrada do trecho (faixa Vídeo) */
+.estudio-clip__entrada { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: linear-gradient(90deg, hsl(var(--chart-4)), transparent); pointer-events: none; }
+.estudio-link-acao { align-self: flex-start; background: none; border: 0; padding: 4px 0 8px; color: var(--e-pri); font-size: 11.5px; cursor: pointer; }
+.estudio-link-acao:hover { text-decoration: underline; }
+.estudio-player__janela { position: absolute; pointer-events: none; border: 2px dashed #fff; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0,0,0,.25); }
+.estudio-amostra__barra { position: absolute; left: 0; top: 0; height: 3px; width: 46%; background: var(--e-pri); }
+/* barra de progresso (vale o vídeo inteiro): fita fina no pé da faixa, por baixo dos outros efeitos */
+.estudio-clip--inteira { top: auto !important; bottom: 1px; height: 5px !important; min-height: 0; padding: 0; z-index: 0; opacity: .8; }
+/* biblioteca de música (03/10) */
+.estudio-biblio { display: flex; flex-direction: column; gap: 8px; }
+.estudio-biblio__filtros { display: flex; flex-wrap: wrap; gap: 4px; }
+.estudio-biblio__filtros button { border: 1px solid var(--e-line); background: none; border-radius: 99px; padding: 2px 9px; font-size: 11px; color: var(--e-mute); cursor: pointer; }
+.estudio-biblio__filtros button.is-on { background: var(--e-pri-wash-forte); border-color: var(--e-pri); color: var(--e-txt); }
+.estudio-musica { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--e-line); background: var(--e-card); }
+.estudio-musica.is-on { border-color: var(--e-pri); background: var(--e-pri-wash); }
+.estudio-musica__ouvir { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--e-pri); color: hsl(var(--primary-foreground)); cursor: pointer; }
+.estudio-musica__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.estudio-musica__txt b { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estudio-musica__txt small { font-size: 10.5px; color: var(--e-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estudio-musica__uso { font: 600 10px var(--e-mono); color: var(--e-pri); font-style: normal; text-transform: uppercase; }
+/* coluna estreita (catálogo de 182 px): o nome sumia em "C…", "Lag" (auditoria 10/10). Nome com a largura toda e até
+   duas linhas; "Usar" e a lixeira descem para a linha de baixo, alinhados ao texto. */
+.estudio-musica { container-type: inline-size; flex-wrap: wrap; row-gap: 6px; }
+@container (max-width: 260px) {
+  .estudio-musica__txt { flex-basis: calc(100% - 38px); }
+  .estudio-musica__txt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+  .estudio-musica__txt small { white-space: normal; }
+  .estudio-musica > :nth-child(3) { margin-left: 38px; }
+}
+.estudio-sep { height: 1px; background: var(--e-line); margin: 6px 0; }
+.estudio-cat__cab { position: relative; padding-right: 34px; }
+.estudio-cat__mais { position: absolute; right: 0; top: 0; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--e-line); background: var(--e-card); color: var(--e-txt); cursor: pointer; }
+.estudio-cat__mais:hover { background: var(--e-pri-wash); border-color: var(--e-pri); }
+.estudio-cat__envio { position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--e-pri); }
+.estudio-cat__girando { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--e-line); border-top-color: var(--e-pri); animation: spin .8s linear infinite; }
+.estudio-opt__num { display: inline-flex; align-items: center; gap: 2px; font: 10.5px var(--e-mono); color: var(--e-mute); }
+.estudio-opt__num input { width: 46px; height: 22px; padding: 0 4px; border-radius: 6px; border: 1px solid var(--e-line); background: var(--e-bg); color: var(--e-txt); font: inherit; text-align: right; }
+/* alças na prévia (03/10) */
+.estudio-caixa { position: absolute; border: 1.5px solid var(--e-pri); border-radius: 4px; pointer-events: none; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+.estudio-caixa__canto { position: absolute; width: 11px; height: 11px; background: #fff; border: 2px solid var(--e-pri); border-radius: 3px; pointer-events: auto; }
+.estudio-caixa__canto--nw { left: -6px; top: -6px; cursor: nwse-resize; } .estudio-caixa__canto--se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.estudio-caixa__canto--ne { right: -6px; top: -6px; cursor: nesw-resize; } .estudio-caixa__canto--sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.estudio-caixa__rotulo { position: absolute; left: 50%; top: 6px; /* dentro da caixa: acima dela ficava fora da prévia (overflow) */ transform: translateX(-50%); font: 600 10px var(--e-mono); background: var(--e-pri); color: #fff; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.estudio-caixa__lado { position: absolute; background: #fff; border: 2px solid var(--e-pri); border-radius: 3px; pointer-events: auto; }
+.estudio-caixa__lado--e, .estudio-caixa__lado--w { top: 50%; width: 8px; height: 18px; margin-top: -9px; cursor: ew-resize; }
+.estudio-caixa__lado--e { right: -5px; } .estudio-caixa__lado--w { left: -5px; }
+.estudio-caixa__lado--n, .estudio-caixa__lado--s { left: 50%; width: 18px; height: 8px; margin-left: -9px; cursor: ns-resize; }
+.estudio-caixa__lado--n { top: -5px; } .estudio-caixa__lado--s { bottom: -5px; }
+/* linha do tempo menos quadriculada (03/10): mesmas cores do DS; linhas entre faixas bem leves e régua
+   com tracinhos finos e o tempo (mm:ss) nas marcas maiores, como no print de referência */
+.estudio-tl__nomes { border-right-color: hsl(var(--border) / .35); }
+.estudio-tl__regua-nome { border-bottom-color: hsl(var(--border) / .35); }
+.estudio-tl__nome { border-bottom-color: hsl(var(--border) / .18); }
+.estudio-tl__faixa { border-bottom-color: hsl(var(--border) / .18); }
+.estudio-tl__faixa--camada, .estudio-tl__nome--camada { height: 30px; }
+.estudio-tl__regua { border-bottom-color: hsl(var(--border) / .35); }
+.estudio-tl__regua span { top: auto; bottom: 0; height: 5px; width: 1px; padding: 0; border: 0; background: hsl(var(--muted-foreground) / .35); font: 500 10.5px var(--font-sans); color: var(--e-mute); white-space: nowrap; }
+.estudio-tl__regua span.is-maior { height: 14px; background: hsl(var(--muted-foreground) / .7); text-indent: 5px; line-height: 14px; overflow: visible; }
+.estudio-presets__titulo { font: 600 10px var(--e-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--e-mute); margin-top: 4px; }
+.estudio-tl__camada-acoes { display: inline-flex; gap: 2px; }
+.estudio-tl__apagar { opacity: 0; font-size: 14px; }
+.estudio-tl__nome--camada:hover .estudio-tl__apagar { opacity: 1; }
+.estudio-tl__apagar:hover { color: var(--e-no); }
+/* mídia (03/10): imagem com fundo xadrez (mostra a transparência), apagar ao passar o mouse */
+.estudio-midia { position: relative; }
+.estudio-midia__capa--img { object-fit: contain; background: repeating-conic-gradient(hsl(var(--muted-foreground) / .25) 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
+.estudio-midia__tirar { position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 7px; background: var(--e-s2); color: var(--e-mute); cursor: pointer; opacity: 0; transition: opacity .12s; }
+.estudio-midia:hover .estudio-midia__tirar { opacity: 1; }
+.estudio-midia__tirar:hover { color: var(--e-no); }
+
+/* 04/10 — mídia em grade (como o CapCut) */
+.estudio-midias { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px 8px; }
+.estudio-midias .estudio-midia { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 0; border: 0; background: none; }
+.estudio-midias .estudio-midia:hover .estudio-midia__quadro { outline: 2px solid hsl(var(--primary) / .7); }
+.estudio-midia__quadro { position: relative; display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--e-s2); outline: 1px solid var(--e-line); outline-offset: -1px; }
+.estudio-midias .estudio-midia__capa { width: 100%; height: 100%; border-radius: 0; }
+.estudio-midia__usada { position: absolute; left: 4px; top: 4px; padding: 1px 5px; border-radius: 4px; background: rgb(0 0 0 / .62); color: #fff; font: 600 9.5px var(--font-sans); font-style: normal; }
+.estudio-midia__tipo { position: absolute; left: 4px; bottom: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: rgb(0 0 0 / .55); color: #fff; }
+.estudio-midia__dur { position: absolute; right: 4px; bottom: 4px; padding: 1px 4px; border-radius: 4px; background: rgb(0 0 0 / .55); color: #fff; font: 500 9.5px var(--e-mono); font-variant-numeric: tabular-nums; }
+.estudio-midias .estudio-midia__tirar { right: 4px; top: 4px; width: 22px; height: 22px; background: rgb(0 0 0 / .55); color: #fff; }
+/* guardar na biblioteca da marca (14/10): ao lado da lixeira, aparece no hover */
+.estudio-midia__nome { font-size: 10.5px; color: var(--e-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 04/10 — play só com a seta */
+.estudio-tocar { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: none; color: var(--e-txt); cursor: pointer; border-radius: 6px; }
+.estudio-tocar:hover { color: hsl(var(--primary)); }
+
+/* 04/10 — faixas mais altas: vídeo com quadros, som com a onda */
+.estudio-tl__nome--video, .estudio-tl__faixa--video { height: 56px; }
+.estudio-tl__nome--som, .estudio-tl__faixa--som { height: 46px; }
+.estudio-tl__mudo:disabled { opacity: .3; cursor: default; background: none; }
+.estudio-clip--video { padding: 0; }
+.estudio-clip__quadros { position: absolute; inset: 0; display: flex; overflow: hidden; pointer-events: none; }
+.estudio-clip__quadros i { flex: none; height: 100%; background-repeat: no-repeat; }
+.estudio-clip--video .estudio-clip__quadros i + i { box-shadow: inset 1px 0 0 rgb(0 0 0 / .25); }
+.estudio-clip--video .estudio-ponta, .estudio-clip--video .estudio-clip__entrada, .estudio-clip--video .estudio-clip__mudo { z-index: 1; }
+.estudio-clip__rotulo { position: relative; z-index: 1; display: inline-block; margin: 3px 0 0 6px; padding: 0 5px; border-radius: 4px; background: rgb(0 0 0 / .5); color: #fff; line-height: 15px; }
+.estudio-clip--video .estudio-clip__mudo { position: relative; margin: 4px 0 0 6px; color: #fff; }
+.estudio-clip--apoio .estudio-clip__quadros { opacity: .75; }
+.estudio-clip--apoio .estudio-clip__txt { position: relative; }
+.estudio-onda-trecho { position: absolute; top: 6px; bottom: 6px; border-radius: 5px; background: hsl(var(--success) / .16); overflow: hidden; }
+.estudio-onda-trecho svg { display: block; margin-left: 1px; }
+.estudio-onda-trecho path { fill: hsl(var(--success) / .85); }
+.estudio-onda-trecho.is-mudo { background: var(--e-s2); }
+.estudio-onda-trecho.is-mudo path { fill: var(--e-line); }
+.estudio-clip__onda { position: absolute; left: 0; top: 0; height: 100%; pointer-events: none; }
+.estudio-clip__onda path { fill: rgb(255 255 255 / .35); }
+.estudio-clip--musica { line-height: 28px; }
+
+/* 04/10 — soltar na linha do tempo cria camada */
+.estudio-tl-area.is-soltando { box-shadow: inset 0 0 0 2px hsl(var(--primary) / .5); }
+.estudio-tl__faixa--nova { display: flex; align-items: center; padding-left: 10px; border: 1px dashed hsl(var(--primary) / .6) !important; border-radius: 6px; background: hsl(var(--primary) / .08); color: hsl(var(--primary)); font-size: 11px; }
+.estudio-tl__nome--nova { color: hsl(var(--primary)); }
+.estudio-tl__nome > span:first-child { white-space: nowrap; }
+/* 04/10 — alça para mudar a altura da faixa (borda de baixo do nome) */
+.estudio-tl__nome { position: relative; }
+.estudio-tl__alca { position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; cursor: ns-resize; z-index: 2; }
+.estudio-tl__alca:hover { background: hsl(var(--primary) / .5); }
+.estudio-clip--musica { display: flex; align-items: center; }
+.estudio-onda-trecho svg { height: 100%; }
+/* 04/10 — linha do ímã */
+.estudio-tl__ima { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed hsl(var(--warning)); pointer-events: none; z-index: 5; }
+/* 04/10 — tirar o fundo */
+.estudio-fundo { margin: 2px 0 8px; }
+.estudio-fundo.is-ok { color: hsl(var(--success)); }
+/* 15/10: recorte andando (barra) e aviso de que falta, no painel do efeito */
+.estudio-fundo--andando { display: grid; gap: 6px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--e-pri) 12%, transparent); font-size: 12px; }
+.estudio-fundo--andando small { color: var(--e-mute); font-size: 11px; }
+.estudio-fundo__barra { display: block; height: 4px; border-radius: 2px; background: var(--e-s2); overflow: hidden; }
+.estudio-fundo__barra b { display: block; height: 100%; border-radius: 2px; background: var(--e-pri); transition: width .4s ease; }
+.estudio-fundo--falta { display: grid; gap: 8px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--e-warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--e-warn) 45%, transparent); }
+.estudio-fundo--falta .estudio-dica { color: var(--e-warn); margin: 0; }
+/* aviso na prévia (15/10): efeito atrás da pessoa sem o fundo tirado */
+.estudio-player-aviso { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 7px 8px 7px 12px; border-radius: 999px; background: rgb(10 12 20 / .82); border: 1px solid color-mix(in srgb, var(--e-warn) 55%, transparent); color: #fff; font-size: 12px; white-space: nowrap; }
+.estudio-player-aviso span { overflow: hidden; text-overflow: ellipsis; }
+.estudio-player-aviso button { border: 0; border-radius: 999px; padding: 5px 10px; background: var(--e-pri); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+/* selo no efeito da linha do tempo */
+.estudio-selo-fundo { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 3px; height: 16px; padding: 0 5px; border-radius: 5px; background: var(--e-warn); color: hsl(var(--background)); font-size: 10px; font-weight: 700; pointer-events: none; }
+.estudio-selo-fundo.is-andando { background: var(--e-pri); color: #fff; }
+.estudio-insp__grupo { margin: 14px 0 4px; padding-top: 10px; border-top: 1px solid hsl(var(--border) / .35); font: 600 10.5px var(--font-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--e-mute); }
+.estudio-tl__capa { position: absolute; top: 2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 2px; background: hsl(var(--warning)); transform: rotate(45deg); z-index: 2; pointer-events: none; }
+.estudio-clip--narracao { background: hsl(var(--chart-1) / .85); cursor: grab; }
+.estudio-clip--narracao .estudio-clip__txt { position: relative; }
+/* 04/10 — gravar narração */
+.estudio-gravar { display: inline-flex; align-items: center; gap: 6px; height: 28px; min-width: 32px; justify-content: center; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--e-mute); font: 500 12px var(--e-mono); font-variant-numeric: tabular-nums; cursor: pointer; }
+.estudio-gravar:hover:not(:disabled) { color: var(--e-txt); background: var(--e-s2); }
+.estudio-gravar:disabled { opacity: .4; cursor: default; }
+.estudio-gravar.is-on { background: hsl(var(--destructive) / .16); color: hsl(var(--destructive)); }
+.estudio-gravar__ponto { width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--destructive)); animation: estudio-pisca 1s steps(2) infinite; }
+@keyframes estudio-pisca { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .estudio-gravar__ponto { animation: none; } }
+/* 04/10 — aba Transições */
+.estudio-transicoes { display: grid; gap: 10px; }
+.estudio-transicoes__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px 8px; }
+.estudio-transicao { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.estudio-transicao:disabled { opacity: .5; cursor: default; }
+.estudio-transicao__tela { width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 8px; background: var(--e-s2); outline: 1px solid var(--e-line); outline-offset: -1px; }
+.estudio-transicao:hover .estudio-transicao__tela, .estudio-transicao:focus-visible .estudio-transicao__tela { outline: 2px solid hsl(var(--primary) / .7); }
+.estudio-transicao.is-on .estudio-transicao__tela { outline: 2px solid hsl(var(--primary)); }
+.estudio-transicao b { font-size: 11.5px; font-weight: 600; }
+.estudio-transicao small { font-size: 10px; color: var(--e-mute); margin-top: -3px; }
+/* 04/10 — menu do editor: 72 px, ícone 18, rótulo 10, item arredondado */
+.estudio-cat { grid-template-columns: 72px minmax(0, 1fr); }
+.estudio-cat__ferr { gap: 2px; padding: 8px 6px; }
+.estudio-cat__ferr button { gap: 2px; padding: 6px 4px; border: 0; border-radius: 8px; color: hsl(var(--muted-foreground)); transition: background-color .15s, color .15s; }
+.estudio-cat__ferr button:hover { background: hsl(var(--secondary) / .6); color: hsl(var(--foreground)); }
+.estudio-cat__ferr button.is-on { background: hsl(var(--primary) / .1); color: hsl(var(--foreground)); }
+.estudio-cat__ferr button svg { width: 18px; height: 18px; }
+.estudio-cat__ferr button span { font-size: 10px; line-height: 1.25; letter-spacing: .01em; white-space: nowrap; }
+.estudio-transicoes__grupo { display: grid; gap: 8px; }
+
+/* régua das etapas no topo do editor (05/10) */
+.estudio-etapas { display: flex; align-items: center; gap: 4px; margin: 0 0 0 8px; padding: 0; list-style: none; flex: none; }
+.estudio-etapas__e { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--e-mute); padding: 3px 9px; border-radius: 99px; border: 1px solid var(--e-line); white-space: nowrap; }
+.estudio-etapas__e.is-feita { color: var(--e-ok); border-color: color-mix(in srgb, var(--e-ok) 45%, transparent); }
+.estudio-etapas__e.is-agora { color: #fff; background: hsl(var(--primary)); border-color: hsl(var(--primary)); font-weight: 600; }
+@media (max-width: 900px) { .estudio-etapas__e:not(.is-agora) .estudio-etapas__nome { display: none; } }
+
+/* faixa Voz selecionável (05/10): cada trecho é clicável; o selecionado ganha contorno, ajustes aparecem no rótulo */
+.estudio-onda-trecho.is-clicavel { cursor: pointer; }
+.estudio-onda-trecho.is-clicavel:hover { box-shadow: inset 0 0 0 1px hsl(var(--success) / .7); }
+.estudio-onda-trecho.is-sel { box-shadow: inset 0 0 0 2px var(--e-pri); }
+.estudio-onda-trecho__rotulo { position: absolute; top: 2px; left: 4px; font: 10px var(--e-mono); color: var(--e-txt); background: var(--e-card); border-radius: 3px; padding: 0 3px; pointer-events: none; }
+/* bloco da legenda fora do tempo da fala (05/10): marca discreta para saber que foi mexido */
+.estudio-clip--texto.is-mexido { box-shadow: inset 0 -2px 0 hsl(var(--warning, 38 92% 50%)); }
+
+/* Escolher imagem: o popover sai num portal, fora do escopo dos tokens --e-*,
+   então usa os tokens do app */
+.estudio-marca { display: flex; flex-direction: column; gap: 10px; }
+.estudio-marca__cab { display: flex; flex-direction: column; gap: 1px; }
+.estudio-marca__cab b { font-size: 13px; }
+.estudio-marca__cab small { font-size: 11.5px; color: hsl(var(--muted-foreground)); }
+.estudio-marca__grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-height: 320px; overflow-y: auto; }
+.estudio-marca__item { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; min-width: 0; }
+.estudio-marca__item img, .estudio-marca__item video { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; background: hsl(var(--background)); outline: 1px solid hsl(var(--border)); outline-offset: -1px; }
+.estudio-marca__item.is-claro img { background: #f4f4f5; }
+.estudio-marca__item:hover:not(:disabled) img, .estudio-marca__item:hover:not(:disabled) video { outline: 2px solid hsl(var(--primary)); }
+.estudio-marca__item:disabled { opacity: .6; cursor: wait; }
+.estudio-marca__item span { font-size: 10.5px; line-height: 1.25; color: hsl(var(--foreground)); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ⌘Z num passo de outra pessoa (06/10): o 1º só avisa */
+.estudio-topo__aviso { display: inline-flex; align-items: center; gap: 6px; max-width: 420px; padding: 4px 6px 4px 10px; border-radius: 8px; border: 1px solid hsl(38 92% 50% / .55); background: hsl(38 92% 50% / .14); color: var(--e-txt); font-size: 11.5px; line-height: 1.3; }
+.estudio-topo__aviso button { border: 0; background: none; color: var(--e-mute); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; }
+
+/* campo de imagem do efeito (06/10): um botão com a miniatura da escolha; a janela junta projeto, envio e marca */
+.estudio-escolha { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 4px 10px 4px 4px; border-radius: 8px; border: 1px solid var(--e-line); background: var(--e-card); color: var(--e-txt); font-size: 12px; cursor: pointer; text-align: left; }
+.estudio-escolha:hover { border-color: var(--e-pri); }
+.estudio-escolha img, .estudio-escolha video, .estudio-escolha__vazio { flex: none; width: 32px; height: 32px; border-radius: 6px; object-fit: contain; background: hsl(var(--background)); }
+.estudio-escolha__vazio { border: 1px dashed var(--e-line); background: none; }
+.estudio-escolha__nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.estudio-escolha__nenhuma { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 8px; border: 1px dashed hsl(var(--border)); font-size: 11px; color: hsl(var(--muted-foreground)); }
+.estudio-escolha__enviar { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border-radius: 8px; border: 1px solid hsl(var(--border)); background: none; color: hsl(var(--foreground)); font-size: 12px; cursor: pointer; }
+.estudio-escolha__enviar:hover:not(:disabled) { border-color: hsl(var(--primary)); }
+.estudio-marca__item.is-escolhida img, .estudio-marca__item.is-escolhida video, .estudio-marca__item.is-escolhida .estudio-escolha__nenhuma { outline: 2px solid hsl(var(--primary)); }
+.estudio-marca .estudio-marca__grade { max-height: 220px; }
+
+/* efeitos sonoros na aba Trilhas (06/10) */
+.estudio-sons { display: flex; flex-direction: column; gap: 6px; padding-bottom: 14px; margin-bottom: 10px; border-bottom: 1px solid var(--e-line); }
+.estudio-sons__cab { display: flex; flex-direction: column; gap: 1px; }
+.estudio-sons__cab b { font-size: 13px; }
+.estudio-sons__cab small { font-size: 11px; color: var(--e-mute); }
+.estudio-sons__acoes { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.estudio-sons__acoes button { gap: 6px; }
+.estudio-sons .estudio-musica { padding: 5px 6px; gap: 6px; }
+.estudio-sons .estudio-musica__ouvir { width: 26px; height: 26px; }
+.estudio-sons .estudio-musica__txt b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estudio-sons__por { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--e-line); background: var(--e-card); color: var(--e-txt); display: grid; place-items: center; cursor: pointer; }
+.estudio-sons__por:hover:not(:disabled) { border-color: var(--e-pri); background: var(--e-pri-wash); }
+.estudio-sons__acoes button { white-space: normal; height: auto; min-height: 32px; text-align: left; }
+
+/* guias de alinhamento ao arrastar na prévia (07/10, como no Canva) */
+.estudio-guias { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.estudio-guia { position: absolute; background: #ff3da5; box-shadow: 0 0 0 .5px rgba(0,0,0,.25); }
+.estudio-guia--v { top: 0; bottom: 0; width: 1px; transform: translateX(-.5px); }
+.estudio-guia--h { left: 0; right: 0; height: 1px; transform: translateY(-.5px); }
+
+/* estilos de edição (07/10): um por linha, a amostra e o que muda */
+.estudio-edicoes { display: flex; flex-direction: column; gap: 10px; }
+.estudio-edicao { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-start; padding: 10px; border: 1px solid var(--e-line); border-radius: var(--e-raio); background: var(--e-card); }
+.estudio-edicao.is-on { border-color: var(--e-pri); background: var(--e-pri-wash); }
+.estudio-edicao .estudio-amostra { flex: none; }
+.estudio-edicao__txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 150px; } /* coluna estreita: desce para baixo da amostra */
+.estudio-edicao__txt b { font-size: 13px; font-weight: 600; color: var(--e-txt); }
+.estudio-edicao__txt small { font-size: 11.5px; color: var(--e-mute); line-height: 1.35; }
+.estudio-edicao__txt ul { list-style: none; padding: 0; margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.estudio-edicao__txt li { font-size: 10.5px; color: var(--e-txt); border: 1px solid var(--e-line); border-radius: 99px; padding: 1px 7px; }
+.estudio-edicao__usar { align-self: flex-start; margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--e-pri); background: none; border: 0; padding: 0; cursor: pointer; }
+.estudio-edicao__usar:disabled { opacity: .5; cursor: default; }
+
+/* legenda editada na prévia (07/10): a própria palavra vira editável, com a fonte e o tamanho dela */
+.estudio-legenda__editando { outline: 2px solid var(--e-pri); outline-offset: 4px; border-radius: 4px; caret-color: currentColor; cursor: text; pointer-events: auto; user-select: text; -webkit-user-select: text; }
+/* 16/10: "+ Nota" na faixa Notas */
+.estudio-tl__mudo.estudio-tl__nova-nota { width: auto; padding: 0 6px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+/* 16/10 bloco 2: o que é fino ou técnico fica recolhido */
+.estudio-avancado { border-top: 1px solid var(--e-line); margin-top: 8px; padding-top: 4px; }
+.estudio-avancado > summary { cursor: pointer; list-style: none; padding: 6px 0; font-size: 12px; font-weight: 600; color: var(--e-mute); display: flex; align-items: center; gap: 6px; }
+.estudio-avancado > summary::-webkit-details-marker { display: none; }
+.estudio-avancado > summary::before { content: "▸"; font-size: 10px; transition: transform .15s; }
+.estudio-avancado[open] > summary::before { transform: rotate(90deg); }
+.estudio-avancado > summary:hover { color: var(--e-txt); }
+.estudio-avancado[open] { display: grid; gap: 8px; }
+/* 16/10 bloco 3 (acabamento): letras de 10 px viram 11 px e com mais contraste; alças maiores; lixeiras que só
+   apareciam com o mouse aparecem também com o teclado (foco) */
+.estudio-tl__nome, .estudio-lado-t, .estudio-insp__cab small, .estudio-hist__t, .estudio-tl__regua span, .estudio-cat__ferr button span { font-size: 11px; }
+.estudio-tl__nome, .estudio-lado-t, .estudio-hist__t, .estudio-insp__cab small { color: color-mix(in srgb, var(--e-txt) 62%, var(--e-mute)); }
+.estudio-clip { font-size: 10.5px; }
+.estudio-ponta { width: 10px; }
+.estudio-ponta::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: 4px; width: 2px; border-radius: 1px; background: rgb(255 255 255 / .55); opacity: 0; transition: opacity .12s; }
+.estudio-clip:hover .estudio-ponta::after, .estudio-clip.is-sel .estudio-ponta::after { opacity: 1; }
+.estudio-midia__tirar:focus-visible, .estudio-midia:focus-within .estudio-midia__tirar { opacity: 1; }
+
+/* linha Pro nos estilos de edição (passo 5, 16/10) */
+.estudio-edicao__pro { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--e-ia); color: #fff; font-style: normal; font-size: 10px; font-weight: 700; vertical-align: middle; }
+/* 16/10: apagar imagem do projeto direto na escolha (lixeira no canto da miniatura) */
+.estudio-marca__caixa { position: relative; min-width: 0; }
+.estudio-marca__apagar { position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 7px; background: rgb(0 0 0 / .6); color: #fff; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.estudio-marca__caixa:hover .estudio-marca__apagar, .estudio-marca__apagar:focus-visible { opacity: 1; }
+/* 16/10: várias imagens (capas) — número da ordem no canto e o botão de fechar no fim da lista */
+.estudio-marca__ordem { position: absolute; left: 6px; top: 6px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 11px; font-weight: 700; pointer-events: none; }
+.estudio-marca__item:disabled { opacity: .4; cursor: not-allowed; }
+.estudio-marca__pronto { padding: 9px 22px; border: 0; border-radius: 10px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 13px; font-weight: 600; cursor: pointer; }
+.estudio-varias { max-height: min(86vh, 760px); display: flex; flex-direction: column; overflow: hidden; }
+.estudio-varias__cab { padding: 18px 20px 12px; border-bottom: 1px solid hsl(var(--border)); }
+.estudio-varias__corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px; }
+.estudio-varias__pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-top: 1px solid hsl(var(--border)); font-size: 12px; color: hsl(var(--muted-foreground)); }
+.estudio-marca__apagar:hover { background: var(--e-no); }
+@media (hover: none) { .estudio-marca__apagar { opacity: 1; } }
+/* 16/10: aba Edição explicada + experimentar estilo */
+.estudio-edicoes__aviso { margin: 0; padding: 10px; border-radius: 10px; background: var(--e-pri-wash-forte); color: var(--e-txt); font-size: 12px; line-height: 1.5; }
+.estudio-edicoes__emuso { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+.estudio-edicoes__emuso span { color: var(--e-mute); }
+.estudio-edicoes__emuso b { font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--e-line); background: var(--e-bg); text-align: right; }
+.estudio-edicoes__filtros { display: flex; gap: 4px; flex-wrap: wrap; }
+.estudio-edicoes__filtros button { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--e-line); background: none; color: var(--e-mute); cursor: pointer; }
+.estudio-edicoes__filtros button.is-on { background: var(--e-pri); border-color: var(--e-pri); color: #fff; }
+.estudio-edicao .estudio-amostra > b { display: none; }
+.estudio-edicao__para { color: var(--e-txt) !important; }
+.estudio-experimento { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); padding: 8px 10px 8px 14px; border-radius: 14px; background: rgb(10 12 20 / .88); border: 1px solid var(--e-pri); color: #fff; font-size: 12px; }
+.estudio-experimento button { border: 1px solid rgb(255 255 255 / .25); border-radius: 999px; padding: 5px 12px; background: none; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+.estudio-experimento button.is-pri { background: var(--e-pri); border-color: var(--e-pri); }
+.estudio-experimento small { width: 100%; text-align: center; color: rgb(255 255 255 / .6); font-size: 11px; }
+/* ação tem cara de botão.
+   Principal = azul cheio; secundária = contorno; os links de aviso viram pílulas. */
+.estudio-edicao__usar { align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: var(--e-pri); border: 1px solid var(--e-pri); color: #fff; font-size: 12px; font-weight: 600; }
+.estudio-edicao__usar:hover:not(:disabled) { filter: brightness(1.1); }
+.estudio-edicao.is-on .estudio-edicao__usar { background: none; color: var(--e-txt); border-color: var(--e-line); }
+.estudio-link-acao { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--e-line); background: var(--e-bg); color: var(--e-txt); font-size: 12px; font-weight: 600; text-decoration: none; }
+.estudio-link-acao:hover { text-decoration: none; border-color: var(--e-pri); background: var(--e-pri-wash); }
+.estudio-dica--info .estudio-link-acao { margin: 6px 0 0; }
+.estudio-aviso .estudio-link, .estudio-aviso a { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; color: inherit; text-decoration: none !important; font-size: 12px; font-weight: 600; margin-left: 4px; }
+.estudio-aviso .estudio-link:hover, .estudio-aviso a:hover { background: rgb(255 255 255 / .08); }
+/* 16/10: busca e filtros do catálogo grudam no alto ao rolar, mas a lista tem 12 px de respiro em cima — os cartões
+   apareciam passando nessa faixa. O cabeçalho sobe até a borda e cobre a faixa (sem mudar o espaço quando parado). */
+.estudio-amostras-cat__filtros { top: -12px; padding-top: 12px; margin-top: -12px; box-shadow: 0 6px 8px -6px rgb(0 0 0 / .45); }
+/* na janela de várias imagens, a janela inteira rola: as grades não ganham rolagem própria e cabem 4 por linha */
+.estudio-varias__corpo .estudio-marca__grade { max-height: none; overflow: visible; grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 520px) { .estudio-varias__corpo .estudio-marca__grade { grid-template-columns: repeat(3, 1fr); } }
+/* pelo espaço do bloco, não da tela (no celular o trilho divide a largura): estreito = 1 coluna, sem o subtítulo */
+@container (max-width: 420px) {
+}
+
+/* aqui, o que não existia no original */
+.estudio :is(button, a, [tabindex="0"], label:focus-within):focus-visible, .estudio-cat__mais:focus-within { outline: 2px solid var(--e-pri); outline-offset: 2px; }
+.estudio-midia__nome { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }

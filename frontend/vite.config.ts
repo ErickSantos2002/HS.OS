@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         // Não é app: imagens do wizard legado da Hostinger (~500 KB que todo
         // celular baixaria ao instalar). Os .sh de public/ já não casam o glob.
-        globIgnores: ["**/setup-hostinger-*.png"],
+        globIgnores: ["**/setup-hostinger-*.png", "**/EditorDeVideoPage-*"], // o editor de vídeo pesa 1 MB e é só do Marketing
       },
       manifest: false, // We use public/manifest.json
     }),

@@ -47,8 +47,9 @@ import PublicLiveArtifactPage from "./pages/PublicLiveArtifactPage";
 import NotFound from "./pages/NotFound";
 
 // Fora do pacote inicial, para não pesar no primeiro acesso (trancado por estudio-peso.test.ts).
-// O PWA ainda guarda este pedaço em segundo plano, como os outros; o editor da entrega 3 precisa sair do precache.
+// O PWA ainda guarda o da lista em segundo plano; o do editor, não (globIgnores no vite.config.ts).
 const EstudioPage = lazy(() => import("./pages/EstudioPage"));
+const EditorDeVideoPage = lazy(() => import("./pages/EditorDeVideoPage"));
 
 const queryClient = new QueryClient();
 setQueryClientForSender(queryClient);
@@ -225,6 +226,7 @@ const App = () => {
                               </ProtectedRoute>
                             }
                           />
+                          <Route path="/estudio/editar/:projeto" element={<Suspense fallback={null}><EditorDeVideoPage /></Suspense>} />
                           <Route path="/estudio/*" element={<Suspense fallback={null}><EstudioPage /></Suspense>} />
                           <Route path="/dnos" element={<Navigate to="/settings?tab=hsos" replace />} />
 

@@ -263,7 +263,7 @@ const CAMPOS_DA_JANELA: Campo[] = [
   { chave: "largura", rotulo: "Vídeo: largura", tipo: "fracao", min: 0.25, max: 1 }, { chave: "altura", rotulo: "Vídeo: altura", tipo: "fracao", min: 0.2, max: 1 },
   { chave: "foco", rotulo: "Enquadrar o rosto (sobe / desce)", tipo: "fracao" },
 ];
-const OPCOES_DE_FUNDO = [{ valor: "dnos-escuro", rotulo: "dn.os escuro" }, { valor: "dnos-claro", rotulo: "dn.os claro" }, { valor: "escuro", rotulo: "Escuro (roxo da marca)" }, { valor: "claro", rotulo: "Claro" }, { valor: "azul", rotulo: "Azul dn.ia" }, { valor: "preto", rotulo: "Preto" }];
+const OPCOES_DE_FUNDO = [{ valor: "dnos-escuro", rotulo: "Escuro" }, { valor: "dnos-claro", rotulo: "Claro" }, { valor: "escuro", rotulo: "Escuro (roxo da marca)" }, { valor: "claro", rotulo: "Claro" }, { valor: "azul", rotulo: "Azul" }, { valor: "preto", rotulo: "Preto" }];
 /** Tema do fundo das molduras. Os do dn.os (21/11) seguem o Luxury Intelligence do app (src/index.css): fundo e texto
     do modo, uma luz azul ambiente, órbita fina no escuro, moldura de 1,5 px na borda azul do DS com halo, e cartões
     na superfície do modo (o quadro de explicação usa `suave`, `cartao` e `bordaCartao`). */
@@ -1596,7 +1596,7 @@ export const RECEITAS: Record<string, Receita> = {
     },
   },
   pergunta: {
-    id: "pergunta", nome: "Pergunta ao agente", descricao: "A pergunta feita ao agente aparece num balão de chat, como a tela do dn.os.",
+    id: "pergunta", nome: "Pergunta ao agente", descricao: "A pergunta feita ao agente aparece num balão de chat.",
     duracao: 3.5, camada: "sobre", padrao: { titulo: "VOCÊ → ROCK", subtitulo: "Quais os principais gaps que eu preciso melhorar na minha venda?", cor: AZUL },
     campos: [{ chave: "titulo", rotulo: "Quem fala com quem", tipo: "texto" }, { chave: "subtitulo", rotulo: "Pergunta", tipo: "texto" }, { chave: "cor", rotulo: "Cor do topo", tipo: "cor" }],
     montar: (raiz, p, e) => {
@@ -1886,7 +1886,7 @@ export const RECEITAS: Record<string, Receita> = {
     id: "moldura-cartoes", fixo: true, nome: "Moldura + quadro de explicação", descricao: "Você vai para uma moldura e o resto da tela vira um quadro de explicação: título em duas linhas e os itens entrando quando você fala cada um, com o da vez em destaque. Quadros seguidos mantêm você na moldura. O quadro nunca cobre o vídeo.",
     duracao: 6, camada: "sobre", fundo: true, padrao: { titulo: "", destaque: "", itens: ["Lead chega", "Rock responde", "Proposta enviada"], tipo: "lista", destacar: "sim", arranjo: "", x: 0.5, y: 0.72, largura: 0.84, altura: 0.44, foco: 0.35, fundo: "dnos-escuro", cor: AZUL },
     janela: (p) => janelaDosParametros(p), alca: (p) => janelaDosParametros(p),
-    campos: [{ chave: "rotulo", rotulo: "Rótulo pequeno acima do título (fundos do dn.os; opcional)", tipo: "texto" },
+    campos: [{ chave: "rotulo", rotulo: "Rótulo pequeno acima do título (opcional)", tipo: "texto" },
       { chave: "titulo", rotulo: "Título: linha 1 (opcional)", tipo: "texto" }, { chave: "destaque", rotulo: "Título: linha 2, na cor (opcional)", tipo: "texto" },
       { chave: "itens", rotulo: "Itens (um por linha, até 5; \"lampada: Ideia\" põe um ícone)", tipo: "lista" },
       { chave: "tipo", rotulo: "Desenho", tipo: "escolha", opcoes: [{ valor: "lista", rotulo: "Lista" }, { valor: "passos", rotulo: "Passos ligados por uma linha" }] },
@@ -1898,13 +1898,13 @@ export const RECEITAS: Record<string, Receita> = {
     montar: (raiz, p, e, ctx) => montarMoldura(raiz, p, e, (area, fs, tema, dur) => montarQuadroDeExplicacao(area, p, e, fs, tema, dur), ctx),
   },
   "convite-aula": {
-    id: "convite-aula", nome: "Convite com play", descricao: "Um cartão com a aula (miniatura com o play pulsando), o rótulo e o título, e o botão \"Saiba mais\" que um cursor vem clicar. Para o convite final: aula gratuita, lista, material. Visual do dn.os.",
+    id: "convite-aula", nome: "Convite com play", descricao: "Um cartão com a aula (miniatura com o play pulsando), o rótulo e o título, e o botão \"Saiba mais\" que um cursor vem clicar. Para o convite final: aula gratuita, lista, material.",
     duracao: 5, camada: "sobre", quadroParado: "editado", padrao: { rotulo: "AULA GRATUITA", titulo: "Como organizar a sua rotina", subtitulo: "Assista hoje, sem custo", botao: "Saiba mais", cursor: "sim", fundo: "dnos-escuro", cor: AZUL },
     exemplos: ["titulo", "subtitulo"],
     campos: [{ chave: "rotulo", rotulo: "Rótulo (\"-\" = sem)", tipo: "texto" }, { chave: "titulo", rotulo: "Título", tipo: "texto" }, { chave: "subtitulo", rotulo: "Linha de baixo (opcional)", tipo: "texto" },
       { chave: "midia", rotulo: "Miniatura (imagem; vazio = fundo da marca)", tipo: "midia", aceita: ["imagem"] },
       { chave: "botao", rotulo: "Botão (\"-\" = sem)", tipo: "texto" }, { chave: "cursor", rotulo: "Cursor clicando no botão", tipo: "sim_nao" },
-      { chave: "fundo", rotulo: "Visual", tipo: "escolha", opcoes: [{ valor: "dnos-escuro", rotulo: "dn.os escuro" }, { valor: "dnos-claro", rotulo: "dn.os claro" }] },
+      { chave: "fundo", rotulo: "Visual", tipo: "escolha", opcoes: [{ valor: "dnos-escuro", rotulo: "Escuro" }, { valor: "dnos-claro", rotulo: "Claro" }] },
       { chave: "cor", rotulo: "Cor do destaque", tipo: "cor" }, { chave: "x", rotulo: "Centro: horizontal", tipo: "fracao" }, { chave: "y", rotulo: "Topo do cartão", tipo: "fracao" }],
     montar: (raiz, p, e, ctx) => montarConviteAula(raiz, p, e, ctx),
   },
@@ -1990,7 +1990,7 @@ export const RECEITAS: Record<string, Receita> = {
     id: "tela-de-fundo", proDesde: "2026-10-15", fixo: true, atrasDaPessoa: true, nome: "Tela de fundo", descricao: "A tela do app ocupa o fundo e você fica na frente dela (com o fundo tirado). Para mostrar a ferramenta enquanto fala dela.",
     duracao: 4, camada: "sobre", padrao: { fundo: "claro", y: 0.3, largura: 0.9, atras_da_pessoa: "sim" },
     campos: [{ chave: "midia", rotulo: "Tela do app (imagem)", tipo: "midia", aceita: ["imagem"] },
-      { chave: "fundo", rotulo: "Fundo", tipo: "escolha", opcoes: [{ valor: "claro", rotulo: "Claro" }, { valor: "escuro", rotulo: "Escuro" }, { valor: "azul", rotulo: "Azul dn.ia" }] },
+      { chave: "fundo", rotulo: "Fundo", tipo: "escolha", opcoes: [{ valor: "claro", rotulo: "Claro" }, { valor: "escuro", rotulo: "Escuro" }, { valor: "azul", rotulo: "Azul" }] },
       { chave: "y", rotulo: "Altura da tela", tipo: "fracao" }, { chave: "largura", rotulo: "Largura da tela", tipo: "fracao", min: 0.5, max: 1 },
       { chave: "atras_da_pessoa", rotulo: "Atrás da pessoa (precisa tirar o fundo)", tipo: "sim_nao" }],
     montar: (raiz, p, e, ctx) => montarTelaDeFundo(raiz, p, e, ctx),
@@ -2154,7 +2154,7 @@ export const RECEITAS: Record<string, Receita> = {
     },
   },
   "telas-flutuantes": {
-    id: "telas-flutuantes", nome: "Telas flutuantes", descricao: "Prints do produto entram flutuando em 3D e se empilham, um por vez, na ordem da fala. Use telas reais (gravação ou print do dn.os).",
+    id: "telas-flutuantes", nome: "Telas flutuantes", descricao: "Prints do produto entram flutuando em 3D e se empilham, um por vez, na ordem da fala. Use telas reais (gravação ou print).",
     duracao: 5, camada: "sobre", padrao: { x: 0.5, y: 0.62, largura: 0.66 },
     campos: [{ chave: "midia", rotulo: "Tela 1", tipo: "midia", aceita: ["imagem"] }, { chave: "midia2", rotulo: "Tela 2", tipo: "midia", aceita: ["imagem"] },
       { chave: "midia3", rotulo: "Tela 3 (opcional)", tipo: "midia", aceita: ["imagem"] }, { chave: "midia4", rotulo: "Tela 4 (opcional)", tipo: "midia", aceita: ["imagem"] },
@@ -2245,15 +2245,15 @@ export const RECEITAS: Record<string, Receita> = {
     montar: (raiz, p) => montarSombraDaJanela(raiz, p as { forma?: string; canto?: string; largura?: number }),
   },
   "organograma-ao-vivo": {
-    id: "organograma-ao-vivo", fixo: true, letraPropria: true, nome: "organogram.ia ao vivo", descricao: "Humanos e minds no mesmo organograma. A câmera desce pelo fio do pedido (que acende em azul), abre a entrega real com \"✓ aprovado por você\" e volta com o time inteiro aceso.",
+    id: "organograma-ao-vivo", fixo: true, letraPropria: true, nome: "organogram.ia ao vivo", descricao: "Pessoas e agentes no mesmo organograma. A câmera desce pelo fio do pedido (que acende em azul), abre a entrega real com \"✓ aprovado por você\" e volta com o time inteiro aceso.",
     duracao: 10, camada: "sobre",
     padrao: { time: "Rodrigo > Ana, Lia, Pedro | Ana > Rock, Malu | Lia > Sigma, Milo | Pedro > Radar, Kira, Cora", cargos: "Rodrigo: CEO | Ana: Comercial | Pedro: Marketing", caminho: "Rodrigo > Pedro > Kira",
       midia: "", entrega_texto: "", titulo: "", destaque: "", versao: "light", caminho_em: 1.5, entrega_em: 4, fim_em: 7 },
-    campos: [{ chave: "time", rotulo: "Time (\"Chefe > Fulano, Mind | Fulano > Mind, Mind\")", tipo: "texto" }, { chave: "cargos", rotulo: "Cargos dos humanos (\"Nome: cargo | …\")", tipo: "texto" },
+    campos: [{ chave: "time", rotulo: "Time (\"Chefe > Fulano, Agente | Fulano > Agente, Agente\")", tipo: "texto" }, { chave: "cargos", rotulo: "Cargos dos humanos (\"Nome: cargo | …\")", tipo: "texto" },
       { chave: "caminho", rotulo: "Caminho do pedido (\"Rodrigo > Pedro > Kira\")", tipo: "texto" },
       { chave: "midia", rotulo: "A entrega real (imagem)", tipo: "midia", aceita: ["imagem"] }, { chave: "entrega_texto", rotulo: "Selo da entrega (vazio = ✓ aprovado por você)", tipo: "texto" },
       { chave: "titulo", rotulo: "Título no alto", tipo: "texto" }, { chave: "destaque", rotulo: "Palavras em azul", tipo: "texto" },
-      { chave: "versao", rotulo: "Versão", tipo: "escolha", opcoes: [{ valor: "light", rotulo: "Creme com pontos" }, { valor: "escura", rotulo: "Preto do dn.os com pontos" }] },
+      { chave: "versao", rotulo: "Versão", tipo: "escolha", opcoes: [{ valor: "light", rotulo: "Creme com pontos" }, { valor: "escura", rotulo: "Preto com pontos" }] },
       { chave: "caminho_em", rotulo: "A câmera começa a descer em (s)", tipo: "numero", min: 0, max: 60, passo: 0.1 },
       { chave: "entrega_em", rotulo: "A entrega abre em (s)", tipo: "numero", min: 0, max: 60, passo: 0.1 },
       { chave: "fim_em", rotulo: "Volta ao time inteiro em (s)", tipo: "numero", min: 0, max: 60, passo: 0.1 }],
@@ -2307,15 +2307,15 @@ export const RECEITAS: Record<string, Receita> = {
     montar: (raiz, p, _e, ctx) => montarFraseGrande(raiz, p as Record<string, never>, ctx as { midias?: Record<string, { url?: string; tipo?: string }> }),
   },
   "celular-notificacoes": {
-    id: "celular-notificacoes", fixo: true, letraPropria: true, nome: "Celular com notificações dos minds", descricao: "Um celular com o relógio andando e as notificações dos minds chegando (a mais nova em cima): o time trabalhando sozinho.",
+    id: "celular-notificacoes", fixo: true, letraPropria: true, nome: "Celular com notificações dos agentes", descricao: "Um celular com o relógio andando e as notificações dos agentes chegando (a mais nova em cima): o time trabalhando sozinho.",
     duracao: 8, camada: "sobre",
     padrao: { passos: "0 07:00 | 2 08:12 Lia: Resumo do dia pronto: 3 pontos. | 4.5 13:20 Rock: Proposta enviada para a Atlas.", versao: "escura" },
-    campos: [{ chave: "passos", rotulo: "Passos (\"segundo hora Mind: texto + Mind: texto | …\")", tipo: "texto" },
+    campos: [{ chave: "passos", rotulo: "Passos (\"segundo hora Agente: texto + Agente: texto | …\")", tipo: "texto" },
       { chave: "versao", rotulo: "Versão", tipo: "escolha", opcoes: [{ valor: "escura", rotulo: "Escura" }, { valor: "light", rotulo: "Light" }] }],
     montar: (raiz, p) => montarCelularDnia(raiz, p as { passos?: string; versao?: string }),
   },
   "cartoes-aprovacao": {
-    id: "cartoes-aprovacao", fixo: true, letraPropria: true, nome: "Cartões de aprovação", descricao: "Os pedidos de aprovação dos minds chegando um a um (e-mail, pagamento, envio); no segundo escolhido, todos aprovados. Nada sai sem o seu OK.",
+    id: "cartoes-aprovacao", fixo: true, letraPropria: true, nome: "Cartões de aprovação", descricao: "Os pedidos de aprovação dos agentes chegando um a um (e-mail, pagamento, envio); no segundo escolhido, todos aprovados. Nada sai sem o seu OK.",
     duracao: 6, camada: "sobre",
     padrao: { aprovacoes: "0.3: E-MAIL · KIRA :: Enviar a resposta para o Fernando? :: Enviar | 1.5: PIX · SIGMA :: Pagar R$ 189,90 no Mercado Livre? :: Pagar", aprovado_em: 0, versao: "escura", y: 0 },
     campos: [{ chave: "aprovacoes", rotulo: "Cartões (\"segundo: RÓTULO :: pergunta :: botão | …\")", tipo: "texto" },
@@ -2324,10 +2324,10 @@ export const RECEITAS: Record<string, Receita> = {
     montar: (raiz, p) => montarAprovacoes(raiz, p as Record<string, never>),
   },
   "entregas-minds": {
-    id: "entregas-minds", fixo: true, letraPropria: true, nome: "Entregas dos minds", descricao: "Cada mind aparece com a sua parte e ganha o ✓ quando entrega. Um pedido, várias entregas.",
+    id: "entregas-minds", fixo: true, letraPropria: true, nome: "Entregas dos agentes", descricao: "Cada agente aparece com a sua parte e ganha o ✓ quando entrega. Um pedido, várias entregas.",
     duracao: 6, camada: "sobre",
     padrao: { entregas: "0.3: Kira: post | 1: Cora: vídeo | 1.7: Milo: anúncios", versao: "escura", y: 0 },
-    campos: [{ chave: "entregas", rotulo: "Entregas (\"segundo: Mind: o que entrega | …\")", tipo: "texto" },
+    campos: [{ chave: "entregas", rotulo: "Entregas (\"segundo: Agente: o que entrega | …\")", tipo: "texto" },
       { chave: "versao", rotulo: "Versão", tipo: "escolha", opcoes: [{ valor: "escura", rotulo: "Escura" }, { valor: "light", rotulo: "Light" }] }],
     montar: (raiz, p) => montarEntregas(raiz, p as Record<string, never>),
   },
@@ -2382,7 +2382,7 @@ export const RECEITAS: Record<string, Receita> = {
     },
   },
   "tela-dividida": {
-    id: "tela-dividida", fixo: true, nome: "Tela dividida", descricao: "O vídeo vai para metade da tela e a outra metade mostra uma imagem ou outro vídeo (print, demonstração, a tela do dn.os).",
+    id: "tela-dividida", fixo: true, nome: "Tela dividida", descricao: "O vídeo vai para metade da tela e a outra metade mostra uma imagem ou outro vídeo (print, demonstração).",
     duracao: 5, camada: "sobre", fundo: true, padrao: { lado: "baixo", foco: 0.4, inicio_midia: 0, cor: "#FFFFFF" },
     janela: (p) => metades(p.lado).voce,
     outra: (p) => { const m = metades(p.lado); return { janela: m.outra, vem: m.vem }; },

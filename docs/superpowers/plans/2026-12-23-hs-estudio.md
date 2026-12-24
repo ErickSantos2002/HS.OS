@@ -331,20 +331,20 @@ caminhos do app de computador da dn.ia. Sem a gravação de diagnóstico.
 ### Tarefa 3.3: a tela do editor
 **Files:** Create: `frontend/src/pages/EditorDeVideoPage.tsx`, `frontend/src/components/estudio/editor/` (`PlayerDoProjeto`, `LinhaDoTempoDoProjeto`, `PainelDeAjustes`, `CatalogoDe{Legendas,Efeitos,Transicoes,Edicao}`, `EfeitosSonoros`, `BibliotecaDeMusicas`, `JanelaDeExportarDoEditor`, `JanelaDeAndamento`, `PreviaNoComputador`, `ReguaDasEtapas`, `Confirmar`), `frontend/src/styles/estudio.css`, `frontend/src/lib/{estudio-catalogo,estudio-autor,salvar-como}.ts`; Modify: `App.tsx`, `VideosDoEstudio.tsx`, `DetalheDoVideo.tsx`, `CartaoDoEstudio.tsx`; Test: `estudio-catalogo.test.ts`, `estudio-peso.test.ts`, `frontend/e2e/estudio-editor.spec.ts`
 
-- [ ] `estudio-catalogo.test.ts`: nenhum item oferecido (legenda, efeito, edição, look, transição) tem "dn.ia", "dn.os" ou "dnia" em id, nome, descrição ou opção
-- [ ] O editor e o `lib/video` pesado seguem fora do pacote inicial e fora da lista de vídeos
-- [ ] "Editar" na lista, no detalhe e no cartão do chat; em análise, a tela avisa e abre sozinha; vídeos apagados → diz para reenviar
-- [ ] Área sempre escura; cor da interface sai do design system; menu, janela e lista abertos por ela também ficam escuros
-- [ ] No celular, a rota diz que o editor é de computador e oferece o vídeo
-- [ ] Suítes → passam; commit
+- [x] `estudio-catalogo.test.ts`: nenhum item oferecido (legenda, efeito, edição, look, transição) tem "dn.ia", "dn.os" ou "dnia" em id, nome, descrição ou opção
+- [x] O editor e o `lib/video` pesado seguem fora do pacote inicial e fora da lista de vídeos
+- [x] "Editar" na lista, no detalhe e no cartão do chat; em análise, a tela avisa e abre sozinha; vídeos apagados → diz para reenviar
+- [x] Área sempre escura; cor da interface sai do design system; menu, janela e lista abertos por ela também ficam escuros
+- [x] No celular, a rota diz que o editor é de computador e oferece o vídeo
+- [x] Suítes → passam; commit
 
 ### Tarefa 3.4: a Cora ao lado
 **Files:** Create: `frontend/src/components/estudio/editor/ConversaAoLado.tsx`, `frontend/src/hooks/use-cora-no-video.ts`; Test: `estudio-cora-no-video.test.tsx`
 
 A conversa é a do chat, na mesma sessão, com `useConversaAgente`. Cada mensagem leva o ponto da agulha e o que está selecionado, numa linha que o balão
 mostra como etiqueta; antes de enviar, grava. A moldura acende com `estudio-trabalhando` **do projeto aberto** e com versão nova feita por ela; apaga 20 s depois da última.
-- [ ] Aviso de outro projeto não acende; a linha de contexto não aparece como texto; nome de vídeo com `]` ou quebra de linha não escapa dela
-- [ ] Suítes → passam; commit
+- [x] Aviso de outro projeto não acende; a linha de contexto não aparece como texto; nome de vídeo com `]` ou quebra de linha não escapa dela
+- [x] Suítes → passam; commit
 
 ### Tarefa 3.5: provas
 - [ ] **SSIM ≥ 0,97** entre o quadro da prévia e o do final no mesmo segundo, em cinco pontos: fala com legenda, corte, transição, efeito e cor

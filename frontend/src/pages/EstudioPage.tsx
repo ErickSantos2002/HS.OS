@@ -86,6 +86,7 @@ function Estudio({ admin }: { admin: boolean }) {
   const mudarVisao = (v: VisaoDaTela) => { setVisao(v); abrir(null); };
   const acoesDe = (v: ProjetoNaLista): AcoesDoVideo => ({
     abrir: () => abrir(aberto?.projeto === v.projeto ? null : v.projeto),
+    editar: () => navegar(`/estudio/editar/${encodeURIComponent(v.projeto)}`),
     conversar: () => navegar(`/chat?agent=${CORA}`),
     baixar: () => void baixarFinal(v),
     exportar: () => setDoVideo({ tipo: "exportar", video: v }),

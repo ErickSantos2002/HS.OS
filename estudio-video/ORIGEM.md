@@ -34,6 +34,13 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | `baixar-fontes.mjs`, `fontes.json` | Novos, no lugar do `baixar` do instalador deles | Commit travado e soma conferida |
 | `lib/video.mjs`, `lib/camadas.js` | Gerados por nós | O `video.mjs` sai igual ao original. O `camadas.js` traz `adiantar` (monta o próximo efeito na folga), que já estava no fonte deles mas não no arquivo que empacotaram |
 | `frontend/src/test/video/` | Caminhos, e o nome de uma pessoa da transcrição virou "Fulana" | Repositório público |
+| `EstudioVideoPage.tsx` (deles) | Virou `components/estudio/editor/EditorDeVideo.tsx`, `pages/EditorDeVideoPage.tsx` e o hook `use-projeto-no-motor.ts` | Gravar e receber mudança de outra pessoa precisa de teste próprio |
+| Editor: abrir | Endereço `/estudio/editar/<projeto>`; o link do motor é pedido à API a cada abertura e de novo no 403. No original o link ia na barra de endereço | O link escreve no vídeo sem login por 7 dias |
+| Editor: looks da equipe | Pela API (`/estudio/looks`) no lugar do Supabase | Login e banco são os do HS.OS |
+| Editor: conversa | A do nosso chat (`ConversaAoLado.tsx`), só com a Cora e sem voz. Botão de cartão vai sem a linha de contexto | A linha diz à Cora para não mandar cartão, e a aprovação precisa do próximo |
+| Editor: mensagem sem gravar | Se o vídeo não gravou, a mensagem não sai e fica no campo | Ela editaria a versão velha |
+| Editor: marca | 4 legendas da dn.ia não são oferecidas (projeto antigo ainda abre com elas), textos dos efeitos sem o nome deles, look do estilo "Você embaixo" `dnia` → `natural` | Marca de outra empresa |
+| Editor: fora | Presets, Motion e Animações (entrega 4), B-roll, Biblioteca da marca e enviar música (6), abas de vários vídeos, tema claro, baixar o `.json`, "Salvar como" do aplicativo deles, gravação de diagnóstico | Combinado no desenho, ou só existe no produto deles |
 
 ## Como comparar com um pacote novo
 ```bash

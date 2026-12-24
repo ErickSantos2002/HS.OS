@@ -4,6 +4,7 @@
  * trabalhando sumir com o botão já travado; e o vídeo de um cartão antigo dar
  * erro sem dizer o motivo.
  */
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { ErroApi } from "@/lib/api";
@@ -34,7 +35,7 @@ const parado: AndamentoDoEstudio = { fase: "parado", trabalho: null, na_fila: []
   passos: [{ autor: "cora", resumo: "montou o corte", quando: new Date().toISOString() }], previa_pronta: null };
 let andamento: AndamentoDoEstudio, saidas: Record<string, unknown>, assinatura = 0;
 let enviadas: string[], preenchidas: string[], pode: boolean;
-const desenhar = (c = montagem()) => render(<CartaoDoEstudio cartao={c} />);
+const desenhar = (c = montagem()) => render(<CartaoDoEstudio cartao={c} />, { wrapper: MemoryRouter });
 const clicar = (nome: string | RegExp) => fireEvent.click(screen.getByRole("button", { name: nome }));
 
 beforeEach(() => {
@@ -57,10 +58,10 @@ describe("ler o bloco", () => {
 
   it("no chat, o bloco vira cartão; o quebrado vira texto simples", () => {
     const bloco = (t: string) => "```estudio-video\n" + t + "\n```";
-    const { unmount } = render(<MarkdownMessageContent text={bloco(JSON.stringify({ tipo: "final", projeto: "video-abc123", nome: "Pronto", url: `${BASE}/saidas/final.mp4` }))} />);
+    const { unmount } = render(<MarkdownMessageContent text={bloco(JSON.stringify({ tipo: "final", projeto: "video-abc123", nome: "Pronto", url: `${BASE}/saidas/final.mp4` }))} />, { wrapper: MemoryRouter });
     expect(screen.getByText(/Vídeo final · Pronto/)).toBeTruthy();
     unmount();
-    render(<MarkdownMessageContent text={bloco('{"tipo":"final","projeto":')} />);
+    render(<MarkdownMessageContent text={bloco('{"tipo":"final","projeto":')} />, { wrapper: MemoryRouter });
     expect(screen.getByText(/"projeto"/)).toBeTruthy();
   });
 
@@ -242,4 +243,9 @@ describe("prévia do corte", () => {
       expect(video().getAttribute("src")).toMatch(/previa-b\.mp4$/);
     } finally { vi.useRealTimers(); }
   });
+});
+
+it("o cartão leva ao editor pelo endereço que não carrega a chave de escrita", () => {
+  desenhar();
+  expect(screen.getByRole("link", { name: "Editar" }).getAttribute("href")).toMatch(/^\/estudio\/editar\/[a-z0-9-]+$/);
 });

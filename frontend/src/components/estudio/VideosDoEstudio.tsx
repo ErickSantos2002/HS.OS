@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
-  Archive, ArchiveRestore, Clapperboard, Clock, Download, Ellipsis, FolderInput, Loader2, MessageSquare, Pencil, Trash2,
+  Archive, ArchiveRestore, Clapperboard, Clock, Download, Ellipsis, FolderInput, Loader2, MessageSquare, Pencil, Scissors, Trash2,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -22,6 +22,8 @@ const TOM: Record<Etapa, string> = {
 export const ha = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true, locale: ptBR });
 export const temFinal = (v: ProjetoNaLista) => v.final;
 export const podeExportar = (v: ProjetoNaLista) => v.tem_videos && v.cenas > 0 && !v.exportando && v.etapaFinal !== "gerando_final";
+/** Em análise também: o editor espera e abre sozinho. */
+export const podeEditar = (v: ProjetoNaLista) => v.tem_videos && v.etapaFinal !== "erro";
 export const donoDe = (v: ProjetoNaLista, eu: string | null) => (v.dono_id && v.dono_id === eu ? "Você" : v.dono?.split(" ")[0] ?? "Sem dono");
 
 export function Selo({ video }: { video: ProjetoNaLista }) {
@@ -65,7 +67,7 @@ export function Capa({ video, className }: { video: ProjetoNaLista; className?: 
 }
 
 export interface AcoesDoVideo {
-  abrir: () => void; conversar: () => void; baixar: () => void; exportar: () => void; renomear: () => void;
+  abrir: () => void; editar: () => void; conversar: () => void; baixar: () => void; exportar: () => void; renomear: () => void;
   mover: (pasta: string | null) => void; arquivar: (sim: boolean) => void; apagar: () => void;
 }
 
@@ -77,6 +79,7 @@ export function MenuDoVideo({ video, pastas, acoes, className }: { video: Projet
         <Ellipsis size={16} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56" onClick={(e) => e.stopPropagation()}>
+        {podeEditar(video) && <DropdownMenuItem className="hidden gap-2 md:flex" onSelect={acoes.editar}><Scissors size={15} />Editar</DropdownMenuItem>}
         {temFinal(video) && <DropdownMenuItem className="gap-2" onSelect={acoes.baixar}><Download size={15} />Baixar final</DropdownMenuItem>}
         <DropdownMenuItem className="gap-2" onSelect={acoes.conversar}><MessageSquare size={15} />Falar com a Cora</DropdownMenuItem>
         {video.cenas > 0 && <DropdownMenuItem className="gap-2" onSelect={acoes.renomear}><Pencil size={15} />Renomear</DropdownMenuItem>}

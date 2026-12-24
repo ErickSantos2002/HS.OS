@@ -5,7 +5,7 @@
  * (embaixo da mensagem quando ela era larga). Aparece no hover da bolha
  * (`group`), quando recebe foco, e fica visível enquanto o menu está aberto.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -26,11 +26,14 @@ export interface AcaoDaMensagem {
 
 export default function MenuDaMensagem({ acoes, className }: { acoes: AcaoDaMensagem[]; className?: string }) {
   const [aberto, setAberto] = useState(false);
+  // o menu abre fora da página; dentro do editor de vídeo (sempre escuro) ele acompanha
+  const seta = useRef<HTMLButtonElement>(null);
   if (acoes.length === 0) return null;
   return (
     <DropdownMenu open={aberto} onOpenChange={setAberto}>
       <DropdownMenuTrigger asChild>
         <button
+          ref={seta}
           type="button"
           aria-label="Opções da mensagem"
           className={cn(
@@ -43,7 +46,7 @@ export default function MenuDaMensagem({ acoes, className }: { acoes: AcaoDaMens
           <ChevronDown className="h-3.5 w-3.5" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[11rem]">
+      <DropdownMenuContent align="end" className={cn("min-w-[11rem]", aberto && seta.current?.closest(".dark") && "dark")}>
         {acoes.map(({ rotulo, aoEscolher, icone: Icone, perigo }) => (
           <DropdownMenuItem
             key={rotulo}

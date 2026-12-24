@@ -1,3 +1,5 @@
+import { EtiquetaDoEstudio } from "@/components/chat/EtiquetaDoEstudio";
+import { separarContextoDoEstudio } from "@/lib/estudio-no-chat";
 import { assinar } from "@/lib/realtime";
 import { estiloDoAcento, useCorDoAgente } from "@/lib/cor-do-agente";
 import { useHoje } from "@/hooks/use-hoje";
@@ -507,6 +509,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
           : "rounded-2xl border border-primary/30 bg-card px-3.5 py-2 text-foreground/90";
 
         const acoes = acoesDaMensagemDoAgente(msg, effectiveAgentId);
+        const doEditor = isOwn ? separarContextoDoEstudio(msg.content || "") : null;
 
         return (
           <Fragment key={msg.id}>
@@ -570,7 +573,7 @@ export const AgentMessageList = React.memo(function AgentMessageList({
                         ) : isAgent ? (
                           <ArtifactMessage content={msg.content} className="text-inherit text-sm" agentId={msg.agentId} onArtifactClick={onSetActiveArtifact} onLiveArtifactClick={onOpenLiveArtifact} />
                         ) : (
-                          <CollapsiblePlainText text={msg.content} className="text-sm text-foreground/90" />
+                          <>{doEditor && <EtiquetaDoEstudio contexto={doEditor.contexto} />}<CollapsiblePlainText text={doEditor?.resto ?? msg.content} className="text-sm text-foreground/90" /></>
                         )
                       )}
                       {/* Várias imagens: faixa que desliza, não um paredão (item 2.3). */}

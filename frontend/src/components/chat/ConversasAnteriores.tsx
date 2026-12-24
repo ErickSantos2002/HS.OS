@@ -1,3 +1,4 @@
+import { semContextoDoEstudio } from "@/lib/estudio-no-chat";
 import { useEffect, useState, type ReactNode } from "react";
 import { format } from "date-fns";
 import { ArrowLeft, Copy, Loader2, Quote } from "lucide-react";
@@ -236,14 +237,14 @@ export default function ConversasAnteriores({
                   return (
                     <div key={m.id} data-msg-antiga={m.id} className={`flex flex-col ${minha ? "items-end" : "items-start"}`}>
                       <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm ${minha ? "bg-primary/15 text-foreground" : "bg-secondary/60 text-foreground"}`}>
-                        <MarkdownMessageContent text={m.content} />
+                        <MarkdownMessageContent text={semContextoDoEstudio(m.content)} />
                         {renderMidia && Array.isArray(m.media) && m.media.length > 0 && renderMidia(m.media)}
                       </div>
                       <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                         <span>{format(new Date(m.created_at), "HH:mm")}</span>
                         <button
                           type="button"
-                          onClick={() => copiar(m.content)}
+                          onClick={() => copiar(semContextoDoEstudio(m.content))}
                           className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-secondary hover:text-foreground"
                           aria-label="Copiar"
                           title="Copiar"
@@ -252,7 +253,7 @@ export default function ConversasAnteriores({
                         </button>
                         <button
                           type="button"
-                          onClick={() => onCitar(m.content)}
+                          onClick={() => onCitar(semContextoDoEstudio(m.content))}
                           className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-secondary hover:text-foreground"
                           aria-label="Citar na conversa atual"
                           title="Citar na conversa atual"

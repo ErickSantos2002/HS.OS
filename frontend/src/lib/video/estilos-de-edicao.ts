@@ -191,7 +191,7 @@ export const ESTILOS_DE_EDICAO: Record<string, EstiloDeEdicao> = {
     id: "voce-embaixo", proDesde: "2026-10-16", nome: "Você embaixo, tela em cima", referencia: "demonstração de produto com a pessoa num cartão",
     descricao: "Nos trechos de demonstração, a tela do produto fica em cima e você embaixo; setas e círculos mostram onde clicar e, no momento forte, sua cabeça sai do cartão. Legenda limpa.",
     quando: "Demonstração de app ou ferramenta, tutorial de tela, review.",
-    look: "dnia", transicao: "corte", progresso: false, legenda: "limpa",
+    look: "natural", transicao: "corte", progresso: false, legenda: "limpa",
     cortes: { pausa_max_rosto: 0.35, pausa_max_tela: 0.3, respiro: 0.06 },
     zoom: null, cenas: {}, sons: true,
     efeitos: ["demo-e-pessoa", "moldura-rompida", "seta", "circulo", "celular-3d"],

@@ -6,7 +6,8 @@
  * "Pedir ajuste" só preenche o campo de digitação.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, Clapperboard, Download, Film, HelpCircle, ListChecks, Pause, Play } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, Check, Clapperboard, Download, Film, HelpCircle, ListChecks, Pause, Play, Scissors } from "lucide-react";
 import { toast } from "sonner";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { VideoQuandoAparece } from "@/components/chat/VideoQuandoAparece";
@@ -326,10 +327,16 @@ function CartaoDeProposta({ cartao }: { cartao: Extract<Cartao, { tipo: "propost
         <BotaoQueEnvia texto={ordem()}>{etapa === 2 ? "Gerar amostra de 8 s" : "Gerar vídeo final"}</BotaoQueEnvia>
         {etapa === 2 && <BotaoQueEnvia variant="outline" texto={ordem(true)}>Ir direto ao final</BotaoQueEnvia>}
         <Button size="sm" variant="secondary" onClick={() => preencherResposta("Na proposta, muda isto: ")}>Pedir outra proposta</Button>
+        <Editar projeto={cartao.projeto} />
       </div>
       <Depois etapa={cartao.etapa} />
     </Moldura>
   );
+}
+
+/** O editor é de computador: no celular o botão não aparece. */
+function Editar({ projeto }: { projeto: string }) {
+  return <Button size="sm" variant="outline" asChild className="hidden !no-underline md:inline-flex"><Link to={`/estudio/editar/${encodeURIComponent(projeto)}`}><Scissors size={14} /> Editar</Link></Button>;
 }
 
 function Moldura({ icone, titulo, extra, children }: { icone: React.ReactNode; titulo: string; extra?: string; children: React.ReactNode }) {
@@ -492,6 +499,7 @@ function CartaoDeMontagem({ cartao }: { cartao: Extract<Cartao, { tipo: "montage
               </>)
           : <BotaoQueEnvia texto="Aprovo a montagem. Pode gerar a amostra de 8 segundos.">Aprovar montagem</BotaoQueEnvia>}
         <Button size="sm" variant="secondary" onClick={() => preencherResposta(cartao.etapa ? "No corte, muda isto: " : "Na montagem, muda isto: ")}>Pedir ajuste</Button>
+        <Editar projeto={cartao.projeto} />
       </div>
       <Depois etapa={cartao.etapa} />
     </Moldura>
@@ -519,6 +527,7 @@ function CartaoDeVideo({ cartao }: { cartao: Extract<Cartao, { tipo: "amostra" |
             ? <BotaoQueEnvia texto="Aprovo o visual (etapa 2). Pode seguir para o som e acabamento: mande a proposta da etapa 3 no cartão (editar_video acao propor, etapa 3).">Aprovar visual</BotaoQueEnvia>
             : <BotaoQueEnvia texto="Aprovo o padrão da amostra. Pode gerar o vídeo final.">Aprovar padrão</BotaoQueEnvia>}
         <Button size="sm" variant="secondary" onClick={() => preencherResposta(final ? "No vídeo final, ajusta isto: " : "Na amostra, muda isto: ")}>Pedir ajuste</Button>
+        <Editar projeto={cartao.projeto} />
       </div>
       {!final && <Depois etapa={cartao.etapa} />}
     </Moldura>

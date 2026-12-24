@@ -332,7 +332,7 @@ Object.assign(PRESETS, {
     imagem: {}, audio: AUDIO,
   },
   "acima-da-cabeca": {
-    id: "acima-da-cabeca", proDesde: "2026-10-16", nome: "Palavra acima da cabeça", descricao: "A legenda corre pequena embaixo e a palavra-chave aparece grande acima da sua cabeça (o dn.estudio sabe onde ela está).",
+    id: "acima-da-cabeca", proDesde: "2026-10-16", nome: "Palavra acima da cabeça", descricao: "A legenda corre pequena embaixo e a palavra-chave aparece grande acima da sua cabeça (o Estúdio sabe onde ela está).",
     legenda: { fonte: F.jakarta, fonte_destaque: F.anton, tamanho: 64, cor: "#FFFFFF", largura: 880, posicao_y: 0.7, sombra: SOMBRA,
       palavras_por_bloco: 4, entrada: "palavra", duracao_entrada: 0.14, subida: 10, chave_acima_da_cabeca: { escala: 2.6 }, destaque: { tipo: "cor", cor: AMARELO } },
     imagem: {}, audio: AUDIO,
@@ -375,7 +375,7 @@ Object.assign(PRESETS, {
   },
 } satisfies Record<string, Preset>);
 
-export const ORDEM_DOS_PRESETS = ["dnia-b", "dnia-d", "dnia-b-light", "dnia-d-light", "marcador", "titulo-fixo", "blocos-de-cor", "acima-da-cabeca", "grossa-e-italico", "videogame", "palavra-estaciona", "minusculas-fortes", "moderno", "limpa", "documentario", "documentario-rosa", "documentario-cursiva", "serifa-chave", "uma-palavra", "alto-impacto", "impacto", "marca-texto", "palavra-em-caixa", "neon", "contorno",
+export const ORDEM_DOS_PRESETS = ["marcador", "titulo-fixo", "blocos-de-cor", "acima-da-cabeca", "grossa-e-italico", "videogame", "palavra-estaciona", "minusculas-fortes", "moderno", "limpa", "documentario", "documentario-rosa", "documentario-cursiva", "serifa-chave", "uma-palavra", "alto-impacto", "impacto", "marca-texto", "palavra-em-caixa", "neon", "contorno",
   "desfoque", "sobe", "duas-cores", "emoji", "editorial", "cinema", "minimal", "digitacao"];
 
 /** Endereço do Google Fonts com todas as fontes dos presets (o editor; o motor usa os arquivos). */

@@ -10,6 +10,8 @@
  * ⚠️ Prop nova tem que ter identidade estável entre teclas — ver
  * `ListaDoAgente.digitacao.test.tsx`.
  */
+import { EtiquetaDoEstudio } from "@/components/chat/EtiquetaDoEstudio";
+import { separarContextoDoEstudio } from "@/lib/estudio-no-chat";
 import { tempoDeResposta } from "@/lib/tempo-de-resposta";
 import { FaixaDeImagens, ehImagemDaFaixa, usaFaixa } from "@/components/chat/FaixaDeImagens";
 import { Fragment, memo, useCallback } from "react";
@@ -95,7 +97,8 @@ const ItemDoAgente = memo(function ItemDoAgente({
 }) {
   const aoSegurar = useCallback(() => acoes.segurar(m), [acoes, m]);
   const aoResponder = useCallback(() => acoes.responder(m), [acoes, m]);
-  const { citacao, resto } = separarCitacao(m.content || "");
+  const doEditor = eu ? separarContextoDoEstudio(m.content || "") : null;
+  const { citacao, resto } = separarCitacao(doEditor?.resto ?? (m.content || ""));
   return (
     <Fragment>
       {rotuloDia && <div className="cel-dia">{rotuloDia}</div>}
@@ -110,6 +113,7 @@ const ItemDoAgente = memo(function ItemDoAgente({
         aoResponder={erro ? undefined : aoResponder}
         destaque={destaque}
       >
+        {doEditor && <EtiquetaDoEstudio contexto={doEditor.contexto} />}
         {citacao && <span className="cel-cit"><b>{citacao.autor}</b><span>{citacao.texto}</span></span>}
         <div className="cel-texto">
           {erro ? (

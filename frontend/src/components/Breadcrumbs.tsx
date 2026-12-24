@@ -17,7 +17,8 @@ const routeLabels: Record<string, string> = {
 
 export function Breadcrumbs() {
   const location = useLocation();
-  const segments = location.pathname.split("/").filter(Boolean);
+  // o nome do vídeo já está no topo do editor; o id dele e "/estudio/editar" (que não é página) ficam de fora
+  const segments = (location.pathname.startsWith("/estudio/editar/") ? "/estudio" : location.pathname).split("/").filter(Boolean);
 
   if (segments.length === 0) return null;
 
@@ -29,7 +30,7 @@ export function Breadcrumbs() {
       {segments.map((seg, i) => {
         const path = "/" + segments.slice(0, i + 1).join("/");
         const label = routeLabels[seg] || decodeURIComponent(seg);
-        const isLast = i === segments.length - 1;
+        const isLast = i === segments.length - 1 && path === location.pathname.replace(/\/$/, "");
 
         return (
           <span key={path} className="flex items-center gap-1.5">

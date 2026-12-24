@@ -131,8 +131,20 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
   que abriria, o banco recusa.
 - **A lista nunca traz o link de edição**: é chave de escrita por vídeo. Exportar passa pela API.
 - **O pacote inicial não pode importar a tela** (`estudio-peso.test.ts`). ⚠️ O PWA guarda todo pedaço em segundo plano:
-  o editor da entrega 3 precisa entrar em `globIgnores`.
+  o do editor (1 MB) está em `globIgnores`.
 - Ordem ao publicar: migração, API, front, e o motor da mesma versão (a tela usa `rascunho`, `retomar` e `final`).
+
+## O editor (entrega 3)
+- `/estudio/editar/<projeto>` → `pages/EditorDeVideoPage.tsx` (abre) → `components/estudio/editor/EditorDeVideo.tsx` (edita).
+  Só no computador. O link do motor é **chave de escrita por 7 dias**: vem de `POST /estudio/projetos/{id}/editar`, fica na
+  memória da página, nunca no endereço.
+- Gravar, receber mudança dos outros, link vencido: tudo em `hooks/use-projeto-no-motor.ts`. O motor recusa versão velha
+  (409) e o hook refaz os ajustes da pessoa por cima da nova. Não grave `projeto.json` por outro caminho.
+- Sempre escuro: menu, lista ou janela que abre fora da página leva `ESCURO` (`escuro.ts`); o teste `estudio-catalogo` cobra.
+- **Cora ao lado** (`ConversaAoLado.tsx`): a mesma conversa do chat. Cada mensagem digitada começa com
+  `[dn.estudio · projeto … · agulha em …]`, contrato com `estudio-video/regras.md`; o chat mostra como etiqueta
+  (`lib/estudio-no-chat.ts`). A moldura acende com `estudio-trabalhando` do vídeo aberto ou versão nova dela.
+- E2E: `e2e/estudio-editor.spec.ts` com o motor de mentira `e2e/motor-falso.ts`. `RETRATOS_DIR=<pasta>` guarda as telas.
 
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.

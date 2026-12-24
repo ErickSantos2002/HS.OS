@@ -9,6 +9,7 @@
  * (`acrescentarCitacao`).
  * Celular e desktop reconhecem o bloco e desenham o cartão da citação.
  */
+import { semContextoDoEstudio } from "@/lib/estudio-no-chat";
 
 const LIMITE_TRECHO = 140;
 
@@ -31,7 +32,7 @@ export function idDaCitada(id: string): string {
 
 /** O trecho citado: uma linha só, sem a citação que a própria mensagem já trazia. */
 export function trechoParaCitar(conteudo: string): string {
-  const { resto } = separarCitacao(conteudo);
+  const { resto } = separarCitacao(semContextoDoEstudio(conteudo));
   const linha = resto.replace(/\s+/g, " ").trim();
   return linha.length > LIMITE_TRECHO ? `${linha.slice(0, LIMITE_TRECHO).trimEnd()}…` : linha;
 }

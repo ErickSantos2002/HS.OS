@@ -26,8 +26,14 @@ function pacoteInicial(entrada: string): Set<string> {
   return vistos;
 }
 
-it("a tela do Estúdio não entra no pacote inicial", () => {
+it("a tela do Estúdio e o editor não entram no pacote inicial", () => {
   const nomes = [...pacoteInicial(resolve(SRC, "main.tsx"))].map((p) => p.slice(SRC.length + 1).replaceAll("\\", "/"));
   expect(nomes).toContain("pages/ChatPage.tsx"); // a varredura chega às telas de verdade
-  expect(nomes.filter((n) => /^(pages\/EstudioPage|components\/estudio\/|hooks\/use-estudio\.|lib\/video\/(novo-video|envio|exportar|aviso-de|vigia-de))/.test(n))).toEqual([]);
+  expect(nomes.filter((n) => /^(pages\/(EstudioPage|EditorDeVideoPage)|components\/estudio\/|hooks\/use-(estudio\.|projeto-)|lib\/video\/(projeto|operacoes|efeitos|presets|novo-video|envio|exportar|aviso-de|vigia-de))/.test(n))).toEqual([]);
+});
+
+it("quem só abre a lista não baixa o editor", () => {
+  const nomes = [...pacoteInicial(resolve(SRC, "pages/EstudioPage.tsx"))].map((p) => p.slice(SRC.length + 1).replaceAll("\\", "/"));
+  expect(nomes).toContain("components/estudio/VideosDoEstudio.tsx");
+  expect(nomes.filter((n) => /^(components\/estudio\/editor\/|lib\/video\/(projeto|operacoes|efeitos|presets|motion)\.)/.test(n))).toEqual([]);
 });

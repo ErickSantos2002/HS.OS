@@ -38,6 +38,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [role]);
   // Chat page manages its own bottom layout (composer sits flush above bottom nav)
   const isChatRoute = location.pathname.startsWith("/chat");
+  // o editor de vídeo ocupa a tela toda e rola por dentro
+  const noEditor = location.pathname.startsWith("/estudio/editar/");
 
   const handleSignOut = async () => {
     await signOut();
@@ -103,8 +105,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </div>
             </header>
 
-            <main className={`flex-1 min-h-0 ${isChatRoute ? "overflow-hidden" : "overflow-auto"} ${isMobile && !isChatRoute ? "mobile-bottom-offset" : ""} ${isMobile && isChatRoute ? "mobile-chat-bottom" : ""}`}>
-              {!isChatRoute && <CompanyOnboardingBanner />}
+            <main className={`flex-1 min-h-0 ${isChatRoute || noEditor ? "overflow-hidden" : "overflow-auto"} ${isMobile && !isChatRoute ? "mobile-bottom-offset" : ""} ${isMobile && isChatRoute ? "mobile-chat-bottom" : ""}`}>
+              {!isChatRoute && !noEditor && <CompanyOnboardingBanner />}
               {children}
             </main>
           </div>
