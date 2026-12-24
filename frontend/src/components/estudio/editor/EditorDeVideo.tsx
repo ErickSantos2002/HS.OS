@@ -1178,10 +1178,10 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
         {/* 16/10 (revisão de UI/UX): o Desfazer manda vir aqui, mas só cabiam 4 passos; agora a lista inteira, com desfazer em cada um */}
         <Popover>
           <PopoverTrigger asChild>
-            <button type="button" className="estudio-hist__total estudio-hist__todos">{projeto.historico.length > 4 ? `Ver todos os ${projeto.historico.length} passos` : `${projeto.historico.length} passos`}</button>
+            <button type="button" className="estudio-hist__total estudio-hist__todos">{projeto.historico.length > 4 ? `Ver todos os ${projeto.historico.length} passos` : `${projeto.historico.length} ${projeto.historico.length === 1 ? "passo" : "passos"}`}</button>
           </PopoverTrigger>
           <PopoverContent side="top" align="end" className={`${ESCURO} estudio-hist__lista w-[420px] max-w-[92vw] p-0`}>
-            <div className="estudio-hist__lista-cab">Histórico do vídeo · {projeto.historico.length} passos</div>
+            <div className="estudio-hist__lista-cab">Histórico do vídeo · {projeto.historico.length} {projeto.historico.length === 1 ? "passo" : "passos"}</div>
             <ol>
               {passos.map((h) => (
                 <li key={h.id} className={h.desfeito ? "is-desfeito" : ""}>
