@@ -72,6 +72,20 @@ test("arrastar um vídeo para a pasta guarda e a contagem muda", async ({ page }
   await expect(page.getByText("Como ajustar o capacete")).toBeHidden();
 });
 
+test("o guia abre na própria tela, cabe no celular e fecha", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page);
+  await page.getByRole("button", { name: "Como usar" }).click();
+  const guia = page.getByRole("dialog", { name: "Como usar o Estúdio" });
+  await expect(guia.getByText("Confira o corte")).toBeVisible();
+  expect(await guia.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  if (process.env.RETRATOS_DIR) await page.screenshot({ path: `${process.env.RETRATOS_DIR}/guia-celular.png` });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  if (process.env.RETRATOS_DIR) await page.screenshot({ path: `${process.env.RETRATOS_DIR}/guia-computador.png` });
+  await page.keyboard.press("Escape");
+  await expect(guia).toBeHidden();
+});
+
 test("restaurar da lixeira", async ({ page }) => {
   const pedidos = await abrir(page);
   await page.getByRole("button", { name: "Lixeira" }).click();

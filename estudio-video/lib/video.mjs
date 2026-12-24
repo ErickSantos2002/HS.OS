@@ -51048,7 +51048,7 @@ function montarQuadroDeExplicacao(area3, p, e, fs, tema, dur) {
 function montarConviteAula(raiz, p, e, ctx) {
   const W = raiz.clientWidth || 1080 * e, H = raiz.clientHeight || 1920 * e, deitado = W > H;
   const tema = TEMAS[p.fundo ?? ""]?.dnos ? TEMAS[p.fundo] : TEMAS["dnos-escuro"], cor = p.cor ?? AZUL4, claro = tema.texto !== "#FAFAFA";
-  const larg = deitado ? 0.42 * W : 0.84 * W, u = larg / 900;
+  const larg = deitado ? 0.42 * W : Math.min(0.84 * W, 0.5 * H), u = larg / 900;
   const px2 = p.x ?? (deitado ? 0.72 : 0.5), py2 = p.y ?? (deitado ? 0.08 : 0.5);
   const bloco = el(raiz, "div", `position:absolute;left:${f32(px2 * W - larg / 2)}px;top:${f32(py2 * H)}px;width:${f32(larg)}px;display:flex;flex-direction:column;align-items:center;gap:${f32(34 * u)}px`);
   const cartao = el(bloco, "div", `width:100%;box-sizing:border-box;padding:${f32(26 * u)}px;border-radius:${f32(34 * u)}px;background:${claro ? "#FFFFFF" : "rgba(16,26,46,.9)"};border:${f32(Math.max(1.5, 2 * u))}px solid ${claro ? tema.bordaCartao : "rgba(143,163,199,.18)"};box-shadow:${claro ? "0 24px 60px rgba(22,27,39,.14)" : "0 30px 80px rgba(0,0,0,.5)"};opacity:0`);
@@ -51413,6 +51413,7 @@ function barrasDe(v) {
 function montarGrafico(raiz, p, e) {
   const dados = barrasDe(p.barras);
   const cor = p.cor ?? AZUL4, max = Math.max(1, ...dados.map((d) => d.valor));
+  if (raiz.clientHeight) e = Math.min(e, raiz.clientHeight / 900);
   const cartao = el(raiz, "div", `position:absolute;left:7%;right:7%;top:20%;background:rgba(10,10,14,.82);border-radius:${f32(44 * e)}px;padding:${f32(44 * e)}px ${f32(48 * e)}px ${f32(36 * e)}px;box-shadow:0 ${f32(24 * e)}px ${f32(60 * e)}px rgba(0,0,0,.45);opacity:0`);
   if (p.titulo) el(cartao, "div", `font:800 ${f32(54 * e)}px/1.15 ${SORA2};color:#fff;margin-bottom:${f32(30 * e)}px`, p.titulo);
   const area3 = el(cartao, "div", `position:relative;height:${f32(400 * e)}px`);
@@ -51815,7 +51816,10 @@ var RECEITAS = {
       const caber = () => {
         box.style.fontSize = `${base}px`;
         const larg = Math.max(...linhas.map((l) => l.scrollWidth));
-        if (larg > box.clientWidth) box.style.fontSize = `${Math.max(70 * e, base * box.clientWidth / larg).toFixed(1)}px`;
+        let px2 = larg > box.clientWidth ? Math.max(70 * e, base * box.clientWidth / larg) : base;
+        box.style.fontSize = `${px2.toFixed(1)}px`;
+        const cabe = raiz.clientHeight * 0.64;
+        while (cabe > 0 && box.offsetHeight > cabe && px2 > 30 * e) box.style.fontSize = `${(px2 *= 0.92).toFixed(1)}px`;
       };
       return (tl, dur) => {
         caber();

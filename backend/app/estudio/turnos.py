@@ -39,14 +39,19 @@ SQL_JA_DISPARADO = """
                     WHERE turn_id = $1::uuid AND disparado_em IS NOT NULL)
 """
 
+# Run sem resposta com outro mais novo já respondido foi engolido por ele (o gateway
+# junta mensagens): não conta, senão segura os avisos por meia hora.
 SQL_CONVERSA_OCUPADA = """
     SELECT EXISTS (
-        SELECT 1 FROM public.agent_runs
+        SELECT 1 FROM public.agent_runs r
          WHERE regexp_replace(lower(btrim(agent_id)), '^openclaw:', '') = $1
            AND user_id = $2::uuid
            AND message_id IS NULL AND redireciona_para IS NULL
            AND coleta_encerrada_em IS NULL
-           AND criado_em > now() - make_interval(secs => $3))
+           AND criado_em > now() - make_interval(secs => $3)
+           AND NOT EXISTS (SELECT 1 FROM public.agent_runs d
+                            WHERE d.session_key = r.session_key AND d.user_id = r.user_id
+                              AND d.criado_em > r.criado_em AND d.message_id IS NOT NULL))
 """
 
 # A Cora mexeu no projeto depois de a análise acabar: já sabe, não precisa acordar.

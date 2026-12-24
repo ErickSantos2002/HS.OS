@@ -43,6 +43,9 @@ A ferramenta `editar_video` fala com a máquina de vídeo, que transcreve, corta
 - Tempo: `aparar`, `apagar_fala`, `remover`, `mover`, `duplicar`, `inserir_trecho` (`midia`, `de`, `ate`, `depois_de`), `velocidade`, `desfazer`.
 - `de`/`ate` são segundos **da mídia original**. Para prender num ponto do vídeo final: `ancora` (id do pedaço) + `deslocamento`.
 - Apoio: `por_apoio` (imagem ou vídeo por cima da fala). Mídia nova: `acao: "anexar"` com `midias`; volta o id (m2…). Não invente imagem: use a que a pessoa mandou.
+- **Foto ou tela "enquanto falo de X"**: `por_apoio` com `ancora` no pedaço que diz X. **`remover` apaga a fala junto**; nunca remova um pedaço para pôr imagem no lugar.
+- Voltou `fala_que_saiu`: aquilo não está mais no vídeo. A pessoa não pediu? `desfazer` na hora. Diga sempre o que saiu.
+- Aproximação, velocidade e transição do trecho vêm no `ler`, dentro do pedaço (`zoom`, `zoom_fim`), fora de `efeitos`.
 - Enquadrar: `enquadrar`, `alternar_enquadramento` (`forca: 0.2`; bom para fala sem apoio).
 - Formato: `formato` com `largura` e `altura` (1080×1920, 1080×1350, 1080×1080, 1920×1080).
 - Capa: `capa` com `{tempo}` ou `{midia}`, mais `titulo`, `destaque`, `no_inicio`.

@@ -2,10 +2,12 @@
 // percebe na prévia (vídeo deitado cortado em pé, um arquivo por cima do outro, montagem de 0 s).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { linhaDoTempo } from "../lib/video.mjs";
 import { comServico } from "./rodar-servico.mjs";
 
 let pasta;
@@ -50,7 +52,7 @@ test("dois arquivos com o mesmo nome viram dois, cada um com a própria duraçã
 const analise = (frases) => {
   const palavras = frases.flatMap((t, i) => t.split(" ").map((texto, j) => ({ de: i * 2 + j * 0.3, ate: i * 2 + j * 0.3 + 0.25, texto })));
   return { versao: 1, midia: "m1", arquivo: "IMG_0001.mp4", duracao: 6, palavras, pausas: [], planos: [{ de: 0, ate: 6, tipo: "tela" }],
-    frases: frases.map((texto, i) => { const ps = palavras.filter((w) => w.de >= i * 2 && w.de < i * 2 + 2); return { id: `f${i + 1}`, de: ps[0].de, ate: ps.at(-1).ate, texto, palavras: ps }; }) };
+    frases: frases.map((texto, i) => { const ps = palavras.filter((w) => w.de >= i * 2 && w.de < i * 2 + 2); return { id: `f${i + 1}`, de: ps[0].de, ate: ps.at(-1).ate, texto, palavras: [palavras.indexOf(ps[0]), palavras.indexOf(ps.at(-1))] }; }) };
 };
 
 test("sem fala, montar diz isso; montagem vazia não é gravada; DNA não vira outra marca", async () => {
@@ -90,5 +92,52 @@ test("o mesmo final pedido de novo enquanto roda é o mesmo trabalho; com a edi�
     await api({ acao: "parar", projeto: id, autor: "cora" });
     assert.equal((await um).trabalho, dois.trabalho);
     assert.notEqual((await tres).trabalho, dois.trabalho);
+  });
+});
+
+test("arquivo que não é vídeo: o motivo sai em português, com o nome que a pessoa reconhece", async () => {
+  mkdirSync(join(pasta, "g"), { recursive: true });
+  const caminho = join(pasta, "g", "gravação.mp4"); writeFileSync(caminho, "texto com nome de vídeo");
+  await comServico(async ({ dados, api }) => {
+    const { projeto } = await api({ acao: "novo", nome: "Teste", midias: [{ caminho }] });
+    const onde = join(dados, "projetos", projeto), ler = () => readdirSync(onde).filter((x) => x.startsWith("trabalho-")).map((x) => readFileSync(join(onde, x), "utf8")).join();
+    for (let i = 0; i < 100 && !ler().includes('"erro":"'); i++) await new Promise((ok) => setTimeout(ok, 100));
+    const tudo = ler();
+    assert.match(tudo, /grava[cç][aã]o\.mp4: o arquivo está incompleto ou não é vídeo/);
+    assert.doesNotMatch(tudo, /ffprobe/);
+  });
+});
+
+// A revisão olha os quadros com Python e OpenCV, que só existem na VPS: aqui ela entra como já feita para o corte de agora.
+const cartaoDe = async (api, onde, projeto) => {
+  const p = JSON.parse(readFileSync(join(onde, "projeto.json"), "utf8"));
+  const corte = linhaDoTempo(p).pedacos.map((x) => [x.midia, x.de, x.ate, x.velocidade ?? 1]);
+  writeFileSync(join(onde, "revisao.json"), JSON.stringify({ hash: createHash("sha1").update(JSON.stringify(corte)).digest("hex").slice(0, 12), pontos: [], folha: null }));
+  const r = await api({ acao: "revisar", projeto, autor: "cora", confirmar: "sim" });
+  assert.ok(r.cartao, JSON.stringify(r).slice(0, 400));
+  return r.cartao;
+};
+
+test("trecho removido com a fala dentro: a Cora é avisada, o cartão mostra à pessoa e não leva a chave de edição", async () => {
+  const caminho = video("i", "320x180", 6);
+  await comServico(async ({ dados, api }) => {
+    const { id } = await abrir(api, dados, { midias: [{ caminho }] }), onde = join(dados, "projetos", id), arq = join(onde, "projeto.json");
+    const a = analise(["confira o aparelho", "olhe a bateria", "faça o teste"]);
+    writeFileSync(join(onde, "analises.json"), JSON.stringify([a]));
+    const p = JSON.parse(readFileSync(arq, "utf8")); p.midias[0].transcricao = a.palavras;
+    writeFileSync(arq, JSON.stringify(p));
+    // grava a montagem e só depois revisa: sem o Python a resposta é erro, mas o corte já está no projeto
+    await api({ acao: "montar", projeto: id, autor: "cora", confirmar: "sim", cenas: ["f1", "f2", "f3"].map((f) => ({ nome: f, itens: [f] })) });
+    const pedacos = JSON.parse(readFileSync(arq, "utf8")).conteudo.pedacos;
+    assert.equal(pedacos.length, 3);
+    const lido = async () => { const c = await cartaoDe(api, onde, id); assert.doesNotMatch(c, /\d{9,}\.e\./); return JSON.parse(c.match(/\{.*\}/)[0]); };
+    assert.deepEqual((await lido()).avisos, []);
+
+    const r = await api({ acao: "operar", projeto: id, autor: "cora", operacoes: [{ tipo: "remover", id: pedacos[1].id }] });
+    assert.equal(r.ok, true, JSON.stringify(r).slice(0, 700));
+    assert.deepEqual(r.fala_que_saiu, ["olhe a bateria"]);
+    const c = await lido();
+    assert.deepEqual(c.avisos, ['Ficou de fora no meio da fala: "olhe a bateria"']);
+    assert.deepEqual(c.cenas.map((x) => x.nome), ["f1", "f3"], "cena vazia não aparece");
   });
 });

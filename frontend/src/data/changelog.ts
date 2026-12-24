@@ -30,6 +30,17 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.61.0",
+    date: "2026-12-24",
+    changes: [
+      { kind: "novidade", text: "HS.Estúdio: botão \"Como usar\" com o passo a passo, pedidos que funcionam e o que conferir antes de publicar." },
+      { kind: "melhoria", text: "HS.Estúdio: se uma frase do meio da fala ficar de fora do corte, o cartão avisa antes de você aprovar." },
+      { kind: "correcao", text: "HS.Estúdio: título de abertura, gráfico e convite não saem mais do quadro em vídeo deitado, quadrado ou com título longo." },
+      { kind: "correcao", text: "HS.Estúdio: pedir algo sobre um vídeo enquanto a Cora termina outro não dá mais \"não achei esse vídeo\"." },
+      { kind: "correcao", text: "HS.Estúdio: arquivo com defeito agora diz o motivo em português, com o nome do arquivo." },
+    ],
+  },
+  {
     version: "2.60.2",
     date: "2026-12-24",
     changes: [

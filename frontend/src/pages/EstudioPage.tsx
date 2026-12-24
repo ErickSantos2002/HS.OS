@@ -5,9 +5,10 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Clapperboard, Clock, LayoutGrid, List, Loader2, Plus, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, CircleHelp, Clapperboard, Clock, LayoutGrid, List, Loader2, Plus, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { DetalheDoVideo } from "@/components/estudio/DetalheDoVideo";
+import { JanelaComoUsar } from "@/components/estudio/JanelaComoUsar";
 import { JanelaNovoVideo } from "@/components/estudio/JanelaNovoVideo";
 import { Confirmar, JanelaDaPasta, JanelaDeExportar, JanelaDeNome, QuemUsaOEstudio } from "@/components/estudio/JanelasDoEstudio";
 import { LixeiraDoEstudio } from "@/components/estudio/LixeiraDoEstudio";
@@ -63,6 +64,7 @@ function Estudio({ admin }: { admin: boolean }) {
   const [busca, setBusca] = useState("");
   const [modo, setModo] = useState<"capas" | "lista">(lerModo);
   const [novo, setNovo] = useState(false);
+  const [guia, setGuia] = useState(false);
   const [acesso, setAcesso] = useState(false);
   const [daPasta, setDaPasta] = useState<PedidoDePasta | null>(null);
   const [doVideo, setDoVideo] = useState<JanelaDeVideo | null>(null);
@@ -130,6 +132,7 @@ function Estudio({ admin }: { admin: boolean }) {
             ))}
           </div>
         )}
+        <Button variant="ghost" className="h-9 gap-1.5" onClick={() => setGuia(true)}><CircleHelp size={16} aria-hidden />Como usar</Button>
         <Button className="h-9 gap-1.5" onClick={() => setNovo(true)} disabled={fora}>{botaoNovo}</Button>
       </header>
 
@@ -180,6 +183,7 @@ function Estudio({ admin }: { admin: boolean }) {
         {aberto && !fora && <DetalheDoVideo video={aberto} pastas={pastas} eu={eu} guardarDias={guardarDias} celular={celular} acoes={acoesDe(aberto)} aoFechar={() => abrir(null)} aoEnviarOutro={() => setNovo(true)} />}
       </div>
 
+      <JanelaComoUsar aberta={guia} aoFechar={() => setGuia(false)} />
       <JanelaNovoVideo aberta={novo} aoFechar={fecharNovo} pasta={pasta} />
       {acesso && <QuemUsaOEstudio aoFechar={() => setAcesso(false)} />}
       {doVideo?.tipo === "exportar" && <JanelaDeExportar nomeInicial={doVideo.video.nome} aoFechar={() => setDoVideo(null)} aoExportar={(nome, q) => exportar(doVideo.video, nome, q)} />}

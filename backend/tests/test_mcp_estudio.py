@@ -39,11 +39,14 @@ class Banco:
         self.turnos = {T_AUTO: dict(turn_id=T_AUTO, user_id=ANA, projeto_id="da-ana", tipo="automatico", session_key="s")}
         self.runs = {(f"hsos-{T_ANA}", ANA), (f"hsos-{T_BIA}", BIA), (f"hsos-estudio-{T_AUTO}", ANA)}
         self.reenvio = {}
+        self.no_meio = None
         self.usa = {ANA, BIA}
 
     async def fetchval(self, sql, *a):
         if sql == SQL_RUN_DA_PESSOA:
             return (a[0], a[1]) in self.runs
+        if sql == m.SQL_PESSOA_NO_MEIO:
+            return self.no_meio
         if "estudio_pode_usar" in sql:
             return a[0] in self.usa
         if "estudio_pode_ver" in sql:
@@ -217,6 +220,15 @@ def test_turno_automatico_nao_gasta_nem_aprova(cena, acao):
     cena.cr = AUTO
     assert cena.pedir(acao=acao, projeto="da-ana")[1] is True and cena.enviados == []
     assert not {"gerar", "propor", "novo", "anexar", "operar"} & m.ACOES_AUTOMATICAS
+
+
+def test_mensagem_da_pessoa_no_meio_do_aviso_vale_como_pedido_dela(cena):
+    """24/12/2026, em produção: dois vídeos seguidos, e o pedido sobre o segundo
+    caiu no turno automático do primeiro. A Cora respondeu que o vídeo não existia."""
+    cena.cr, cena.banco.no_meio = AUTO, f"hsos-{T_ANA}"
+    assert not cena.pedir(acao="operar", projeto="outro-da-ana", operacoes=[{"tipo": "renomear"}])[1]
+    assert cena.enviados[-1]["turn_id"] == T_ANA and cena.banco.turnos[T_ANA]["tipo"] == "pessoa"
+    assert cena.pedir(acao="ler", projeto="da-bia")[1], "o de outra pessoa continua fechado"
 
 
 def test_reenvio_por_compactacao_continua_automatico(cena):

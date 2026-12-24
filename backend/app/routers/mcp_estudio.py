@@ -101,6 +101,15 @@ SQL_AUTOMATICO = """
             OR EXISTS (SELECT 1 FROM public.agent_runs r
                         WHERE r.run_id = 'hsos-estudio-' || t.turn_id AND r.redireciona_para = $1))
 """
+# A mensagem da pessoa que chegou durante este run: o gateway a junta ao turno em
+# andamento, em vez de abrir outro (24/12/2026: "não achei esse vídeo entre os seus").
+SQL_PESSOA_NO_MEIO = """
+    SELECT p.run_id FROM public.agent_runs p
+      JOIN public.agent_runs a ON a.run_id = $1 AND a.user_id = p.user_id AND a.session_key = p.session_key
+     WHERE p.user_id = $2::uuid AND p.criado_em >= a.criado_em AND p.message_id IS NULL
+       AND p.run_id ~ '^hsos-[0-9a-f]{8}-'
+     ORDER BY p.criado_em DESC LIMIT 1
+"""
 
 _DESCRICAO = (
     "HS.Estúdio: edita vídeo da empresa. Recebe os vídeos brutos, transcreve, corta pela fala, põe legenda, efeitos e "
@@ -174,6 +183,8 @@ async def _quem_pede(conn, agent_id: str, cr) -> tuple[str, str, str | None]:
         raise _Recusa("Esta pessoa não tem acesso ao HS.Estúdio. Diga em uma linha que quem libera é o administrador.")
     if not cr.run.startswith(turnos.PREFIXO_RUN):
         return cr.pessoa, turno, None
+    if dela := turnos.turno_do_run(await conn.fetchval(SQL_PESSOA_NO_MEIO, cr.run, cr.pessoa)):
+        return cr.pessoa, dela, None
     t = await conn.fetchrow(SQL_AUTOMATICO, cr.run, cr.pessoa)
     if not t or not t["projeto_id"]:
         raise _Recusa("Não consegui confirmar de que vídeo é este aviso.")

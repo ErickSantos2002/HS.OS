@@ -726,7 +726,8 @@ function linkDoEditor(id) {
   const q = `projeto=${encodeURIComponent(`${b}/projeto.json`)}&midias=${encodeURIComponent(`${b}/midias`)}`;
   return DNOS ? `${DNOS}/estudio?${q}` : `/estudio?${q}`;
 }
-function blocoDoCartao(dados) {
+// O cartão fica no histórico do chat: sem o `editor`, que é chave de escrita por 7 dias. A tela abre o editor pela API.
+function blocoDoCartao({ editor: _chave, ...dados }) {
   return "```estudio-video\n" + JSON.stringify(dados) + "\n```";
 }
 
@@ -1006,7 +1007,7 @@ async function acaoNovo(c) {
         trab.etapa = `baixando ${i + 1}/${c.midias.length}`;
         arq = await trazerMidia(item, join(dir, "midias"));
         info = await sondar(arq);
-      } catch (e) { trab.avisos.push(`${nomeDoItem}: não baixou (${String(e?.message ?? e).slice(0, 160)})`); continue; }
+      } catch (e) { trab.avisos.push(/^ffprobe saiu/.test(String(e?.message)) ? `${nomeDoItem}: o arquivo está incompleto ou não é vídeo, foto nem áudio` : `${nomeDoItem}: não baixou (${String(e?.message ?? e).slice(0, 160)})`); continue; }
       const mid = `m${lista.length + 1}`;
       let analise = null;
       // sem som (gravação de tela muda): entra sem transcrição, serve de tela de apoio
@@ -2205,7 +2206,7 @@ async function receberArquivo(req, url, destino, limite = ARQUIVO_MAX) {
 const respostaDoPedaco = (res, r) => responder(res, r.fora ? 409 : 200, r.fora ? { ok: false, erro: "pedaço fora de ordem", recebido: r.recebido } : { ok: true, parcial: true, recebido: r.recebido });
 
 function nomeLivre(id, nome) {
-  const limpo = String(nome || "midia").replace(/[^\w.-]+/g, "-").replace(/^-+/, "").slice(0, 80) || "midia";
+  const limpo = String(nome || "midia").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.-]+/g, "-").replace(/^-+/, "").slice(0, 80) || "midia";
   const ext = extname(limpo), raiz = limpo.slice(0, limpo.length - ext.length);
   let n = 0, final = limpo;
   while (existsSync(join(pasta(id), "midias", final))) final = `${raiz}-${++n}${ext}`;
@@ -2438,9 +2439,10 @@ async function acaoOperar(c, autor) {
   gravarP(novo);
   let textoPequeno = [];
   if (areasAjustadas.length) { try { textoPequeno = await telasPequenas(novo); } catch { /* aviso é extra */ } }
-  const nosTrechos = mudancasNosTrechos(p, novo);
+  const nosTrechos = mudancasNosTrechos(p, novo), saiu = falaQueSaiu(p, novo);
   return { ...resumoDoProjeto(novo), feito: r.map((x) => x.passo.resumo), criados: r.map((x) => x.criado).filter(Boolean),
     ...(nosTrechos.length ? { voce_mudou_agora: nosTrechos } : {}),
+    ...(saiu.length ? { fala_que_saiu: saiu, sobre_a_fala: "Isto a pessoa falava e NÃO está mais no vídeo. Se ela não pediu para tirar, desfaça agora. Para mostrar foto ou tela durante uma fala, use por_apoio com ancora no pedaço dela; remover apaga a fala." } : {}),
     ...(textoPequeno.length ? { texto_pequeno: textoPequeno } : {}),
     ...(areasAjustadas.length ? { areas_das_telas: areasAjustadas, sobre_as_areas: "As bordas das áreas foram levadas até a margem vazia mais próxima da gravação (sem texto cortado). Aviso numa área = não havia margem perto: escolha outra área ou outro trecho." } : {}),
     para_conferir: "acao olhar (tempos, ou efeito com o id): fotos da edição na hora. Não gere vídeo só para conferir um ajuste." };
@@ -2811,6 +2813,29 @@ async function revisarProjeto(id) {
 }
 const fmtTempo = (t) => `${Math.floor(t / 60)}.${String(Math.floor(t % 60)).padStart(2, "0")}`;
 
+/** Palavras da fala que estão no vídeo (o meio dela cai num trecho), por mídia. */
+function palavrasNoVideo(p) {
+  const vistas = new Set();
+  for (const m of p.midias) for (const w of m.transcricao) {
+    const meio = (w.de + w.ate) / 2;
+    if (p.conteudo.pedacos.some((x) => x.midia === m.id && meio >= x.de && meio <= x.ate)) vistas.add(`${m.id}:${w.de}`);
+  }
+  return vistas;
+}
+/** As palavras que passam no filtro, com as vizinhas juntas numa frase só. */
+const emFrases = (p, fica) => p.midias.flatMap((m) => m.transcricao.map((w) => (fica(m, w) ? w.texto : "\n")).join(" ").split("\n").map((x) => x.trim()).filter(Boolean));
+/** A fala que esta mudança tirou. Em 24/12/2026 a Cora removeu um trecho para "pôr a foto no lugar" e não percebeu que a frase foi junto (#2801). */
+function falaQueSaiu(antes, depois) {
+  const a = palavrasNoVideo(antes), d = palavrasNoVideo(depois);
+  return emFrases(antes, (m, w) => a.has(`${m.id}:${w.de}`) && !d.has(`${m.id}:${w.de}`));
+}
+/** Fala que ficou de fora com o antes e o depois dela dentro: ou foi pedido, ou é buraco. O que saiu por erro ou repetição já tem motivo no cartão. */
+function buracosNaFala(p, fora = []) {
+  const no = palavrasNoVideo(p), ditas = semAcento(fora.map((f) => f.texto).join(" "));
+  const entre = new Map(p.midias.map((m) => { const dentro = m.transcricao.filter((w) => no.has(`${m.id}:${w.de}`)); return [m.id, [dentro[0]?.de ?? Infinity, dentro.at(-1)?.de ?? -Infinity]]; }));
+  return emFrases(p, (m, w) => !no.has(`${m.id}:${w.de}`) && w.de > entre.get(m.id)[0] && w.de < entre.get(m.id)[1]).filter((t) => semAcento(t) && !ditas.includes(semAcento(t)));
+}
+
 /** Cartão da montagem do jeito que o projeto está agora (a revisão passou). */
 /** Modo direto (19/11): a pessoa pediu o vídeo pronto, sem parar na proposta do visual, na amostra nem na de som
  *  (briefing.direto no novo). A única parada é o corte. */
@@ -2818,10 +2843,11 @@ const modoDireto = (p) => p?.briefing?.direto === true || p?.briefing?.direto ==
 
 function cartaoDaMontagem(p) {
   const resumo = resumoDoProjeto(p), extra = lerJson(join(pasta(p.id), "montagem-extra.json"), {}) ?? {};
+  const buracos = buracosNaFala(p, extra.fora);
   return blocoDoCartao({ tipo: "montagem", projeto: p.id, nome: p.nome, duracao: resumo.duracao,
-    cenas: resumo.cenas.map((x) => ({ nome: x.nome, inicio: x.inicio, fim: x.fim })),
+    cenas: resumo.cenas.filter((x) => x.fim > x.inicio).map((x) => ({ nome: x.nome, inicio: x.inicio, fim: x.fim })),
     apoios: resumo.apoios.map((a) => ({ inicio: a.inicio, fim: a.fim, motivo: a.motivo })),
-    perguntas: extra.perguntas ?? [], avisos: [], fora: extra.fora ?? [],
+    perguntas: extra.perguntas ?? [], avisos: buracos.slice(0, 5).map((t) => `Ficou de fora no meio da fala: "${t.length > 140 ? `${t.slice(0, 140)}…` : t}"`).concat(buracos.length > 5 ? [`E mais ${buracos.length - 5} trechos da fala.`] : []), fora: extra.fora ?? [],
     estado_url: `${base(p.id)}/estado.json`, editor: linkDoEditor(p.id), conferido: [...(extra.conferido ?? []), "revisão de cada corte (som, rosto, palavras)"], ...etapaDoCartao(p),
     // modo direto (19/11): a pessoa pediu para ir direto ao final; o cartão oferece isso como o botão principal
     ...(modoDireto(p) ? { direto: true } : {}) });

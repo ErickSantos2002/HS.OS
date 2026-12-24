@@ -77,6 +77,14 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
 | Escopo da Cora no gateway | `app/agentes/dnos/cora_estudio.py` |
 | Cartões e andamento | bloco `estudio-video` no texto → `components/chat/CartaoDoEstudio.tsx`; `VideoNoEstudio.tsx` |
 
+- ⚠️ **O gateway junta a mensagem da pessoa ao turno automático em andamento**, e o crachá continua com o run do aviso
+  (`hsos-estudio-…`). `_quem_pede` procura a mensagem dela no meio (`SQL_PESSOA_NO_MEIO`) e trata como pedido dela; sem
+  isso, quem mandava dois vídeos seguidos ouvia "não achei". O run engolido também não conta mais como conversa ocupada:
+  segurava os avisos dos outros vídeos por 30 minutos.
+- **`remover` apaga a fala junto.** O `operar` devolve `fala_que_saiu`, e o cartão mostra a frase do meio que ficou de fora
+  (`buracosNaFala`), menos o que saiu por erro ou repetição.
+- **Tamanho de efeito é `largura / 1080`**: em 16:9 tudo fica 1,78 vez maior com metade da altura. Efeito novo com texto
+  entra na lista de `estudio-video/testes/quadro.test.mjs`.
 - **Um cartão manda uma mensagem.** Qualquer botão de envio trava os outros; com a Cora respondendo, avisa e destrava.
 - **Links do motor valem 7 dias** e servem a quem os tiver. Cartão antigo pede outro em
   `GET /estudio/projetos/{id}/link`, que confere quem pode ver: 403, 404 e 503 viram avisos diferentes no cartão.

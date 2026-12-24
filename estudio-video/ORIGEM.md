@@ -44,6 +44,10 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | `estudio-ajustes-guardados.ts` (novo) | Ajuste que não gravou fica no navegador, por pessoa e vídeo, e volta na próxima abertura | Sair com a máquina de vídeo fora perdia o trabalho |
 | `vigia-de-exportacoes.ts` | Guarda só o link de leitura e é apagado ao sair da conta | Guardava no navegador a chave que escreve no vídeo sem login |
 | `servico.mjs` (`ler`, `operar`) | O `ler` traz aproximação, velocidade e transição do trecho; o `operar` devolve o antes e o depois do trecho (`voce_mudou_agora`); passo feito e desfeito não conta como "mexeram depois de você" | No primeiro uso, a Cora disse que não havia zoom e pediu confirmação por um corte já desfeito |
+| `servico.mjs` (`operar`, cartão da montagem) | O `operar` devolve a fala que saiu (`fala_que_saiu`) e o cartão avisa a frase do meio que ficou de fora; cena vazia não aparece | A Cora tirou um trecho para pôr a foto no lugar e a frase foi junto, sem ninguém ser avisado |
+| `servico.mjs` (cartões) | Não levam o link do editor | Era chave de escrita por 7 dias guardada no histórico do chat; a tela pede a dela à API |
+| `servico.mjs` (arquivo com defeito, nome com acento) | Motivo em português no lugar da saída do ffprobe; "vídeo" vira "video", não "v-deo" | A pessoa não reconhecia o arquivo nem o problema |
+| `efeitos.ts` (título, gráfico, convite) | O tamanho respeita também a altura do quadro (`testes/quadro.test.mjs`) | O original só olha a largura: em 16:9 a última linha do título saía cortada |
 | `servico.mjs` (`abrir_edicao`) | Não entrega a chave enquanto o vídeo está sendo enviado | A mesma chave envia arquivo e começa a análise, e isso é de quem criou |
 | Editor: abrir | Endereço `/estudio/editar/<projeto>`; o link do motor é pedido à API a cada abertura e de novo no 403. No original o link ia na barra de endereço | O link escreve no vídeo sem login por 7 dias |
 | Editor: looks da equipe | Pela API (`/estudio/looks`) no lugar do Supabase | Login e banco são os do HS.OS |

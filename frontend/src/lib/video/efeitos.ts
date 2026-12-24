@@ -646,7 +646,7 @@ function montarQuadroDeExplicacao(area: HTMLElement, p: ParametrosDeEfeito, e: n
 function montarConviteAula(raiz: HTMLElement, p: ParametrosDeEfeito, e: number, ctx: Contexto): Desenho {
   const W = raiz.clientWidth || 1080 * e, H = raiz.clientHeight || 1920 * e, deitado = W > H;
   const tema = TEMAS[p.fundo ?? ""]?.dnos ? TEMAS[p.fundo!] : TEMAS["dnos-escuro"], cor = p.cor ?? AZUL, claro = tema.texto !== "#FAFAFA";
-  const larg = deitado ? 0.42 * W : 0.84 * W, u = larg / 900;   // u: medidas pensadas para um cartão de 900 px
+  const larg = deitado ? 0.42 * W : Math.min(0.84 * W, 0.5 * H), u = larg / 900;   // u: medidas pensadas para um cartão de 900 px. Quadrado e 4:5: o botão saía por baixo (24/12, #2801)
   // sem lugar escolhido: deitado, no alto à direita (a pessoa costuma estar no meio); em pé, da metade para baixo,
   // longe do rosto (que fica no terço de cima). Com o rosto conhecido, DESVIA_DO_ROSTO ainda tira de cima dele.
   const px = p.x ?? (deitado ? 0.72 : 0.5), py = p.y ?? (deitado ? 0.08 : 0.5);
@@ -1029,6 +1029,7 @@ function barrasDe(v: unknown): { rotulo: string; valor: number }[] {
 function montarGrafico(raiz: HTMLElement, p: ParametrosDeEfeito, e: number): Desenho {
   const dados = barrasDe(p.barras);
   const cor = p.cor ?? AZUL, max = Math.max(1, ...dados.map((d) => d.valor));
+  if (raiz.clientHeight) e = Math.min(e, raiz.clientHeight / 900); // deitado, o cartão passava do pé do quadro (24/12, #2801)
   const cartao = el(raiz, "div", `position:absolute;left:7%;right:7%;top:20%;background:rgba(10,10,14,.82);border-radius:${f3(44 * e)}px;padding:${f3(44 * e)}px ${f3(48 * e)}px ${f3(36 * e)}px;box-shadow:0 ${f3(24 * e)}px ${f3(60 * e)}px rgba(0,0,0,.45);opacity:0`);
   if (p.titulo) el(cartao, "div", `font:800 ${f3(54 * e)}px/1.15 ${SORA};color:#fff;margin-bottom:${f3(30 * e)}px`, p.titulo);
   const area = el(cartao, "div", `position:relative;height:${f3(400 * e)}px`);
@@ -1455,7 +1456,11 @@ export const RECEITAS: Record<string, Receita> = {
       const caber = () => {
         box.style.fontSize = `${base}px`;
         const larg = Math.max(...linhas.map((l) => l.scrollWidth));
-        if (larg > box.clientWidth) box.style.fontSize = `${Math.max(70 * e, (base * box.clientWidth) / larg).toFixed(1)}px`;
+        let px = larg > box.clientWidth ? Math.max(70 * e, (base * box.clientWidth) / larg) : base;
+        box.style.fontSize = `${px.toFixed(1)}px`;
+        // vídeo deitado (24/12, #2801): a letra segue a largura e a terceira linha saía por baixo do quadro. Vai de 30% a 94% da altura.
+        const cabe = raiz.clientHeight * 0.64;
+        while (cabe > 0 && box.offsetHeight > cabe && px > 30 * e) box.style.fontSize = `${(px *= 0.92).toFixed(1)}px`;
       };
       return (tl, dur) => {
         caber();

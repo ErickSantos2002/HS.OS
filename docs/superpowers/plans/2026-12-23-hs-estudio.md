@@ -357,7 +357,11 @@ mostra como etiqueta; antes de enviar, grava. A moldura acende com `estudio-trab
 
 ### Tarefa 3.6: abrir ao Marketing
 - [x] Prévia aprovada; deploy do motor, da API e da tela (2.60.0, 24/12/2026)
-- [ ] Incluir as pessoas do Marketing na lista, depois da prova da Cora com três vídeos reais
+- [x] Prova da Cora no lugar dos três vídeos reais (não há nenhum disponível agora): bateria em produção com vídeos
+  feitos para o teste, do envio ao final, em 24/12/2026. Reel de iPhone com erros e repetições, aula deitada em duas partes
+  com foto, 4K a 60 quadros, voz muito baixa, arquivo quebrado e arquivo que não é vídeo. Os defeitos achados saíram na 2.61.0
+- [x] Guia de uso na própria tela ("Como usar")
+- [ ] Incluir as pessoas do Marketing na lista
 - [ ] Acompanhar uma pessoa fazendo um vídeo do começo ao fim, sem ajudar; anotar onde parou
 - [ ] **Segunda medição da KVM 2**, já com uso real, contra os critérios de troca. Tempo de fila por dia fica em `docs/claude/estudio.md`
 
