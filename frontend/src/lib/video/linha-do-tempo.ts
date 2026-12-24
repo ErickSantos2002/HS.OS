@@ -144,8 +144,16 @@ export function linhaDoTempo(p: Projeto): LinhaDoTempo {
     const { _emenda_inicio: _a, _emenda_fim: _b, ...pp } = (e.parametros ?? {}) as Record<string, unknown>;
     e.parametros = pp;
   }
+  // cena cheia (sem pessoa): embaixo não há nada para ver, então folga curta é buraco, e no fim do vídeo ela segura
+  const FOLGA = 0.5, cheia = (e: (typeof efeitos)[number]) => (e.parametros as Record<string, unknown>)?.arranjo === "cheia";
+  for (const a of comJanela.filter(cheia)) {
+    const depois = efeitos.some((b) => b !== a && !RECEITAS[b.receita]?.inteira && b.fim > a.fim);
+    if (depois || duracao - a.fim > FOLGA) continue;
+    a.fim = duracao;
+    a.parametros = { ...(a.parametros as Record<string, unknown>), _emenda_fim: true };
+  }
   for (const a of comJanela) for (const b of comJanela) {
-    if (a === b || Math.abs(b.inicio - a.fim) > 0.05 || janelaDe(a) !== janelaDe(b)) continue;
+    if (a === b || Math.abs(b.inicio - a.fim) > (cheia(a) && cheia(b) ? FOLGA : 0.05) || janelaDe(a) !== janelaDe(b)) continue;
     // encostados de verdade: sem buraco (piscaria a tela cheia) nem sobra (as duas janelas somariam no motor)
     a.fim = b.inicio;
     a.parametros = { ...(a.parametros as Record<string, unknown>), _emenda_fim: true };

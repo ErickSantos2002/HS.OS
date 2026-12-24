@@ -25,6 +25,9 @@ export type CenaPronta = (typeof CENAS_PRONTAS)[number]["valor"];
 /** a cena começa depois de a pessoa ir para a moldura (s) */
 export const ENTRA_EM = 0.45;
 const FPS_DA_CENA = 30;
+/** cenas que apagam o próprio texto no fim: param no último momento inteiro (parte da duração; medido com folha-de-cenas) */
+const PARA_EM: Record<string, number> = { "centered-word-build": 0.6, "shadow-sweep-text": 0.68, "feature-headline": 0.85,
+  "focus-blur-resolve": 0.85, "line-by-line-slide": 0.85, "sheen-slide-in": 0.85 };
 
 /** campos que a cena lê (os outros são da moldura) */
 export interface CamposDaCena {
@@ -280,11 +283,12 @@ function montarDoCatalogo(area: HTMLElement, p: CamposDaCena, dur: number) {
   const carregando = CARREGADORES[chave]().then((c) => { Comp = c; }).catch(() => { Comp = () => null; });
   if (noMotor()) esperarAntesDaFoto(carregando);
   let ultimo = "";
+  const ultimoInteiro = Math.round((d.q - 1) * (PARA_EM[chave] ?? 1));
   void dur;
   return (q: number, tl: number) => {
     const opacidade = Math.round(Math.max(0, Math.min(1, (q - 0.55) / 0.45)) * 1000) / 1000;
     palco.style.opacity = String(opacidade);
-    const quadro = Math.max(0, Math.min(d.q - 1, Math.round((tl - ENTRA_EM) * d.fps)));
+    const quadro = Math.max(0, Math.min(ultimoInteiro, Math.round((tl - ENTRA_EM) * d.fps)));
     if (!Comp) {
       // ainda carregando: no motor a foto espera; no editor desenha quando chegar
       if (!noMotor()) void carregando.then(() => { ultimo = ""; });

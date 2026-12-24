@@ -15,7 +15,7 @@ import { centroForaDoRosto } from "./rosto";
 import { AREA_SEGURA } from "./legenda";
 import { iconeVivo, montarIconeVivo } from "./icones-vivos";
 import { OBJETOS_DA_METAFORA, carregarTres, montarMetafora, pecasDaMetafora, tresPronto } from "./metaforas-3d";
-import { CENAS_PRONTAS, montarCenaPronta } from "./cenas-prontas";
+import { CENAS_PRONTAS, ENTRA_EM, montarCenaPronta } from "./cenas-prontas";
 import { cartaoDaTela, montarLetreiroDeProduto, montarLigacao, montarNarracao, type ParametrosDaNarracao, montarTelaDeProduto, type ParametrosDaLigacao, type ParametrosDaTela, type ParametrosDoLetreiro } from "./tela-de-produto";
 import { janelaDoApresentador, montarSombraDaJanela, montarAprovacoes, montarCelular, montarEntregas, montarOrganograma, montarFraseGrande, montarFundoHs, montarMarcaHs, FUNDOS as FUNDOS_HS } from "./identidade-hs";
 import { AZUL, AZUL_CLARO, FONTE_DA_MARCA, nomesAntigos } from "./marca-hs";
@@ -407,10 +407,11 @@ function montarTelaCheia(raiz: HTMLElement, p: ParametrosDeEfeito, conteudo: (ar
   const area = el(raiz, "div", `position:absolute;left:0;top:${(H - alto) / 2}px;width:${W}px;height:${alto}px;${borda}`);
   let desenho: ((q: number, tl: number) => string) | null = null;
   return (tl, dur) => {
-    desenho ??= conteudo(area, dur);
+    // ninguém vai para a moldura aqui: a cena não espera por isso (ENTRA_EM)
+    desenho ??= conteudo(area, dur + ENTRA_EM);
     const q = progressoDaJanela(tl, dur, emendaDe(p));
     fundo.style.opacity = f3(lim(q * 2));
-    return `${f3(q)}${desenho(q, tl)}`;
+    return `${f3(q)}${desenho(q, tl + ENTRA_EM)}`;
   };
 }
 

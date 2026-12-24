@@ -35,7 +35,7 @@ async function montar({ api, dados }, nome, so_motion, pecas, midias) {
   const lido = certo(await api({ acao: "ler", projeto: novo.projeto }));
   const ancora = lido.cenas[0].pedacos[0].id;
   let t = 0;
-  const operacoes = pecas.map(([receita, duracao, parametros]) => { const o = { tipo: "efeito", receita, ancora, deslocamento: t, duracao, parametros }; t += duracao; return o; });
+  const operacoes = pecas.map(([receita, passo, parametros, duracao = passo]) => { const o = { tipo: "efeito", receita, ancora, deslocamento: t, duracao, parametros }; t += passo; return o; });
   const feito = certo(await api({ acao: "operar", projeto: novo.projeto, operacoes }));
   const g = certo(await api({ acao: "gerar", projeto: novo.projeto, modo: "final", confirmar: "sim" }));
   await pronto(api, novo.projeto, g.trabalho);
@@ -52,6 +52,19 @@ function desenho(arquivo, t) {
 }
 
 describe("vídeo sem gravação", { concurrency: 2 }, () => {
+  // 24/12/2026: o primeiro vídeo da Cora em produção, com as mesmas folgas e os mesmos textos
+  test("ritmo: sem tela vazia entre as cenas nem no fim, e o texto comprido volta como aviso", async () => {
+    await comServico(async (s) => {
+      const { arquivo, feito } = await montar(s, "ritmo", { duracao: 10, fundo: "#0E1B2B", formato: "16:9" }, [
+        ["cena-pronta", 5.9, { cena: "three-steps", props: JSON.stringify({ eyebrow: "Espaço confinado", outcome: "", steps: [{ title: "Medir o ar" }, { title: "Conferir o detector" }, { title: "Entrar com vigia" }] }) }, 5.7],
+        ["cena-pronta", 4, { cena: "baseline-drop", props: JSON.stringify({ text: "Meça antes de entrar", words: ["Meça", "antes", "de", "entrar"] }) }],
+      ]);
+      assert.equal(feito.ritmo_das_animacoes?.length, 1, JSON.stringify(feito.ritmo_das_animacoes));
+      assert.match(feito.ritmo_das_animacoes[0].aviso, /Conferir o detector/);
+      for (const t of [5.6, 5.8, 9.5, 9.9]) assert.ok(desenho(arquivo, t) > 100, `tela vazia em ${t} s`);
+    });
+  });
+
   test("só de animação: cenas do catálogo e do Motion, em sequência", async () => {
     await comServico(async (s) => {
       const { arquivo } = await montar(s, "so-animacao", { duracao: 13, fundo: "#0E1B2B", formato: "9:16" }, [

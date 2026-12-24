@@ -30,6 +30,15 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.63.1",
+    date: "2026-12-24",
+    changes: [
+      { kind: "correcao", text: "HS.Estúdio: em vídeo só de animação, uma cena emenda na outra sem tela vazia, e a última fica até o fim." },
+      { kind: "correcao", text: "HS.Estúdio: seis animações de texto não apagam mais a frase antes da hora." },
+      { kind: "melhoria", text: "HS.Estúdio: a Cora é avisada quando o tempo corta a animação ou o texto é comprido demais para ela." },
+    ],
+  },
+  {
     version: "2.63.0",
     date: "2026-12-24",
     changes: [

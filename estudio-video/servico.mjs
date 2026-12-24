@@ -36,7 +36,7 @@ import { fileURLToPath } from "node:url";
 import { detalheDoParado, fimQueFica, nomeDoMind, quemParou, tempoMaxDaAnalise } from "./parar.mjs";
 import { finalGuardado } from "./copia-de-seguranca.mjs";
 import { problemaDaFicha, problemaDaAprovacao, travaDoGerar, temLogo, capaTemTitulo, ORIGENS_DE_PESSOA, METODO as METODO_COPIAR_ESTILO } from "./copiar-estilo.mjs";
-import { momentosParaOlhar, naTelaEm, larguraDaFoto, resumirTexto, aplicarProposta, aplicarVarias, argumentosDoSom, catalogoDeMotion, cenaDoEfeito, catalogoParaAgentes, sonsAutomaticos, SONS_DE_EFEITO, lerProjeto, linhaDoTempo, estiloDoPedaco, presetEfetivo, montarBlocos, midiaEm, novoProjeto, proporMontagem, suspeitasDeErro, vaiAtras, usaPessoaRecortada, ESTILOS_DE_VIDEO, ESTILOS_DE_EDICAO, revisarMontagem, momentosDaFala, conferenciaAutomatica, ritmoDoEstilo, kitDoProjeto, validarRoteiro, efeitosComTextoPadrao, efeitosForaDoRoteiro, RECEITAS, MODELOS_DE_MOTION, ajustarArea, bordasComTexto, lerAreas, lerTrechos, parametrosEfetivos, PASSAGEM, cartaoDaTela, aspectoDoCartaoDaTela, enquadroDaArea } from "./lib/video.mjs";
+import { avisosDaCena, momentosParaOlhar, naTelaEm, larguraDaFoto, resumirTexto, aplicarProposta, aplicarVarias, argumentosDoSom, catalogoDeMotion, cenaDoEfeito, catalogoParaAgentes, sonsAutomaticos, SONS_DE_EFEITO, lerProjeto, linhaDoTempo, estiloDoPedaco, presetEfetivo, montarBlocos, midiaEm, novoProjeto, proporMontagem, suspeitasDeErro, vaiAtras, usaPessoaRecortada, ESTILOS_DE_VIDEO, ESTILOS_DE_EDICAO, revisarMontagem, momentosDaFala, conferenciaAutomatica, ritmoDoEstilo, kitDoProjeto, validarRoteiro, efeitosComTextoPadrao, efeitosForaDoRoteiro, RECEITAS, MODELOS_DE_MOTION, ajustarArea, bordasComTexto, lerAreas, lerTrechos, parametrosEfetivos, PASSAGEM, cartaoDaTela, aspectoDoCartaoDaTela, enquadroDaArea } from "./lib/video.mjs";
 import { DESCRICAO, montarPedido, parametros } from "./ferramenta.mjs";
 import { buscarDeFora } from "./buscar.mjs";
 import { criarOAuth } from "./oauth.mjs";
@@ -134,7 +134,7 @@ function resumoDasAnimacoes() {
 }
 function comoUsarAnimacao(a) {
   const conteudo = a.campos.filter((k) => k.conteudo).map((k) => k.nome + (k.opcional ? " (opcional)" : ""));
-  return `operar → efeito receita cena-pronta, duracao >= ${a.segundos + 0.5}, parametros {cena: "${a.chave}", props: JSON com ${conteudo.length ? `os campos de conteúdo (${conteudo.join(", ")}) preenchidos com o texto do vídeo, em português` : "os campos que quiser mudar"}}. Animação horizontal (${a.largura}x${a.altura}): no vídeo em pé, ela fica dentro da moldura.`;
+  return `operar → efeito receita cena-pronta, duracao >= ${a.segundos + 0.5} (em vídeo sem gravação, ${a.segundos}), parametros {cena: "${a.chave}", props: JSON com ${conteudo.length ? `os campos de conteúdo (${conteudo.join(", ")}) preenchidos com o texto do vídeo, em português` : "os campos que quiser mudar"}}. Animação horizontal (${a.largura}x${a.altura}): no vídeo em pé, ela fica dentro da moldura.`;
 }
 /** Pares {chave, valor} (o jeito das cenas Motion, que a Cora já conhece) → os campos da animação do catálogo (28/11:
     no 1º teste ela mandou a checklist assim e a cena saiu com o texto de exemplo). Lista: itens separados por | ou
@@ -2444,9 +2444,12 @@ async function acaoOperar(c, autor) {
   let textoPequeno = [];
   if (areasAjustadas.length) { try { textoPequeno = await telasPequenas(novo); } catch { /* aviso é extra */ } }
   const nosTrechos = mudancasNosTrechos(p, novo), saiu = falaQueSaiu(p, novo);
+  const ritmo = linhaDoTempo(novo).efeitos.filter((e) => e.receita === "cena-pronta" && meus.has(`efeitos:${e.id}`))
+    .flatMap((e) => avisosDaCena(e.parametros?.cena, e.parametros?.props, e.fim - e.inicio, e.parametros?.arranjo === "cheia").map((aviso) => ({ efeito: e.id, aviso })));
   return { ...resumoDoProjeto(novo), feito: r.map((x) => x.passo.resumo), criados: r.map((x) => x.criado).filter(Boolean),
     ...(nosTrechos.length ? { voce_mudou_agora: nosTrechos } : {}),
     ...(saiu.length ? { fala_que_saiu: saiu, sobre_a_fala: "Isto a pessoa falava e NÃO está mais no vídeo. Se ela não pediu para tirar, desfaça agora. Para mostrar foto ou tela durante uma fala, use por_apoio com ancora no pedaço dela; remover apaga a fala." } : {}),
+    ...(ritmo.length ? { ritmo_das_animacoes: ritmo, sobre_o_ritmo: "Arrume agora, antes de mostrar o vídeo à pessoa." } : {}),
     ...(textoPequeno.length ? { texto_pequeno: textoPequeno } : {}),
     ...(areasAjustadas.length ? { areas_das_telas: areasAjustadas, sobre_as_areas: "As bordas das áreas foram levadas até a margem vazia mais próxima da gravação (sem texto cortado). Aviso numa área = não havia margem perto: escolha outra área ou outro trecho." } : {}),
     para_conferir: "acao olhar (tempos, ou efeito com o id): fotos da edição na hora. Não gere vídeo só para conferir um ajuste." };

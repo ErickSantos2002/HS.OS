@@ -51540,6 +51540,14 @@ var CENAS_PRONTAS = [
 ];
 var ENTRA_EM = 0.45;
 var FPS_DA_CENA = 30;
+var PARA_EM = {
+  "centered-word-build": 0.6,
+  "shadow-sweep-text": 0.68,
+  "feature-headline": 0.85,
+  "focus-blur-resolve": 0.85,
+  "line-by-line-slide": 0.85,
+  "sheen-slide-in": 0.85
+};
 var EM_PORTUGUES = textos_das_cenas_default;
 var DADOS = Object.fromEntries(Object.entries(catalogo_palco_default).map(([chave, d]) => [chave, EM_PORTUGUES[chave] ? { ...d, p: { ...d.p, ...EM_PORTUGUES[chave] } } : d]));
 var ANIMACOES_DO_CATALOGO = Object.keys(DADOS).filter((chave) => chave in EM_PORTUGUES);
@@ -51773,10 +51781,11 @@ function montarDoCatalogo(area3, p, dur) {
   });
   if (noMotor()) esperarAntesDaFoto(carregando2);
   let ultimo = "";
+  const ultimoInteiro = Math.round((d.q - 1) * (PARA_EM[chave] ?? 1));
   return (q, tl) => {
     const opacidade = Math.round(Math.max(0, Math.min(1, (q - 0.55) / 0.45)) * 1e3) / 1e3;
     palco.style.opacity = String(opacidade);
-    const quadro = Math.max(0, Math.min(d.q - 1, Math.round((tl - ENTRA_EM) * d.fps)));
+    const quadro = Math.max(0, Math.min(ultimoInteiro, Math.round((tl - ENTRA_EM) * d.fps)));
     if (!Comp) {
       if (!noMotor()) void carregando2.then(() => {
         ultimo = "";
@@ -52512,10 +52521,10 @@ function montarTelaCheia(raiz, p, conteudo) {
   const area3 = el(raiz, "div", `position:absolute;left:0;top:${(H - alto) / 2}px;width:${W}px;height:${alto}px;${borda}`);
   let desenho = null;
   return (tl, dur) => {
-    desenho ??= conteudo(area3, dur);
+    desenho ??= conteudo(area3, dur + ENTRA_EM);
     const q = progressoDaJanela(tl, dur, emendaDe(p));
     fundo.style.opacity = f32(lim3(q * 2));
-    return `${f32(q)}${desenho(q, tl)}`;
+    return `${f32(q)}${desenho(q, tl + ENTRA_EM)}`;
   };
 }
 function montarFraseDeApoio(pai, texto, fs, tema, cor, e) {
@@ -52599,9 +52608,9 @@ function montarQuadroDeExplicacao(area3, p, e, fs, tema, dur) {
     const m = el(pai, "div", `flex:none;position:relative;width:${d}px;height:${d}px;border-radius:${dnos ? "28%" : "50%"};box-sizing:border-box;display:grid;place-items:center;font:${dnos ? `700 ${f32(d * 0.4)}px ${MONO2}` : `800 ${f32(d * 0.46)}px ${SORA}`}`);
     const it = itens[i];
     const vivo = it.icone ? montarIconeVivo(m, it.icone, d * 0.66, { cor, largura: 7 }) : null;
-    const numero = it.icone ? null : el(m, "span", "", String(i + 1));
+    const numero2 = it.icone ? null : el(m, "span", "", String(i + 1));
     const visto = el(m, "div", `position:absolute;right:${f32(-d * 0.06)}px;bottom:${f32(-d * 0.06)}px;width:${f32(d * 0.38)}px;height:${f32(d * 0.38)}px;border-radius:50%;background:#fff;color:${cor};display:grid;place-items:center;font:900 ${f32(d * 0.24)}px ${SORA};box-shadow:0 ${f32(d * 0.04)}px ${f32(d * 0.1)}px rgba(0,0,0,.18);opacity:0`, "\u2713");
-    return { m, vivo, visto, numero };
+    return { m, vivo, visto, numero: numero2 };
   };
   const pintar = (mk, estado) => {
     if (estado === "tinto" || dnos && !passos && estado === "comum") {
@@ -55394,8 +55403,15 @@ function linhaDoTempo(p) {
     const { _emenda_inicio: _a, _emenda_fim: _b, ...pp } = e.parametros ?? {};
     e.parametros = pp;
   }
+  const FOLGA = 0.5, cheia = (e) => e.parametros?.arranjo === "cheia";
+  for (const a of comJanela.filter(cheia)) {
+    const depois = efeitos.some((b) => b !== a && !RECEITAS[b.receita]?.inteira && b.fim > a.fim);
+    if (depois || duracao - a.fim > FOLGA) continue;
+    a.fim = duracao;
+    a.parametros = { ...a.parametros, _emenda_fim: true };
+  }
   for (const a of comJanela) for (const b of comJanela) {
-    if (a === b || Math.abs(b.inicio - a.fim) > 0.05 || janelaDe(a) !== janelaDe(b)) continue;
+    if (a === b || Math.abs(b.inicio - a.fim) > (cheia(a) && cheia(b) ? FOLGA : 0.05) || janelaDe(a) !== janelaDe(b)) continue;
     a.fim = b.inicio;
     a.parametros = { ...a.parametros, _emenda_fim: true };
     b.parametros = { ...b.parametros, _emenda_inicio: true };
@@ -56513,14 +56529,14 @@ function palavrasChave(linha, porBloco) {
   let ultima = -99;
   for (const b of montarBlocos(todas, Math.max(1, porBloco))) {
     const ws = b.palavras;
-    const numero = ws.find((w2) => /\d/.test(w2.texto) || NUMEROS_ESCRITOS.has(limpa3(w2.texto)));
+    const numero2 = ws.find((w2) => /\d/.test(w2.texto) || NUMEROS_ESCRITOS.has(limpa3(w2.texto)));
     const nome = ws.find((w2) => {
       const i2 = indice.get(w2) ?? 0, antes = todas[i2 - 1];
       return i2 > 0 && !!antes && new RegExp("^\\p{Lu}", "u").test(w2.texto.trim()) && !/[.!?:]$/.test(antes.texto.trim()) && limpa3(w2.texto).length >= 3;
     });
     const boas = ws.filter((w2) => limpa3(w2.texto).length >= 5 && !COMUNS.has(limpa3(w2.texto)));
     const enfase = boas.sort((a, c) => limpa3(c.texto).length - limpa3(a.texto).length)[0];
-    const [w, papel] = cta && ws.includes(cta) ? [cta, "cta"] : numero ? [numero, "numero"] : nome ? [nome, "nome"] : [enfase, "enfase"];
+    const [w, papel] = cta && ws.includes(cta) ? [cta, "cta"] : numero2 ? [numero2, "numero"] : nome ? [nome, "nome"] : [enfase, "enfase"];
     if (!w) continue;
     const i = indice.get(w) ?? 0;
     if (i - ultima < 4 && papel !== "cta" && papel !== "numero") continue;
@@ -58254,6 +58270,41 @@ function revisarMontagem(linha, transcricao, sinais, limiarDb = {}) {
   return pontos.sort((a, b) => a.tempo - b.tempo).filter((x, i, l) => !l.slice(0, i).some((y) => y.midia === x.midia && y.de < x.ate && x.de < y.ate && y.tipo === x.tipo));
 }
 
+// src/lib/video/cenas-prontas/cabe.ts
+var segundosDe = (chave) => {
+  const d = catalogo_palco_default[chave];
+  return d ? d.q / d.fps : 0;
+};
+var numero = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+function textosDe(v, campo = "") {
+  if (typeof v === "string") return [[campo, v]];
+  if (Array.isArray(v)) return v.flatMap((x) => textosDe(x, campo));
+  if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => textosDe(x, campo ? `${campo}.${k}` : k));
+  return [];
+}
+function avisosDaCena(chave, props, segundos2, cheia) {
+  const natural = segundosDe(chave);
+  if (!natural) return [];
+  const avisos = [], precisa = natural + (cheia ? 0 : 0.5);
+  if (segundos2 < precisa - 0.25) avisos.push(`${chave} dura ${numero(precisa)} s e est\xE1 com ${numero(segundos2)} s: o fim dela fica cortado. Aumente a dura\xE7\xE3o ou use uma anima\xE7\xE3o mais curta`);
+  let dados = props;
+  if (typeof props === "string") {
+    try {
+      dados = JSON.parse(props);
+    } catch {
+      dados = null;
+    }
+  }
+  const maior = /* @__PURE__ */ new Map();
+  for (const [campo, t] of textosDe(textos_das_cenas_default[chave])) maior.set(campo, Math.max(maior.get(campo) ?? 0, t.length));
+  const longos = textosDe(dados).filter(([campo, t]) => {
+    const m = maior.get(campo);
+    return m !== void 0 && t.length > Math.max(m * 1.5, m + 6);
+  });
+  if (longos.length) avisos.push(`${chave}: texto bem maior que o que ela comporta (${longos.map(([campo, t]) => `${campo} "${t.slice(0, 60)}", at\xE9 uns ${Math.floor(Math.max(maior.get(campo) * 1.5, maior.get(campo) + 6))} caracteres`).join("; ")}). Encurte ou troque de anima\xE7\xE3o, e confira com olhar`);
+  return avisos;
+}
+
 // src/lib/video/ajuste-de-area.ts
 var TRACO = 34;
 var FAIXA = 7;
@@ -58987,6 +59038,7 @@ export {
   aplicarVarias,
   argumentosDoSom,
   aspectoDoCartaoDaTela,
+  avisosDaCena,
   bordasComTexto,
   cartaoDaTela,
   catalogoDeMotion,

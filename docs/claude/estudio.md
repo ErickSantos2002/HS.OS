@@ -181,8 +181,12 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
 - **Vídeo sem gravação** (`so_motion`): a "Cena pronta" entra com `arranjo: "cheia"` sozinha, porque não há pessoa para a
   moldura. O trecho é reconhecido pelo nome da mídia, `fundo-do-motion.mp4`. As cenas são deitadas: em pé ficam no meio.
 - Prova dos dois (só animação e produto): `node --test testes/sem-gravacao.test.mjs`; `SAIDA=<pasta>` guarda os vídeos. 1 min.
-- **Ritmo:** encurtar uma animação corta o fim dela. No primeiro vídeo da Cora (24/12/2026), `baseline-drop` em 4 s deixou a
-  frase completa por pouco mais de 1 s, e a troca de cena ficou um instante sem nada na tela.
+- **Ritmo (2.63.1):** entre cenas cheias, folga de até 0,5 s some (`linha-do-tempo.ts`); a última segura até o fim do vídeo e
+  a cena cheia começa sem esperar os 0,45 s da moldura. Nasceu do primeiro vídeo da Cora: 1,5 s de tela vazia na troca.
+- `operar` devolve `ritmo_das_animacoes` quando a duração corta a animação ou o texto passa muito do exemplo (`cabe.ts`). É
+  aviso, não recusa. A régua é o tamanho do texto em `textos-das-cenas.json`: exemplo curto demais ali vira aviso à toa.
+- Seis cenas apagam o próprio texto no fim e param antes disso (`PARA_EM`, em `cenas-prontas/index.ts`). Cena nova: olhe a
+  folha com `MOMENTO=1`.
 - Limite conhecido: em `feature-headline`, destaque de várias palavras no começo da linha faz a primeira sumir. Use uma só.
 - `estudio-video/regras.md` é o manual da dn.ia e **a Cora não o recebe**: a ação `regras` fica fora de `ACOES_DA_CORA`; ela lê
   `backend/app/estudio/guias/`.

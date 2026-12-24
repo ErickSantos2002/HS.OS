@@ -4,9 +4,11 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Easing, PalcoDaCena, Sequence, interpolate, interpolateColors, measureSpring, random, spring, useCurrentFrame } from "@/lib/video/cenas-prontas/motor-de-cena";
-import { barrasDaCena, montagemDaCena, passosDoAgente, respostaDoAgente, tamanhoDaFrase } from "@/lib/video/cenas-prontas";
+import { ANIMACOES_INFO, barrasDaCena, montagemDaCena, passosDoAgente, respostaDoAgente, tamanhoDaFrase } from "@/lib/video/cenas-prontas";
 import { aplicar, type Operacao } from "@/lib/video/operacoes";
 import { novoProjeto } from "@/lib/video/projeto";
+import { linhaDoTempo } from "@/lib/video/linha-do-tempo";
+import { avisosDaCena } from "@/lib/video/cenas-prontas/cabe";
 import { EMENDA_A_MOLDURA, ORDEM_DAS_RECEITAS, RECEITAS, escondeLegenda, FONTES_DOS_EFEITOS } from "@/lib/video/efeitos";
 
 /** Cena pronta (26/11): animações do Remocn no nosso motor, com a peça de compatibilidade escrita do zero. */
@@ -173,5 +175,57 @@ describe("cena pronta em vídeo sem gravação (entrega 4)", () => {
     expect(por("fundo-do-motion.mp4", { cena: "three-steps", arranjo: "direita" })).toMatchObject({ arranjo: "direita" });
     expect(por("fala.mp4", { cena: "three-steps" })).toEqual({ cena: "three-steps" });
     expect(RECEITAS["cena-pronta"].janela!({ arranjo: "cheia" })).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+  });
+});
+
+/* 24/12/2026: no primeiro vídeo só de animação em produção, a tela ficou 1,5 s vazia entre duas cenas, a frase final
+   apareceu inteira por 1 s e sumiu antes do fim, e os títulos dos três passos quase encostaram. */
+describe("ritmo das cenas em tela cheia (2.63.1)", () => {
+  const linha = (pecas: [number, number, string?][], receita = "cena-pronta") => {
+    let p = novoProjeto({ id: "t", nome: "T", midias: [{ id: "m1", arquivo: "m1.mp4", nome: "fundo-do-motion.mp4", tipo: "video", duracao: 10, largura: 1920, altura: 1080 }] });
+    const op = (o: Operacao) => { p = aplicar(p, o, "cora", "2026-12-24T00:00:00Z").projeto; };
+    op({ tipo: "montar", cenas: [{ nome: "A", pedacos: [{ midia: "m1", de: 0, ate: 10 }] }] });
+    for (const [deslocamento, duracao, arranjo] of pecas) op({ tipo: "efeito", receita, ancora: p.conteudo.pedacos[0].id, deslocamento, duracao, parametros: { cena: "three-steps", ...(arranjo ? { arranjo } : {}) } });
+    return linhaDoTempo(p).efeitos.map((e) => ({ inicio: e.inicio, fim: e.fim, de: e.parametros._emenda_inicio === true, ate: e.parametros._emenda_fim === true }));
+  };
+
+  it("folga pequena entre duas cenas cheias some, e a última segura até o fim do vídeo", () => {
+    expect(linha([[0.15, 5.7], [5.9, 4]])).toEqual([{ inicio: 0.15, fim: 5.9, de: false, ate: true }, { inicio: 5.9, fim: 10, de: true, ate: true }]);
+  });
+
+  it("pausa de verdade fica como a pessoa deixou", () => {
+    expect(linha([[0, 4], [5, 4]])).toEqual([{ inicio: 0, fim: 4, de: false, ate: false }, { inicio: 5, fim: 9, de: false, ate: false }]);
+  });
+
+  it("cena ao lado da pessoa continua devolvendo a tela no fim do vídeo", () => {
+    expect(linha([[5, 4.9, "direita"]])[0]).toMatchObject({ fim: 9.9, ate: false });
+  });
+
+  it("sem pessoa para esperar, a cena cheia começa na hora", () => {
+    const quadroEm = (arranjo: string, t: number) => {
+      const raiz = document.createElement("div");
+      const desenhar = RECEITAS["cena-pronta"].montar(raiz, { cena: "three-steps", arranjo }, 1, {} as never);
+      return Number(/c(\d+)o/.exec(desenhar(t, 5, {} as never))![1]);
+    };
+    expect(quadroEm("cheia", 1)).toBe(30);
+    expect(quadroEm("direita", 1)).toBe(17); // 0,45 s é a pessoa indo para a moldura
+  });
+
+  it("cena que apaga o próprio texto no fim para antes de apagar", () => {
+    const raiz = document.createElement("div");
+    const desenhar = RECEITAS["cena-pronta"].montar(raiz, { cena: "line-by-line-slide", arranjo: "cheia" }, 1, {} as never);
+    const quadro = (t: number) => Number(/c(\d+)o/.exec(desenhar(t, 60, {} as never))![1]);
+    expect(quadro(30)).toBe(quadro(50));
+    expect(quadro(30)).toBeLessThan(Math.round(ANIMACOES_INFO.find((a) => a.chave === "line-by-line-slide")!.segundos * 30 * 0.9));
+  });
+
+  it("avisa o tempo que corta a animação e o texto bem maior que o do exemplo", () => {
+    const passos = (...titulos: string[]) => ({ steps: titulos.map((title) => ({ title })) });
+    expect(avisosDaCena("three-steps", passos("Medir", "Conferir", "Entrar"), 5, true)).toEqual([]);
+    expect(avisosDaCena("three-steps", passos("Medir", "Conferir", "Entrar"), 3, true)).toEqual([expect.stringMatching(/dura 5 s.*3 s/)]);
+    expect(avisosDaCena("three-steps", passos("Medir", "Conferir", "Entrar"), 5, false)).toEqual([expect.stringMatching(/5,5 s/)]);
+    expect(avisosDaCena("three-steps", passos("Medir o ar", "Conferir o detector", "Entrar com vigia"), 5, true)).toEqual([expect.stringContaining("Conferir o detector")]);
+    expect(avisosDaCena("three-steps", '{"steps":[{"title":"Conferir o detector"}]}', 5, true)).toHaveLength(1);
+    expect(avisosDaCena("nao-existe", {}, 1, true)).toEqual([]);
   });
 });

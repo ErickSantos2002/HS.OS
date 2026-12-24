@@ -10,6 +10,7 @@ export { PRESETS, presetEfetivo } from "./presets";
 export { proporMontagem, aplicarProposta, REGRAS_PADRAO, suspeitasDeErro } from "./montagem";
 export { revisarMontagem } from "./revisao";
 export { expressaoDeZoom, expressaoDoCentroDoZoom, expressaoDaJanela, videosDaOutraMetade, videosPorCima, vaiAtras, dividirPorCamada, usaPessoaRecortada, FONTES_DOS_EFEITOS, RECEITAS, parametrosEfetivos } from "./efeitos";
+export { avisosDaCena } from "./cenas-prontas/cabe";
 export { TRANSICOES } from "./transicoes";
 export { filtroDaCamera, lerAreas, lerTrechos, aspectoDoCartaoDaTela, enquadroDaArea, PASSAGEM } from "./camera-de-produto";
 export { ajustarArea, bordasComTexto, conteudoUtil } from "./ajuste-de-area";

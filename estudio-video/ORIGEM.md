@@ -61,6 +61,7 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | Cenas prontas: código da Remocn | Número no padrão brasileiro (`en-US` → `pt-BR`, milhar com ponto), sem `$` na `waterfall-chart`; o resto é igual | O número saía no formato americano |
 | Cenas prontas: falha | Cena com erro some e avisa no console (`CenaSegura`) | Derrubava o vídeo inteiro |
 | Cena pronta: `arranjo: "cheia"` (novo) | A animação sozinha no quadro; é o padrão em vídeo sem gravação | No original sobra uma moldura vazia, sem pessoa |
+| Cena cheia: ritmo (2.63.1) | Sem a espera de 0,45 s, emenda com folga de até 0,5 s e segura até o fim; seis cenas param antes de apagar o texto (`PARA_EM`); aviso de tempo e texto em `operar` (`cabe.ts`) | Sobrava tela vazia entre as cenas e no fim |
 | Presets da equipe | Pelo hook do editor (`pedir`/`acionar`), sem a casa "dn.ia" | O link do motor aqui vence e é renovado pelo hook |
 | Editor: fora | B-roll, Biblioteca da marca e enviar música (6), abas de vários vídeos, tema claro, baixar o `.json`, "Salvar como" do aplicativo deles, gravação de diagnóstico | Combinado no desenho, ou só existe no produto deles |
 
