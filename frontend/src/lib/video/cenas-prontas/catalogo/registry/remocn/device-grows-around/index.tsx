@@ -63,7 +63,7 @@ const midway = (p: number) => p > 5e-4 && p < 1 - 5e-4;
 const stirs = (at: (f: number) => number, f: number) =>
   Math.abs(at(f + 1) - at(f)) > 1e-5 || Math.abs(at(f) - at(f - 1)) > 1e-5;
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
 
 function chartPoints(n: number) {
   const pts: number[] = [];

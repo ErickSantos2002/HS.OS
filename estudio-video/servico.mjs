@@ -98,15 +98,19 @@ function gravarP(p) {
 }
 const lerJson = (arq, padrao) => { try { return JSON.parse(readFileSync(arq, "utf8")); } catch { return padrao; } };
 
-// ---------- catálogo de animações (28/11): 293 animações (Remocn, MIT) que o motor desenha, escolhidas pelo Rodrigo.
+// ---------- catálogo de animações (28/11): as animações (Remocn, MIT) que o motor desenha, escolhidas pelo Rodrigo.
 // A Cora busca aqui (acao catalogo, receita animacoes) e usa com cena-pronta: parametros {cena: <chave>, props: "{…}"}.
-const ANIMACOES = lerJson(join(AQUI, "catalogo-animacoes.json"), []);
-const ANIMACAO = new Map(ANIMACOES.map((a) => [a.chave, a]));
+// As de cenas-fora.json não são oferecidas (o motivo está lá), mas continuam em ANIMACAO: projeto salvo com uma delas abre.
+const CENAS_FORA = new Map(lerJson(join(AQUI, "cenas-fora.json"), []).map((x) => [x.chave, x.motivo]));
+const TODAS_AS_ANIMACOES = lerJson(join(AQUI, "catalogo-animacoes.json"), []);
+const ANIMACAO = new Map(TODAS_AS_ANIMACOES.map((a) => [a.chave, a]));
+const ANIMACOES = TODAS_AS_ANIMACOES.filter((a) => !CENAS_FORA.has(a.chave));
 const minusculoSemAcento = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function buscarAnimacoes(c) {
   if (c?.animacao) {
     const a = ANIMACAO.get(c.animacao);
     if (!a) throw Error(`animação ${c.animacao} não existe no catálogo (busque com acao catalogo, receita animacoes, busca)`);
+    if (CENAS_FORA.has(a.chave)) throw Error(`a animação ${a.chave} saiu do catálogo: ${CENAS_FORA.get(a.chave)}. Busque outra com acao catalogo, receita animacoes, busca`);
     return { animacao: { ...a, como_usar: comoUsarAnimacao(a) } };
   }
   const termos = minusculoSemAcento(c?.busca).split(/\s+/).filter((t) => t.length > 1);
@@ -177,7 +181,7 @@ function conferirAnimacoes(ops) {
       const estranhos = Object.keys(props).filter((k) => !nomes.has(k));
       if (estranhos.length) erros.push(`${a.chave}: campos que não existem (${estranhos.join(", ")}); os campos são: ${[...nomes].join(", ")}`);
       const faltam = a.campos.filter((k) => k.conteudo && !k.opcional && !(k.nome in props)).map((k) => k.nome);
-      if (faltam.length) erros.push(`${a.chave}: preencha os campos de conteúdo (${faltam.join(", ")}) com o texto do vídeo; sem eles a animação sai com o texto de exemplo, em inglês`);
+      if (faltam.length) erros.push(`${a.chave}: preencha os campos de conteúdo (${faltam.join(", ")}) com o texto do vídeo; sem eles a animação sai com o texto de exemplo`);
     }
     for (const v of Object.values(o)) if (v && typeof v === "object") ver(v);
   };

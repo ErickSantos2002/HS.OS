@@ -2,14 +2,15 @@
    ./remocn) desenhada pelo nosso motor quadro a quadro, com a peça de compatibilidade (./motor-de-cena). Três cenas:
    texto palavra por palavra, gráfico de barras com mola e um agente de IA trabalhando (pergunta, plano, ferramentas,
    resposta). A receita fica em efeitos.ts ("cena-pronta"); aqui estão os campos → props e o palco. */
-import { createElement, type ComponentType } from "react";
+import { Component, createElement, type ComponentType, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { PalcoDaCena, esperasPendentes } from "./motor-de-cena";
 import { esperarAntesDaFoto } from "../motion";
-import { AZUL, FONTE_DA_MARCA } from "../marca-hs";
+import { AZUL, FONTE_DA_MARCA, LOGO_BRANCO, LOGO_COR } from "../marca-hs";
 import { CARREGADORES } from "./carregadores";
 import PALCO from "./catalogo-palco.json";
+import TEXTOS from "./textos-das-cenas.json";
 import { CenteredWordBuild } from "./catalogo/registry/remocn/centered-word-build";
 import { AnimatedBarChart } from "./catalogo/registry/remocn/animated-bar-chart";
 import { AgentRun, type AgentRunIcon, type AgentRunStep } from "./catalogo/registry/remocn/agent-run";
@@ -33,15 +34,19 @@ export interface CamposDaCena {
   props?: unknown; kit_cor?: string; kit_fonte?: string;
 }
 
-/* ---------- catálogo de animações (28/11): 293 animações do Remocn escolhidas pelo Rodrigo, carregadas sob demanda */
+/* ---------- catálogo de animações (28/11): as animações do Remocn escolhidas pelo Rodrigo, carregadas sob demanda */
 type CampoDoEditor = { n: string; t: "texto" | "lista" | "numeros" | "numero" | "dado"; m?: string; r?: string };
 type DadosDoPalco = { l: number; a: number; fps: number; q: number; p: Record<string, unknown>; n?: string; c?: string; u?: string; i?: number; f?: CampoDoEditor[] };
-const DADOS = PALCO as Record<string, DadosDoPalco>;
-export const ANIMACOES_DO_CATALOGO = Object.keys(DADOS);
+/* Exemplos em português, de segurança do trabalho (entrega 4): o catálogo veio em inglês e com o nome da Remocn. Cena sem
+   linha em textos-das-cenas.json não é oferecida (os motivos: estudio-video/cenas-fora.json), mas projeto salvo abre. */
+const EM_PORTUGUES = TEXTOS as Record<string, Record<string, unknown>>;
+const DADOS: Record<string, DadosDoPalco> = Object.fromEntries(Object.entries(PALCO as Record<string, DadosDoPalco>)
+  .map(([chave, d]) => [chave, EM_PORTUGUES[chave] ? { ...d, p: { ...d.p, ...EM_PORTUGUES[chave] } } : d]));
+export const ANIMACOES_DO_CATALOGO = Object.keys(DADOS).filter((chave) => chave in EM_PORTUGUES);
 
 /** Galeria do editor (aba Animações, 28/11): nome e uso em português, categoria, duração e se é indicada. */
 export interface AnimacaoDoCatalogo { chave: string; nome: string; uso: string; categoria: string; segundos: number; indicada: boolean }
-export const ANIMACOES_INFO: AnimacaoDoCatalogo[] = Object.entries(DADOS).map(([chave, d]) => ({
+export const ANIMACOES_INFO: AnimacaoDoCatalogo[] = ANIMACOES_DO_CATALOGO.map((chave) => [chave, DADOS[chave]] as const).map(([chave, d]) => ({
   chave, nome: d.n ?? chave, uso: d.u ?? "", categoria: d.c ?? "outros", segundos: Math.round((d.q / d.fps) * 10) / 10, indicada: d.i === 1,
 }));
 /** Categorias da galeria, na ordem em que aparecem. */
@@ -65,7 +70,7 @@ export function propsDaCora(v: unknown): Record<string, unknown> {
 }
 
 const CLARO = "#F2F2F3";
-const CAMPOS_DE_TINTA = /^(color|ink|textColor|labelColor|boxColor|strokeColor|iconColor|fg|foreground|numberColor|valueColor)$/;
+const CAMPOS_DE_TINTA = /^(color|ink|textColor|labelColor|boxColor|strokeColor|iconColor|fg|foreground|numberColor|valueColor|baseColor|fill)$/;
 /** cor em #hex com luminância baixa (texto feito para fundo claro) */
 function escura(c: string): boolean {
   const m = /^#([0-9a-f]{6})$/i.exec(c.trim());
@@ -74,22 +79,33 @@ function escura(c: string): boolean {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.35;
 }
 const CAMPOS_DE_DESTAQUE = /^(accent|accentColor|accentColour|primary|primaryColor|highlight|highlightColor|activeColor|markerColor|barColor|lineColor|brandColor|tint)$/;
+const EH_COR = /^\s*(#|rgb|hsl|oklch|var\(|transparent|currentcolor)/i;
 /** Camada de marca (28/11): toda animação nasce com a cara da H&S (fundo escuro, azul de destaque, a letra da marca)
     ou, com kit no vídeo, com a letra e a cor do kit. O que a Cora mandar no campo vale por cima. Só mexe nos campos que a
     animação tem. */
-export function comMarca(padroes: Record<string, unknown>, daCora: Record<string, unknown>, kit: { cor?: string; fonte?: string }): Record<string, unknown> {
+export function comMarca(padroes: Record<string, unknown>, daCora: Record<string, unknown>, kit: { cor?: string; fonte?: string }, fundoBranco = false): Record<string, unknown> {
   const marca: Record<string, unknown> = {};
   const cor = kit.cor && /^#[0-9a-f]{6}$/i.test(kit.cor) ? kit.cor : AZUL;
   for (const k of Object.keys(padroes)) {
     const v = padroes[k];
     if (k === "theme" && typeof v === "string" && /light|dark/.test(v)) marca[k] = "dark";
-    else if (CAMPOS_DE_DESTAQUE.test(k) && typeof v === "string") marca[k] = cor;
+    // em algumas cenas `highlight` é a palavra marcada, não a cor: a frase saía "… com #1F89CA"
+    else if (CAMPOS_DE_DESTAQUE.test(k) && typeof v === "string" && EH_COR.test(v)) marca[k] = cor;
     else if (k === "fontFamily" && typeof v === "string") marca[k] = kit.fonte || FONTE_DA_MARCA;
     // sem tema, a animação vem com letra escura (feita para fundo claro): no fundo escuro da moldura, ela fica clara
-    else if (CAMPOS_DE_TINTA.test(k) && typeof v === "string" && escura(v)) marca[k] = CLARO;
+    else if (!fundoBranco && CAMPOS_DE_TINTA.test(k) && typeof v === "string" && escura(v)) marca[k] = CLARO;
   }
   return { ...padroes, ...marca, ...daCora };
 }
+
+/** Cenas que desenham o logo da Remocn quando ninguém passa outro: recebem o da H&S, nesta altura (px do palco delas). */
+const ALTURA_DO_LOGO: Record<string, number> = { "changelog-scroll": 32, "combo-counter": 42, countdown: 40, "duet-split": 52, "figure-to-label": 32,
+  "ghost-complete": 36, "index-list": 36, "intelligence-glow": 38, "level-up": 38, "neural-pulse": 60, "shape-pack": 44, "slash-wipe": 38,
+  "speed-trap": 40, "versus-split": 84 };
+// na shape-pack ele fica num bloco claro
+const logoDaMarca = (chave: string, altura = ALTURA_DO_LOGO[chave]) => createElement("img", { src: chave === "shape-pack" ? LOGO_COR : LOGO_BRANCO, alt: "", style: { display: "block", height: altura, width: "auto", maxWidth: "none" } });
+/** Cenas com fundo branco próprio: a letra fica escura, senão some. */
+const FUNDO_BRANCO = new Set(["inline-highlight", "marker-highlight", "shimmer-sweep", "strikethrough-replace"]);
 
 const lista = (v: unknown, max = 12): string[] =>
   (Array.isArray(v) ? v.map(String) : String(v ?? "").split(/\s*\|\s*|\n/)).map((x) => x.trim()).filter(Boolean).slice(0, max);
@@ -193,6 +209,14 @@ const montadas = new Set<{ palco: HTMLElement; raiz: ReturnType<typeof createRoo
 function faxina() {
   for (const m of montadas) if (!m.palco.isConnected) { montadas.delete(m); setTimeout(() => m.raiz.unmount(), 0); }
 }
+/** Cena que dá erro ao desenhar (campo no formato errado, por exemplo) some e avisa no console; o resto do vídeo sai. */
+export class CenaSegura extends Component<{ cena: string; children?: ReactNode }, { quebrou: boolean }> {
+  state = { quebrou: false };
+  static getDerivedStateFromError() { return { quebrou: true }; }
+  componentDidCatch(erro: unknown) { console.warn(`cena ${this.props.cena} não desenhou:`, erro); }
+  render() { return this.state.quebrou ? null : this.props.children; }
+}
+
 /** no motor (página das camadas) o quadro tem de estar pronto antes da foto; no editor o React do app pode estar no
     meio do trabalho dele (efeito, render), e aí desenhar no próximo ciclo basta */
 const noMotor = () => typeof window !== "undefined" && (window as unknown as { __dnosMotor?: boolean }).__dnosMotor === true;
@@ -224,7 +248,7 @@ export function montarCenaPronta(area: HTMLElement, p: CamposDaCena, dur: number
     const quadro = Math.max(0, Math.min(quadros, Math.round((tl - ENTRA_EM) * FPS_DA_CENA)));
     if (quadro !== ultimo) {
       ultimo = quadro;
-      const cena = createElement(PalcoDaCena, { frame: quadro, config }, createElement(m.componente, m.props));
+      const cena = createElement(CenaSegura, { cena: String(p.cena ?? "texto") }, createElement(PalcoDaCena, { frame: quadro, config }, createElement(m.componente, m.props)));
       if (noMotor()) flushSync(() => raiz.render(cena)); // o motor fotografa logo depois
       else raiz.render(cena);
     }
@@ -249,7 +273,8 @@ function montarDoCatalogo(area: HTMLElement, p: CamposDaCena, dur: number) {
   faxina();
   const raiz = createRoot(palco);
   montadas.add({ palco, raiz });
-  const props = comMarca(d.p, propsDaCora(p.props), { cor: p.kit_cor ?? p.cor, fonte: p.kit_fonte });
+  const props = comMarca(d.p, propsDaCora(p.props), { cor: p.kit_cor ?? p.cor, fonte: p.kit_fonte }, FUNDO_BRANCO.has(chave));
+  if (chave in ALTURA_DO_LOGO) props.logo = logoDaMarca(chave);
   const config = { width: L, height: A, fps: d.fps, durationInFrames: d.q, id: chave, defaultProps: d.p, props };
   let Comp: ComponentType<Record<string, unknown>> | null = null;
   const carregando = CARREGADORES[chave]().then((c) => { Comp = c; }).catch(() => { Comp = () => null; });
@@ -268,7 +293,7 @@ function montarDoCatalogo(area: HTMLElement, p: CamposDaCena, dur: number) {
     const marca = `${quadro}`;
     if (marca !== ultimo) {
       ultimo = marca;
-      const cena = createElement(PalcoDaCena, { frame: quadro, config }, createElement(Comp, props));
+      const cena = createElement(CenaSegura, { cena: chave }, createElement(PalcoDaCena, { frame: quadro, config }, createElement(Comp, props)));
       if (noMotor()) flushSync(() => raiz.render(cena));
       else raiz.render(cena);
     }

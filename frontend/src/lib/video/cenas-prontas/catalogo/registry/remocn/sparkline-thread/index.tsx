@@ -332,7 +332,7 @@ export function SparklineThread(props: SparklineThreadProps) {
 
   const parts = splitMetric(metric);
   const shown = parts
-    ? `${parts.pre}${(parts.n * count).toLocaleString("en-US", {
+    ? `${parts.pre}${(parts.n * count).toLocaleString("pt-BR", {
         minimumFractionDigits: parts.decimals,
         maximumFractionDigits: parts.decimals,
         useGrouping: parts.grouped,

@@ -1,5 +1,5 @@
 {
- "descricao": "dn.estudio: analisa vídeos brutos, monta pelo que você escolher, aplica ajustes e gera prévia, amostra e final. ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) e as regras de corte da H&S (a skill dnos-estudio-video). Siga essas regras. Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). ANIMAÇÕES PRONTAS (28/11): há um catálogo de 293 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), prontas para usar: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. Na etapa 2, chame acao \"momentos\" (com projeto) antes do roteiro visual: aponta os momentos fortes da fala (gancho, números, perguntas, listas, viradas, nomes, frase forte, chamada) com tempo e recursos sugeridos. Vídeo de referência (a pessoa mostra um vídeo que gosta: \"quero assim\"): anexar, depois acao \"estudar\" (medidas e folhas de quadros), aplicar o jeito nos vídeos dela, gerar a amostra, acao \"comparar\" e, aprovado, \"salvar_estilo\"; nos próximos vídeos, \"usar_estilo\". COPIAR ESTILO (a pessoa manda uma imagem ou vídeo de referência e pede para aplicar o estilo/design/visual no vídeo dela, mesmo pedido curto): acao \"copiar_estilo\" em passos — passo \"referencia\" (traz a imagem do pedido e mostra para você OLHAR; a descrição em texto não serve), \"ficha\" (a ficha do estilo com números: letra, % da altura, cores em hex, margens, elementos e movimento), \"quadros\" (fotos paradas com a ficha aplicada, tempos), PARE e mostre; com a resposta da pessoa, \"aprovar\" (escolha). Amostra e final ficam TRAVADOS até isso. Releia a seção \"Modo COPIAR ESTILO\" da skill dnos-estudio-direcao.",
+ "descricao": "dn.estudio: analisa vídeos brutos, monta pelo que você escolher, aplica ajustes e gera prévia, amostra e final. ANTES da primeira edição na conversa, chame com acao \"regras\": devolve o fluxo em 3 etapas (1 corte e ritmo, 2 visual, 3 som e acabamento, cada uma com aprovação) e as regras de corte da H&S (a skill dnos-estudio-video). Siga essas regras. Para escolher estilo de vídeo, legenda, look, efeito ou transição, chame acao \"catalogo\" (lista atual, com os campos de cada efeito). ANIMAÇÕES PRONTAS (28/11): há um catálogo de quase 200 animações (gráficos, números, listas, antes e depois, telas de IA e de produto, ícones…), prontas para usar: acao \"catalogo\", receita \"animacoes\", busca \"o que a fala precisa\"; use com o efeito cena-pronta. Para PARAR o que o dn.estudio está fazendo num projeto (análise, prévia, final, na fila ou rodando), só quando a pessoa pedir: acao \"parar\" com projeto. O que já foi feito naquele trabalho se perde; não rode de novo sem ela pedir. Para VER como a edição está (cor, legenda, efeitos e cenas no lugar), chame acao \"olhar\": fotos do vídeo editado nos segundos que você escolher, na hora, sem gerar vídeo. Confira cada ajuste com ela; gere amostra ou final só para mostrar à pessoa. B-roll: procure primeiro na biblioteca da equipe (acao \"broll\" com busca); achou, \"broll_usar\"; não achou, traga o trecho e guarde com \"broll_guardar\" (url ou mídia do projeto, de/ate, descricao e etiquetas) para reaproveitar. Na etapa 2, chame acao \"momentos\" (com projeto) antes do roteiro visual: aponta os momentos fortes da fala (gancho, números, perguntas, listas, viradas, nomes, frase forte, chamada) com tempo e recursos sugeridos. Vídeo de referência (a pessoa mostra um vídeo que gosta: \"quero assim\"): anexar, depois acao \"estudar\" (medidas e folhas de quadros), aplicar o jeito nos vídeos dela, gerar a amostra, acao \"comparar\" e, aprovado, \"salvar_estilo\"; nos próximos vídeos, \"usar_estilo\". COPIAR ESTILO (a pessoa manda uma imagem ou vídeo de referência e pede para aplicar o estilo/design/visual no vídeo dela, mesmo pedido curto): acao \"copiar_estilo\" em passos — passo \"referencia\" (traz a imagem do pedido e mostra para você OLHAR; a descrição em texto não serve), \"ficha\" (a ficha do estilo com números: letra, % da altura, cores em hex, margens, elementos e movimento), \"quadros\" (fotos paradas com a ficha aplicada, tempos), PARE e mostre; com a resposta da pessoa, \"aprovar\" (escolha). Amostra e final ficam TRAVADOS até isso. Releia a seção \"Modo COPIAR ESTILO\" da skill dnos-estudio-direcao.",
  "parametros": {
   "type": "object",
   "additionalProperties": false,
@@ -110,7 +110,7 @@
    },
    "receita": {
     "type": "string",
-    "description": "catalogo: motion = só as cenas animadas, com o contrato e o código dos modelos (para escrever uma cena sua); animacoes = o catálogo de 293 animações prontas (gráficos, números, frases, telas de IA, listas, ícones…): mande busca (o que a fala precisa, ex. \"crescimento de vendas\") ou animacao (a chave, para ver os campos)"
+    "description": "catalogo: motion = só as cenas animadas, com o contrato e o código dos modelos (para escrever uma cena sua); animacoes = o catálogo de quase 200 animações prontas (gráficos, números, frases, telas de IA, listas, ícones…): mande busca (o que a fala precisa, ex. \"crescimento de vendas\") ou animacao (a chave, para ver os campos)"
    },
    "busca": {
     "type": "string",
@@ -886,7 +886,7 @@
         },
         "arranjo": {
          "type": "string",
-         "description": "moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
+         "description": "cena-pronta: cheia = só a animação, no quadro todo (o padrão em vídeo sem gravação). moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
         },
         "destacar": {
          "type": "string",
@@ -2195,7 +2195,7 @@
            },
            "arranjo": {
             "type": "string",
-            "description": "moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
+            "description": "cena-pronta: cheia = só a animação, no quadro todo (o padrão em vídeo sem gravação). moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
            },
            "destacar": {
             "type": "string",
@@ -3356,7 +3356,7 @@
            },
            "arranjo": {
             "type": "string",
-            "description": "moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
+            "description": "cena-pronta: cheia = só a animação, no quadro todo (o padrão em vídeo sem gravação). moldura-cartoes (e outras molduras): direita ou esquerda = vídeo deitado, você num cartão alto; canto = vídeo em pé, você no canto de baixo; vazio = x, y, largura, altura"
            },
            "destacar": {
             "type": "string",

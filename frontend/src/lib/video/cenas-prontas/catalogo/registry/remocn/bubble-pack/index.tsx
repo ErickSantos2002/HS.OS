@@ -225,7 +225,7 @@ function Grain({ opacity }: { opacity: number }) {
 }
 
 function formatValue(v: number) {
-  return Math.round(v).toLocaleString("en-US");
+  return Math.round(v).toLocaleString("pt-BR");
 }
 
 export function BubblePack(props: BubblePackProps) {

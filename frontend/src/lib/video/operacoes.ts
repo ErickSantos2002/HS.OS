@@ -78,6 +78,8 @@ export type Operacao =
 export interface Resultado { projeto: Projeto; passo: Passo; criado?: string }
 
 /** Recurso do kit do vídeo: o id de um efeito ("palavra-gigante") ou de um modelo de cena ("motion:numero"). */
+/** Nome da mídia lisa que a máquina cria no vídeo sem gravação (`novo` com `so_motion`, em servico.mjs). */
+const FUNDO_SEM_GRAVACAO = "fundo-do-motion.mp4";
 export const recursoDoKit = (r: string) => (r.startsWith("motion:") ? !!MODELOS_DE_MOTION[r.slice(7)] : r !== "motion" && !!RECEITAS[r]);
 
 const COLECOES = ["cenas", "pedacos", "apoios", "efeitos", "notas", "correcoes", "sons"] as const;
@@ -346,10 +348,12 @@ function executar(p: Projeto, op: Operacao, autor: string): { resumo: string; cr
     }
     case "efeito": {
       if (!RECEITAS[op.receita]) throw Error(`Não conheço o efeito "${op.receita}". Os que existem: ${Object.keys(RECEITAS).join(", ")}.`);
-      achar(c.pedacos, op.ancora, "Pedaço");
+      const pedaco = achar(c.pedacos, op.ancora, "Pedaço");
+      // vídeo sem gravação (o trecho é o fundo liso que a máquina criou): não há pessoa para a moldura
+      const semPessoa = op.receita === "cena-pronta" && op.parametros?.arranjo === undefined && p.midias.find((m) => m.id === pedaco.midia)?.nome === FUNDO_SEM_GRAVACAO;
       const id = novoId(p, "e");
       c.efeitos.push({ id, ancora: op.ancora, deslocamento: op.deslocamento ?? 0, duracao: op.duracao, receita: op.receita,
-        parametros: op.parametros ?? {}, criado_por: autor, ...(op.motivo ? { motivo: op.motivo } : {}),
+        parametros: { ...(op.parametros ?? {}), ...(semPessoa ? { arranjo: "cheia" } : {}) }, criado_por: autor, ...(op.motivo ? { motivo: op.motivo } : {}),
         ...(Number.isInteger(op.camada) && op.camada! >= 0 ? { camada: Math.min(30, op.camada!) } : {}) });
       return { resumo: `pôs o efeito "${nomeDoEfeito(op.receita, op.parametros as Record<string, unknown>)}"`, criado: id };
     }

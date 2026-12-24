@@ -67,7 +67,7 @@ const line = (color: string, w = 1.5) => ({
   strokeLinejoin: "round" as const,
 });
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
 
 const TINTS = [
   "#e8a33d",

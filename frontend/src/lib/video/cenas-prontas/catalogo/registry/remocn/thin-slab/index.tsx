@@ -123,7 +123,7 @@ function decimalsOf(n: number) {
 function formatNumber(n: number, decimals: number) {
   const fixed = Math.abs(n).toFixed(decimals);
   const [int, frac] = fixed.split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${n < 0 ? "−" : ""}${grouped}${frac ? `.${frac}` : ""}`;
 }
 

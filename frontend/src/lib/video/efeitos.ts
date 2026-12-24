@@ -246,6 +246,8 @@ const ARRANJOS: Record<string, Janela> = {
   direita: { x: 0.575, y: 0.09, w: 0.37, h: 0.82 },
   esquerda: { x: 0.055, y: 0.09, w: 0.37, h: 0.82 },
   canto: { x: 0.47, y: 0.555, w: 0.47, h: 0.33 },
+  // só na cena pronta (entrega 4): ninguém na moldura, a cena toma o quadro
+  cheia: { x: 0, y: 0, w: 1, h: 1 },
 };
 const OPCOES_DE_ARRANJO = [{ valor: "", rotulo: "Livre (arraste na prévia)" }, { valor: "direita", rotulo: "Deitado: você à direita" },
   { valor: "esquerda", rotulo: "Deitado: você à esquerda" }, { valor: "canto", rotulo: "Vertical: você no canto de baixo" }];
@@ -391,6 +393,24 @@ function montarMoldura(raiz: HTMLElement, p: ParametrosDeEfeito, e: number, cont
       apoio.style.transform = `translateY(${f3((1 - ka) * 24 * e)}px)`; ap = f3(Math.min(ka, fim));
     }
     return `${f3(q)}${ap}${desenho(q, tl)}`;
+  };
+}
+
+/** A cena pronta sozinha no quadro, sem moldura (entrega 4): em vídeo sem gravação não há quem pôr nela, e ela ficava
+    vazia. No vídeo em pé a borda da cena se desfaz no fundo, em vez de virar uma faixa. */
+function montarTelaCheia(raiz: HTMLElement, p: ParametrosDeEfeito, conteudo: (area: HTMLElement, dur: number) => (q: number, tl: number) => string): Desenho {
+  const W = raiz.clientWidth || 1080, H = raiz.clientHeight || 1920, tema = TEMAS[p.fundo ?? ""] ?? TEMAS.escuro;
+  const alto = Math.min(H, W * 9 / 16), emPe = alto < H * 0.9; // em pé, o fundo é o escuro das próprias cenas
+  const degrade = `${tema.radial ? "radial-gradient(circle at 70% 20%" : "linear-gradient(160deg"},${tema.paradas.join(",")})`;
+  const fundo = el(raiz, "div", `position:absolute;inset:0;opacity:0;background:${emPe && (p.fundo ?? "dnos-escuro") === "dnos-escuro" ? "#0C0C0D" : degrade}`);
+  const borda = emPe ? "-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);" : "";
+  const area = el(raiz, "div", `position:absolute;left:0;top:${(H - alto) / 2}px;width:${W}px;height:${alto}px;${borda}`);
+  let desenho: ((q: number, tl: number) => string) | null = null;
+  return (tl, dur) => {
+    desenho ??= conteudo(area, dur);
+    const q = progressoDaJanela(tl, dur, emendaDe(p));
+    fundo.style.opacity = f3(lim(q * 2));
+    return `${f3(q)}${desenho(q, tl)}`;
   };
 }
 
@@ -1947,8 +1967,9 @@ export const RECEITAS: Record<string, Receita> = {
       { chave: "passos", rotulo: "Ferramentas (\"grafico: Consultar o funil — 7 dias | banco: Rodar a consulta\")", tipo: "texto" },
       { chave: "resposta", rotulo: "Resposta (\"Título | frase | - item | - item\")", tipo: "texto" },
       { chave: "cor", rotulo: "Cor do destaque", tipo: "cor" }, { chave: "fundo", rotulo: "Fundo", tipo: "escolha", opcoes: OPCOES_DE_FUNDO },
-      { chave: "arranjo", rotulo: "Onde você fica", tipo: "escolha", opcoes: OPCOES_DE_ARRANJO }, ...CAMPOS_DA_JANELA],
-    montar: (raiz, p, e, ctx) => montarMoldura(raiz, p, e, (area, _fs, _tema, dur) => montarCenaPronta(area, p, dur), ctx),
+      { chave: "arranjo", rotulo: "Onde você fica", tipo: "escolha", opcoes: [...OPCOES_DE_ARRANJO, { valor: "cheia", rotulo: "Tela cheia: só a animação" }] }, ...CAMPOS_DA_JANELA],
+    montar: (raiz, p, e, ctx) => p.arranjo === "cheia" ? montarTelaCheia(raiz, p, (area, dur) => montarCenaPronta(area, p, dur))
+      : montarMoldura(raiz, p, e, (area, _fs, _tema, dur) => montarCenaPronta(area, p, dur), ctx),
   },
   // ---------- 3ª leva (04/10): o formato dos anúncios com telas e palavras grandes
   // luz (15/10, do Creator Studio reescrito): a sala escurece e quem fala fica aceso (holofote), ou a luz cai de vez

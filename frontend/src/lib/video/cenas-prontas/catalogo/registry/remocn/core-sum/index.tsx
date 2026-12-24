@@ -87,7 +87,7 @@ const WEIGHTS = [
 
 function format(v: number) {
   const r = Math.round(Math.abs(v));
-  return `${v < 0 ? "−" : ""}${String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
+  return `${v < 0 ? "−" : ""}${String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 }
 
 function pad(n: number) {

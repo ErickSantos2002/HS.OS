@@ -120,7 +120,7 @@ function mix(a: string, b: string, t: number) {
     .join("")}`;
 }
 const money = (n: number, cur: string, cents = false) =>
-  `${cur}${n.toLocaleString("en-US", {
+  `${cur}${n.toLocaleString("pt-BR", {
     minimumFractionDigits: cents ? 2 : 0,
     maximumFractionDigits: cents ? 2 : 0,
   })}`;

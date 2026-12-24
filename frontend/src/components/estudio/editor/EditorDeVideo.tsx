@@ -5,7 +5,7 @@
  * Gravar, receber o que os outros fazem e trocar a chave vencida moram em `use-projeto-no-motor.ts`.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowLeftToLine, ArrowRightToLine, Blend, Captions, Clapperboard, Copy, Download, Eraser, Expand, Film, Image as ImageIcon, Magnet, Maximize2, MessageSquare, Mic, Music, Pause, Play, Plus, Redo2, Scissors, Sparkles, Trash2, Undo2, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowLeftToLine, ArrowRightToLine, Blend, Captions, Clapperboard, Copy, Download, Eraser, Expand, Film, Image as ImageIcon, Magnet, Maximize2, MessageSquare, Mic, Music, Palette, Pause, Play, Plus, Redo2, Scissors, Shapes, Sparkles, Trash2, Undo2, Volume2, VolumeX, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -15,6 +15,7 @@ import { useProjetoNoMotor, type LinkDeEdicao } from "@/hooks/use-projeto-no-mot
 import { api } from "@/lib/api";
 import { autorDeConector, nomeDoAutor } from "@/lib/estudio-autor";
 import { blocosDoProjeto } from "@/lib/video/blocos-da-legenda";
+import { duracaoDaAnimacao, ehDoCatalogo } from "@/lib/video/cenas-prontas";
 import { chaveDaCopia, copiaLocal } from "@/lib/video/copia-local";
 import type { Grade } from "@/lib/video/cor";
 import { useAuthContext } from "@/contexts/auth-context";
@@ -23,12 +24,12 @@ import { montarContextoDoEstudio } from "@/lib/estudio-no-chat";
 import { RECEITAS, parametrosEfetivos, podeIrAtras } from "@/lib/video/efeitos";
 import { enviarArquivo } from "@/lib/video/envio";
 import { ESTILOS_DE_EDICAO } from "@/lib/video/estilos-de-edicao";
-import { ESTILOS_DE_VIDEO } from "@/lib/video/estilos-de-video";
+import { ESTILOS_DE_VIDEO, type EstiloDeVideo } from "@/lib/video/estilos-de-video";
 import { pedirExportacao, type OpcoesDeExportar } from "@/lib/video/exportar";
 import { fundosPendentes } from "@/lib/video/fundo-pendente";
 import { blocosMovidos } from "@/lib/video/legenda";
 import { estiloDoPedaco, midiaEm } from "@/lib/video/linha-do-tempo";
-import { cenaDoEfeito, partesDoEfeito } from "@/lib/video/motion";
+import { cenaDoEfeito, MODELOS_DE_MOTION, partesDoEfeito } from "@/lib/video/motion";
 import { presetEfetivo } from "@/lib/video/presets";
 import { lerProjeto, type Projeto } from "@/lib/video/projeto";
 import { useTiras } from "@/lib/video/quadros";
@@ -39,7 +40,8 @@ import { toast } from "sonner";
 import { registrarExportacao, useExportacao } from "@/lib/video/vigia-de-exportacoes";
 import { BibliotecaDeMusicas, type MusicaDaBiblioteca } from "./BibliotecaDeMusicas";
 import { CatalogoDeEdicao } from "./CatalogoDeEdicao";
-import { CatalogoDeEfeitos } from "./CatalogoDeEfeitos";
+import { CatalogoDeEfeitos, type ModeloSalvo } from "./CatalogoDeEfeitos";
+import { CatalogoDeEstilos } from "./CatalogoDeEstilos";
 import { CatalogoDeLegendas } from "./CatalogoDeLegendas";
 import { CatalogoDeTransicoes } from "./CatalogoDeTransicoes";
 import { ChipDoAutor } from "./ChipDoAutor";
@@ -59,14 +61,17 @@ const CONVERSA_ABERTA = "hsos:estudio:cora-ao-lado";
 const SEM_RESPOSTA = "a máquina de vídeo não respondeu";
 const ehAgente = (autor: string) => autor === "cora" || !!autorDeConector(autor);
 
-type AbaDoCatalogo = "midia" | "edicao" | "legendas" | "efeitos" | "transicoes" | "sons";
-const ABAS = [["midia", "Mídia", Film], ["edicao", "Edição", Clapperboard], ["legendas", "Legendas", Captions], ["efeitos", "Efeitos", Sparkles], ["transicoes", "Transições", Blend], ["sons", "Sons", Music]] as const;
+type AbaDoCatalogo = "midia" | "edicao" | "estilos" | "legendas" | "efeitos" | "motion" | "animacoes" | "transicoes" | "sons";
+const ABAS = [["midia", "Mídia", Film], ["edicao", "Edição", Clapperboard], ["estilos", "Presets", Palette], ["legendas", "Legendas", Captions], ["efeitos", "Efeitos", Sparkles], ["motion", "Motion", Shapes], ["animacoes", "Animações", Wand2], ["transicoes", "Transições", Blend], ["sons", "Sons", Music]] as const;
 // o tipo obriga cada aba a ter título: aba sem título derrubava a tela no original
 const TITULOS: Record<AbaDoCatalogo, [string, string]> = {
   midia: ["Mídia", "Arraste para a linha do tempo, ou solte arquivos do computador direto nela"],
   edicao: ["Jeito de editar", "O jeito de editar inteiro: legenda, cor, zooms, cenas e sons num clique"],
+  estilos: ["Presets", "Cor, transição e barra de uma vez (a legenda fica)"],
   legendas: ["Legendas", "Clique num estilo para usar no vídeo"],
   efeitos: ["Efeitos", "Clique para pôr na agulha ou arraste para a linha do tempo"],
+  motion: ["Motion", "Cenas animadas: clique para pôr na agulha ou arraste para a linha do tempo; troque os textos no painel ou com dois cliques no vídeo"],
+  animacoes: ["Animações", "Animações prontas com a marca da H&S: clique para pôr na agulha; troque os textos no painel"],
   transicoes: ["Transições", "Passe o mouse para ver; a passagem acontece no corte entre dois trechos"],
   sons: ["Sons e músicas", "A música abaixa sozinha quando alguém fala"],
 };
@@ -554,16 +559,64 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
     } catch (e) { setErro(`Não consegui salvar o look: ${e instanceof Error ? e.message : "sem resposta"}`); return false; }
   }
 
+  // presets e modelos de cena salvos pela equipe: moram na máquina de vídeo e valem para todos os vídeos
+  const [presetsDaEquipe, setPresetsDaEquipe] = useState<EstiloDeVideo[]>([]);
+  const [modelosSalvos, setModelosSalvos] = useState<ModeloSalvo[]>([]);
+  const carregarPresets = useCallback(async () => {
+    const j = await pedir("presets.json").then((r) => r?.json()).catch(() => null);
+    if (j?.ok && Array.isArray(j.presets)) setPresetsDaEquipe(j.presets);
+  }, [pedir]);
+  useEffect(() => {
+    void carregarPresets();
+    void pedir("modelos-motion.json").then((r) => r?.json()).then((j) => { if (j?.ok && Array.isArray(j.modelos)) setModelosSalvos(j.modelos); }).catch(() => { /* a aba fica só com os modelos de fábrica */ });
+  }, [carregarPresets, pedir]);
+  async function mexerNosPresets(corpo: Record<string, unknown>): Promise<string | null> {
+    const j = await acionar("presets", corpo);
+    if (!j.ok) return j.erro ?? SEM_RESPOSTA;
+    await carregarPresets();
+    return null;
+  }
+  async function salvarModeloMotion(efeitoId: string, nome: string, descricao: string): Promise<boolean> {
+    const e = projeto.conteudo.efeitos.find((x) => x.id === efeitoId);
+    if (!e) return false;
+    const cena = cenaDoEfeito(e.parametros ?? {});
+    const porCima = e.parametros?.por_cima === true || e.parametros?.por_cima === "sim" || (!e.parametros?.codigo && !!cena.modelo?.porCima);
+    const j = await acionar("modelos-motion", { nome, descricao, duracao: e.duracao, por_cima: porCima, codigo: cena.codigo, campos: cena.campos });
+    const modelo = (j as { modelo?: ModeloSalvo }).modelo;
+    if (!j.ok || !modelo) { setErro(`Não consegui salvar o modelo: ${j.erro ?? SEM_RESPOSTA}`); return false; }
+    setModelosSalvos((l) => [...l.filter((m) => m.id !== modelo.id), modelo]);
+    setAviso({ texto: `Modelo "${nome}" salvo. Está em Motion → Modelos salvos, e a Cora já pode usar.` });
+    return true;
+  }
+  // cenas que a Cora escreveu neste vídeo: aparecem na aba Motion para reaproveitar
+  const cenasDaCora = useMemo(() => projeto.conteudo.efeitos
+    .filter((e) => e.receita === "motion" && typeof e.parametros?.codigo === "string" && e.parametros.codigo.trim() && !e.parametros.nome_modelo)
+    .map((e, i) => {
+      const { partes_motion: _partes, ...p } = e.parametros as Record<string, unknown>;
+      const texto = (Array.isArray(p.campos_motion) ? p.campos_motion as { tipo?: string; valor?: string }[] : []).find((c) => c.tipo === "texto" && c.valor)?.valor;
+      return { id: e.id, nome: texto ? String(texto).replace(/[|/]/g, " ").slice(0, 28) : `Cena ${i + 1}`, parametros: p, duracao: e.duracao, porCima: p.por_cima === true || p.por_cima === "sim" };
+    }), [projeto.conteudo.efeitos]);
+
   // efeito do catálogo: na agulha (clique) ou onde foi solto (arrasto)
   function adicionarEfeito(receita: string, t: number, parametros: Record<string, unknown> = {}, camada?: number) {
     const r = RECEITAS[receita];
     if (!r || !linha.pedacos.length) return;
     const ini = Math.max(0, Math.min(linha.duracao - 0.3, t));
     const p = linha.pedacos.find((x) => ini >= x.inicio && ini < x.fim) ?? linha.pedacos[0];
-    const duracao = r.inteira ? 1 : Math.max(0.3, Math.min(r.duracao, linha.duracao - ini));
+    // cena animada, modelo salvo e animação do catálogo entram com a duração deles
+    const padrao = receita === "motion" ? MODELOS_DE_MOTION[String(parametros.modelo)]?.duracao ?? modelosSalvos.find((m) => m.nome === parametros.nome_modelo)?.duracao ?? r.duracao
+      : receita === "cena-pronta" && ehDoCatalogo(parametros.cena) ? duracaoDaAnimacao(parametros.cena) : r.duracao;
+    const duracao = r.inteira ? 1 : Math.max(0.3, Math.min(padrao, linha.duracao - ini));
     // preset "Título atrás de você": os efeitos dele já entram atrás da pessoa
     const estiloAtual = ESTILOS_DE_VIDEO[projeto.conteudo.estilo.video ?? ""];
     if (estiloAtual?.atrasDaPessoa && estiloAtual.efeitos.includes(receita) && podeIrAtras(receita) && parametros.atras_da_pessoa === undefined) parametros = { ...parametros, atras_da_pessoa: true };
+    // colagem: entra com o fundo de papel atrás da pessoa (com o contorno branco), no mesmo trecho
+    if (receita === "motion" && parametros.modelo === "colagem") {
+      const onde = { tipo: "efeito" as const, ancora: p.id, deslocamento: Math.max(0, ini - p.inicio), duracao, receita };
+      fazerVarias([{ ...onde, parametros: { modelo: "colagem_fundo", atras_da_pessoa: "sim", contorno_pessoa: "sim" } }, { ...onde, parametros, ...(camada !== undefined ? { camada } : {}) }]);
+      setAba("efeito");
+      return;
+    }
     const id = fazer({ tipo: "efeito", ancora: p.id, deslocamento: Math.max(0, ini - p.inicio), duracao, receita, parametros, ...(camada !== undefined && !r.inteira ? { camada } : {}) });
     if (id) { setSelecao({ tipo: "efeito", id }); setAba("efeito"); }
   }
@@ -965,7 +1018,15 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
                 {catalogo === "edicao" && <CatalogoDeEdicao emUso={projeto.conteudo.estilo.edicao} fundo={fundoDasAmostras} onAplicar={async (id) => { setExperimento(null); await estiloDeEdicao(id); }}
                   onExperimentar={experimentarEstilo} experimentando={experimento?.estilo ?? null} />}
                 {catalogo === "efeitos" && <CatalogoDeEfeitos fundo={fundoDasAmostras} pessoa={pessoaDasAmostras} onAdicionar={(r, params) => adicionarEfeito(r, tempoAgora(), params)}
-                  sugeridos={ESTILOS_DE_EDICAO[projeto.conteudo.estilo.edicao ?? ""]?.efeitos ?? ESTILOS_DE_VIDEO[projeto.conteudo.estilo.video ?? ""]?.efeitos} />}
+                  sugeridos={ESTILOS_DE_EDICAO[projeto.conteudo.estilo.edicao ?? ""]?.efeitos ?? ESTILOS_DE_VIDEO[projeto.conteudo.estilo.video ?? ""]?.efeitos ?? presetsDaEquipe.find((p) => p.id === projeto.conteudo.estilo.video)?.efeitos} />}
+                {catalogo === "estilos" && (
+                  <CatalogoDeEstilos emUso={projeto.conteudo.estilo.video} fundo={fundoDasAmostras} legenda={projeto.conteudo.estilo.preset} projeto={projeto}
+                    daEquipe={presetsDaEquipe} onSalvar={(p) => mexerNosPresets(p)} onTirar={(id) => mexerNosPresets({ remover: id })}
+                    onEscolher={(id, pacote) => fazer({ tipo: "estilo_de_video", estilo: id, ...(pacote ? { pacote } : {}) })} />
+                )}
+                {catalogo === "motion" && <CatalogoDeEfeitos modo="motion" fundo={fundoDasAmostras} onAdicionar={(r, params) => adicionarEfeito(r, tempoAgora(), params)}
+                  cenasDoProjeto={cenasDaCora} modelosSalvos={modelosSalvos} />}
+                {catalogo === "animacoes" && <CatalogoDeEfeitos modo="animacoes" fundo={fundoDasAmostras} onAdicionar={(r, params) => adicionarEfeito(r, tempoAgora(), params)} />}
                 {catalogo === "transicoes" && (
                   <CatalogoDeTransicoes fundo={fundoDasAmostras} emUso={transicoesEmUso} alvo={corteAlvo ? (corteAlvo.selecionado ? "no corte selecionado" : `no corte em ${fmt(corteAlvo.inicio, projeto.saida.fps)}`) : null}
                     onAplicar={(tipo) => { const alvo = corteAlvoEm(tempoAgora()); if (alvo) porTransicao(alvo.id, tipo); }}
@@ -1037,7 +1098,7 @@ export function EditorDeVideo({ inicial, base, autor, renovar, aoSair }: {
                 tempo={tempo} onIrPara={(t) => { setTocando(false); setTempo(t); }}
                 onTrocarSom={(id, som) => void efeitoSonoro("som", { som, trocar: id })}
                 blocosSelecionados={blocosSelecionados} legendaToda={legendaToda} onLegendaToda={setLegendaToda} videosDaPrevia={videosDaPreviaLista}
-                onVerEstilos={() => setCatalogo("legendas")} looksDaEquipe={looksDaEquipe} onSalvarLook={looksDisponiveis ? salvarLook : undefined} />
+                onVerEstilos={() => setCatalogo("legendas")} looksDaEquipe={looksDaEquipe} onSalvarLook={looksDisponiveis ? salvarLook : undefined} onSalvarModelo={salvarModeloMotion} />
             </ResizablePanel>
           </ResizablePanelGroup>
         </ResizablePanel>

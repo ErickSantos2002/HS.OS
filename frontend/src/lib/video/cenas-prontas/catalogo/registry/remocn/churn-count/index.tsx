@@ -222,7 +222,7 @@ export function ChurnCount(props: ChurnCountProps) {
   const portrait = H > W * 1.1;
   const s = portrait ? W / 1080 : Math.min(W / 1280, H / 720);
 
-  const finalText = target.toLocaleString("en-US");
+  const finalText = target.toLocaleString("pt-BR");
   const finalDigits = finalText.replace(/,/g, "").length;
   const finalCommas = finalText.length - finalDigits;
   const unitW = finalDigits * m.slot + finalCommas * m.comma;
@@ -237,13 +237,13 @@ export function ChurnCount(props: ChurnCountProps) {
   const figLeft = right - unitW * F;
 
   const current = countAt(t);
-  const text = current.toLocaleString("en-US");
+  const text = current.toLocaleString("pt-BR");
   const chars = Array.from(text);
 
   const placeOf: number[] = [];
   let p = 0;
   for (let i = chars.length - 1; i >= 0; i--) {
-    if (chars[i] === ",") placeOf[i] = -1;
+    if (/[.,]/.test(chars[i])) placeOf[i] = -1;
     else placeOf[i] = p++;
   }
 
@@ -267,7 +267,7 @@ export function ChurnCount(props: ChurnCountProps) {
   let x = right;
   for (let i = chars.length - 1; i >= 0; i--) {
     const ch = chars[i];
-    const isComma = ch === ",";
+    const isComma = /[.,]/.test(ch);
     const w = (isComma ? m.comma : m.slot) * F;
     x -= w;
     let weight = fontWeight;

@@ -261,7 +261,7 @@ export function CrosshairLock(props: CrosshairLockProps) {
   const yRead =
     num === null
       ? (fy * yFrac).toFixed(2)
-      : Math.round(num * yFrac).toLocaleString("en-US");
+      : Math.round(num * yFrac).toLocaleString("pt-BR");
   const xFrac = (vx - left) / (right - left);
   const xRead = clock(Math.min(1, Math.max(0, xFrac)));
 

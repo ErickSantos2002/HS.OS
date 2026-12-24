@@ -289,7 +289,7 @@ export function ContributionHeatmap(props: ContributionHeatmapProps) {
     ...CLAMP,
     easing: EASE_OUT,
   });
-  const shown = Math.round(value * count).toLocaleString("en-US");
+  const shown = Math.round(value * count).toLocaleString("pt-BR");
 
   const cells: ReactNode[] = [];
   for (let c = 0; c < cols; c++) {

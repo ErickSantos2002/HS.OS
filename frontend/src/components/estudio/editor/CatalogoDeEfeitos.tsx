@@ -130,7 +130,7 @@ export function CatalogoDeEfeitos({ fundo, pessoa, onAdicionar, sugeridos = [], 
   // os que combinam com o estilo de vídeo em uso vêm primeiro, com selo
   const itens = useMemo(() => {
     const cenas = Object.values(MODELOS_DE_MOTION).map((m) => ({ chave: `motion:${m.id}`, nome: m.nome, descricao: m.descricao, receita: motion, parametros: { modelo: m.id } as Record<string, unknown>, duracao: m.duracao, selo: m.porCima ? "por cima" : "cena", porCima: !!m.porCima, adicionar: () => adicionar.current("motion", { modelo: m.id }), arrastar: `motion:${m.id}` as string | null }));
-    // aba Animações (28/11): as 293 do catálogo, ao lado da moldura; as indicadas primeiro
+    // aba Animações (28/11): as do catálogo, ao lado da moldura; as indicadas primeiro
     if (modo === "animacoes") {
       const q = semAcento(busca.trim());
       return [...ANIMACOES_INFO].sort((a, b) => Number(b.indicada) - Number(a.indicada))
@@ -174,7 +174,7 @@ export function CatalogoDeEfeitos({ fundo, pessoa, onAdicionar, sugeridos = [], 
         </div>
       </div>
       {itens.length === 0 && <p className="estudio-dica">{modo === "motion" ? "Nenhuma cena" : modo === "animacoes" ? "Nenhuma animação" : "Nenhum efeito"}{busca ? ` com “${busca}”` : ""}{categoria ? " nesta categoria" : ""}.</p>}
-      <div className="estudio-amostras" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${modo === "animacoes" ? Math.max(largura, 200) : largura}px, 1fr))` }}>
+      <div className="estudio-amostras" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${modo === "animacoes" ? "min(100%, 200px)" : `${largura}px`}, 1fr))` }}>
         {itens.map((x) => (
           <button key={x.chave} className="estudio-amostra" style={modo === "animacoes" ? { width: "100%" } : undefined} onClick={x.adicionar} title={`${x.descricao} ${x.arrastar ? "Clique para pôr na agulha ou arraste para a linha do tempo." : "Clique para pôr na agulha."}`}
             draggable={!!x.arrastar} onDragStart={(e) => { if (!x.arrastar) return; e.dataTransfer.setData("text/efeito", x.arrastar); e.dataTransfer.effectAllowed = "copy"; }}>

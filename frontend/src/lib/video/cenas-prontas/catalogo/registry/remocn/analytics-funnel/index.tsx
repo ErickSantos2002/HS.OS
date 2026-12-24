@@ -81,7 +81,7 @@ const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const fmt = (n: number) =>
-  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const pct = (v: number) => `${v.toFixed(1)}%`;
 
 const HEAVY = { mass: 1, damping: 26, stiffness: 120 };

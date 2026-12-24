@@ -57,7 +57,12 @@ Toda mudança entra aqui; é o que permite comparar com um pacote futuro.
 | Agentes (entrega 4) | Os da H&S, pela inicial na cor de cada um (`AGENTES`); saíram os 9 retratos embutidos e o endereço `/minds/` | Eram personagens deles, e o endereço não existe aqui (imagem quebrada) |
 | Exemplos (entrega 4) | De segurança do trabalho, sem cliente real | Os deles vendiam agente de IA |
 | `motion.ts` (letra) | Cena sem kit usa a letra da H&S; no lugar da Archivo Black, peso 800; o texto é medido de novo depois da troca | A Archivo Black só existe com peso 400: trocada, o título ficava fino |
-| Editor: fora | Presets, Motion e Animações (tarefa 4.2), B-roll, Biblioteca da marca e enviar música (6), abas de vários vídeos, tema claro, baixar o `.json`, "Salvar como" do aplicativo deles, gravação de diagnóstico | Combinado no desenho, ou só existe no produto deles |
+| Cenas prontas: catálogo | 192 de 293 oferecidas, com exemplos em português (`textos-das-cenas.json`); as 101 de fora estão em `cenas-fora.json`, com o motivo | Logo de outra empresa, texto em inglês ou cena que sai vazia |
+| Cenas prontas: código da Remocn | Número no padrão brasileiro (`en-US` → `pt-BR`, milhar com ponto), sem `$` na `waterfall-chart`; o resto é igual | O número saía no formato americano |
+| Cenas prontas: falha | Cena com erro some e avisa no console (`CenaSegura`) | Derrubava o vídeo inteiro |
+| Cena pronta: `arranjo: "cheia"` (novo) | A animação sozinha no quadro; é o padrão em vídeo sem gravação | No original sobra uma moldura vazia, sem pessoa |
+| Presets da equipe | Pelo hook do editor (`pedir`/`acionar`), sem a casa "dn.ia" | O link do motor aqui vence e é renovado pelo hook |
+| Editor: fora | B-roll, Biblioteca da marca e enviar música (6), abas de vários vídeos, tema claro, baixar o `.json`, "Salvar como" do aplicativo deles, gravação de diagnóstico | Combinado no desenho, ou só existe no produto deles |
 
 ## Como comparar com um pacote novo
 ```bash

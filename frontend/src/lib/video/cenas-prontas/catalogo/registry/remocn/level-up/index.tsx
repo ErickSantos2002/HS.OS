@@ -160,7 +160,7 @@ function hash(n: number) {
 }
 
 function fmt(n: number) {
-  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 /** A short hit: up in 2 frames, eases back over 8. */

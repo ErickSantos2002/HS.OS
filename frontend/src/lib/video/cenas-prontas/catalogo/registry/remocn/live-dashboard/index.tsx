@@ -363,7 +363,7 @@ export function LiveDashboard(props: LiveDashboardProps) {
   const CHART = { w: tall ? mainW : mainW - FEED_W - 40, h: tall ? 250 : 180 };
 
   const money = (n: number, d = 2) =>
-    new Intl.NumberFormat("en-US", {
+    new Intl.NumberFormat("pt-BR", {
       style: "currency",
       currency,
       minimumFractionDigits: d,
@@ -374,7 +374,7 @@ export function LiveDashboard(props: LiveDashboardProps) {
       ? money(n, m.decimals ?? 0)
       : m.format === "percent"
         ? `${n.toFixed(m.decimals ?? 1)}%`
-        : new Intl.NumberFormat("en-US", {
+        : new Intl.NumberFormat("pt-BR", {
             maximumFractionDigits: m.decimals ?? 0,
           }).format(n);
 

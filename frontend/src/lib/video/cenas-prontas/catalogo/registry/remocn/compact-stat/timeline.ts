@@ -60,7 +60,7 @@ export function compactPlan(
   const grouped: string[] = [];
   for (let i = 0; i < digits.length; i++) {
     const fromEnd = digits.length - i;
-    if (i > 0 && fromEnd % 3 === 0) grouped.push(",");
+    if (i > 0 && fromEnd % 3 === 0) grouped.push(".");
     grouped.push(digits[i]);
   }
   const pre = Array.from(prefix);
@@ -69,7 +69,7 @@ export function compactPlan(
   const short = [
     ...pre,
     ...Array.from(digits.slice(0, intLen)),
-    ...(dec ? [".", ...Array.from(dec)] : []),
+    ...(dec ? [",", ...Array.from(dec)] : []),
     ...Array.from(mag),
   ];
   const keep = full.map(() => -1);
@@ -80,7 +80,7 @@ export function compactPlan(
   const keptDigits = intLen + dec.length;
   for (let i = pre.length; i < full.length; i++) {
     const ch = full[i];
-    if (ch === ",") {
+    if (ch === ".") {
       if (seen === intLen && dec.length > 0 && tier > 0) {
         keep[i] = j++;
         sep = i;

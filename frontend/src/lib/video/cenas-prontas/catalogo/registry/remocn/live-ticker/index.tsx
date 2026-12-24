@@ -548,7 +548,7 @@ export function LiveTicker(props: LiveTickerProps) {
             transform: glide(drawingMoving),
           }}
           role="img"
-          aria-label={`${target.toLocaleString("en-US")} ${unit}`}
+          aria-label={`${target.toLocaleString("pt-BR")} ${unit}`}
         >
           <defs>
             {blobs.map((b, i) => (
@@ -739,7 +739,7 @@ export function LiveTicker(props: LiveTickerProps) {
                       y={restBaseline + (1 - enter) * 0.3 * fs}
                       opacity={enter}
                     >
-                      ,
+                      .
                     </text>
                   );
                 })}

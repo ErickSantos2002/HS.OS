@@ -155,7 +155,7 @@ function Grain({ opacity }: { opacity: number }) {
   );
 }
 
-const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
+const fmt = (v: number) => Math.round(v).toLocaleString("pt-BR");
 
 /** Point on a ring at progress `p` (0 = 12 o'clock, clockwise). */
 function at(cx: number, cy: number, r: number, p: number) {

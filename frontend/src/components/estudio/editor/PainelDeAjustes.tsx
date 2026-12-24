@@ -310,7 +310,7 @@ function useGravaAoSumir() {
 }
 
 /** Qual animação do catálogo (28/11): a atual rodando, com o nome em português, e a galeria para trocar ali mesmo
-    (antes era uma lista com 293 nomes técnicos em inglês). Na cena antiga (frase, gráfico, agente), o botão abre a
+    (antes era uma lista com quase 300 nomes técnicos em inglês). Na cena antiga (frase, gráfico, agente), o botão abre a
     galeria para passar a usar uma do catálogo. */
 export function EscolhaDaAnimacao({ chave, onEscolher }: { chave: string | null; onEscolher: (nova: string) => void }) {
   const [abrir, setAbrir] = useState(false);
@@ -368,7 +368,7 @@ function CampoDaAnimacaoUm({ campo, valor, emExemplo, onSalvar }: { campo: Campo
   const ajuda = campo.tipo === "lista" || campo.tipo === "numeros" ? "um por linha" : campo.tipo === "linhas" ? `um por linha${(campo.partes?.length ?? 0) > 1 ? `: ${campo.partes!.map(parteEmPortugues).join(" | ")}` : ""}` : campo.tipo === "dado" ? "formato de dados" : "";
   return (
     <label className="estudio-opt estudio-opt--col">
-      <span>{campo.rotulo}{ajuda && <small style={{ opacity: 0.65 }}> · {ajuda}</small>}{emExemplo && <small style={{ opacity: 0.65 }}> · exemplo (em inglês)</small>}</span>
+      <span>{campo.rotulo}{ajuda && <small style={{ opacity: 0.65 }}> · {ajuda}</small>}{emExemplo && <small style={{ opacity: 0.65 }}> · exemplo</small>}</span>
       {campo.tipo === "texto" || campo.tipo === "numero" ? (
         <Input className="h-8 text-xs" type={campo.tipo === "numero" ? "number" : "text"} value={t} onChange={(e) => setT(e.target.value)} onBlur={gravar}
           onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />

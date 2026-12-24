@@ -615,7 +615,7 @@ export function GrowthLine(props: GrowthLineProps) {
               whiteSpace: "nowrap",
             }}
           >
-            {count.toLocaleString("en-US")}
+            {count.toLocaleString("pt-BR")}
           </div>
         )}
 

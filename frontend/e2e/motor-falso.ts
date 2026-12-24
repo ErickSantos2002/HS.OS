@@ -30,6 +30,9 @@ export class MotorFalso {
   mensagens: string[] = [];
   vencidas = new Set<string>();
   chaves = 0;
+  /** O que a equipe salvou: os presets e os modelos de cena. */
+  presets: Record<string, unknown>[] = [];
+  modelos: Record<string, unknown>[] = [];
   /** Quanto a lista de recortes demora: até ela chegar, o editor ainda não tem os vídeos na página. */
   demoraDosRecortes = 0;
   constructor(p: Projeto) { this.projeto = p; }
@@ -59,6 +62,20 @@ export class MotorFalso {
       if (rota === "exportar" || rota === "final") return json(200, { ok: true, trabalho: "t1" });
       if (rota === "recortes.json") { await new Promise((ok) => setTimeout(ok, this.demoraDosRecortes)); return json(200, { ok: true, recortes: {} }); }
       if (rota === "avisos.json") return json(200, { ok: true, avisos: [] });
+      if (rota === "presets.json") return json(200, { ok: true, presets: this.presets });
+      if (rota === "modelos-motion.json") return json(200, { ok: true, modelos: this.modelos });
+      if (rota === "presets") {
+        const c = req.postDataJSON() as Record<string, unknown>;
+        if (c.remover) { this.presets = this.presets.filter((x) => x.id !== c.remover); return json(200, { ok: true }); }
+        const preset = { id: `dn-${this.presets.length + 1}`, descricao: "", look: "natural", ...c };
+        this.presets.push(preset);
+        return json(200, { ok: true, preset });
+      }
+      if (rota === "modelos-motion") {
+        const modelo = { id: `mm-${this.modelos.length + 1}`, ...(req.postDataJSON() as Record<string, unknown>) };
+        this.modelos.push(modelo);
+        return json(200, { ok: true, modelo });
+      }
       if (rota === "biblioteca.json") return json(200, { ok: true, musicas: [{ id: "m1", arquivo: "m1.mp3", nome: "Manhã calma", artista: "Domínio público", humor: ["calmo"], licenca: "CC0", duracao: 90, url: `${MOTOR}/m1.mp3` }] });
       if (/^(proxy|midias)\//.test(rota)) {
         const f = /bytes=(\d+)-(\d*)/.exec(req.headers().range ?? ""), total = VIDEO.length;

@@ -383,6 +383,9 @@ Cores e letra do design system; logo oficial; avatares e telas com os agentes da
 ### Tarefa 4.2: catálogo
 12 estilos, presets próprios, efeitos, as cenas prontas, vídeo só de animação e vídeo de produto. Script grava um quadro de cada cena.
 - **Provas:** toda chave de `catalogo-animacoes.json` tem carregador e gera quadro sem erro; cena que falhar sai do catálogo e entra numa lista, em vez de quebrar o vídeo.
+- [x] 192 cenas conferidas a olho, 101 fora com motivo; Presets, Motion e Animações no editor (24/12/2026)
+- [x] Vídeo só de animação e vídeo de produto gerados pelo serviço (`testes/sem-gravacao.test.mjs`)
+- [ ] 2.63.0 publicada (motor, API e tela)
 
 ---
 

@@ -30,6 +30,16 @@ export interface ChangelogVersion {
 
 export const CHANGELOG: ChangelogVersion[] = [
   {
+    version: "2.63.0",
+    date: "2026-12-24",
+    changes: [
+      { kind: "novidade", text: "HS.Estúdio: três abas novas no editor. Presets troca cor, transição e barra de uma vez; Motion traz cenas animadas; Animações traz 192 animações prontas, com exemplos de segurança do trabalho." },
+      { kind: "novidade", text: "HS.Estúdio: salve o visual do seu vídeo como preset, ou uma cena como modelo, e a equipe toda (e a Cora) pode usar nos próximos." },
+      { kind: "melhoria", text: "HS.Estúdio: vídeo só de animação usa o quadro inteiro nas animações prontas, sem moldura vazia." },
+      { kind: "correcao", text: "HS.Estúdio: se uma animação der erro, só ela some; o resto do vídeo sai normalmente." },
+    ],
+  },
+  {
     version: "2.62.0",
     date: "2026-12-24",
     changes: [

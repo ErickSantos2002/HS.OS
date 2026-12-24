@@ -286,6 +286,13 @@
 .estudio-tl__regua { border-bottom-color: hsl(var(--border) / .35); }
 .estudio-tl__regua span { top: auto; bottom: 0; height: 5px; width: 1px; padding: 0; border: 0; background: hsl(var(--muted-foreground) / .35); font: 500 10.5px var(--font-sans); color: var(--e-mute); white-space: nowrap; }
 .estudio-tl__regua span.is-maior { height: 14px; background: hsl(var(--muted-foreground) / .7); text-indent: 5px; line-height: 14px; overflow: visible; }
+.estudio-presets { display: flex; flex-direction: column; gap: 10px; }
+.estudio-biblio__envio { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--e-line); border-radius: var(--e-raio); background: var(--e-card); }
+.estudio-amostra-caixa { position: relative; display: inline-flex; width: fit-content; }
+.estudio-amostra__tirar { position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; display: grid; place-items: center; border: 0; border-radius: 6px; background: rgb(0 0 0 / .55); color: #fff; opacity: 0; cursor: pointer; z-index: 2; }
+.estudio-amostra__tirar:hover { background: var(--e-no); }
+.estudio-amostra__tirar:focus-visible { outline: 2px solid var(--e-pri); outline-offset: 1px; }
+.estudio-amostra-caixa:hover .estudio-amostra__tirar, .estudio-amostra-caixa:focus-within .estudio-amostra__tirar { opacity: 1; }
 .estudio-presets__titulo { font: 600 10px var(--e-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--e-mute); margin-top: 4px; }
 .estudio-tl__camada-acoes { display: inline-flex; gap: 2px; }
 .estudio-tl__apagar { opacity: 0; font-size: 14px; }

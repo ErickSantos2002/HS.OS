@@ -158,7 +158,7 @@ function useMetrics(chars: string[], light: number, fontFamily: string) {
 }
 
 function format(v: number, decimals: number) {
-  return v.toLocaleString("en-US", {
+  return v.toLocaleString("pt-BR", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });

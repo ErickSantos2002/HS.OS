@@ -75,7 +75,7 @@ export interface WaterfallChartProps {
   timing?: Timing<WaterfallChartElementId>;
 }
 
-const defaultFormat = (v: number) => `$${Math.round(v)}k`;
+const defaultFormat = (v: number) => `${Math.round(v)}`;
 
 const EASE_IO = Easing.bezier(0.65, 0, 0.35, 1);
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);

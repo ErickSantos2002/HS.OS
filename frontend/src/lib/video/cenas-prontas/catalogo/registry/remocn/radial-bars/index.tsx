@@ -148,7 +148,7 @@ function formatCount(s: string, k: number) {
   const v = parts.num * k;
   const fixed = v.toFixed(parts.decimals);
   const out = parts.comma
-    ? Number(fixed).toLocaleString("en-US", {
+    ? Number(fixed).toLocaleString("pt-BR", {
         minimumFractionDigits: parts.decimals,
         maximumFractionDigits: parts.decimals,
       })

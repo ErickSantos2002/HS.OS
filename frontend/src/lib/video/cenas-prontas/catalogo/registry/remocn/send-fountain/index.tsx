@@ -1056,7 +1056,7 @@ export function SendFountain(props: SendFountainProps) {
             t={t}
             u={u}
             accent={accent}
-            value={statValue.toLocaleString("en-US")}
+            value={statValue.toLocaleString("pt-BR")}
             label={statLabel}
             delta={statDelta}
           />

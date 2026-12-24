@@ -1,0 +1,1688 @@
+{
+ "accordion": {
+  "title": "Quem pode usar o detector?",
+  "content": "Quem fez o treinamento e está com ele em dia."
+ },
+ "acronym-expand": {
+  "short": "EPI",
+  "full": "Equipamento Proteção Individual",
+  "eyebrow": "Segurança do trabalho",
+  "subhead": "O que cada pessoa usa para se proteger no dia a dia."
+ },
+ "activity-rings": {
+  "title": "Este mês",
+  "goalLabel": "da meta",
+  "rings": [
+   {
+    "label": "Inspeções",
+    "value": 84,
+    "unit": "",
+    "goal": 1.14
+   },
+   {
+    "label": "Treinamentos",
+    "value": 18,
+    "goal": 1.08
+   },
+   {
+    "label": "Horas",
+    "value": 120,
+    "goal": 1.05
+   }
+  ]
+ },
+ "agent-run": {
+  "run": {
+   "title": "Calibrações do mês",
+   "prompt": "Quais detectores vencem a calibração neste mês?",
+   "plan": [
+    "Listar os aparelhos",
+    "Conferir a data de cada certificado",
+    "Separar os que vencem"
+   ],
+   "steps": [
+    {
+     "name": "Consultar aparelhos",
+     "detail": "lista da empresa",
+     "duration": 1.4,
+     "icon": "database"
+    },
+    {
+     "name": "Ler certificados",
+     "detail": "datas de validade",
+     "duration": 1.8,
+     "icon": "file"
+    }
+   ],
+   "answer": "## Lista pronta\n\nOs aparelhos que vencem neste mês estão separados por setor."
+  }
+ },
+ "alert-dialog": {
+  "title": "Entrar sem medir o ar?",
+  "description": "O espaço ainda não foi liberado. Meça a atmosfera antes de continuar.",
+  "actionLabel": "Medir agora",
+  "cancelLabel": "Voltar"
+ },
+ "animated-bar-chart": {
+  "labels": [
+   "Seg",
+   "Ter",
+   "Qua",
+   "Qui",
+   "Sex",
+   "Sáb",
+   "Dom"
+  ],
+  "data": [
+   18,
+   31,
+   24,
+   47,
+   39,
+   69,
+   58
+  ]
+ },
+ "animated-line-chart": {},
+ "area-compare": {
+  "label": "Tempo de conferência",
+  "before": "Antes",
+  "after": "Depois",
+  "unit": "min",
+  "verdict": "menor"
+ },
+ "balance-beam": {
+  "accentLabel": "Prevenção",
+  "title": "Prevenir.",
+  "subtitle": "Pesa mais do que remediar.",
+  "items": [
+   "Parada",
+   "Afastamento",
+   "Retrabalho",
+   "Multa",
+   "Atraso"
+  ]
+ },
+ "baseline-drop": {
+  "text": "Pare. Meça. Entre.",
+  "words": [
+   "Pare.",
+   "Meça.",
+   "Entre."
+  ]
+ },
+ "beeswarm": {
+  "axisLabel": "inspeções por equipe no mês",
+  "totalLabel": "200 equipes",
+  "before": {
+   "label": "Antes",
+   "median": 4,
+   "spread": 1.6
+  },
+  "after": {
+   "label": "Depois",
+   "median": 9,
+   "spread": 2
+  }
+ },
+ "benchmark-race": {
+  "statement": "3× mais rápido",
+  "title": "Tempo para conferir um aparelho",
+  "note": "menos é melhor",
+  "lanes": [
+   {
+    "label": "Digital",
+    "seconds": 2,
+    "highlight": true
+   },
+   {
+    "label": "Planilha",
+    "seconds": 4
+   },
+   {
+    "label": "Papel",
+    "seconds": 6
+   }
+  ]
+ },
+ "block-city": {
+  "caption": "inspeções"
+ },
+ "block-swap": {
+  "highlight": "segurança",
+  "lines": [
+   "Comece pelo básico.",
+   "Comece pela segurança."
+  ]
+ },
+ "bracket-focus": {
+  "tag": "Tempo de resposta",
+  "subject": "1,8 s"
+ },
+ "branch-tree": {
+  "title": "pessoas protegidas",
+  "rootLabel": "1 treinamento"
+ },
+ "bubble-pack": {
+  "items": [
+   {
+    "label": "Capacete",
+    "value": 140
+   },
+   {
+    "label": "Luva",
+    "value": 130
+   },
+   {
+    "label": "Óculos",
+    "value": 120
+   },
+   {
+    "label": "Bota",
+    "value": 94
+   },
+   {
+    "label": "Protetor",
+    "value": 84
+   },
+   {
+    "label": "Cinto",
+    "value": 70
+   },
+   {
+    "label": "Máscara",
+    "value": 58
+   },
+   {
+    "label": "Colete",
+    "value": 48
+   },
+   {
+    "label": "Avental",
+    "value": 38
+   },
+   {
+    "label": "Itens conferidos",
+    "value": 335
+   }
+  ]
+ },
+ "bug-dock": {
+  "name": "H&S",
+  "headline": "Segurança em cada turno.",
+  "highlight": "cada turno"
+ },
+ "caret-dolly": {
+  "prompt": "Monte um roteiro de treinamento sobre espaço confinado, com as etapas e um teste no fim",
+  "focus": "espaço confinado",
+  "chipLabel": "Roteiro",
+  "modelLabel": "H&S"
+ },
+ "caret-letter": {
+  "word": "livre",
+  "subline": "Área medida e pronta para o trabalho."
+ },
+ "caret-swap": {
+  "fromText": "Parece seguro?",
+  "toText": "Meça antes de entrar"
+ },
+ "carry-count": {
+  "label": "pessoas treinadas\nneste ano",
+  "separator": "."
+ },
+ "cell-divide": {
+  "label": "×2 a cada semana"
+ },
+ "centered-word-build": {
+  "text": "segurança começa antes de entrar"
+ },
+ "changed-mind": {
+  "name": "Quem usa o equipamento",
+  "steps": [
+   {
+    "quote": "Isso só atrapalha.",
+    "when": "no primeiro dia"
+   },
+   {
+    "quote": "Isso até ajuda.",
+    "when": "na segunda semana"
+   },
+   {
+    "quote": "Isso não pode faltar.",
+    "when": "dois meses depois"
+   }
+  ]
+ },
+ "changelog-scroll": {
+  "title": "Conferências",
+  "url": "",
+  "entries": [
+   {
+    "date": "01 out",
+    "text": "Novo · Detector de gás conferido",
+    "version": "01"
+   },
+   {
+    "date": "03 out",
+    "text": "Troca · Filtro da máscara",
+    "version": "02"
+   },
+   {
+    "date": "06 out",
+    "text": "Novo · Cinto com etiqueta em dia",
+    "version": "03"
+   },
+   {
+    "date": "08 out",
+    "text": "Ajuste · Alarme do detector",
+    "version": "04"
+   },
+   {
+    "date": "10 out",
+    "text": "Novo · Capacetes do turno B",
+    "version": "05"
+   },
+   {
+    "date": "13 out",
+    "text": "Troca · Luvas do laboratório",
+    "version": "06"
+   },
+   {
+    "date": "15 out",
+    "text": "Novo · Bafômetro novo",
+    "version": "07"
+   }
+  ]
+ },
+ "chart-morph": {
+  "caption": "inspeções em maio",
+  "data": [
+   {
+    "label": "Jan",
+    "value": 22
+   },
+   {
+    "label": "Fev",
+    "value": 34
+   },
+   {
+    "label": "Mar",
+    "value": 44
+   },
+   {
+    "label": "Abr",
+    "value": 60
+   },
+   {
+    "label": "Mai",
+    "value": 90
+   }
+  ],
+  "suffix": ""
+ },
+ "check-list": {
+  "items": [
+   {
+    "text": "Capacete",
+    "checked": true
+   },
+   {
+    "text": "Detector calibrado",
+    "checked": true
+   },
+   {
+    "text": "Área liberada",
+    "checked": true
+   }
+  ]
+ },
+ "chevron-run": {
+  "caption": "mais inspeções no ano"
+ },
+ "chord-ring": {
+  "caption": "Todos os setores ligados",
+  "segments": [
+   "Segurança",
+   "Produção",
+   "Manutenção",
+   "Compras",
+   "RH",
+   "Qualidade",
+   "Logística",
+   "Obras",
+   "Direção"
+  ]
+ },
+ "chore-fold": {
+  "label": "Na mão",
+  "name": "O sistema",
+  "result": "faz tudo isso.",
+  "payoff": "Você só confere.",
+  "steps": [
+   "Procurar a planilha.",
+   "Achar o certificado.",
+   "Conferir a data de cada aparelho.",
+   "Avisar quem usa.",
+   "Começar tudo de novo no mês seguinte."
+  ]
+ },
+ "churn-count": {
+  "label": "medições registradas, uma por uma",
+  "separator": "."
+ },
+ "clock-sweep": {
+  "title": "Da dúvida à resposta\nem 4 minutos"
+ },
+ "collab-lockup": {
+  "left": "Health & Safety",
+  "right": "Sua empresa",
+  "caption": "Segurança do trabalho, lado a lado."
+ },
+ "combo-counter": {
+  "hitLabel": "DIAS",
+  "comboLabel": "SEM ACIDENTE",
+  "hits": [
+   "Capacete",
+   "Luva",
+   "Óculos",
+   "Bota",
+   "Cinto",
+   "Detector",
+   "Colete",
+   "Máscara",
+   "Protetor",
+   "Avental",
+   "Etiqueta",
+   "Treinamento"
+  ],
+  "ratings": [
+   {
+    "from": 3,
+    "text": "BOM"
+   },
+   {
+    "from": 6,
+    "text": "ÓTIMO"
+   },
+   {
+    "from": 10,
+    "text": "PERFEITO"
+   }
+  ]
+ },
+ "combobox": {
+  "placeholder": "Escolha o equipamento…",
+  "items": [
+   "Capacete",
+   "Detector",
+   "Bafômetro",
+   "Cinto"
+  ]
+ },
+ "comet-headline": {
+  "eyebrow": "Segurança do trabalho",
+  "headline": "Cada etapa do trabalho, já protegida.",
+  "highlight": "já protegida",
+  "subhead": "Do treinamento à conferência do equipamento."
+ },
+ "command-menu-item": {
+  "label": "Conferir equipamento"
+ },
+ "compact-stat": {
+  "label": "medições registradas"
+ },
+ "concentric-scale": {
+  "steps": [
+   {
+    "value": "1"
+   },
+   {
+    "value": "10"
+   },
+   {
+    "value": "1.000"
+   },
+   {
+    "value": "100.000",
+    "label": "pessoas protegidas"
+   }
+  ]
+ },
+ "confetti": {},
+ "cool-down": {
+  "title": "Tudo calmo.",
+  "label": "um turno inteiro sem nenhum alarme"
+ },
+ "core-sum": {
+  "label": "medições por dia, em todas as áreas",
+  "partLabel": "área"
+ },
+ "countdown": {
+  "finalLabel": "Agora",
+  "caption": "Semana da segurança"
+ },
+ "crew-of-one": {
+  "name": "você",
+  "roles": [
+   "Conferido por",
+   "Medido por",
+   "Liberado por",
+   "Protegido por",
+   "Treinado por",
+   "Assinado por"
+  ]
+ },
+ "crosshair-lock": {
+  "label": "Pico",
+  "value": "24 ppm"
+ },
+ "cursor-frame": {
+  "title": "Segurança, na prática."
+ },
+ "cursor-gravity": {
+  "label": "Comece por aqui"
+ },
+ "cut-stat": {
+  "label": "menos tempo procurando certificado",
+  "caption": "em comparação com a planilha",
+  "fromLabel": "Antes",
+  "toLabel": "Depois"
+ },
+ "distribution-shift": {
+  "unit": "min",
+  "label": "tempo de resposta",
+  "fromLabel": "antes"
+ },
+ "dolly-zoom": {},
+ "domino-run": {
+  "caption": "Um descuido derruba o próximo."
+ },
+ "dot-globe": {
+  "prefix": "Presente em",
+  "suffix": "países",
+  "routes": [
+   {
+    "from": {
+     "name": "São Paulo",
+     "lat": -23.5,
+     "lon": -46.6
+    },
+    "to": {
+     "name": "Manaus",
+     "lat": -3.1,
+     "lon": -60
+    }
+   },
+   {
+    "from": {
+     "name": "São Paulo",
+     "lat": -23.5,
+     "lon": -46.6
+    },
+    "to": {
+     "name": "Recife",
+     "lat": -8,
+     "lon": -34.9
+    }
+   },
+   {
+    "from": {
+     "name": "São Paulo",
+     "lat": -23.5,
+     "lon": -46.6
+    },
+    "to": {
+     "name": "Lisboa",
+     "lat": 38.7,
+     "lon": -9.1
+    }
+   },
+   {
+    "from": {
+     "name": "São Paulo",
+     "lat": -23.5,
+     "lon": -46.6
+    },
+    "to": {
+     "name": "Bogotá",
+     "lat": 4.7,
+     "lon": -74
+    }
+   },
+   {
+    "from": {
+     "name": "São Paulo",
+     "lat": -23.5,
+     "lon": -46.6
+    },
+    "to": {
+     "name": "Santiago",
+     "lat": -33.4,
+     "lon": -70.6
+    }
+   },
+   {
+    "from": {
+     "name": "São Paulo",
+     "lat": -23.5,
+     "lon": -46.6
+    },
+    "to": {
+     "name": "Cidade do México",
+     "lat": 19.4,
+     "lon": -99.1
+    }
+   }
+  ]
+ },
+ "dot-map": {
+  "label": "países"
+ },
+ "dot-sort": {
+  "verb": "escolhem",
+  "groups": [
+   {
+    "label": "Digital",
+    "value": 41
+   },
+   {
+    "label": "Planilha",
+    "value": 23
+   },
+   {
+    "label": "Papel",
+    "value": 17
+   },
+   {
+    "label": "Quadro",
+    "value": 12
+   },
+   {
+    "label": "Outros",
+    "value": 7
+   }
+  ]
+ },
+ "dropdown-menu": {
+  "label": "Opções",
+  "items": [
+   "Equipamentos",
+   "Calibrações",
+   "Treinamentos",
+   "Sair"
+  ]
+ },
+ "duet-split": {
+  "beforeLabel": "Antes",
+  "afterLabel": "Depois",
+  "rows": [
+   {
+    "before": "3 semanas",
+    "after": "1 dia"
+   },
+   {
+    "before": "papel",
+    "after": "celular"
+   },
+   {
+    "before": "dúvida",
+    "after": "registro"
+   }
+  ]
+ },
+ "dumbbell-shift": {
+  "beforeLabel": "Antes",
+  "afterLabel": "Depois",
+  "summaryCaption": "inspeções por mês",
+  "rows": [
+   {
+    "label": "Detectores",
+    "before": 4,
+    "after": 11
+   },
+   {
+    "label": "Cintos",
+    "before": 5,
+    "after": 21
+   },
+   {
+    "label": "Capacetes",
+    "before": 6,
+    "after": 9
+   },
+   {
+    "label": "Luvas",
+    "before": 7,
+    "after": 13
+   },
+   {
+    "label": "Máscaras",
+    "before": 3,
+    "after": 8
+   },
+   {
+    "label": "Bafômetros",
+    "before": 8,
+    "after": 10
+   }
+  ]
+ },
+ "embargo-lift": {
+  "slug": "Área interditada até a medição",
+  "liftedSlug": "Área liberada, 9h",
+  "lines": [
+   "O ar está [medido],",
+   "[seguro]",
+   "e [liberado]."
+  ]
+ },
+ "exploded-view": {
+  "labels": "Casco, Suspensão, Jugular, Forro"
+ },
+ "fade-through": {
+  "fromText": "Antes: no improviso.",
+  "toText": "Agora: com método."
+ },
+ "feature-chips-flow": {
+  "name": "H&S",
+  "features": [
+   {
+    "label": "Capacete"
+   },
+   {
+    "label": "Detector de gás"
+   },
+   {
+    "label": "Bafômetro"
+   },
+   {
+    "label": "Calibração",
+    "variant": "accent"
+   },
+   {
+    "label": "Treinamento"
+   },
+   {
+    "label": "Cinto"
+   },
+   {
+    "label": "Luva"
+   },
+   {
+    "label": "Óculos"
+   },
+   {
+    "label": "Máscara"
+   },
+   {
+    "label": "Inspeção"
+   },
+   {
+    "label": "Certificado"
+   },
+   {
+    "label": "Espaço confinado"
+   },
+   {
+    "label": "Trabalho em altura"
+   },
+   {
+    "label": "Suporte",
+    "variant": "accent"
+   }
+  ]
+ },
+ "feature-headline": {
+  "tag": "Dica",
+  "label": "Calibração",
+  "headline": "Um detector vencido não avisa ninguém.",
+  "highlight": "ninguém",
+  "subhead": "Confira a data do certificado antes de cada uso."
+ },
+ "feature-trio": {
+  "items": [
+   {
+    "title": "Meça.",
+    "description": "O ar vem antes da entrada."
+   },
+   {
+    "title": "Avise.",
+    "description": "Toda a equipe sabe o que fazer."
+   },
+   {
+    "title": "Proteja.",
+    "description": "O equipamento certo, em dia."
+   }
+  ]
+ },
+ "figure-to-label": {
+  "word": "inspeções",
+  "value": "1.480"
+ },
+ "first-light": {
+  "name": "Health & Safety",
+  "tagline": "Segurança em cada detalhe."
+ },
+ "flow-arrow": {
+  "label": "mais inspeções"
+ },
+ "focus-blur-resolve": {
+  "text": "Atenção muda tudo."
+ },
+ "focus-pan-text": {
+  "meta": "Agora",
+  "lines": [
+   "O detector está calibrado.",
+   "O ar foi medido.",
+   "A equipe está pronta.",
+   "Pode entrar."
+  ]
+ },
+ "galton-stack": {
+  "label": "a maioria das medições fica no centro"
+ },
+ "ghost-complete": {
+  "title": "Lista do dia",
+  "typed": "Conferir o",
+  "keyLabel": "Tab",
+  "hintLabel": "para aceitar",
+  "suggestions": [
+   "detector",
+   "detector antes de entrar."
+  ],
+  "accent": "detector"
+ },
+ "glow-born-card": {
+  "before": "Registre a inspeção do",
+  "after": "na hora",
+  "title": "Nova inspeção",
+  "label": "Equipamento",
+  "value": "Detector de gás 01",
+  "hint": "Leva menos de um minuto",
+  "branch": "Último registro: hoje",
+  "actionLabel": "Salvar",
+  "doneLabel": "Salvo",
+  "cancelLabel": "Cancelar"
+ },
+ "gradient-scale-cut-text": {
+  "text": "Atenção",
+  "gradientStart": "#7BC0EA",
+  "gradientEnd": "#F2F2F3",
+  "ghostColor": "#1F89CA"
+ },
+ "gravity-pile": {},
+ "grid-cell": {
+  "title": "Semana da segurança",
+  "label": "2027"
+ },
+ "growth-line": {
+  "label": "pessoas treinadas no primeiro ano",
+  "milestones": [
+   {
+    "label": "Início"
+   }
+  ]
+ },
+ "hand-count": {},
+ "handwrite": {
+  "text": "Feito com cuidado"
+ },
+ "headline-to-line": {
+  "continuation": ", o turno todo",
+  "words": [
+   "Sua",
+   "equipe",
+   "protegida"
+  ]
+ },
+ "hex-fill": {
+  "label": "dos aparelhos com calibração em dia"
+ },
+ "hook-punch": {
+  "stop": "Pare",
+  "scroll": "de rolar.",
+  "lead": "Esta checagem",
+  "payoff": "salva."
+ },
+ "icon-bar-chart-3": {},
+ "icon-check-circle": {},
+ "icon-clock": {},
+ "icon-dollar-sign": {},
+ "icon-lock": {},
+ "icon-message-circle": {},
+ "icon-rocket": {},
+ "icon-sparkles": {},
+ "icon-target": {},
+ "icon-trending-up": {},
+ "icon-trophy": {},
+ "icon-users": {},
+ "icon-zap": {},
+ "in-proportion": {
+  "pairs": [
+   {
+    "worry": "Vai demorar.",
+    "answer": "Leva um minuto."
+   },
+   {
+    "worry": "É complicado.",
+    "answer": "São três passos."
+   },
+   {
+    "worry": "Nunca aconteceu.",
+    "answer": "Basta uma vez."
+   }
+  ]
+ },
+ "index-list": {
+  "title": "O que conferir",
+  "countLabel": "itens",
+  "items": [
+   "Capacete",
+   "Detector",
+   "Cinto",
+   "Luvas",
+   "Certificado"
+  ]
+ },
+ "inline-highlight": {
+  "before": "Trabalhe com ",
+  "highlight": "segurança"
+ },
+ "inline-pill-takeover": {
+  "before": "cuidar de",
+  "insert": "Fale conosco",
+  "after": "da sua equipe.",
+  "pillColor": "#1F89CA",
+  "pillTextColor": "#FFFFFF"
+ },
+ "inline-word-roll": {
+  "prefix": "Hora de conferir",
+  "text": "capacetes | luvas | cintos | detectores | bafômetros | máscaras | óculos | botas | certificados"
+ },
+ "input": {
+  "placeholder": "Nome do equipamento",
+  "value": "Detector de gás 01"
+ },
+ "intelligence-glow": {
+  "question": "O detector está em dia?",
+  "answerLead": "Sim.",
+  "answer": "Certificado válido e alarme testado."
+ },
+ "introducing": {
+  "eyebrow": "Apresentando",
+  "name": "Health & Safety",
+  "tagline": "Segurança do trabalho, do treinamento ao equipamento."
+ },
+ "italic-speed": {
+  "title": "RÁPIDO",
+  "subtitle": "Sem pular etapa."
+ },
+ "keycap-press": {
+  "label": "Um toque e está registrado",
+  "keys": [
+   {
+    "label": "H"
+   },
+   {
+    "label": "S"
+   }
+  ]
+ },
+ "known-terms": {
+  "joiner": "é",
+  "pairs": [
+   {
+    "video": "Medir",
+    "dev": "prevenir."
+   },
+   {
+    "video": "Conferir",
+    "dev": "cuidar."
+   },
+   {
+    "video": "Avisar",
+    "dev": "proteger."
+   },
+   {
+    "video": "Treinar",
+    "dev": "salvar."
+   }
+  ]
+ },
+ "letter-relay": {
+  "word": "H&S"
+ },
+ "level-up": {
+  "title": "NOVO NÍVEL",
+  "barLabel": "TREINAMENTO",
+  "maxLabel": "MÁX",
+  "unit": "PTS",
+  "stat": {
+   "label": "Inspeções",
+   "value": 24,
+   "suffix": "%"
+  }
+ },
+ "lights-out": {
+  "title": "COMEÇOU."
+ },
+ "line-by-line-slide": {
+  "text": "Pense antes.\nEntre depois."
+ },
+ "line-cascade": {
+  "caption": "medições registradas hoje"
+ },
+ "live-ticker": {
+  "unit": "medições",
+  "name": "H&S",
+  "kicker": "Agora",
+  "connector": "em",
+  "feed": [
+   "Setor A",
+   "Setor B",
+   "Setor C",
+   "Obra 1",
+   "Obra 2",
+   "Oficina",
+   "Pátio",
+   "Portaria"
+  ]
+ },
+ "loop-break": {
+  "fix": "Troque uma etapa. Pronto.",
+  "highlight": "Pronto.",
+  "loop": [
+   "Faça a lista.",
+   "Esqueça um item.",
+   "Comece de novo."
+  ]
+ },
+ "lumen-count": {
+  "label": "aparelhos conferidos neste mês"
+ },
+ "marker-highlight": {
+  "before": "Feito para ",
+  "highlight": "quem cuida"
+ },
+ "matrix-decode": {
+  "text": "LIBERADO"
+ },
+ "message-bubble": {
+  "text": "Detector conferido, pode vir"
+ },
+ "neural-pulse": {
+  "input": "Medir avisar proteger",
+  "output": "Segurança"
+ },
+ "number-split": {
+  "label": "itens",
+  "parts": [
+   {
+    "label": "capacetes",
+    "value": 120
+   },
+   {
+    "label": "luvas",
+    "value": 80
+   },
+   {
+    "label": "cintos",
+    "value": 60
+   },
+   {
+    "label": "detectores",
+    "value": 40
+   }
+  ]
+ },
+ "off-the-charts": {
+  "targetLabel": "Meta",
+  "caption": "da meta do trimestre",
+  "data": [
+   {
+    "label": "1º tri",
+    "value": 58
+   },
+   {
+    "label": "2º tri",
+    "value": 74
+   },
+   {
+    "label": "3º tri",
+    "value": 86
+   },
+   {
+    "label": "4º tri",
+    "value": 260
+   }
+  ]
+ },
+ "path-ride": {
+  "text": "Siga o caminho seguro"
+ },
+ "path-search": {
+  "startLabel": "Início",
+  "goalLabel": "Saída"
+ },
+ "period-drop": {
+  "text": "seguro"
+ },
+ "pinned-word": {
+  "word": "segurança",
+  "lines": [
+   "Comece com segurança hoje.",
+   "Faça da segurança um hábito.",
+   "Leve segurança para casa."
+  ]
+ },
+ "popover": {
+  "title": "Calibração",
+  "description": "Confira a data do certificado."
+ },
+ "pov-setup": {
+  "label": "Você:",
+  "setup": "conferiu o detector antes de todo mundo chegar",
+  "lead": "e o dia",
+  "punch": "voa."
+ },
+ "progress": {},
+ "quadrant-plot": {
+  "xLabels": [
+   "Lento",
+   "Rápido"
+  ],
+  "yLabels": [
+   "Difícil",
+   "Fácil"
+  ],
+  "points": [
+   {
+    "label": "Papel",
+    "x": -0.7,
+    "y": -0.5
+   },
+   {
+    "label": "Planilha",
+    "x": -0.3,
+    "y": 0.2
+   },
+   {
+    "label": "Quadro",
+    "x": -0.5,
+    "y": 0.5
+   },
+   {
+    "label": "Mensagem",
+    "x": 0.2,
+    "y": -0.3
+   }
+  ],
+  "brand": {
+   "label": "Digital",
+   "x": 0.7,
+   "y": 0.7
+  }
+ },
+ "quote-hero": {
+  "quotes": [
+   {
+    "quote": "Escreva aqui a frase de um cliente, com autorização dele.",
+    "highlight": "com autorização dele",
+    "name": "Nome do cliente",
+    "role": "Cargo",
+    "company": "Empresa"
+   }
+  ]
+ },
+ "radar-compare": {
+  "brandLabel": "Depois",
+  "competitorLabel": "Antes",
+  "axes": [
+   "Prazo",
+   "Registro",
+   "Custo",
+   "Suporte",
+   "Treinamento",
+   "Equipamento"
+  ],
+  "caption": "Compare os dois momentos."
+ },
+ "radial-bars": {
+  "label": "medições na hora de pico"
+ },
+ "rank-climb": {
+  "brand": "Prevenção",
+  "eyebrow": "Prioridade do dia",
+  "caption": "na lista da equipe",
+  "items": [
+   {
+    "label": "Prazo",
+    "value": 2148
+   },
+   {
+    "label": "Custo",
+    "value": 1985
+   },
+   {
+    "label": "Produção",
+    "value": 1712
+   },
+   {
+    "label": "Entrega",
+    "value": 1544
+   },
+   {
+    "label": "Limpeza",
+    "value": 1398
+   },
+   {
+    "label": "Reunião",
+    "value": 1205
+   },
+   {
+    "label": "Relatório",
+    "value": 1002
+   }
+  ]
+ },
+ "rep-stack": {
+  "word": "CONFIRA."
+ },
+ "rewrite-bars": {
+  "highlight": "sem atalho",
+  "headlines": [
+   "Meça antes de entrar.",
+   "Avise quem está por perto.",
+   "Trabalhe com calma, sem atalho."
+  ],
+  "eyebrows": [
+   "01 · Medir",
+   "02 · Avisar",
+   "03 · Trabalhar"
+  ]
+ },
+ "ring-text": {
+  "text": "Segurança em primeiro lugar"
+ },
+ "rolling-number": {},
+ "rotary-dial": {
+  "label": "Atenção"
+ },
+ "sankey-flow": {
+  "target": "Total",
+  "label": "inspeções",
+  "sources": [
+   {
+    "label": "Obra",
+    "value": 4100
+   },
+   {
+    "label": "Oficina",
+    "value": 3200
+   },
+   {
+    "label": "Pátio",
+    "value": 1900
+   },
+   {
+    "label": "Estoque",
+    "value": 1700
+   },
+   {
+    "label": "Portaria",
+    "value": 1100
+   }
+  ]
+ },
+ "select": {
+  "label": "Escolha o setor",
+  "items": [
+   "Obra",
+   "Oficina",
+   "Pátio",
+   "Estoque"
+  ]
+ },
+ "select-item": {
+  "label": "Oficina"
+ },
+ "select-menu": {
+  "options": [
+   "Medir",
+   "Conferir",
+   "Avisar",
+   "Entrar"
+  ]
+ },
+ "selection-snap": {
+  "text": "Foco"
+ },
+ "shadow-sweep-text": {
+  "text": "fica esquecido"
+ },
+ "shape-pack": {
+  "label": "mais rápido"
+ },
+ "share-donut": {
+  "segments": [
+   {
+    "label": "Queda",
+    "value": 36
+   },
+   {
+    "label": "Corte",
+    "value": 24
+   },
+   {
+    "label": "Ruído",
+    "value": 17
+   },
+   {
+    "label": "Gás",
+    "value": 14
+   },
+   {
+    "label": "Outros",
+    "value": 9
+   }
+  ]
+ },
+ "sheen-slide-in": {
+  "text": "Atenção"
+ },
+ "sheet": {
+  "title": "Editar cadastro",
+  "description": "Mude os dados do equipamento e salve.",
+  "actionLabel": "Salvar",
+  "cancelLabel": "Cancelar"
+ },
+ "shimmer-sweep": {
+  "text": "Conferindo"
+ },
+ "shot-clock": {
+  "title": "Entregue",
+  "subtitle": "no último segundo",
+  "label": "Contagem"
+ },
+ "skeleton-block": {},
+ "slash-wipe": {
+  "sections": [
+   {
+    "title": "medir",
+    "sub": "O ar vem antes da entrada."
+   },
+   {
+    "title": "avisar",
+    "sub": "Toda a equipe sabe."
+   },
+   {
+    "title": "proteger",
+    "sub": "O equipamento certo, em dia."
+   }
+  ]
+ },
+ "slider": {},
+ "slit-scan": {
+  "word": "Atenção.",
+  "caption": "Uma conferência de um minuto antes de começar"
+ },
+ "slope-chart": {
+  "label": "mais inspeções feitas",
+  "beforeLabel": "Antes",
+  "afterLabel": "Depois"
+ },
+ "sparkline-thread": {
+  "label": "inspeções por semana"
+ },
+ "speed-trap": {
+  "unit": "km/h",
+  "banner": "Acima do limite",
+  "comparison": "do permitido",
+  "label": "Pátio · Trecho 3"
+ },
+ "spotlight-text": {
+  "title": "Segurança, todos os dias.",
+  "eyebrow": "H&S"
+ },
+ "spring-bars": {
+  "caption": "O que cede menos sob a mesma carga"
+ },
+ "stat-inline": {
+  "text": "A equipe registrou {value} inspeções neste ano.",
+  "label": "Inspeções registradas",
+  "value": "12.480"
+ },
+ "stat-sequence": {
+  "name": "H&S",
+  "eyebrow": "em números",
+  "stats": [
+   {
+    "value": "1.250",
+    "label": "inspeções",
+    "detail": "no último mês"
+   },
+   {
+    "value": "98",
+    "unit": "%",
+    "label": "em dia",
+    "detail": "aparelhos com certificado válido"
+   },
+   {
+    "value": "24",
+    "unit": "h",
+    "label": "de atenção",
+    "detail": "em todos os turnos"
+   }
+  ]
+ },
+ "stepper": {},
+ "story-dip": {
+  "setup": {
+   "slug": "Segunda, 7h",
+   "line": "A equipe estava pronta para entrar."
+  },
+  "snag": {
+   "slug": "7h05",
+   "line": "O detector apitou."
+  },
+  "resolution": {
+   "slug": "7h20",
+   "line": "Área ventilada, medida de novo e liberada."
+  }
+ },
+ "story-text": {
+  "text": "mediu o ar, conferiu o cinto e só depois entrou"
+ },
+ "strikethrough-replace": {
+  "from": "No improviso",
+  "to": "Com método"
+ },
+ "tabs": {
+  "items": [
+   "Medir",
+   "Conferir",
+   "Avisar"
+  ],
+  "contents": [
+   "Meça o ar antes de entrar.",
+   "Confira a data do certificado.",
+   "Avise quem está por perto."
+  ]
+ },
+ "testimonial-stack": {
+  "title": "O que os clientes dizem",
+  "quotes": [
+   {
+    "text": "Escreva aqui a frase de um cliente, com autorização dele.",
+    "highlight": "com autorização dele",
+    "name": "Nome do cliente",
+    "role": "Cargo, Empresa"
+   },
+   {
+    "text": "Uma segunda frase curta entra aqui, no mesmo tamanho desta.",
+    "highlight": "frase curta",
+    "name": "Nome do cliente",
+    "role": "Cargo, Empresa"
+   },
+   {
+    "text": "E a terceira frase fecha a pilha de depoimentos.",
+    "highlight": "fecha a pilha",
+    "name": "Nome do cliente",
+    "role": "Cargo, Empresa"
+   }
+  ]
+ },
+ "thin-slab": {
+  "title": "Tempo para achar um certificado",
+  "before": {
+   "value": 14,
+   "label": "Na planilha",
+   "unit": "minutos"
+  },
+  "after": {
+   "value": 1,
+   "label": "No sistema",
+   "unit": "minuto"
+  },
+  "callout": "14× menos"
+ },
+ "three-steps": {
+  "eyebrow": "Como funciona",
+  "outcome": "Equipe pronta para entrar",
+  "steps": [
+   {
+    "title": "Medir",
+    "detail": "O ar, antes da entrada"
+   },
+   {
+    "title": "Conferir",
+    "detail": "Equipamento e certificado"
+   },
+   {
+    "title": "Entrar",
+    "detail": "Com a área liberada"
+   }
+  ]
+ },
+ "time-breakdown": {
+  "title": "Para onde vai o tempo",
+  "beforeLabel": "Antes",
+  "afterLabel": "Depois",
+  "caption": "menos tempo por conferência",
+  "before": [
+   {
+    "label": "Procurar",
+    "value": 38
+   },
+   {
+    "label": "Conferir",
+    "value": 24
+   },
+   {
+    "label": "Registrar",
+    "value": 14
+   }
+  ],
+  "after": [
+   {
+    "label": "Procurar",
+    "value": 4
+   },
+   {
+    "label": "Conferir",
+    "value": 14
+   },
+   {
+    "label": "Registrar",
+    "value": 4
+   }
+  ]
+ },
+ "timer-duel": {
+  "beforeLabel": "Antes",
+  "afterLabel": "Depois",
+  "delta": "mais rápido"
+ },
+ "times-turn": {
+  "label": "mais conferências com a mesma equipe"
+ },
+ "tiny-planet": {},
+ "title-converge": {
+  "word": "H&S"
+ },
+ "tldr-on-top": {
+  "label": "RESUMO",
+  "lines": [
+   "Meça o ar.",
+   "Confira o equipamento.",
+   "Só então entre."
+  ],
+  "text": "Antes de entrar em um espaço confinado, a equipe para e confere tudo com calma. Primeiro mede o ar do lado de fora, em mais de uma altura, porque cada gás se acumula em um ponto diferente. Depois confere o detector, a data do certificado e o alarme. Em seguida olha o cinto, a corda e o meio de resgate. Quem fica do lado de fora sabe o que fazer e tem como avisar. Só depois disso a entrada é liberada, com o nome de cada pessoa anotado. Se algo mudar lá dentro, todos saem e a medição começa de novo. Parece muito, mas leva poucos minutos e vale para toda entrada, mesmo quando o trabalho é rápido e o lugar é conhecido."
+ },
+ "toast": {
+  "title": "Inspeção salva",
+  "description": "O registro já está na lista."
+ },
+ "toggle-group": {
+  "items": [
+   {
+    "value": "monthly",
+    "label": "Mensal"
+   },
+   {
+    "value": "yearly",
+    "label": "Anual"
+   }
+  ]
+ },
+ "toggle-on": {
+  "label": "Alarme",
+  "state": "Ligado"
+ },
+ "tooltip": {
+  "label": "Conferir data"
+ },
+ "treemap-split": {
+  "items": [
+   {
+    "label": "Capacetes",
+    "value": 34
+   },
+   {
+    "label": "Luvas",
+    "value": 16
+   },
+   {
+    "label": "Cintos",
+    "value": 12
+   },
+   {
+    "label": "Óculos",
+    "value": 9
+   },
+   {
+    "label": "Botas",
+    "value": 8
+   },
+   {
+    "label": "Máscaras",
+    "value": 6
+   },
+   {
+    "label": "Coletes",
+    "value": 6
+   },
+   {
+    "label": "Detectores",
+    "value": 4
+   }
+  ]
+ },
+ "trim-burst": {},
+ "turntable": {},
+ "type-repeater": {
+  "text": "Repita"
+ },
+ "typing-indicator": {},
+ "unit-grid": {
+  "caption": "1 em cada 3 equipes confere toda semana"
+ },
+ "unmask-line": {
+  "lines": [
+   "Fora de",
+   "risco."
+  ]
+ },
+ "uptime-strip": {
+  "label": "em dia",
+  "agoLabel": "dias atrás",
+  "todayLabel": "Hoje"
+ },
+ "venn-merge": {
+  "center": "H&S",
+  "caption": "Pessoas e equipamento, juntos.",
+  "sets": [
+   "Pessoas",
+   "Técnica"
+  ]
+ },
+ "versus-split": {
+  "away": "Papel",
+  "homeLabel": "Agora",
+  "awayLabel": "Antes",
+  "versus": "VS",
+  "stats": [
+   {
+    "label": "Tempo",
+    "home": "1 dia",
+    "away": "3 semanas"
+   },
+   {
+    "label": "Registro",
+    "home": "Digital",
+    "away": "Papel"
+   },
+   {
+    "label": "Dúvida",
+    "home": "Nenhuma",
+    "away": "Muitas"
+   }
+  ]
+ },
+ "waterfall-chart": {
+  "totalLabel": "Total",
+  "title": "Inspeções no trimestre",
+  "start": {
+   "label": "Início",
+   "value": 52
+  },
+  "steps": [
+   {
+    "label": "Perdidas",
+    "value": -7
+   },
+   {
+    "label": "Adiadas",
+    "value": -3
+   },
+   {
+    "label": "Novas",
+    "value": 24
+   },
+   {
+    "label": "Extras",
+    "value": 12
+   },
+   {
+    "label": "Refeitas",
+    "value": 6
+   }
+  ]
+ },
+ "waveform-title": {
+  "title": "Escute o alarme"
+ },
+ "weight-cut": {
+  "suffix": "KG",
+  "eyebrow": "Por capacete",
+  "label": "Leve o turno inteiro."
+ },
+ "what-sticks": {
+  "lines": [
+   "Meça o ar antes de entrar.",
+   "Confira a data do certificado.",
+   "Teste o alarme do detector.",
+   "Avise quem está por perto.",
+   "Use o cinto do começo ao fim.",
+   "Nunca entre sozinho."
+  ],
+  "moments": [
+   "Hoje, você lembra de tudo.",
+   "Amanhã, de metade.",
+   "Semana que vem, só disto."
+  ]
+ },
+ "word-stream": {
+  "text": "pare | meça o ar | depois entre"
+ }
+}

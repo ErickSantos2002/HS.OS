@@ -166,7 +166,7 @@ function useMetrics(fontFamily: string) {
 }
 
 function fmt(v: number) {
-  return Math.round(v).toLocaleString("en-US");
+  return Math.round(v).toLocaleString("pt-BR");
 }
 
 function Grain({ opacity }: { opacity: number }) {

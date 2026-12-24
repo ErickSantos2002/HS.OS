@@ -8,16 +8,75 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const pronto = (page: Page) => expect(page.locator(".estudio-tocar")).toBeVisible({ timeout: 20_000 });
 
-test("abre o vídeo com as seis abas, sem a chave de escrita no endereço", async ({ page }) => {
+test("abre o vídeo com as nove abas, sem a chave de escrita no endereço", async ({ page }) => {
+  test.setTimeout(60_000);
   const motor = new MotorFalso(projetoDeTeste());
   await motor.abrir(page);
   await pronto(page);
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe("/estudio/editar/capacete-1");
   const abas = page.getByRole("navigation", { name: "Catálogo" });
-  for (const a of ["Mídia", "Edição", "Legendas", "Efeitos", "Transições", "Sons"]) {
+  for (const a of ["Mídia", "Edição", "Presets", "Legendas", "Efeitos", "Motion", "Animações", "Transições", "Sons"]) {
     await abas.getByRole("button", { name: a }).click();
+    await expect(page.locator(".estudio-tocar")).toBeVisible();
     if (process.env.RETRATOS_DIR) { await page.waitForTimeout(1500); await page.screenshot({ path: `${process.env.RETRATOS_DIR}/ed-${a}.png` }); }
   }
+});
+
+const aba = (page: Page, nome: string) => page.getByRole("navigation", { name: "Catálogo" }).getByRole("button", { name: nome }).click();
+const efeitos = (m: MotorFalso) => m.projeto.conteudo.efeitos;
+
+test("Animações: a clicada entra na agulha com a duração dela e troca o texto no painel", async ({ page }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  await motor.abrir(page);
+  await pronto(page);
+  const avisos: string[] = [];
+  page.on("console", (m) => { if (/cena/i.test(m.text()) && m.type() !== "log") avisos.push(m.text()); });
+  await aba(page, "Animações");
+  await page.getByLabel("Buscar animação").fill("Três passos");
+  await page.locator(".estudio-amostra", { hasText: "Três passos" }).first().click();
+  await expect.poll(() => efeitos(motor).length, { timeout: 10_000 }).toBe(1);
+  // 5 s da animação, mais a entrada da moldura: com a duração padrão da receita ela saía cortada
+  expect(efeitos(motor)[0]).toMatchObject({ receita: "cena-pronta", parametros: { cena: "three-steps" } });
+  expect(efeitos(motor)[0].duracao).toBeGreaterThan(5);
+  const campo = page.getByLabel("Resultado").first();
+  await expect(campo).toHaveValue("Equipe pronta para entrar");
+  await campo.fill("Pode começar"); await campo.blur();
+  await expect.poll(() => JSON.stringify(efeitos(motor)[0].parametros), { timeout: 10_000 }).toContain("Pode começar");
+  if (process.env.RETRATOS_DIR) await page.screenshot({ path: `${process.env.RETRATOS_DIR}/ed-animacao-posta.png` });
+  // cena que não desenha some e avisa no console: aqui nenhuma pode
+  expect(avisos).toEqual([]);
+});
+
+test("Motion: a cena vira modelo da equipe e volta na aba", async ({ page }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  await motor.abrir(page);
+  await pronto(page);
+  await aba(page, "Motion");
+  await page.locator(".estudio-esq .estudio-amostra, .estudio-amostras .estudio-amostra").first().click();
+  await expect.poll(() => efeitos(motor)[0]?.receita, { timeout: 10_000 }).toBe("motion");
+  await page.getByRole("button", { name: "Salvar como modelo da equipe…" }).click();
+  await page.getByPlaceholder("ex.: Conversa com 3 pessoas").fill("Abertura da semana");
+  await page.getByRole("button", { name: "Salvar modelo" }).click();
+  await expect(page.locator(".estudio-amostra", { hasText: "Abertura da semana" })).toBeVisible();
+  expect(motor.modelos).toHaveLength(1);
+});
+
+test("Presets: aplica um pronto, salva o da equipe e tira", async ({ page }) => {
+  const motor = new MotorFalso(projetoDeTeste());
+  await motor.abrir(page);
+  await pronto(page);
+  await aba(page, "Presets");
+  await page.locator(".estudio-amostra").first().click();
+  await expect.poll(() => motor.projeto.conteudo.estilo.video, { timeout: 10_000 }).toBeTruthy();
+  await page.getByRole("button", { name: "Salvar para a equipe" }).click();
+  await page.getByLabel("Nome do preset").fill("Dica rápida");
+  await page.getByRole("button", { name: "Salvar preset da equipe" }).click();
+  await expect(page.getByText("Presets da equipe")).toBeVisible();
+  if (process.env.RETRATOS_DIR) await page.screenshot({ path: `${process.env.RETRATOS_DIR}/ed-preset-salvo.png` });
+  await page.getByRole("button", { name: "Tirar o preset Dica rápida" }).click();
+  await page.getByRole("button", { name: "Tirar", exact: true }).click();
+  await expect(page.getByText("Presets da equipe")).toHaveCount(0);
+  expect(motor.presets).toEqual([]);
 });
 
 test("a Cora ao lado: a mensagem leva o ponto e a moldura acende com a versão dela", async ({ page }) => {

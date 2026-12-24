@@ -174,7 +174,7 @@ function Readout({
         whiteSpace: "nowrap",
       }}
     >
-      {Math.round(value).toLocaleString("en-US")}
+      {Math.round(value).toLocaleString("pt-BR")}
       <span
         style={{
           fontSize: size * 0.36,
@@ -543,7 +543,7 @@ export function DistributionShift(props: DistributionShiftProps) {
                   transform: `translateY(${(1 - a) * 5 * u}px)`,
                 }}
               >
-                {v.toLocaleString("en-US")}
+                {v.toLocaleString("pt-BR")}
                 {i === ticks.length - 1 ? ` ${unit}` : ""}
               </div>
             );
@@ -563,7 +563,7 @@ export function DistributionShift(props: DistributionShiftProps) {
               whiteSpace: "nowrap",
             }}
           >
-            {before.toLocaleString("en-US")}
+            {before.toLocaleString("pt-BR")}
             {unit}
           </div>
         </AbsoluteFill>
@@ -623,7 +623,7 @@ export function DistributionShift(props: DistributionShiftProps) {
           >
             <span style={{ color: p.muted }}>
               {`${fromLabel} `}
-              {before.toLocaleString("en-US")}
+              {before.toLocaleString("pt-BR")}
               {unit}
             </span>
             <span style={{ color: p.delta, fontWeight: 500 }}>

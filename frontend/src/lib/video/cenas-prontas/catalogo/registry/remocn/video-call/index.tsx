@@ -649,7 +649,7 @@ function ScreenMock({
                   }}
                 >
                   {Math.round(value * (0.9 + 0.1 * draw)).toLocaleString(
-                    "en-US",
+                    "pt-BR",
                   )}
                 </span>
                 <span
@@ -767,7 +767,7 @@ function ScreenMock({
                   <span>{name}</span>
                   <span style={{ color: "#888" }}>
                     {Math.round(v * 4200 * (0.85 + 0.15 * draw)).toLocaleString(
-                      "en-US",
+                      "pt-BR",
                     )}
                   </span>
                 </div>

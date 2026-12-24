@@ -118,7 +118,7 @@ function withAlpha(color: string, alpha: number) {
 }
 
 const fmtInt = (n: number) =>
-  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 function fmtVal(v: number, f: SheetFormulaProps["valueFormat"]) {
   if (f === "percent") return `${(v * 100).toFixed(1)}%`;
   if (f === "number") return v.toFixed(2);

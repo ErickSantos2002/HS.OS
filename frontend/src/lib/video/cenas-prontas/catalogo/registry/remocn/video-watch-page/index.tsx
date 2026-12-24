@@ -116,7 +116,7 @@ function mix(a: string, b: string, t: number) {
   return `rgb(${m(0)}, ${m(1)}, ${m(2)})`;
 }
 const group = (n: number) =>
-  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 function compact(n: number) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M`;
   if (n >= 1e5) return `${Math.round(n / 1e3)}K`;

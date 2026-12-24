@@ -151,7 +151,7 @@ type Theme = (typeof THEMES)[keyof typeof THEMES];
 const midway = (p: number) => p > 5e-4 && p < 1 - 5e-4;
 
 function groupThousands(n: number) {
-  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 function Grain({ opacity }: { opacity: number }) {

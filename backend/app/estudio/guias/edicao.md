@@ -79,7 +79,7 @@ A ferramenta `editar_video` fala com a máquina de vídeo, que transcreve, corta
 
 ## Vídeo sem gravação (só animação)
 
-`novo` com `nome` e `so_motion: {duracao, fundo, formato}`. Não passa por `montar` nem por `propor`. Pedido aberto ou acima de 15 s: apresente o roteiro (ideia, cenas com o segundo de cada, textos) e espere o ok. Depois, cenas em sequência sem buraco, cada uma conferida com `olhar`. Até 15 s, gere o final uma vez; acima disso, uma amostra antes.
+`novo` com `nome` e `so_motion: {duracao, fundo, formato}`. Não passa por `montar` nem por `propor`. Pedido aberto ou acima de 15 s: apresente o roteiro (ideia, cenas com o segundo de cada, textos) e espere o ok. Depois, cenas em sequência sem buraco, cada uma conferida com `olhar`. Até 15 s, gere o final uma vez; acima disso, uma amostra antes. Animação do catálogo (`receita: "cena-pronta"`, `parametros: {cena, props}`) toma o quadro todo; `moldura`, `moldura-cartoes` e `metafora-3d` não entram aqui, porque guardam lugar para uma pessoa. As animações são deitadas: em 9:16, prefira as de `motion`.
 
 ## Sons
 

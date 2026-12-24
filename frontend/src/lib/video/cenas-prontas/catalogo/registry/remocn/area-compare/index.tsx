@@ -143,7 +143,7 @@ const THEMES = {
 } as const;
 
 function groupThousands(n: number) {
-  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 function formatValue(v: number, unit: string) {

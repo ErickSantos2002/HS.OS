@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Easing, PalcoDaCena, Sequence, interpolate, interpolateColors, measureSpring, random, spring, useCurrentFrame } from "@/lib/video/cenas-prontas/motor-de-cena";
 import { barrasDaCena, montagemDaCena, passosDoAgente, respostaDoAgente, tamanhoDaFrase } from "@/lib/video/cenas-prontas";
+import { aplicar, type Operacao } from "@/lib/video/operacoes";
+import { novoProjeto } from "@/lib/video/projeto";
 import { EMENDA_A_MOLDURA, ORDEM_DAS_RECEITAS, RECEITAS, escondeLegenda, FONTES_DOS_EFEITOS } from "@/lib/video/efeitos";
 
 /** Cena pronta (26/11): animações do Remocn no nosso motor, com a peça de compatibilidade escrita do zero. */
@@ -94,16 +98,46 @@ describe("cena pronta: campos da Cora → animação", () => {
 });
 
 describe("catálogo de animações (28/11)", () => {
-  it("as 293 escolhidas têm carregador e dados do palco, e a cena do efeito aceita a chave", async () => {
+  it("cada cena é oferecida ou está fora com motivo; todas têm carregador, e a que saiu ainda abre", async () => {
     const { ANIMACOES_DO_CATALOGO, ehDoCatalogo } = await import("@/lib/video/cenas-prontas");
     const { CARREGADORES } = await import("@/lib/video/cenas-prontas/carregadores");
-    expect(ANIMACOES_DO_CATALOGO.length).toBe(293);
-    expect(Object.keys(CARREGADORES).sort()).toEqual([...ANIMACOES_DO_CATALOGO].sort());
+    const { default: doMotor } = await import("../../../../estudio-video/catalogo-animacoes.json");
+    const { default: fora } = await import("../../../../estudio-video/cenas-fora.json");
+    const todas = doMotor.map((a) => a.chave).sort();
+    // a galeria do editor e o catálogo da Cora oferecem as mesmas: nenhuma nos dois lados, nenhuma esquecida
+    expect([...ANIMACOES_DO_CATALOGO, ...fora.map((x) => x.chave)].sort()).toEqual(todas);
+    expect(Object.keys(CARREGADORES).sort()).toEqual(todas);
+    expect(fora.filter((x) => !x.motivo)).toEqual([]);
+    expect(ANIMACOES_DO_CATALOGO.length).toBeGreaterThan(150);
+    expect(ehDoCatalogo("chat-gpt")).toBe(true);
     expect(ehDoCatalogo("agent-run")).toBe(true);
     expect(ehDoCatalogo("texto")).toBe(false);
     // a escolha "Cena" fica com as 3 cenas; o catálogo se escolhe pela galeria (lista de 296 nomes técnicos era ilegível)
     const opcoes = (RECEITAS["cena-pronta"].campos ?? []).find((c) => c.chave === "cena")?.opcoes ?? [];
     expect(opcoes.map((o) => o.valor)).toEqual(["texto", "grafico", "agente"]);
+  });
+
+  it("exemplo em português: nenhum texto oferecido cita a Remocn nem ficou com o inglês do catálogo", async () => {
+    const { ANIMACOES_DO_CATALOGO, camposDaAnimacao } = await import("@/lib/video/cenas-prontas");
+    const ruins = ANIMACOES_DO_CATALOGO.filter((c) => /remocn|remotion|\b(the|your|with|ship|launch)\b/i.test(JSON.stringify(camposDaAnimacao(c).padroes)));
+    expect(ruins).toEqual([]);
+  });
+
+  it("campo de destaque com palavra não vira cor; em fundo branco a letra fica escura", async () => {
+    const { comMarca } = await import("@/lib/video/cenas-prontas");
+    expect(comMarca({ highlight: "sem atalho" }, {}, {}).highlight).toBe("sem atalho");
+    expect(comMarca({ baseColor: "#171717" }, {}, {}, true).baseColor).toBe("#171717");
+  });
+
+  it("cena que dá erro some e avisa, sem derrubar o vídeo", async () => {
+    const { CenaSegura } = await import("@/lib/video/cenas-prontas");
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {}), erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const caixa = document.createElement("div"), raiz = createRoot(caixa);
+    const Quebra = () => { throw Error("items.map is not a function"); };
+    expect(() => flushSync(() => raiz.render(createElement(CenaSegura, { cena: "x" }, createElement(Quebra))))).not.toThrow();
+    expect(caixa.textContent).toBe("");
+    expect(aviso).toHaveBeenCalled();
+    raiz.unmount(); aviso.mockRestore(); erro.mockRestore();
   });
 
   it("camada de marca: tema escuro, destaque na cor do kit (ou o azul), letra do kit; o que a Cora manda vale por cima", async () => {
@@ -123,5 +157,21 @@ describe("catálogo de animações (28/11)", () => {
     expect(propsDaCora({ value: 3 })).toEqual({ value: 3 });
     expect(propsDaCora("{quebrado")).toEqual({});
     expect(propsDaCora("[1,2]")).toEqual({});
+  });
+});
+
+describe("cena pronta em vídeo sem gravação (entrega 4)", () => {
+  const por = (nome: string, parametros: Record<string, unknown>) => {
+    let p = novoProjeto({ id: "t", nome: "T", midias: [{ id: "m1", arquivo: "m1.mp4", nome, tipo: "video", duracao: 10, largura: 1920, altura: 1080 }] });
+    const op = (o: Operacao) => { const r = aplicar(p, o, "cora", "2026-12-24T00:00:00Z"); p = r.projeto; return r; };
+    op({ tipo: "montar", cenas: [{ nome: "A", pedacos: [{ midia: "m1", de: 0, ate: 10 }] }] });
+    op({ tipo: "efeito", receita: "cena-pronta", ancora: p.conteudo.pedacos[0].id, deslocamento: 0, duracao: 5, parametros });
+    return p.conteudo.efeitos[0].parametros;
+  };
+  it("toma o quadro todo quando não há pessoa; com pessoa, ou com o lugar escolhido, segue o pedido", () => {
+    expect(por("fundo-do-motion.mp4", { cena: "three-steps" })).toEqual({ cena: "three-steps", arranjo: "cheia" });
+    expect(por("fundo-do-motion.mp4", { cena: "three-steps", arranjo: "direita" })).toMatchObject({ arranjo: "direita" });
+    expect(por("fala.mp4", { cena: "three-steps" })).toEqual({ cena: "three-steps" });
+    expect(RECEITAS["cena-pronta"].janela!({ arranjo: "cheia" })).toEqual({ x: 0, y: 0, w: 1, h: 1 });
   });
 });

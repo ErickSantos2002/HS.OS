@@ -170,6 +170,21 @@ turno da Cora na conversa da pessoa → ela responde com um cartão.
 - **Folha para olhar** (o teste não vê letra fina nem texto cortado):
   `node estudio-video/scripts/folha-de-estilos.mjs <pasta> [identidade|estilos|efeitos|animacoes]`. Rode ao mexer em `lib/video/`.
 
+## Presets, Motion e Animações (entrega 4)
+- **Presets e modelos da equipe** moram na máquina de vídeo (`presets.json`, `modelos-motion.json`), não no banco: valem para
+  todos os vídeos e a Cora aplica pelo id. Salvar e tirar pedem o link de edição.
+- **Animações:** 192 oferecidas e 101 de fora, cada uma com o motivo em `estudio-video/cenas-fora.json` (logo de outra
+  empresa, exemplo em inglês sem versão nossa, imagem que não vem). A cena só é oferecida com exemplo em
+  `cenas-prontas/textos-das-cenas.json`; a que saiu ainda abre em projeto antigo.
+- **Mexeu numa cena? Olhe a folha**, em dois momentos: `node estudio-video/scripts/folha-de-cenas.mjs <pasta> [chave ...]` e de
+  novo com `MOMENTO=0.4`. Logo alheio desenhado em canvas, texto cortado e branco no branco não dão erro nenhum.
+- **Vídeo sem gravação** (`so_motion`): a "Cena pronta" entra com `arranjo: "cheia"` sozinha, porque não há pessoa para a
+  moldura. O trecho é reconhecido pelo nome da mídia, `fundo-do-motion.mp4`. As cenas são deitadas: em pé ficam no meio.
+- Prova dos dois (só animação e produto): `node --test testes/sem-gravacao.test.mjs`; `SAIDA=<pasta>` guarda os vídeos. 1 min.
+- Limite conhecido: em `feature-headline`, destaque de várias palavras no começo da linha faz a primeira sumir. Use uma só.
+- `estudio-video/regras.md` é o manual da dn.ia e **a Cora não o recebe**: a ação `regras` fica fora de `ACOES_DA_CORA`; ela lê
+  `backend/app/estudio/guias/`.
+
 ## Medidas da KVM 2 (23/12/2026)
 Vídeo sintético 1080×1920 a 30 qps, legenda e nenhum efeito, teto de 75% da memória, um trabalho por vez.
 

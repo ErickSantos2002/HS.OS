@@ -179,7 +179,7 @@ const treatAt = (m: GuardrailMetric, i: number, t: number) =>
   (noise(t / 16, i * 2 + 7) - 0.5) * m.jitter * 0.9;
 
 const fmtInt = (n: number) =>
-  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const fmtVal = (m: GuardrailMetric, v: number) =>
   m.unit === "%" ? `${v.toFixed(m.decimals)}%` : `${v.toFixed(m.decimals)} ms`;
 

@@ -412,7 +412,7 @@ export function CompactStat(props: CompactStatProps) {
             opacity: 1 - swap,
             clipPath: `inset(0 0 ${(swap * 22).toFixed(1)}% 0)`,
           }),
-          glyph(".", x, `k${i}p`, i, { opacity: swap }),
+          glyph(",", x, `k${i}p`, i, { opacity: swap }),
         );
         return;
       }
